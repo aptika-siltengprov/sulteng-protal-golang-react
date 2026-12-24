@@ -2,7 +2,9 @@ package staff_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -609,13 +611,11 @@ func TestRepository_ResetPasswordAfterRestoreAuditAndSessionRevocation(t *testin
 	})
 	require.NoError(t, err)
 
-	// Self-reset rejected.
 	resetHash, err := hasher.Hash("TempResetPass1")
 	require.NoError(t, err)
 	_, err = repo.ResetPassword(ctx, admin.ID, admin.ID, resetHash, expires)
 	assert.ErrorIs(t, err, staff.ErrSelfPasswordReset)
 
-	// Soft-delete rejects reset.
 	deleted, err := repo.SoftDelete(ctx, admin.ID, target.ID)
 	require.NoError(t, err)
 	_, err = repo.ResetPassword(ctx, admin.ID, target.ID, resetHash, expires)
@@ -641,7 +641,6 @@ func TestRepository_ResetPasswordAfterRestoreAuditAndSessionRevocation(t *testin
 	require.NotNil(t, afterReset.TempPasswordExpiresAt)
 	assert.Equal(t, restored.SessionVersion+1, afterReset.SessionVersion)
 
-	// Enable now succeeds, preserving the bumped session_version.
 	enabled, err := repo.Enable(ctx, admin.ID, afterReset.ID)
 	require.NoError(t, err)
 	assert.True(t, enabled.IsActive)
@@ -663,9 +662,17 @@ func TestRepository_ResetPasswordAfterRestoreAuditAndSessionRevocation(t *testin
 	assert.Equal(t, target.ID, found.TargetStaffMemberID)
 	assert.Equal(t, true, found.Metadata["sessionRevoked"])
 	assert.Equal(t, true, found.Metadata["clearedResetRequirement"])
+	rawMeta, err := json.Marshal(found.Metadata)
+	require.NoError(t, err)
+	assert.NotContains(t, string(rawMeta), "TempResetPass1")
+	assert.NotContains(t, string(rawMeta), resetHash)
 	for k := range found.Metadata {
-		assert.NotContains(t, k, "password")
-		assert.NotContains(t, k, "hash")
-		assert.NotContains(t, k, "secret")
+		lower := strings.ToLower(k)
+		if lower == "temppasswordexpiresat" {
+			continue
+		}
+		assert.NotContains(t, lower, "password")
+		assert.NotContains(t, lower, "hash")
+		assert.NotContains(t, lower, "secret")
 	}
 }

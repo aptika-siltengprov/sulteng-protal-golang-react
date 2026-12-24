@@ -27,14 +27,7 @@ type authRepoAdapter struct {
 	repo *staff.Repository
 }
 
-func (a authRepoAdapter) GetByEmail(ctx context.Context, email string) (auth.StaffRecord, error) {
-	m, err := a.repo.GetByEmail(ctx, email)
-	if err != nil {
-		if err == staff.ErrNotFound {
-			return auth.StaffRecord{}, auth.ErrNotFound
-		}
-		return auth.StaffRecord{}, err
-	}
+func toAuthStaffRecord(m staff.StaffMember) auth.StaffRecord {
 	return auth.StaffRecord{
 		ID:                    m.ID,
 		Email:                 m.Email,
@@ -46,7 +39,18 @@ func (a authRepoAdapter) GetByEmail(ctx context.Context, email string) (auth.Sta
 		TempPasswordExpiresAt: m.TempPasswordExpiresAt,
 		SessionVersion:        m.SessionVersion,
 		Roles:                 m.Roles,
-	}, nil
+	}
+}
+
+func (a authRepoAdapter) GetByEmail(ctx context.Context, email string) (auth.StaffRecord, error) {
+	m, err := a.repo.GetByEmail(ctx, email)
+	if err != nil {
+		if err == staff.ErrNotFound {
+			return auth.StaffRecord{}, auth.ErrNotFound
+		}
+		return auth.StaffRecord{}, err
+	}
+	return toAuthStaffRecord(m), nil
 }
 
 func (a authRepoAdapter) GetByID(ctx context.Context, id string) (auth.StaffRecord, error) {
@@ -57,18 +61,7 @@ func (a authRepoAdapter) GetByID(ctx context.Context, id string) (auth.StaffReco
 		}
 		return auth.StaffRecord{}, err
 	}
-	return auth.StaffRecord{
-		ID:                    m.ID,
-		Email:                 m.Email,
-		DisplayName:           m.DisplayName,
-		PasswordHash:          m.PasswordHash,
-		IsActive:              m.IsActive,
-		DeletedAt:             m.DeletedAt,
-		MustChangePassword:    m.MustChangePassword,
-		TempPasswordExpiresAt: m.TempPasswordExpiresAt,
-		SessionVersion:        m.SessionVersion,
-		Roles:                 m.Roles,
-	}, nil
+	return toAuthStaffRecord(m), nil
 }
 
 func (a authRepoAdapter) ChangePassword(ctx context.Context, id, passwordHash string) (auth.StaffRecord, error) {
@@ -79,18 +72,7 @@ func (a authRepoAdapter) ChangePassword(ctx context.Context, id, passwordHash st
 		}
 		return auth.StaffRecord{}, err
 	}
-	return auth.StaffRecord{
-		ID:                    m.ID,
-		Email:                 m.Email,
-		DisplayName:           m.DisplayName,
-		PasswordHash:          m.PasswordHash,
-		IsActive:              m.IsActive,
-		DeletedAt:             m.DeletedAt,
-		MustChangePassword:    m.MustChangePassword,
-		TempPasswordExpiresAt: m.TempPasswordExpiresAt,
-		SessionVersion:        m.SessionVersion,
-		Roles:                 m.Roles,
-	}, nil
+	return toAuthStaffRecord(m), nil
 }
 
 func (a authRepoAdapter) UpdateLastLogin(ctx context.Context, id string, at time.Time) error {

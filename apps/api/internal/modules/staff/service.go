@@ -67,7 +67,7 @@ func (s *Service) AuthenticateAdmin(ctx context.Context, staffID string, session
 		return StaffMember{}, ErrUnauthorized
 	}
 	if member.MustChangePassword {
-		if member.TempPasswordExpiresAt != nil && !member.TempPasswordExpiresAt.After(s.now().UTC()) {
+		if platformauth.IsTempPasswordExpired(member.MustChangePassword, member.TempPasswordExpiresAt, s.now().UTC()) {
 			return StaffMember{}, ErrUnauthorized
 		}
 		return StaffMember{}, ErrPasswordChangeRequired
@@ -135,15 +135,10 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (StaffMember, e
 		return StaffMember{}, err
 	}
 
-	if err := platformauth.ValidatePasswordPolicy(input.TemporaryPassword); err != nil {
-		return StaffMember{}, ValidationError{Detail: err.Error()}
-	}
-
-	hash, err := s.hasher.Hash(input.TemporaryPassword)
+	hash, expiresAt, err := s.prepareTemporaryPassword(input.TemporaryPassword)
 	if err != nil {
-		return StaffMember{}, fmt.Errorf("hash temporary password: %w", err)
+		return StaffMember{}, err
 	}
-	expiresAt := s.now().UTC().Add(platformauth.TempPasswordTTL)
 
 	return s.store.Create(ctx, CreateInput{
 		ActorID:                   input.ActorID,
@@ -227,16 +222,23 @@ func (s *Service) ResetPassword(ctx context.Context, actorID, id, temporaryPassw
 		return StaffMember{}, ErrSelfPasswordReset
 	}
 
-	if err := platformauth.ValidatePasswordPolicy(temporaryPassword); err != nil {
-		return StaffMember{}, ValidationError{Detail: err.Error()}
+	hash, expiresAt, err := s.prepareTemporaryPassword(temporaryPassword)
+	if err != nil {
+		return StaffMember{}, err
+	}
+	return s.store.ResetPassword(ctx, actor, targetID, hash, expiresAt)
+}
+
+func (s *Service) prepareTemporaryPassword(raw string) (string, time.Time, error) {
+	if err := platformauth.ValidatePasswordPolicy(raw); err != nil {
+		return "", time.Time{}, ValidationError{Detail: err.Error()}
 	}
 
-	hash, err := s.hasher.Hash(temporaryPassword)
+	hash, err := s.hasher.Hash(raw)
 	if err != nil {
-		return StaffMember{}, fmt.Errorf("hash temporary password: %w", err)
+		return "", time.Time{}, fmt.Errorf("hash temporary password: %w", err)
 	}
-	expiresAt := s.now().UTC().Add(platformauth.TempPasswordTTL)
-	return s.store.ResetPassword(ctx, actor, targetID, hash, expiresAt)
+	return hash, s.now().UTC().Add(platformauth.TempPasswordTTL), nil
 }
 
 func validateEmail(raw string) (string, error) {

@@ -90,7 +90,7 @@ func (s *Service) Login(ctx context.Context, email, password string) (StaffRecor
 	if !ok || !record.IsActive || record.DeletedAt != nil {
 		return StaffRecord{}, ErrInvalidCredentials
 	}
-	if isTempPasswordExpired(record, s.now().UTC()) {
+	if platformauth.IsTempPasswordExpired(record.MustChangePassword, record.TempPasswordExpiresAt, s.now().UTC()) {
 		return StaffRecord{}, ErrTempPasswordExpired
 	}
 
@@ -116,7 +116,7 @@ func (s *Service) CurrentStaff(ctx context.Context, id string) (StaffRecord, err
 	if !record.IsActive || record.DeletedAt != nil {
 		return StaffRecord{}, ErrUnauthorized
 	}
-	if isTempPasswordExpired(record, s.now().UTC()) {
+	if platformauth.IsTempPasswordExpired(record.MustChangePassword, record.TempPasswordExpiresAt, s.now().UTC()) {
 		return StaffRecord{}, ErrUnauthorized
 	}
 
@@ -145,7 +145,7 @@ func (s *Service) ChangePassword(ctx context.Context, staffID string, sessionVer
 	if record.SessionVersion > 0 && sessionVersion != record.SessionVersion {
 		return StaffRecord{}, ErrUnauthorized
 	}
-	if isTempPasswordExpired(record, s.now().UTC()) {
+	if platformauth.IsTempPasswordExpired(record.MustChangePassword, record.TempPasswordExpiresAt, s.now().UTC()) {
 		return StaffRecord{}, ErrTempPasswordExpired
 	}
 
@@ -195,8 +195,4 @@ func (s *Service) ChangePassword(ctx context.Context, staffID string, sessionVer
 		updated.Roles = []string{}
 	}
 	return updated, nil
-}
-
-func isTempPasswordExpired(record StaffRecord, now time.Time) bool {
-	return record.MustChangePassword && record.TempPasswordExpiresAt != nil && !record.TempPasswordExpiresAt.After(now)
 }

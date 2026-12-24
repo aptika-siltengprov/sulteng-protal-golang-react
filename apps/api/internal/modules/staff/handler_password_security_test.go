@@ -1,10 +1,12 @@
 package staff_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -218,13 +220,11 @@ func TestTempPasswordLifecycle_RestrictionsExpiryReissueAndForcedChange(t *testi
 	require.Equal(t, http.StatusOK, login2.Code)
 	tempCookie2 := login2.Result().Cookies()[0]
 
-	// Forced logout works for temporary session.
-	logoutCheckLogin := doJSON(router, http.MethodPost, "/api/v1/auth/login", map[string]any{
-		"email":    tag + "-newadmin@museum.org",
-		"password": "TempPassword2",
-	})
-	require.Equal(t, http.StatusOK, logoutCheckLogin.Code)
-	logoutCookie := logoutCheckLogin.Result().Cookies()[0]
+	// Keep a second temporary session active across forced change to prove it is revoked.
+	otherTempCookie := seedFreshSession(t, router, tag+"-newadmin@museum.org", "TempPassword2")
+
+	// Forced logout works for a separate temporary session.
+	logoutCookie := seedFreshSession(t, router, tag+"-newadmin@museum.org", "TempPassword2")
 	logoutRec := doJSON(router, http.MethodPost, "/api/v1/auth/logout", nil, logoutCookie)
 	assert.Equal(t, http.StatusNoContent, logoutRec.Code)
 
@@ -238,8 +238,60 @@ func TestTempPasswordLifecycle_RestrictionsExpiryReissueAndForcedChange(t *testi
 	assert.False(t, changedUser.MustChangePassword)
 	assert.Nil(t, changedUser.TempPasswordExpiresAt)
 
+	assert.Equal(t, http.StatusUnauthorized, doJSON(router, http.MethodGet, "/api/v1/auth/me", nil, otherTempCookie).Code)
 	unlockedRec := doJSON(router, http.MethodGet, "/api/v1/staff-members", nil, tempCookie2)
 	require.Equal(t, http.StatusOK, unlockedRec.Code)
+}
+
+func TestForcedPasswordChange_ResetsSessionExpiryCap(t *testing.T) {
+	router, clock, _, seedAndLogin := setupPasswordSecurityServer(t)
+	tag := fmt.Sprintf("expiry-reset-%d", time.Now().UnixNano())
+	_, adminCookie := seedAndLogin(tag+"-admin@museum.org", "AdminPass123", staff.RoleAdministrator)
+
+	createRec := doJSON(router, http.MethodPost, "/api/v1/staff-members", map[string]any{
+		"displayName":       "Expiring Temp User",
+		"email":             tag + "-user@museum.org",
+		"roles":             []string{staff.RoleCurator},
+		"temporaryPassword": "TempPassword1",
+	}, adminCookie)
+	require.Equal(t, http.StatusCreated, createRec.Code)
+
+	// Log in 10 minutes before the temporary password expires so login caps SessionExpiresAtKey to TempPasswordExpiresAt.
+	clock.Advance(23*time.Hour + 50*time.Minute)
+	tempCookie := seedFreshSession(t, router, tag+"-user@museum.org", "TempPassword1")
+
+	changeRec := doJSON(router, http.MethodPost, "/api/v1/auth/change-password", map[string]any{
+		"newPassword": "PermanentPassword9",
+	}, tempCookie)
+	require.Equal(t, http.StatusOK, changeRec.Code)
+
+	// Advance past the old TempPasswordExpiresAt; the replaced session should stay valid for a full lifetime.
+	clock.Advance(2 * time.Hour)
+	meRec := doJSON(router, http.MethodGet, "/api/v1/auth/me", nil, tempCookie)
+	assert.Equal(t, http.StatusOK, meRec.Code)
+}
+
+func TestPasswordEndpoints_RejectCrossSiteCSRF(t *testing.T) {
+	router, _, _, seedAndLogin := setupPasswordSecurityServer(t)
+	tag := fmt.Sprintf("csrf-%d", time.Now().UnixNano())
+	_, adminCookie := seedAndLogin(tag+"-admin@museum.org", "AdminPass123", staff.RoleAdministrator)
+	target, targetCookie := seedAndLogin(tag+"-target@museum.org", "TargetPass1", staff.RoleEditor)
+
+	changeReq := httptest.NewRequest(http.MethodPost, "http://museum.local/api/v1/auth/change-password", bytes.NewReader([]byte(`{"currentPassword":"TargetPass1","newPassword":"NewPassword2"}`)))
+	changeReq.Header.Set("Content-Type", "application/json")
+	changeReq.Header.Set("Sec-Fetch-Site", "cross-site")
+	changeReq.AddCookie(targetCookie)
+	changeRec := httptest.NewRecorder()
+	router.ServeHTTP(changeRec, changeReq)
+	assert.Equal(t, http.StatusForbidden, changeRec.Code)
+
+	resetReq := httptest.NewRequest(http.MethodPost, "http://museum.local/api/v1/staff-members/"+target.ID+"/reset-password", bytes.NewReader([]byte(`{"temporaryPassword":"TempResetPass1"}`)))
+	resetReq.Header.Set("Content-Type", "application/json")
+	resetReq.Header.Set("Sec-Fetch-Site", "cross-site")
+	resetReq.AddCookie(adminCookie)
+	resetRec := httptest.NewRecorder()
+	router.ServeHTTP(resetRec, resetReq)
+	assert.Equal(t, http.StatusForbidden, resetRec.Code)
 }
 
 func TestPersonalPasswordChange_MultiDeviceRevocation(t *testing.T) {

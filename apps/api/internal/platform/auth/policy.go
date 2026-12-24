@@ -47,3 +47,7 @@ func ValidatePasswordPolicy(password string) error {
 	}
 	return nil
 }
+
+func IsTempPasswordExpired(mustChange bool, expiresAt *time.Time, now time.Time) bool {
+	return mustChange && expiresAt != nil && !expiresAt.After(now)
+}

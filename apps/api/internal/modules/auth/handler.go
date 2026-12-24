@@ -171,12 +171,11 @@ func (h *Handler) PostAuthChangePassword(ctx context.Context, request openapi.Po
 	if h.sessionMgr.Exists(ctx, SessionExpiresAtKey) {
 		expiresAt := h.sessionMgr.GetInt64(ctx, SessionExpiresAtKey)
 		if h.now().UTC().Unix() > expiresAt {
-			if err := h.sessionMgr.Destroy(ctx); err != nil {
-				return nil, fmt.Errorf("destroy session: %w", err)
+			problem, err := h.destroyAndProblem(ctx, "Authentication required.", instance)
+			if err != nil {
+				return nil, err
 			}
-			return openapi.PostAuthChangePassword401ApplicationProblemPlusJSONResponse(
-				unauthorizedProblem("Authentication required.", instance),
-			), nil
+			return openapi.PostAuthChangePassword401ApplicationProblemPlusJSONResponse(problem), nil
 		}
 	}
 
@@ -194,20 +193,18 @@ func (h *Handler) PostAuthChangePassword(ctx context.Context, request openapi.Po
 	updated, err := h.service.ChangePassword(ctx, rawID, sessionVersion, currentPassword, request.Body.NewPassword)
 	if err != nil {
 		if errors.Is(err, ErrTempPasswordExpired) {
-			if destroyErr := h.sessionMgr.Destroy(ctx); destroyErr != nil {
-				return nil, fmt.Errorf("destroy session: %w", destroyErr)
+			problem, destroyErr := h.destroyAndProblem(ctx, "Temporary password has expired. Ask an administrator to reset it.", instance)
+			if destroyErr != nil {
+				return nil, destroyErr
 			}
-			return openapi.PostAuthChangePassword401ApplicationProblemPlusJSONResponse(
-				unauthorizedProblem("Temporary password has expired. Ask an administrator to reset it.", instance),
-			), nil
+			return openapi.PostAuthChangePassword401ApplicationProblemPlusJSONResponse(problem), nil
 		}
 		if errors.Is(err, ErrUnauthorized) {
-			if destroyErr := h.sessionMgr.Destroy(ctx); destroyErr != nil {
-				return nil, fmt.Errorf("destroy session: %w", destroyErr)
+			problem, destroyErr := h.destroyAndProblem(ctx, "Authentication required.", instance)
+			if destroyErr != nil {
+				return nil, destroyErr
 			}
-			return openapi.PostAuthChangePassword401ApplicationProblemPlusJSONResponse(
-				unauthorizedProblem("Authentication required.", instance),
-			), nil
+			return openapi.PostAuthChangePassword401ApplicationProblemPlusJSONResponse(problem), nil
 		}
 		var valErr ValidationError
 		if errors.As(err, &valErr) {
@@ -227,6 +224,9 @@ func (h *Handler) PostAuthChangePassword(ctx context.Context, request openapi.Po
 	if updated.SessionVersion > 0 {
 		h.sessionMgr.Put(ctx, SessionVersionKey, updated.SessionVersion)
 	}
+	if h.sessionMgr.Exists(ctx, SessionExpiresAtKey) {
+		h.sessionMgr.Put(ctx, SessionExpiresAtKey, h.now().UTC().Add(h.sessionLifetime).Unix())
+	}
 
 	resp, err := toStaffMemberResponse(updated)
 	if err != nil {
@@ -235,13 +235,19 @@ func (h *Handler) PostAuthChangePassword(ctx context.Context, request openapi.Po
 	return openapi.PostAuthChangePassword200JSONResponse(resp), nil
 }
 
-func (h *Handler) destroyAndUnauthorized(ctx context.Context) (openapi.GetAuthMeResponseObject, error) {
+func (h *Handler) destroyAndProblem(ctx context.Context, detail, instance string) (openapi.ProblemDetails, error) {
 	if err := h.sessionMgr.Destroy(ctx); err != nil {
-		return nil, fmt.Errorf("destroy session: %w", err)
+		return openapi.ProblemDetails{}, fmt.Errorf("destroy session: %w", err)
 	}
-	return openapi.GetAuthMe401ApplicationProblemPlusJSONResponse(
-		unauthorizedProblem("Authentication required.", "/api/v1/auth/me"),
-	), nil
+	return unauthorizedProblem(detail, instance), nil
+}
+
+func (h *Handler) destroyAndUnauthorized(ctx context.Context) (openapi.GetAuthMeResponseObject, error) {
+	problem, err := h.destroyAndProblem(ctx, "Authentication required.", "/api/v1/auth/me")
+	if err != nil {
+		return nil, err
+	}
+	return openapi.GetAuthMe401ApplicationProblemPlusJSONResponse(problem), nil
 }
 
 func toStaffMemberResponse(record StaffRecord) (openapi.StaffMember, error) {
