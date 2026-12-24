@@ -10,9 +10,11 @@ export default defineConfig({
 	},
 	plugins: [tailwindcss(), tanstackStart(), viteReact(), nitro()],
 	server: {
-		port: process.env.WEB_PORT ? Number(process.env.WEB_PORT) : 5173,
-		proxy: {
-			'/api': {
+		port: process.env.WEB_PORT ? Number(process.env.WEB_PORT) : 5173
+	},
+	nitro: {
+		devProxy: {
+			'/api/**': {
 				target: process.env.API_BASE_URL ?? 'http://localhost:8080',
 				changeOrigin: false
 			}

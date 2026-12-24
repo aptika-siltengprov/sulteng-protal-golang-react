@@ -18,6 +18,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 		],
 		links: [{ rel: 'stylesheet', href: appCss }]
 	}),
+	notFoundComponent: () => <main className="p-6">Page not found.</main>,
 	component: RootComponent
 });
 
