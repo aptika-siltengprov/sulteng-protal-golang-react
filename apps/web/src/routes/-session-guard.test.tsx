@@ -106,7 +106,7 @@ describe('Auth session guard and sign-out', () => {
 
 		const { router } = renderApp('/admin?tab=overview#details', fetchMock);
 
-		expect(await screen.findByRole('heading', { name: 'Museum Portal' })).toBeInTheDocument();
+		expect(await screen.findByRole('heading', { name: 'Mee At Portal' })).toBeInTheDocument();
 		expect(screen.queryByText('Ada Lovelace')).not.toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument();
 		expect(router.state.location.pathname).toBe('/login');
@@ -206,7 +206,7 @@ describe('Auth session guard and sign-out', () => {
 
 		await user.click(screen.getByRole('button', { name: 'Sign out' }));
 
-		expect(await screen.findByRole('heading', { name: 'Museum Portal' })).toBeInTheDocument();
+		expect(await screen.findByRole('heading', { name: 'Mee At Portal' })).toBeInTheDocument();
 		await waitFor(() => {
 			expect(router.state.location.pathname).toBe('/login');
 		});
@@ -247,6 +247,6 @@ describe('Forgot password navigation', () => {
 		await waitFor(() => {
 			expect(router.state.location.pathname).toBe('/login');
 		});
-		expect(await screen.findByRole('heading', { name: 'Museum Portal' })).toBeInTheDocument();
+		expect(await screen.findByRole('heading', { name: 'Mee At Portal' })).toBeInTheDocument();
 	});
 });

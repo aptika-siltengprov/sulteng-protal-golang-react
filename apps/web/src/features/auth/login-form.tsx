@@ -1,4 +1,4 @@
-import { RiBankLine, RiErrorWarningFill, RiEyeLine, RiEyeOffLine } from '@remixicon/react';
+import { RiErrorWarningFill, RiEyeLine, RiEyeOffLine } from '@remixicon/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
@@ -62,12 +62,13 @@ export function LoginForm({ client = defaultApiClient, onSuccess }: LoginFormPro
 
 	return (
 		<div className="mx-auto flex w-full max-w-sm flex-col gap-6">
-			<div className="flex flex-col items-center gap-2 text-center">
-				<div className="border-border bg-muted flex size-9 items-center justify-center border">
-					<RiBankLine className="text-foreground size-5" aria-hidden="true" />
+			<div className="flex flex-col items-center gap-4 text-center">
+				<img src="/cat-logo.svg" alt="" className="size-16 dark:invert" />
+
+				<div>
+					<h1 className="text-xl font-bold tracking-tight">Mee At Portal</h1>
+					<p className="text-muted-foreground">Sign in with your staff credentials</p>
 				</div>
-				<h1 className="text-xl font-semibold tracking-tight">Museum Portal</h1>
-				<p className="text-muted-foreground text-xs">Sign in with your staff credentials</p>
 			</div>
 
 			{serverError ? (

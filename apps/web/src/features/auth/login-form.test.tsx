@@ -70,7 +70,7 @@ describe('LoginForm', () => {
 		const fetchMock = vi.fn();
 		renderWithRouter(fetchMock);
 
-		expect(await screen.findByRole('heading', { name: 'Museum Portal' })).toBeInTheDocument();
+		expect(await screen.findByRole('heading', { name: 'Mee At Portal' })).toBeInTheDocument();
 		expect(screen.getByText('Sign in with your staff credentials')).toBeInTheDocument();
 		expect(screen.getByLabelText('Email')).toHaveAttribute('autocomplete', 'email');
 		expect(screen.getByLabelText('Password')).toHaveAttribute('autocomplete', 'current-password');

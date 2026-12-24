@@ -27,10 +27,10 @@ OAPI_CODEGEN_VERSION  ?= v2.4.1
 AIR_VERSION           ?= v1.61.7
 GOLANGCI_LINT_VERSION ?= v2.1.6
 
-.PHONY: help tools gen gen-api gen-db gen-web db-up db-down migrate-up migrate-down migrate-status seed dev-api dev-web test test-api test-web lint lint-api lint-web build
+.PHONY: help tools gen gen-api gen-db gen-web db-up db-down db-refresh db-fresh migrate-up migrate-down migrate-status seed dev-api dev-web test test-api test-web lint lint-api lint-web build
 
 help: ## Show available targets
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(firstword $(MAKEFILE_LIST)) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
 
 tools: ## Install pinned Go dev tools into .bin/
 	@mkdir -p $(BIN_DIR)
@@ -64,6 +64,14 @@ db-up: ## Start local PostgreSQL container
 db-down: ## Stop local PostgreSQL container
 	docker compose down
 
+db-refresh: ## Delete migrated data by rolling back and reapplying all migrations
+	$(GOOSE) -dir $(API_DIR)/db/migrations postgres "$(DATABASE_URL)" reset
+	$(MAKE) migrate-up
+
+db-fresh: ## Drop the public schema and its dependents, then run all migrations
+	psql -X --dbname="$(DATABASE_URL)" -v ON_ERROR_STOP=1 -c 'DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public AUTHORIZATION pg_database_owner;'
+	$(MAKE) migrate-up
+
 migrate-up: ## Run pending Goose database migrations
 	$(GOOSE) -dir $(API_DIR)/db/migrations postgres "$(DATABASE_URL)" up
 
@@ -73,8 +81,10 @@ migrate-down: ## Roll back the latest Goose migration
 migrate-status: ## Show Goose migration status
 	$(GOOSE) -dir $(API_DIR)/db/migrations postgres "$(DATABASE_URL)" status
 
-seed: ## Seed an initial Staff Member (uses SEED_STAFF_* env vars)
-	cd $(API_DIR) && DATABASE_URL="$(DATABASE_URL)" go run ./cmd/seed
+seed: ## Seed one Staff Member per role (uses SEED_STAFF_PASSWORD)
+	cd $(API_DIR) && DATABASE_URL="$(DATABASE_URL)" go run ./cmd/seed -email super@mee.local -display-name "Museum Administrator" -role administrator
+	cd $(API_DIR) && DATABASE_URL="$(DATABASE_URL)" go run ./cmd/seed -email staff@mee.local -display-name "Museum Editor" -role editor
+	cd $(API_DIR) && DATABASE_URL="$(DATABASE_URL)" go run ./cmd/seed -email curator@mee.local -display-name "Museum Curator" -role curator
 
 dev-api: ## Run backend API with Air hot reload
 	cd $(API_DIR) && $(AIR) -c .air.toml
