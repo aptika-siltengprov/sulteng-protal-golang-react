@@ -73,6 +73,11 @@ async function submitLoginCredentials(user: ReturnType<typeof userEvent.setup>) 
 }
 
 function renderApp(initialEntry: string, fetchMock: typeof globalThis.fetch) {
+	vi.stubGlobal('matchMedia', () => ({
+		matches: false,
+		addEventListener: vi.fn(),
+		removeEventListener: vi.fn()
+	}));
 	const queryClient = new QueryClient({
 		defaultOptions: {
 			queries: { retry: false },
@@ -99,6 +104,7 @@ function renderApp(initialEntry: string, fetchMock: typeof globalThis.fetch) {
 describe('Auth session guard and sign-out', () => {
 	afterEach(() => {
 		cleanup();
+		vi.unstubAllGlobals();
 	});
 
 	it('redirects unauthenticated /admin access to /login?redirect=... preserving query and hash without flashing protected UI', async () => {
@@ -125,9 +131,12 @@ describe('Auth session guard and sign-out', () => {
 		const { router: unsafeRouter } = renderApp('/login?redirect=https%3A%2F%2Fevil.com', fetchMock);
 
 		expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument();
+		expect(await screen.findAllByText('Unavailable')).toHaveLength(3);
+		expect(screen.getByText('Toggle Sidebar')).toBeInTheDocument();
 		expect(unsafeRouter.state.location.pathname).toBe('/admin');
 
 		cleanup();
+		vi.unstubAllGlobals();
 
 		const { router: selfRouter } = renderApp('/login?redirect=%2Flogin', fetchMock);
 
@@ -164,6 +173,7 @@ describe('Auth session guard and sign-out', () => {
 		await submitLoginCredentials(user);
 
 		expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument();
+		expect(await screen.findByText('up')).toBeInTheDocument();
 		expect(router.state.location.pathname).toBe('/admin');
 		expect(getMeCalls()).toBe(1);
 	});
@@ -224,6 +234,7 @@ describe('Auth session guard and sign-out', () => {
 describe('Forgot password navigation', () => {
 	afterEach(() => {
 		cleanup();
+		vi.unstubAllGlobals();
 	});
 
 	it('navigates from /login to /forgot-password and back to /login', async () => {
