@@ -21,9 +21,9 @@ import {
 } from '@/components/ui/sidebar';
 
 const sections = [
-	{ label: 'Overview', icon: RiDashboardLine, href: '#overview' },
+	{ label: 'Overview', icon: RiDashboardLine, to: '/admin' as const },
 	{ label: 'System status', icon: RiPulseLine, href: '#status' },
-	{ label: 'Staff profile', icon: RiUserLine, href: '#profile' }
+	{ label: 'Staff profile', icon: RiUserLine, to: '/admin/profile' as const }
 ];
 
 export function AppSidebar() {
@@ -53,11 +53,11 @@ export function AppSidebar() {
 				<SidebarGroup>
 					<SidebarGroupLabel>Dashboard</SidebarGroupLabel>
 					<SidebarMenu>
-						{sections.map(({ label, icon: Icon, href }) => (
-							<SidebarMenuItem key={href}>
+						{sections.map(({ label, icon: Icon, href, to }) => (
+							<SidebarMenuItem key={to ?? href}>
 								<SidebarMenuButton
 									tooltip={label}
-									render={<a href={href} />}
+									render={to ? <Link to={to} /> : <a href={href} />}
 									onClick={() => setOpenMobile(false)}
 								>
 									<Icon />

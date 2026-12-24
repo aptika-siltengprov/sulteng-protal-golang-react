@@ -12,15 +12,22 @@ export const Route = createFileRoute('/admin')({
 	staticData: { breadcrumb: 'Museum Portal' },
 	beforeLoad: async ({ context, location }) => {
 		const staffMember = await context.queryClient.fetchQuery(meQueryOptions(context.apiClient));
+		const hash = location.hash
+			? location.hash.startsWith('#')
+				? location.hash
+				: `#${location.hash}`
+			: '';
+		const target = `${location.pathname}${location.searchStr}${hash}`;
 		if (!staffMember) {
-			const hash = location.hash
-				? location.hash.startsWith('#')
-					? location.hash
-					: `#${location.hash}`
-				: '';
 			throw redirect({
 				to: '/login',
-				search: { redirect: `${location.pathname}${location.searchStr}${hash}` }
+				search: { redirect: target }
+			});
+		}
+		if (staffMember.mustChangePassword) {
+			throw redirect({
+				to: '/change-password',
+				search: { redirect: target }
 			});
 		}
 		return { staffMember };

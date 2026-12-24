@@ -11,6 +11,12 @@ export const Route = createFileRoute('/login')({
 	validateSearch: loginSearchSchema,
 	beforeLoad: async ({ context, search }) => {
 		const staffMember = await context.queryClient.fetchQuery(meQueryOptions(context.apiClient));
+		if (staffMember?.mustChangePassword) {
+			throw redirect({
+				to: '/change-password',
+				search: { redirect: resolveSafeRedirect(search.redirect) }
+			});
+		}
 		if (staffMember) {
 			throw redirect({ href: resolveSafeRedirect(search.redirect) });
 		}
@@ -27,8 +33,13 @@ function LoginPage() {
 		<main className="flex min-h-screen flex-col items-center justify-center px-6 py-12">
 			<LoginForm
 				client={apiClient}
-				onSuccess={() => {
-					void navigate({ href: resolveSafeRedirect(rawRedirect) });
+				onSuccess={(staff) => {
+					const target = resolveSafeRedirect(rawRedirect);
+					if (staff.mustChangePassword) {
+						void navigate({ to: '/change-password', search: { redirect: target } });
+						return;
+					}
+					void navigate({ href: target });
 				}}
 			/>
 		</main>

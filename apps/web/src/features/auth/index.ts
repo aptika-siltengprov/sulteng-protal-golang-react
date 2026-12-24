@@ -1,4 +1,8 @@
 export { AdminSessionCard, type AdminSessionCardProps } from './admin-session-card';
+export {
+	ForcedPasswordChangeForm,
+	type ForcedPasswordChangeFormProps
+} from './forced-password-change-form';
 export { LoginForm, type LoginFormProps } from './login-form';
 export {
 	extractProblemMessage,
@@ -8,4 +12,28 @@ export {
 	type ProblemDetailsLike,
 	type StaffMember
 } from './model';
-export { authKeys, loginMutationOptions, logoutMutationOptions, meQueryOptions } from './queries';
+export {
+	GENERATED_PASSWORD_LENGTH,
+	MIN_PASSWORD_LENGTH,
+	STRONG_PASSWORD_LENGTH,
+	evaluatePassword,
+	generateStrongPassword,
+	isTempPasswordExpired,
+	validatePasswordConfirmation,
+	type PasswordEvaluation,
+	type PasswordRequirement,
+	type PasswordRequirementKey,
+	type PasswordStrength,
+	type PasswordStrengthLabel
+} from './model.password';
+export { PasswordFields, type PasswordFieldsProps } from './password-fields';
+export { ProfilePasswordForm, type ProfilePasswordFormProps } from './profile-password-form';
+export {
+	AuthApiError,
+	authKeys,
+	changePasswordMutationOptions,
+	loginMutationOptions,
+	logoutMutationOptions,
+	meQueryOptions,
+	type ChangePasswordInput
+} from './queries';

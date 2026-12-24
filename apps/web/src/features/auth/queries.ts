@@ -7,6 +7,23 @@ export const authKeys = {
 	me: () => [...authKeys.all, 'me'] as const
 };
 
+export class AuthApiError extends Error {
+	status: number;
+	type?: string;
+
+	constructor(message: string, status: number, type?: string) {
+		super(message);
+		this.name = 'AuthApiError';
+		this.status = status;
+		this.type = type;
+	}
+}
+
+export interface ChangePasswordInput {
+	newPassword: string;
+	currentPassword?: string;
+}
+
 async function sendRequest<T>(request: () => Promise<T>): Promise<T> {
 	try {
 		return await request();
@@ -65,6 +82,31 @@ export function logoutMutationOptions(client = defaultApiClient) {
 			if (!result.response.ok) {
 				throw new Error('Unable to sign out. Please try again.');
 			}
+		}
+	});
+}
+
+export function changePasswordMutationOptions(client = defaultApiClient) {
+	return mutationOptions({
+		mutationFn: async (input: ChangePasswordInput): Promise<StaffMember> => {
+			const body =
+				input.currentPassword !== undefined
+					? { currentPassword: input.currentPassword, newPassword: input.newPassword }
+					: { newPassword: input.newPassword };
+
+			const result = await sendRequest(() => client.POST('/auth/change-password', { body }));
+
+			if (result.error || !result.data) {
+				const problem = result.error as
+					{ detail?: string; title?: string; type?: string } | undefined;
+				throw new AuthApiError(
+					extractProblemMessage(problem, 'Unable to update password. Please try again.'),
+					result.response.status,
+					problem?.type
+				);
+			}
+
+			return result.data;
 		}
 	});
 }

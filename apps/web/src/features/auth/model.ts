@@ -17,6 +17,8 @@ export interface StaffMember {
 	email: string;
 	displayName: string;
 	roles: string[];
+	mustChangePassword: boolean;
+	tempPasswordExpiresAt?: string | null;
 }
 
 export interface ProblemDetailsLike {
@@ -36,7 +38,7 @@ export function resolveSafeRedirect(raw?: string): string {
 	if (!value || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) {
 		return '/admin';
 	}
-	if (/^\/login(?:[/?#]|$)/.test(value)) {
+	if (/^\/(?:login|change-password)(?:[/?#]|$)/.test(value)) {
 		return '/admin';
 	}
 	return value;
