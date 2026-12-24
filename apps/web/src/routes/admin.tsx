@@ -1,19 +1,15 @@
 import { AppSidebar } from '@/components/app-sidebar';
-import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
+import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { Separator } from '@/components/ui/separator';
-import {
-	Breadcrumb,
-	BreadcrumbList,
-	BreadcrumbItem,
-	BreadcrumbSeparator,
-	BreadcrumbPage
-} from '@/components/ui/breadcrumb';
+import { AppHeader } from '@/components/common/app-shell/app-header';
+import { PageContent } from '@/components/common/app-shell/page-content';
+import { HeaderActionsProvider } from '@/components/common/app-shell/header-actions-context';
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
 import { meQueryOptions } from '@/features/auth';
 
 export const Route = createFileRoute('/admin')({
 	ssr: false,
+	staticData: { breadcrumb: 'Museum Portal' },
 	beforeLoad: async ({ context, location }) => {
 		const staffMember = await context.queryClient.fetchQuery(meQueryOptions(context.apiClient));
 		if (!staffMember) {
@@ -38,20 +34,12 @@ function AdminLayout() {
 			<SidebarProvider>
 				<AppSidebar />
 				<SidebarInset id="overview" className="min-w-0">
-					<header className="flex h-16 items-center gap-3 border-b px-4">
-						<SidebarTrigger />
-						<Separator orientation="vertical" className="data-[orientation=vertical]:h-4" />
-						<Breadcrumb>
-							<BreadcrumbList>
-								<BreadcrumbItem>Museum Portal</BreadcrumbItem>
-								<BreadcrumbSeparator />
-								<BreadcrumbItem>
-									<BreadcrumbPage>Dashboard</BreadcrumbPage>
-								</BreadcrumbItem>
-							</BreadcrumbList>
-						</Breadcrumb>
-					</header>
-					<Outlet />
+					<HeaderActionsProvider>
+						<AppHeader />
+						<PageContent>
+							<Outlet />
+						</PageContent>
+					</HeaderActionsProvider>
 				</SidebarInset>
 			</SidebarProvider>
 		</TooltipProvider>

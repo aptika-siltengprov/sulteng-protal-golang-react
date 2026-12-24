@@ -1,3 +1,4 @@
+import { HeaderActions } from '@/components/common/app-shell/header-actions-context';
 import { RiDatabase2Line, RiRefreshLine, RiServerLine, RiGitBranchLine } from '@remixicon/react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -14,13 +15,17 @@ export function SystemStatus({ client }: { client?: typeof apiClient }) {
 	];
 	return (
 		<section id="status" className="grid gap-3">
-			<div className="flex items-center justify-between">
-				<h2 className="font-semibold">System status</h2>
-				<Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>
+			<h2 className="font-semibold">System status</h2>
+			<HeaderActions>
+				<Button
+					aria-label="Refresh system status"
+					disabled={isFetching}
+					onClick={() => void refetch()}
+				>
 					<RiRefreshLine data-icon="inline-start" />
 					{isFetching ? 'Refreshing…' : 'Refresh'}
 				</Button>
-			</div>
+			</HeaderActions>
 			<div className="grid gap-4 sm:grid-cols-3" aria-live="polite">
 				{metrics.map(({ title, value, icon: Icon }) => (
 					<Card key={title}>
