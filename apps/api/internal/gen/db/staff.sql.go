@@ -298,7 +298,9 @@ UPDATE staff_members
 SET
     is_active = TRUE,
     updated_at = NOW()
-WHERE id = $1 AND deleted_at IS NULL
+WHERE id = $1
+    AND deleted_at IS NULL
+    AND reset_required_before_enable = FALSE
 RETURNING
     id, email, display_name, password_hash, is_active,
     deleted_at, last_login_at, must_change_password, temp_password_expires_at,
@@ -429,6 +431,53 @@ type GetStaffMemberByIDRow struct {
 func (q *Queries) GetStaffMemberByID(ctx context.Context, id pgtype.UUID) (GetStaffMemberByIDRow, error) {
 	row := q.db.QueryRow(ctx, getStaffMemberByID, id)
 	var i GetStaffMemberByIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.DisplayName,
+		&i.PasswordHash,
+		&i.IsActive,
+		&i.DeletedAt,
+		&i.LastLoginAt,
+		&i.MustChangePassword,
+		&i.TempPasswordExpiresAt,
+		&i.ResetRequiredBeforeEnable,
+		&i.SessionVersion,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getStaffMemberByIDForUpdate = `-- name: GetStaffMemberByIDForUpdate :one
+SELECT
+    id, email, display_name, password_hash, is_active,
+    deleted_at, last_login_at, must_change_password, temp_password_expires_at,
+    reset_required_before_enable, session_version, created_at, updated_at
+FROM staff_members
+WHERE id = $1
+FOR UPDATE
+`
+
+type GetStaffMemberByIDForUpdateRow struct {
+	ID                        pgtype.UUID        `json:"id"`
+	Email                     string             `json:"email"`
+	DisplayName               string             `json:"display_name"`
+	PasswordHash              pgtype.Text        `json:"password_hash"`
+	IsActive                  bool               `json:"is_active"`
+	DeletedAt                 pgtype.Timestamptz `json:"deleted_at"`
+	LastLoginAt               pgtype.Timestamptz `json:"last_login_at"`
+	MustChangePassword        bool               `json:"must_change_password"`
+	TempPasswordExpiresAt     pgtype.Timestamptz `json:"temp_password_expires_at"`
+	ResetRequiredBeforeEnable bool               `json:"reset_required_before_enable"`
+	SessionVersion            int32              `json:"session_version"`
+	CreatedAt                 pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                 pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) GetStaffMemberByIDForUpdate(ctx context.Context, id pgtype.UUID) (GetStaffMemberByIDForUpdateRow, error) {
+	row := q.db.QueryRow(ctx, getStaffMemberByIDForUpdate, id)
+	var i GetStaffMemberByIDForUpdateRow
 	err := row.Scan(
 		&i.ID,
 		&i.Email,
@@ -813,7 +862,7 @@ SET
     display_name = $2,
     session_version = CASE WHEN $3::boolean THEN session_version + 1 ELSE session_version END,
     updated_at = NOW()
-WHERE id = $4
+WHERE id = $4 AND deleted_at IS NULL
 RETURNING
     id, email, display_name, password_hash, is_active,
     deleted_at, last_login_at, must_change_password, temp_password_expires_at,

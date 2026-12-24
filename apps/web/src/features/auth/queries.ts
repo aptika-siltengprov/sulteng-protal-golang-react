@@ -1,7 +1,7 @@
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
-import { extractProblemMessage, type LoginInput } from './model';
+import { extractProblemMessage, type LoginInput, type ProblemDetailsLike } from './model';
 
 export type StaffMember = components['schemas']['StaffMember'];
 
@@ -35,14 +35,28 @@ async function sendRequest<T>(request: () => Promise<T>): Promise<T> {
 	}
 }
 
+export function isTempPasswordExpiredError(error: unknown): error is AuthApiError {
+	return error instanceof AuthApiError && error.status === 401 && /expired/i.test(error.message);
+}
+
 export function meQueryOptions(client = defaultApiClient) {
 	return queryOptions({
 		queryKey: authKeys.me(),
 		staleTime: 5_000,
+		retry: (failureCount, error) => !isTempPasswordExpiredError(error) && failureCount < 3,
 		queryFn: async (): Promise<StaffMember | null> => {
 			const result = await sendRequest(() => client.GET('/auth/me'));
 
 			if (result.response.status === 401) {
+				const problem = result.error as (ProblemDetailsLike & { type?: string }) | undefined;
+				const authError = new AuthApiError(
+					extractProblemMessage(problem, 'Authentication required.'),
+					401,
+					problem?.type
+				);
+				if (isTempPasswordExpiredError(authError)) {
+					throw authError;
+				}
 				return null;
 			}
 

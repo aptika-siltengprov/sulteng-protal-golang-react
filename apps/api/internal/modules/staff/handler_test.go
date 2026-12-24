@@ -239,7 +239,6 @@ func TestStaffAPI_CreateListDetailPaginationAndValidation(t *testing.T) {
 	}, adminCookie)
 	assert.Equal(t, http.StatusUnprocessableEntity, badRec.Code)
 
-	// Create 11 staff members with distinct created_at timestamps to verify default page size 10 and newest-first ordering.
 	baseTime := time.Now().UTC().Add(-20 * time.Minute)
 	_, err := tx.Exec(context.Background(), "UPDATE staff_members SET created_at = $1 WHERE id = $2", baseTime, admin.ID)
 	require.NoError(t, err)

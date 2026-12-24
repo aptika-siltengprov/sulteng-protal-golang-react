@@ -1,6 +1,13 @@
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { z } from 'zod';
-import { LoginForm, meQueryOptions, resolveSafeRedirect } from '@/features/auth';
+import {
+	LoginForm,
+	authKeys,
+	isTempPasswordExpiredError,
+	meQueryOptions,
+	resolveSafeRedirect,
+	type StaffMember
+} from '@/features/auth';
 
 const loginSearchSchema = z.object({
 	redirect: z.string().optional()
@@ -10,7 +17,16 @@ export const Route = createFileRoute('/login')({
 	ssr: false,
 	validateSearch: loginSearchSchema,
 	beforeLoad: async ({ context, search }) => {
-		const staffMember = await context.queryClient.fetchQuery(meQueryOptions(context.apiClient));
+		let staffMember: StaffMember | null;
+		try {
+			staffMember = await context.queryClient.fetchQuery(meQueryOptions(context.apiClient));
+		} catch (error) {
+			if (isTempPasswordExpiredError(error)) {
+				context.queryClient.setQueryData(authKeys.me(), null);
+				return;
+			}
+			throw error;
+		}
 		if (staffMember?.mustChangePassword) {
 			throw redirect({
 				to: '/change-password',

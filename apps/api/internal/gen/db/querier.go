@@ -23,6 +23,7 @@ type Querier interface {
 	GetRoleByName(ctx context.Context, name string) (Role, error)
 	GetStaffMemberByEmail(ctx context.Context, email string) (GetStaffMemberByEmailRow, error)
 	GetStaffMemberByID(ctx context.Context, id pgtype.UUID) (GetStaffMemberByIDRow, error)
+	GetStaffMemberByIDForUpdate(ctx context.Context, id pgtype.UUID) (GetStaffMemberByIDForUpdateRow, error)
 	InsertStaffAuditLog(ctx context.Context, arg InsertStaffAuditLogParams) (StaffAuditLog, error)
 	ListRolesByStaffMemberID(ctx context.Context, staffMemberID pgtype.UUID) ([]Role, error)
 	ListStaffAuditLogsByTarget(ctx context.Context, targetStaffMemberID pgtype.UUID) ([]StaffAuditLog, error)

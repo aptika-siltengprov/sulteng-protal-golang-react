@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -304,7 +305,7 @@ func TestRepository_NoOpMutationsSkipAuditAndSessionBump(t *testing.T) {
 	assert.Equal(t, member.SessionVersion, enabledAgain.SessionVersion)
 	audits, err := repo.ListAuditByTarget(ctx, member.ID)
 	require.NoError(t, err)
-	assert.Len(t, audits, 1) // only staff.created
+	assert.Len(t, audits, 1)
 
 	sameName := "  NoOp User  "
 	sameEmail := "NOOP@MUSEUM.ORG"
@@ -652,4 +653,235 @@ func TestRepository_ResetPasswordAfterRestoreAuditAndSessionRevocation(t *testin
 		assert.NotContains(t, lower, "hash")
 		assert.NotContains(t, lower, "secret")
 	}
+}
+
+func waitForBlockedBackend(t *testing.T, pool *pgxpool.Pool, blockerPID int32) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		var blocked bool
+		err := pool.QueryRow(context.Background(), `
+			SELECT EXISTS (
+				SELECT 1
+				FROM pg_stat_activity
+				WHERE $1 = ANY(pg_blocking_pids(pid))
+			)
+		`, blockerPID).Scan(&blocked)
+		require.NoError(t, err)
+		if blocked {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatalf("timed out waiting for a backend to block on pid %d", blockerPID)
+}
+
+func setupConcurrentStaffFixture(t *testing.T, prefix string) (*pgxpool.Pool, *staff.Repository, staff.StaffMember, staff.StaffMember) {
+	t.Helper()
+	pool := dbtest.OpenPool(t)
+	ctx := context.Background()
+	repo := staff.NewRepository(pool)
+	tag := fmt.Sprintf("%s-%d", prefix, time.Now().UnixNano())
+
+	admin, err := repo.UpsertWithRole(ctx, staff.UpsertInput{
+		Email:       tag + "-admin@museum.org",
+		DisplayName: "Admin " + tag,
+		IsActive:    true,
+		RoleName:    staff.RoleAdministrator,
+	})
+	require.NoError(t, err)
+
+	target, err := repo.Create(ctx, staff.CreateInput{
+		ActorID:            admin.ID,
+		DisplayName:        "Target " + tag,
+		Email:              tag + "-target@museum.org",
+		Roles:              []string{staff.RoleEditor},
+		MustChangePassword: false,
+	})
+	require.NoError(t, err)
+
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), "DELETE FROM staff_audit_logs WHERE actor_id = $1 OR target_staff_member_id = $1 OR actor_id = $2 OR target_staff_member_id = $2", admin.ID, target.ID)
+		_, _ = pool.Exec(context.Background(), "DELETE FROM staff_members WHERE id IN ($1, $2)", target.ID, admin.ID)
+	})
+
+	return pool, repo, admin, target
+}
+
+func TestRepository_EnableRejectedAfterConcurrentDeleteAndRestore(t *testing.T) {
+	t.Run("delete_and_restore", func(t *testing.T) {
+		pool, repo, admin, target := setupConcurrentStaffFixture(t, "enable-del-restore")
+		ctx := context.Background()
+
+		_, err := repo.Disable(ctx, admin.ID, target.ID)
+		require.NoError(t, err)
+
+		tx, err := pool.Begin(ctx)
+		require.NoError(t, err)
+		defer func() { _ = tx.Rollback(ctx) }()
+
+		var blockerPID int32
+		require.NoError(t, tx.QueryRow(ctx, "SELECT pg_backend_pid()").Scan(&blockerPID))
+
+		_, err = tx.Exec(ctx, `
+			UPDATE staff_members
+			SET is_active = FALSE, deleted_at = NOW(), reset_required_before_enable = TRUE, session_version = session_version + 1, updated_at = NOW()
+			WHERE id = $1
+		`, target.ID)
+		require.NoError(t, err)
+		_, err = tx.Exec(ctx, `
+			UPDATE staff_members
+			SET is_active = FALSE, deleted_at = NULL, reset_required_before_enable = TRUE, updated_at = NOW()
+			WHERE id = $1
+		`, target.ID)
+		require.NoError(t, err)
+
+		errCh := make(chan error, 1)
+		go func() {
+			_, enableErr := repo.Enable(context.Background(), admin.ID, target.ID)
+			errCh <- enableErr
+		}()
+
+		waitForBlockedBackend(t, pool, blockerPID)
+		require.NoError(t, tx.Commit(ctx))
+
+		enableErr := <-errCh
+		assert.ErrorIs(t, enableErr, staff.ErrResetRequiredToEnable)
+
+		after, err := repo.GetByID(ctx, target.ID)
+		require.NoError(t, err)
+		assert.False(t, after.IsActive)
+		assert.True(t, after.ResetRequiredBeforeEnable)
+		assert.Nil(t, after.DeletedAt)
+	})
+
+	t.Run("soft_delete", func(t *testing.T) {
+		pool, repo, admin, target := setupConcurrentStaffFixture(t, "enable-del")
+		ctx := context.Background()
+
+		_, err := repo.Disable(ctx, admin.ID, target.ID)
+		require.NoError(t, err)
+
+		tx, err := pool.Begin(ctx)
+		require.NoError(t, err)
+		defer func() { _ = tx.Rollback(ctx) }()
+
+		var blockerPID int32
+		require.NoError(t, tx.QueryRow(ctx, "SELECT pg_backend_pid()").Scan(&blockerPID))
+
+		_, err = tx.Exec(ctx, `
+			UPDATE staff_members
+			SET is_active = FALSE, deleted_at = NOW(), reset_required_before_enable = TRUE, session_version = session_version + 1, updated_at = NOW()
+			WHERE id = $1
+		`, target.ID)
+		require.NoError(t, err)
+
+		errCh := make(chan error, 1)
+		go func() {
+			_, enableErr := repo.Enable(context.Background(), admin.ID, target.ID)
+			errCh <- enableErr
+		}()
+
+		waitForBlockedBackend(t, pool, blockerPID)
+		require.NoError(t, tx.Commit(ctx))
+
+		enableErr := <-errCh
+		assert.ErrorIs(t, enableErr, staff.ErrAlreadyDeleted)
+
+		after, err := repo.GetByID(ctx, target.ID)
+		require.NoError(t, err)
+		assert.False(t, after.IsActive)
+		assert.NotNil(t, after.DeletedAt)
+	})
+}
+
+func TestRepository_UpdateConcurrentTransactions(t *testing.T) {
+	t.Run("name_only_edit_preserves_concurrent_email_change", func(t *testing.T) {
+		pool, repo, admin, target := setupConcurrentStaffFixture(t, "upd-email-race")
+		ctx := context.Background()
+
+		tx, err := pool.Begin(ctx)
+		require.NoError(t, err)
+		defer func() { _ = tx.Rollback(ctx) }()
+
+		var blockerPID int32
+		require.NoError(t, tx.QueryRow(ctx, "SELECT pg_backend_pid()").Scan(&blockerPID))
+
+		newEmail := strings.Replace(target.Email, "-target@", "-changed@", 1)
+		_, err = tx.Exec(ctx, `
+			UPDATE staff_members
+			SET email = $1, session_version = session_version + 1, updated_at = NOW()
+			WHERE id = $2
+		`, newEmail, target.ID)
+		require.NoError(t, err)
+
+		newName := "Renamed Concurrently"
+		errCh := make(chan error, 1)
+		go func() {
+			_, updateErr := repo.Update(context.Background(), staff.UpdateInput{
+				ActorID:     admin.ID,
+				ID:          target.ID,
+				DisplayName: &newName,
+			})
+			errCh <- updateErr
+		}()
+
+		waitForBlockedBackend(t, pool, blockerPID)
+		require.NoError(t, tx.Commit(ctx))
+
+		require.NoError(t, <-errCh)
+
+		after, err := repo.GetByID(ctx, target.ID)
+		require.NoError(t, err)
+		assert.Equal(t, newName, after.DisplayName)
+		assert.Equal(t, newEmail, after.Email)
+		assert.Equal(t, target.SessionVersion+1, after.SessionVersion)
+	})
+
+	t.Run("name_only_edit_rejected_after_concurrent_soft_delete", func(t *testing.T) {
+		pool, repo, admin, target := setupConcurrentStaffFixture(t, "upd-del-race")
+		ctx := context.Background()
+
+		tx, err := pool.Begin(ctx)
+		require.NoError(t, err)
+		defer func() { _ = tx.Rollback(ctx) }()
+
+		var blockerPID int32
+		require.NoError(t, tx.QueryRow(ctx, "SELECT pg_backend_pid()").Scan(&blockerPID))
+
+		_, err = tx.Exec(ctx, `
+			UPDATE staff_members
+			SET is_active = FALSE, deleted_at = NOW(), reset_required_before_enable = TRUE, session_version = session_version + 1, updated_at = NOW()
+			WHERE id = $1
+		`, target.ID)
+		require.NoError(t, err)
+
+		newName := "Should Not Apply"
+		errCh := make(chan error, 1)
+		go func() {
+			_, updateErr := repo.Update(context.Background(), staff.UpdateInput{
+				ActorID:     admin.ID,
+				ID:          target.ID,
+				DisplayName: &newName,
+			})
+			errCh <- updateErr
+		}()
+
+		waitForBlockedBackend(t, pool, blockerPID)
+		require.NoError(t, tx.Commit(ctx))
+
+		updateErr := <-errCh
+		assert.ErrorIs(t, updateErr, staff.ErrAlreadyDeleted)
+
+		after, err := repo.GetByID(ctx, target.ID)
+		require.NoError(t, err)
+		assert.Equal(t, target.DisplayName, after.DisplayName)
+		assert.NotNil(t, after.DeletedAt)
+
+		audits, err := repo.ListAuditByTarget(ctx, target.ID)
+		require.NoError(t, err)
+		for _, a := range audits {
+			assert.NotEqual(t, staff.AuditActionUpdated, a.Action)
+		}
+	})
 }

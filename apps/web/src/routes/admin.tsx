@@ -5,13 +5,28 @@ import { AppHeader } from '@/components/common/app-shell/app-header';
 import { PageContent } from '@/components/common/app-shell/page-content';
 import { HeaderActionsProvider } from '@/components/common/app-shell/header-actions-context';
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
-import { isAdministrator, meQueryOptions } from '@/features/auth';
+import {
+	authKeys,
+	isAdministrator,
+	isTempPasswordExpiredError,
+	meQueryOptions,
+	type StaffMember
+} from '@/features/auth';
 
 export const Route = createFileRoute('/admin')({
 	ssr: false,
 	staticData: { breadcrumb: 'Museum Portal' },
 	beforeLoad: async ({ context, location }) => {
-		const staffMember = await context.queryClient.fetchQuery(meQueryOptions(context.apiClient));
+		let staffMember: StaffMember | null;
+		try {
+			staffMember = await context.queryClient.fetchQuery(meQueryOptions(context.apiClient));
+		} catch (error) {
+			if (isTempPasswordExpiredError(error)) {
+				context.queryClient.setQueryData(authKeys.me(), null);
+				throw redirect({ to: '/login' });
+			}
+			throw error;
+		}
 		const hash = location.hash
 			? location.hash.startsWith('#')
 				? location.hash

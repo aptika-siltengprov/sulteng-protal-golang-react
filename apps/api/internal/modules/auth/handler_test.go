@@ -356,7 +356,6 @@ func TestGetAuthMe_DeactivatedAfterLoginDestroysSession(t *testing.T) {
 	require.Equal(t, http.StatusUnauthorized, deactivatedRec.Code)
 	assert.Contains(t, deactivatedRec.Header().Get("Content-Type"), httpserver.ProblemJSONContentType)
 
-	// Even if reactivated afterwards, the previous session must stay destroyed.
 	rec.IsActive = true
 	store.byID[staffID] = rec
 
@@ -382,7 +381,6 @@ func TestGetAuthMe_DeletedAfterLoginDestroysSession(t *testing.T) {
 	require.Equal(t, http.StatusUnauthorized, deletedRec.Code)
 	assert.Contains(t, deletedRec.Header().Get("Content-Type"), httpserver.ProblemJSONContentType)
 
-	// Even if re-inserted afterwards, the previous session must stay destroyed.
 	store.byID[staffID] = staffRecord
 
 	afterRestoreRec := getMe(router, sessionCookie)
@@ -490,7 +488,6 @@ func TestGetAuthMe_NonPersistentSessionEnforces24HourServerCap(t *testing.T) {
 	require.Equal(t, http.StatusUnauthorized, afterCapRec.Code)
 	assert.Contains(t, afterCapRec.Header().Get("Content-Type"), httpserver.ProblemJSONContentType)
 
-	// Session must stay destroyed even if clock were somehow checked again.
 	currentTime = time.Date(2026, 12, 23, 10, 0, 0, 0, time.UTC)
 	afterDestroyRec := getMe(router, sessionCookie)
 	require.Equal(t, http.StatusUnauthorized, afterDestroyRec.Code)
@@ -618,7 +615,6 @@ func TestAuthTempPasswordExpiry_ReturnsSpecificMessageOnMeAndChangePassword(t *t
 	require.Equal(t, http.StatusUnauthorized, changeRec.Code)
 	assert.Contains(t, changeRec.Body.String(), "Temporary password has expired")
 
-	// Fresh session check for /auth/me expiry path.
 	currentTime = time.Date(2026, 12, 23, 9, 0, 0, 0, time.UTC)
 	loginRec2 := postLogin(router, map[string]any{
 		"email":    rec.Email,

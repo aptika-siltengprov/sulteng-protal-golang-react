@@ -266,7 +266,7 @@ func (r *Repository) Update(ctx context.Context, input UpdateInput) (StaffMember
 			}
 		}
 
-		current, err := loadActiveStaffMember(ctx, q, pgID)
+		current, err := loadNonDeletedStaffMemberForUpdate(ctx, q, pgID)
 		if err != nil {
 			return err
 		}
@@ -325,6 +325,9 @@ func (r *Repository) Update(ctx context.Context, input UpdateInput) (StaffMember
 			BumpSessionVersion: bumpSession,
 		})
 		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return resolveNonDeletedRejection(ctx, q, pgID)
+			}
 			if isUniqueViolation(err) {
 				return ErrEmailTaken
 			}
@@ -388,7 +391,7 @@ func (r *Repository) Disable(ctx context.Context, actorID, id string) (StaffMemb
 			return fmt.Errorf("acquire admin lock: %w", err)
 		}
 
-		current, err := loadActiveStaffMember(ctx, q, pgID)
+		current, err := loadNonDeletedStaffMemberForUpdate(ctx, q, pgID)
 		if err != nil {
 			return err
 		}
@@ -429,7 +432,7 @@ func (r *Repository) Enable(ctx context.Context, actorID, id string) (StaffMembe
 
 	var member StaffMember
 	err = r.withTx(ctx, func(q *gendb.Queries) error {
-		current, err := loadActiveStaffMember(ctx, q, pgID)
+		current, err := loadNonDeletedStaffMemberForUpdate(ctx, q, pgID)
 		if err != nil {
 			return err
 		}
@@ -443,6 +446,9 @@ func (r *Repository) Enable(ctx context.Context, actorID, id string) (StaffMembe
 
 		row, err := q.EnableStaffMember(ctx, pgID)
 		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return resolveEnableRejection(ctx, q, pgID)
+			}
 			return fmt.Errorf("enable staff member: %w", err)
 		}
 
@@ -476,7 +482,7 @@ func (r *Repository) SoftDelete(ctx context.Context, actorID, id string) (StaffM
 			return fmt.Errorf("acquire admin lock: %w", err)
 		}
 
-		current, err := loadActiveStaffMember(ctx, q, pgID)
+		current, err := loadNonDeletedStaffMemberForUpdate(ctx, q, pgID)
 		if err != nil {
 			return err
 		}
@@ -517,7 +523,7 @@ func (r *Repository) Restore(ctx context.Context, actorID, id string) (StaffMemb
 
 	var member StaffMember
 	err = r.withTx(ctx, func(q *gendb.Queries) error {
-		currentRow, err := q.GetStaffMemberByID(ctx, pgID)
+		currentRow, err := q.GetStaffMemberByIDForUpdate(ctx, pgID)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return ErrNotFound
@@ -559,7 +565,7 @@ func (r *Repository) ResetPassword(ctx context.Context, actorID, id, passwordHas
 
 	var member StaffMember
 	err = r.withTx(ctx, func(q *gendb.Queries) error {
-		current, err := loadActiveStaffMember(ctx, q, pgID)
+		current, err := loadNonDeletedStaffMemberForUpdate(ctx, q, pgID)
 		if err != nil {
 			return err
 		}
@@ -652,8 +658,8 @@ func (r *Repository) ListAuditByTarget(ctx context.Context, targetID string) ([]
 
 type staffRow = gendb.GetStaffMemberByIDRow
 
-func loadActiveStaffMember(ctx context.Context, q *gendb.Queries, pgID pgtype.UUID) (StaffMember, error) {
-	row, err := q.GetStaffMemberByID(ctx, pgID)
+func loadNonDeletedStaffMemberForUpdate(ctx context.Context, q *gendb.Queries, pgID pgtype.UUID) (StaffMember, error) {
+	row, err := q.GetStaffMemberByIDForUpdate(ctx, pgID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return StaffMember{}, ErrNotFound
@@ -664,6 +670,37 @@ func loadActiveStaffMember(ctx context.Context, q *gendb.Queries, pgID pgtype.UU
 		return StaffMember{}, ErrAlreadyDeleted
 	}
 	return hydrateFromRow(ctx, q, staffRow(row))
+}
+
+func resolveNonDeletedRejection(ctx context.Context, q *gendb.Queries, pgID pgtype.UUID) error {
+	row, err := q.GetStaffMemberByID(ctx, pgID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		return fmt.Errorf("get staff member: %w", err)
+	}
+	if row.DeletedAt.Valid {
+		return ErrAlreadyDeleted
+	}
+	return ErrNotFound
+}
+
+func resolveEnableRejection(ctx context.Context, q *gendb.Queries, pgID pgtype.UUID) error {
+	row, err := q.GetStaffMemberByID(ctx, pgID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		return fmt.Errorf("get staff member: %w", err)
+	}
+	if row.DeletedAt.Valid {
+		return ErrAlreadyDeleted
+	}
+	if row.ResetRequiredBeforeEnable {
+		return ErrResetRequiredToEnable
+	}
+	return fmt.Errorf("enable staff member: %w", pgx.ErrNoRows)
 }
 
 func ensureNotLastActiveAdmin(ctx context.Context, q *gendb.Queries, current StaffMember) error {

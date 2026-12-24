@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 export const MIN_PASSWORD_LENGTH = 8;
 export const STRONG_PASSWORD_LENGTH = 12;
 export const GENERATED_PASSWORD_LENGTH = 16;
@@ -105,12 +107,40 @@ export function evaluatePassword(password: string): PasswordEvaluation {
 export const PASSWORD_POLICY_ERROR = 'Choose a password that meets all requirements.';
 export const PASSWORD_REUSE_ERROR = 'New password must be different from your current password.';
 
+export const newPasswordSchema = z
+	.string()
+	.refine((value) => evaluatePassword(value).meetsPolicy, PASSWORD_POLICY_ERROR);
+
+const confirmMatches = (data: { newPassword: string; confirmPassword: string }) =>
+	data.confirmPassword.length === 0 || data.newPassword === data.confirmPassword;
+
+export const passwordConfirmationSchema = z
+	.object({
+		newPassword: z.string(),
+		confirmPassword: z.string().min(1, 'Please confirm your password.')
+	})
+	.refine(confirmMatches, {
+		message: 'Passwords do not match.',
+		path: ['confirmPassword']
+	});
+
+export const passwordChangeSchema = z
+	.object({
+		newPassword: newPasswordSchema,
+		confirmPassword: z.string().min(1, 'Please confirm your password.')
+	})
+	.refine(confirmMatches, {
+		message: 'Passwords do not match.',
+		path: ['confirmPassword']
+	});
+
 export function validateNewPassword(
 	newPassword: string,
 	options?: { currentPassword?: string }
 ): string | null {
-	if (!evaluatePassword(newPassword).meetsPolicy) {
-		return PASSWORD_POLICY_ERROR;
+	const parsed = newPasswordSchema.safeParse(newPassword);
+	if (!parsed.success) {
+		return parsed.error.issues[0]?.message ?? PASSWORD_POLICY_ERROR;
 	}
 	if (options?.currentPassword && newPassword === options.currentPassword) {
 		return PASSWORD_REUSE_ERROR;
@@ -122,11 +152,9 @@ export function validatePasswordConfirmation(
 	newPassword: string,
 	confirmPassword: string
 ): string | null {
-	if (!confirmPassword) {
-		return 'Please confirm your password.';
-	}
-	if (newPassword !== confirmPassword) {
-		return 'Passwords do not match.';
+	const parsed = passwordConfirmationSchema.safeParse({ newPassword, confirmPassword });
+	if (!parsed.success) {
+		return parsed.error.issues[0]?.message ?? 'Passwords do not match.';
 	}
 	return null;
 }

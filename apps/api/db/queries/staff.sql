@@ -14,6 +14,15 @@ SELECT
 FROM staff_members
 WHERE id = sqlc.arg(id);
 
+-- name: GetStaffMemberByIDForUpdate :one
+SELECT
+    id, email, display_name, password_hash, is_active,
+    deleted_at, last_login_at, must_change_password, temp_password_expires_at,
+    reset_required_before_enable, session_version, created_at, updated_at
+FROM staff_members
+WHERE id = sqlc.arg(id)
+FOR UPDATE;
+
 -- name: ListRolesByStaffMemberID :many
 SELECT r.id, r.name, r.description
 FROM roles r
@@ -68,7 +77,7 @@ SET
     display_name = sqlc.arg(display_name),
     session_version = CASE WHEN sqlc.arg(bump_session_version)::boolean THEN session_version + 1 ELSE session_version END,
     updated_at = NOW()
-WHERE id = sqlc.arg(id)
+WHERE id = sqlc.arg(id) AND deleted_at IS NULL
 RETURNING
     id, email, display_name, password_hash, is_active,
     deleted_at, last_login_at, must_change_password, temp_password_expires_at,
@@ -91,7 +100,9 @@ UPDATE staff_members
 SET
     is_active = TRUE,
     updated_at = NOW()
-WHERE id = sqlc.arg(id) AND deleted_at IS NULL
+WHERE id = sqlc.arg(id)
+    AND deleted_at IS NULL
+    AND reset_required_before_enable = FALSE
 RETURNING
     id, email, display_name, password_hash, is_active,
     deleted_at, last_login_at, must_change_password, temp_password_expires_at,

@@ -14,12 +14,14 @@ import {
 	AuthApiError,
 	authKeys,
 	changePasswordMutationOptions,
+	isTempPasswordExpiredError,
 	logoutMutationOptions,
 	type StaffMember
 } from './queries';
 
 export interface ForcedPasswordChangeFormProps {
-	staffMember: StaffMember;
+	staffMember: StaffMember | null;
+	expired?: boolean;
 	client?: typeof defaultApiClient;
 	onSuccess?: (staff: StaffMember) => void;
 	onSignedOut?: () => void;
@@ -28,6 +30,7 @@ export interface ForcedPasswordChangeFormProps {
 
 export function ForcedPasswordChangeForm({
 	staffMember,
+	expired = false,
 	client = defaultApiClient,
 	onSuccess,
 	onSignedOut,
@@ -40,7 +43,9 @@ export function ForcedPasswordChangeForm({
 	const [confirmError, setConfirmError] = useState<string | undefined>();
 	const [expiredFromServer, setExpiredFromServer] = useState(false);
 
-	const isExpired = expiredFromServer || isTempPasswordExpired(staffMember);
+	const isExpired =
+		expired || expiredFromServer || (staffMember !== null && isTempPasswordExpired(staffMember));
+	const sessionDestroyed = expired && staffMember === null;
 
 	const changeMutation = useMutation({
 		...changePasswordMutationOptions(client),
@@ -52,11 +57,11 @@ export function ForcedPasswordChangeForm({
 		},
 		onError: (error) => {
 			if (error instanceof AuthApiError && error.status === 401) {
-				if (/expired/i.test(error.message)) {
+				queryClient.setQueryData(authKeys.me(), null);
+				if (isTempPasswordExpiredError(error)) {
 					setExpiredFromServer(true);
 					return;
 				}
-				queryClient.setQueryData(authKeys.me(), null);
 				onSessionRevoked?.();
 			}
 		}
@@ -157,10 +162,20 @@ export function ForcedPasswordChangeForm({
 					variant="outline"
 					className="w-full"
 					disabled={isBusy}
-					onClick={() => logoutMutation.mutate()}
+					onClick={() => {
+						if (sessionDestroyed) {
+							onSignedOut?.();
+							return;
+						}
+						logoutMutation.mutate();
+					}}
 				>
 					<RiLogoutBoxRLine data-icon="inline-start" />
-					{logoutMutation.isPending ? 'Signing out...' : 'Sign out'}
+					{sessionDestroyed
+						? 'Back to sign in'
+						: logoutMutation.isPending
+							? 'Signing out...'
+							: 'Sign out'}
 				</Button>
 			</div>
 		</div>

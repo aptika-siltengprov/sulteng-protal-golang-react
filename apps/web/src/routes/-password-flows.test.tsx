@@ -41,7 +41,11 @@ function jsonResponse(body: unknown, status = 200) {
 	});
 }
 
-function renderApp(initialEntry: string, fetchMock: typeof globalThis.fetch) {
+function renderApp(
+	initialEntry: string,
+	fetchMock: typeof globalThis.fetch,
+	options?: { retry?: false | number }
+) {
 	vi.stubGlobal('matchMedia', () => ({
 		matches: false,
 		addEventListener: vi.fn(),
@@ -49,7 +53,7 @@ function renderApp(initialEntry: string, fetchMock: typeof globalThis.fetch) {
 	}));
 	const queryClient = new QueryClient({
 		defaultOptions: {
-			queries: { retry: false },
+			queries: options?.retry !== undefined ? { retry: options.retry } : { retry: false },
 			mutations: { retry: false }
 		}
 	});
@@ -240,6 +244,106 @@ describe('Forced password change flows', () => {
 			await screen.findByRole('heading', { name: 'Temporary password expired' })
 		).toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Update password' })).not.toBeInTheDocument();
+	});
+
+	it('preserves expired recovery guidance on /change-password reload without retrying 401', async () => {
+		const user = userEvent.setup();
+		let meCalls = 0;
+
+		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
+			const req = input as Request;
+			if (req.url === 'http://localhost/api/v1/auth/me') {
+				meCalls += 1;
+				if (meCalls === 1) {
+					return jsonResponse(
+						{
+							type: 'https://museum-portal.local/problems/unauthorized',
+							title: 'Unauthorized',
+							status: 401,
+							detail: 'Temporary password has expired. Ask an administrator to reset it.'
+						},
+						401
+					);
+				}
+				return jsonResponse(
+					{
+						type: 'https://museum-portal.local/problems/unauthorized',
+						title: 'Unauthorized',
+						status: 401,
+						detail: 'Authentication required.'
+					},
+					401
+				);
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		const { router } = renderApp('/change-password', fetchMock, { retry: 3 });
+
+		expect(
+			await screen.findByRole('heading', { name: 'Temporary password expired' })
+		).toBeInTheDocument();
+		expect(screen.getByText(/contact a museum administrator/i)).toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'Update password' })).not.toBeInTheDocument();
+		expect(router.state.location.pathname).toBe('/change-password');
+		expect(meCalls).toBe(1);
+
+		await user.click(screen.getByRole('button', { name: 'Back to sign in' }));
+
+		expect(await screen.findByRole('heading', { name: 'Mee At Portal' })).toBeInTheDocument();
+		await waitFor(() => {
+			expect(router.state.location.pathname).toBe('/login');
+		});
+	});
+
+	it('redirects /change-password reload to /login on ordinary session revocation', async () => {
+		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
+			const req = input as Request;
+			if (req.url === 'http://localhost/api/v1/auth/me') {
+				return jsonResponse(
+					{
+						type: 'https://museum-portal.local/problems/unauthorized',
+						title: 'Unauthorized',
+						status: 401,
+						detail: 'Authentication required.'
+					},
+					401
+				);
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		const { router } = renderApp('/change-password', fetchMock);
+
+		expect(await screen.findByRole('heading', { name: 'Mee At Portal' })).toBeInTheDocument();
+		await waitFor(() => {
+			expect(router.state.location.pathname).toBe('/login');
+		});
+	});
+
+	it('redirects /admin reload to /login when /auth/me reports expired temporary password', async () => {
+		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
+			const req = input as Request;
+			if (req.url === 'http://localhost/api/v1/auth/me') {
+				return jsonResponse(
+					{
+						type: 'https://museum-portal.local/problems/unauthorized',
+						title: 'Unauthorized',
+						status: 401,
+						detail: 'Temporary password has expired. Ask an administrator to reset it.'
+					},
+					401
+				);
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		const { router } = renderApp('/admin', fetchMock, { retry: 3 });
+
+		expect(await screen.findByRole('heading', { name: 'Mee At Portal' })).toBeInTheDocument();
+		await waitFor(() => {
+			expect(router.state.location.pathname).toBe('/login');
+		});
 	});
 
 	it('shows an error alert when sign out fails on forced password change', async () => {

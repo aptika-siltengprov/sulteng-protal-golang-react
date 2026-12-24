@@ -5,6 +5,7 @@ import {
 	isTempPasswordExpired,
 	PASSWORD_POLICY_ERROR,
 	PASSWORD_REUSE_ERROR,
+	passwordChangeSchema,
 	validateNewPassword,
 	validatePasswordConfirmation
 } from './model.password';
@@ -103,6 +104,35 @@ describe('validatePasswordConfirmation', () => {
 		expect(validatePasswordConfirmation('Ab1defgh', '')).toBe('Please confirm your password.');
 		expect(validatePasswordConfirmation('Ab1defgh', 'Ab1defgX')).toBe('Passwords do not match.');
 		expect(validatePasswordConfirmation('Ab1defgh', 'Ab1defgh')).toBeNull();
+	});
+});
+
+describe('passwordChangeSchema', () => {
+	it('validates both password policy and confirmation with Zod', () => {
+		const weak = passwordChangeSchema.safeParse({ newPassword: 'weak', confirmPassword: '' });
+		expect(weak.success).toBe(false);
+		if (!weak.success) {
+			expect(weak.error.issues.map((issue) => issue.path[0])).toEqual([
+				'newPassword',
+				'confirmPassword'
+			]);
+		}
+
+		const mismatch = passwordChangeSchema.safeParse({
+			newPassword: 'ValidPassword1',
+			confirmPassword: 'DifferentPassword1'
+		});
+		expect(mismatch.success).toBe(false);
+		if (!mismatch.success) {
+			expect(mismatch.error.issues[0]?.message).toBe('Passwords do not match.');
+		}
+
+		expect(
+			passwordChangeSchema.safeParse({
+				newPassword: 'ValidPassword1',
+				confirmPassword: 'ValidPassword1'
+			}).success
+		).toBe(true);
 	});
 });
 

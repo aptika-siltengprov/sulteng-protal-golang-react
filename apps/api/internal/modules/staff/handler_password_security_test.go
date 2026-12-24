@@ -146,7 +146,6 @@ func TestTempPasswordLifecycle_RestrictionsExpiryReissueAndForcedChange(t *testi
 	require.NotNil(t, created.TempPasswordExpiresAt)
 	assert.Equal(t, clock.Now().Add(24*time.Hour), created.TempPasswordExpiresAt.UTC())
 
-	// Login succeeds with temporary password even with stayLoggedIn=true, reporting mustChangePassword=true.
 	loginRec := doJSON(router, http.MethodPost, "/api/v1/auth/login", map[string]any{
 		"email":        tag + "-newadmin@museum.org",
 		"password":     "TempPassword1",
@@ -187,7 +186,6 @@ func TestTempPasswordLifecycle_RestrictionsExpiryReissueAndForcedChange(t *testi
 	}, tempCookie)
 	require.Equal(t, http.StatusUnprocessableEntity, weakRec.Code)
 
-	// Advance clock by 24h: temporary password and session are now expired.
 	clock.Advance(24 * time.Hour)
 
 	expiredLogin := doJSON(router, http.MethodPost, "/api/v1/auth/login", map[string]any{
@@ -214,14 +212,12 @@ func TestTempPasswordLifecycle_RestrictionsExpiryReissueAndForcedChange(t *testi
 	require.Equal(t, http.StatusOK, login2.Code)
 	tempCookie2 := login2.Result().Cookies()[0]
 
-	// Keep a second temporary session active across forced change to prove it is revoked.
 	otherTempCookie := seedFreshSession(t, router, tag+"-newadmin@museum.org", "TempPassword2")
 
 	logoutCookie := seedFreshSession(t, router, tag+"-newadmin@museum.org", "TempPassword2")
 	logoutRec := doJSON(router, http.MethodPost, "/api/v1/auth/logout", nil, logoutCookie)
 	assert.Equal(t, http.StatusNoContent, logoutRec.Code)
 
-	// Valid forced change keeps current device signed in, revokes other temporary sessions, and unlocks API.
 	changeRec := doJSON(router, http.MethodPost, "/api/v1/auth/change-password", map[string]any{
 		"newPassword": "PermanentPassword9",
 	}, tempCookie2)
@@ -258,7 +254,6 @@ func TestForcedPasswordChange_ResetsSessionExpiryCap(t *testing.T) {
 	}, tempCookie)
 	require.Equal(t, http.StatusOK, changeRec.Code)
 
-	// Advance past the old TempPasswordExpiresAt; the replaced session should stay valid for a full lifetime.
 	clock.Advance(2 * time.Hour)
 	meRec := doJSON(router, http.MethodGet, "/api/v1/auth/me", nil, tempCookie)
 	assert.Equal(t, http.StatusOK, meRec.Code)
