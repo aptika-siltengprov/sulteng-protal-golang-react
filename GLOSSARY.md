@@ -25,8 +25,14 @@ A scheduled museum activity for visitors, such as a lecture, workshop, or guided
 _Avoid_: Program, activity, session
 
 **Staff Member**:
-An authenticated museum employee or contributor with access to internal management features, governed by one or more **Roles**.
+A museum employee or contributor whose access to internal management features is governed by one or more **Roles**.
 _Avoid_: User, account, admin (use **Role** for permissions)
+
+**Disabled Staff Member**:
+A **Staff Member** whose access is temporarily suspended and can be reactivated.
+
+**Deleted Staff Member**:
+A **Staff Member** removed from the current staff directory whose identity and email remain reserved for historical attribution and possible restoration.
 
 **Role**:
 A named set of permissions assigned to a **Staff Member** under RBAC (for example, curator, editor, administrator).
