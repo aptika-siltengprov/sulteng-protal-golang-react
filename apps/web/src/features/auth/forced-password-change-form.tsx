@@ -4,10 +4,9 @@ import { useState, type FormEvent } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
-import type { StaffMember } from './model';
 import {
-	evaluatePassword,
 	isTempPasswordExpired,
+	validateNewPassword,
 	validatePasswordConfirmation
 } from './model.password';
 import { PasswordFields } from './password-fields';
@@ -15,7 +14,8 @@ import {
 	AuthApiError,
 	authKeys,
 	changePasswordMutationOptions,
-	logoutMutationOptions
+	logoutMutationOptions,
+	type StaffMember
 } from './queries';
 
 export interface ForcedPasswordChangeFormProps {
@@ -72,10 +72,7 @@ export function ForcedPasswordChangeForm({
 
 	function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		const evaluation = evaluatePassword(newPassword);
-		const nextPasswordError = evaluation.meetsPolicy
-			? undefined
-			: 'Choose a password that meets all requirements.';
+		const nextPasswordError = validateNewPassword(newPassword) ?? undefined;
 		const nextConfirmError =
 			validatePasswordConfirmation(newPassword, confirmPassword) ?? undefined;
 
@@ -83,6 +80,7 @@ export function ForcedPasswordChangeForm({
 		setConfirmError(nextConfirmError);
 
 		if (nextPasswordError || nextConfirmError) {
+			changeMutation.reset();
 			return;
 		}
 
@@ -91,40 +89,20 @@ export function ForcedPasswordChangeForm({
 
 	const serverError =
 		changeMutation.error instanceof Error && !isExpired ? changeMutation.error.message : null;
-
-	if (isExpired) {
-		return (
-			<div className="mx-auto flex w-full max-w-sm flex-col gap-6">
-				<div className="flex flex-col items-center gap-2 text-center">
-					<img src="/cat-logo.svg" alt="" className="size-16 dark:invert" />
-					<h1 className="text-xl font-bold tracking-tight">Temporary password expired</h1>
-					<p className="text-muted-foreground text-sm">
-						Your temporary password has expired. Please contact a museum administrator to issue a
-						replacement password before signing in again.
-					</p>
-				</div>
-
-				<Button
-					type="button"
-					variant="outline"
-					className="w-full"
-					disabled={logoutMutation.isPending}
-					onClick={() => logoutMutation.mutate()}
-				>
-					<RiLogoutBoxRLine data-icon="inline-start" />
-					{logoutMutation.isPending ? 'Signing out...' : 'Sign out'}
-				</Button>
-			</div>
-		);
-	}
+	const logoutError = logoutMutation.error instanceof Error ? logoutMutation.error.message : null;
+	const isBusy = changeMutation.isPending || logoutMutation.isPending;
 
 	return (
 		<div className="mx-auto flex w-full max-w-sm flex-col gap-6">
 			<div className="flex flex-col items-center gap-2 text-center">
 				<img src="/cat-logo.svg" alt="" className="size-16 dark:invert" />
-				<h1 className="text-xl font-bold tracking-tight">Change your password</h1>
+				<h1 className="text-xl font-bold tracking-tight">
+					{isExpired ? 'Temporary password expired' : 'Change your password'}
+				</h1>
 				<p className="text-muted-foreground text-sm">
-					Replace your temporary password before accessing the staff workspace.
+					{isExpired
+						? 'Your temporary password has expired. Please contact a museum administrator to issue a replacement password before signing in again.'
+						: 'Replace your temporary password before accessing the staff workspace.'}
 				</p>
 			</div>
 
@@ -135,47 +113,56 @@ export function ForcedPasswordChangeForm({
 				</Alert>
 			) : null}
 
-			<form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-				<PasswordFields
-					idPrefix="forced-password"
-					password={newPassword}
-					confirmPassword={confirmPassword}
-					onPasswordChange={(value) => {
-						setNewPassword(value);
-						if (passwordError) {
-							setPasswordError(undefined);
-						}
-					}}
-					onConfirmPasswordChange={(value) => {
-						setConfirmPassword(value);
-						if (confirmError) {
-							setConfirmError(undefined);
-						}
-					}}
-					passwordError={passwordError}
-					confirmError={confirmError}
-					disabled={changeMutation.isPending || logoutMutation.isPending}
-				/>
+			{logoutError ? (
+				<Alert variant="destructive">
+					<RiErrorWarningFill />
+					<AlertDescription>{logoutError}</AlertDescription>
+				</Alert>
+			) : null}
 
-				<Button
-					type="submit"
-					className="w-full"
-					disabled={changeMutation.isPending || logoutMutation.isPending}
-				>
-					{changeMutation.isPending ? 'Updating password...' : 'Update password'}
-				</Button>
+			<div className="flex flex-col gap-4">
+				{!isExpired ? (
+					<form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+						<PasswordFields
+							idPrefix="forced-password"
+							password={newPassword}
+							confirmPassword={confirmPassword}
+							onPasswordChange={(value) => {
+								setNewPassword(value);
+								changeMutation.reset();
+								if (passwordError) {
+									setPasswordError(undefined);
+								}
+							}}
+							onConfirmPasswordChange={(value) => {
+								setConfirmPassword(value);
+								changeMutation.reset();
+								if (confirmError) {
+									setConfirmError(undefined);
+								}
+							}}
+							passwordError={passwordError}
+							confirmError={confirmError}
+							disabled={isBusy}
+						/>
+
+						<Button type="submit" className="w-full" disabled={isBusy}>
+							{changeMutation.isPending ? 'Updating password...' : 'Update password'}
+						</Button>
+					</form>
+				) : null}
 
 				<Button
 					type="button"
 					variant="outline"
 					className="w-full"
-					disabled={changeMutation.isPending || logoutMutation.isPending}
+					disabled={isBusy}
 					onClick={() => logoutMutation.mutate()}
 				>
 					<RiLogoutBoxRLine data-icon="inline-start" />
 					{logoutMutation.isPending ? 'Signing out...' : 'Sign out'}
 				</Button>
-			</form>
+			</div>
 		</div>
 	);
 }

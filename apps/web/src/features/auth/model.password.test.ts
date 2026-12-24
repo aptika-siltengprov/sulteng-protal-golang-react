@@ -3,6 +3,9 @@ import {
 	evaluatePassword,
 	generateStrongPassword,
 	isTempPasswordExpired,
+	PASSWORD_POLICY_ERROR,
+	PASSWORD_REUSE_ERROR,
+	validateNewPassword,
 	validatePasswordConfirmation
 } from './model.password';
 
@@ -18,26 +21,26 @@ describe('evaluatePassword', () => {
 			label: 'Weak',
 			meetsPolicy: false
 		});
-		expect(evaluatePassword('abcdefgh')).toMatchObject({
-			strength: 'weak',
-			label: 'Weak',
-			meetsPolicy: false
-		});
-		expect(evaluatePassword('ABCDEFGH1')).toMatchObject({
-			strength: 'weak',
-			label: 'Weak',
-			meetsPolicy: false
-		});
-		expect(evaluatePassword('Abcdefgh')).toMatchObject({
-			strength: 'weak',
-			label: 'Weak',
-			meetsPolicy: false
-		});
-		expect(evaluatePassword('abcdefg1')).toMatchObject({
-			strength: 'weak',
-			label: 'Weak',
-			meetsPolicy: false
-		});
+		expect(
+			evaluatePassword('Ab1defg')
+				.requirements.filter((r) => !r.met)
+				.map((r) => r.key)
+		).toEqual(['minLength']);
+		expect(
+			evaluatePassword('abcdefg1')
+				.requirements.filter((r) => !r.met)
+				.map((r) => r.key)
+		).toEqual(['uppercase']);
+		expect(
+			evaluatePassword('ABCDEFGH1')
+				.requirements.filter((r) => !r.met)
+				.map((r) => r.key)
+		).toEqual(['lowercase']);
+		expect(
+			evaluatePassword('Abcdefgh')
+				.requirements.filter((r) => !r.met)
+				.map((r) => r.key)
+		).toEqual(['digit']);
 	});
 
 	it('marks valid passwords with 8 to 11 characters as Fair even with a symbol', () => {
@@ -60,6 +63,18 @@ describe('evaluatePassword', () => {
 			meetsPolicy: true,
 			hasSymbol: false
 		});
+		expect(evaluatePassword('Ab1defghijké')).toMatchObject({
+			strength: 'good',
+			label: 'Good',
+			meetsPolicy: true,
+			hasSymbol: false
+		});
+		expect(evaluatePassword('Ab1defghijk ')).toMatchObject({
+			strength: 'good',
+			label: 'Good',
+			meetsPolicy: true,
+			hasSymbol: false
+		});
 	});
 
 	it('marks valid passwords with 12 or more characters and a symbol as Strong', () => {
@@ -69,6 +84,17 @@ describe('evaluatePassword', () => {
 			meetsPolicy: true,
 			hasSymbol: true
 		});
+	});
+});
+
+describe('validateNewPassword', () => {
+	it('rejects weak passwords and reuse of current password', () => {
+		expect(validateNewPassword('weak')).toBe(PASSWORD_POLICY_ERROR);
+		expect(validateNewPassword('Ab1defgh', { currentPassword: 'Ab1defgh' })).toBe(
+			PASSWORD_REUSE_ERROR
+		);
+		expect(validateNewPassword('Ab1defgh', { currentPassword: 'OtherPass1' })).toBeNull();
+		expect(validateNewPassword('Ab1defgh')).toBeNull();
 	});
 });
 

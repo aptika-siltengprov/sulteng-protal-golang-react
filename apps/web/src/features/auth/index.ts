@@ -9,8 +9,7 @@ export {
 	loginSchema,
 	resolveSafeRedirect,
 	type LoginInput,
-	type ProblemDetailsLike,
-	type StaffMember
+	type ProblemDetailsLike
 } from './model';
 export {
 	GENERATED_PASSWORD_LENGTH,
@@ -35,5 +34,6 @@ export {
 	loginMutationOptions,
 	logoutMutationOptions,
 	meQueryOptions,
-	type ChangePasswordInput
+	type ChangePasswordInput,
+	type StaffMember
 } from './queries';

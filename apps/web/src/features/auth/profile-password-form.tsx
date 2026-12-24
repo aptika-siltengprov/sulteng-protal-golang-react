@@ -1,21 +1,19 @@
-import {
-	RiCheckboxCircleFill,
-	RiErrorWarningFill,
-	RiEyeLine,
-	RiEyeOffLine
-} from '@remixicon/react';
+import { RiCheckboxCircleFill, RiErrorWarningFill } from '@remixicon/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
-import type { StaffMember } from './model';
-import { evaluatePassword, validatePasswordConfirmation } from './model.password';
+import {
+	PASSWORD_REUSE_ERROR,
+	validateNewPassword,
+	validatePasswordConfirmation
+} from './model.password';
 import { PasswordFields } from './password-fields';
-import { AuthApiError, authKeys, changePasswordMutationOptions } from './queries';
+import { PasswordInput } from './password-input';
+import { AuthApiError, authKeys, changePasswordMutationOptions, type StaffMember } from './queries';
 
 export interface ProfilePasswordFormProps {
 	client?: typeof defaultApiClient;
@@ -63,13 +61,7 @@ export function ProfilePasswordForm({
 		setSucceeded(false);
 
 		const nextCurrentError = currentPassword ? undefined : 'Current password is required.';
-		const evaluation = evaluatePassword(newPassword);
-		let nextPasswordError: string | undefined;
-		if (!evaluation.meetsPolicy) {
-			nextPasswordError = 'Choose a password that meets all requirements.';
-		} else if (currentPassword && newPassword === currentPassword) {
-			nextPasswordError = 'New password must be different from your current password.';
-		}
+		const nextPasswordError = validateNewPassword(newPassword, { currentPassword }) ?? undefined;
 		const nextConfirmError =
 			validatePasswordConfirmation(newPassword, confirmPassword) ?? undefined;
 
@@ -78,6 +70,7 @@ export function ProfilePasswordForm({
 		setConfirmError(nextConfirmError);
 
 		if (nextCurrentError || nextPasswordError || nextConfirmError) {
+			changeMutation.reset();
 			return;
 		}
 
@@ -116,40 +109,32 @@ export function ProfilePasswordForm({
 
 					<div className="flex flex-col gap-1.5">
 						<Label htmlFor="profile-current-password">Current password</Label>
-						<div className="relative">
-							<Input
-								id="profile-current-password"
-								name="currentPassword"
-								type={showCurrentPassword ? 'text' : 'password'}
-								autoComplete="current-password"
-								className="pr-9"
-								value={currentPassword}
-								onChange={(e) => {
-									setCurrentPassword(e.target.value);
-									if (currentError) {
-										setCurrentError(undefined);
-									}
-									if (succeeded) {
-										setSucceeded(false);
-									}
-								}}
-								aria-invalid={Boolean(currentError)}
-								aria-describedby={currentError ? 'profile-current-password-error' : undefined}
-								disabled={changeMutation.isPending}
-							/>
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-xs"
-								className="absolute top-1/2 right-1 -translate-y-1/2"
-								onClick={() => setShowCurrentPassword((prev) => !prev)}
-								aria-label={showCurrentPassword ? 'Hide current password' : 'Show current password'}
-								aria-pressed={showCurrentPassword}
-								disabled={changeMutation.isPending}
-							>
-								{showCurrentPassword ? <RiEyeOffLine /> : <RiEyeLine />}
-							</Button>
-						</div>
+						<PasswordInput
+							id="profile-current-password"
+							name="currentPassword"
+							autoComplete="current-password"
+							value={currentPassword}
+							onChange={(value) => {
+								setCurrentPassword(value);
+								changeMutation.reset();
+								if (currentError) {
+									setCurrentError(undefined);
+								}
+								if (passwordError === PASSWORD_REUSE_ERROR) {
+									setPasswordError(undefined);
+								}
+								if (succeeded) {
+									setSucceeded(false);
+								}
+							}}
+							visible={showCurrentPassword}
+							onToggleVisible={() => setShowCurrentPassword((prev) => !prev)}
+							showLabel="Show current password"
+							hideLabel="Hide current password"
+							invalid={Boolean(currentError)}
+							describedBy={currentError ? 'profile-current-password-error' : undefined}
+							disabled={changeMutation.isPending}
+						/>
 						{currentError ? (
 							<p id="profile-current-password-error" className="text-destructive text-xs">
 								{currentError}
@@ -165,6 +150,7 @@ export function ProfilePasswordForm({
 						confirmPassword={confirmPassword}
 						onPasswordChange={(value) => {
 							setNewPassword(value);
+							changeMutation.reset();
 							if (passwordError) {
 								setPasswordError(undefined);
 							}
@@ -174,6 +160,7 @@ export function ProfilePasswordForm({
 						}}
 						onConfirmPasswordChange={(value) => {
 							setConfirmPassword(value);
+							changeMutation.reset();
 							if (confirmError) {
 								setConfirmError(undefined);
 							}

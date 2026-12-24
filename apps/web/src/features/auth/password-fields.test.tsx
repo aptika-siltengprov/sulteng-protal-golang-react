@@ -130,4 +130,53 @@ describe('PasswordFields', () => {
 			await screen.findByText('Could not copy password. Copy it manually.')
 		).toBeInTheDocument();
 	});
+
+	it('shows fallback error when navigator.clipboard is unavailable', async () => {
+		const user = userEvent.setup();
+		Object.defineProperty(navigator, 'clipboard', {
+			value: undefined,
+			configurable: true
+		});
+
+		render(<ControlledPasswordFields allowCopy initialPassword="Ab1!efghijkl" />);
+
+		await user.click(screen.getByRole('button', { name: 'Copy password' }));
+		expect(
+			await screen.findByText('Could not copy password. Copy it manually.')
+		).toBeInTheDocument();
+	});
+
+	it('hides stale copied feedback when password changes externally', async () => {
+		const user = userEvent.setup();
+		const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
+		Object.defineProperty(navigator, 'clipboard', {
+			value: { writeText },
+			configurable: true
+		});
+
+		const { rerender } = render(
+			<PasswordFields
+				password="Ab1!efghijkl"
+				confirmPassword="Ab1!efghijkl"
+				onPasswordChange={vi.fn()}
+				onConfirmPasswordChange={vi.fn()}
+				allowCopy
+			/>
+		);
+
+		await user.click(screen.getByRole('button', { name: 'Copy password' }));
+		expect(await screen.findByText('Password copied.')).toBeInTheDocument();
+
+		rerender(
+			<PasswordFields
+				password="Different12!"
+				confirmPassword="Different12!"
+				onPasswordChange={vi.fn()}
+				onConfirmPasswordChange={vi.fn()}
+				allowCopy
+			/>
+		);
+
+		expect(screen.queryByText('Password copied.')).not.toBeInTheDocument();
+	});
 });

@@ -1,17 +1,10 @@
-import {
-	RiCheckLine,
-	RiCloseLine,
-	RiEyeLine,
-	RiEyeOffLine,
-	RiFileCopyLine,
-	RiRefreshLine
-} from '@remixicon/react';
+import { RiCheckLine, RiCloseLine, RiFileCopyLine, RiRefreshLine } from '@remixicon/react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { evaluatePassword, generateStrongPassword, type PasswordStrength } from './model.password';
+import { PasswordInput } from './password-input';
 
 export interface PasswordFieldsProps {
 	password: string;
@@ -49,7 +42,10 @@ const strengthStyles: Record<
 	}
 };
 
-type CopyStatus = 'idle' | 'copied' | 'error';
+interface CopyState {
+	status: 'copied' | 'error';
+	password: string;
+}
 
 export function PasswordFields({
 	password,
@@ -70,8 +66,9 @@ export function PasswordFields({
 }: PasswordFieldsProps) {
 	const [showPassword, setShowPassword] = useState(false);
 	const [showConfirm, setShowConfirm] = useState(false);
-	const [copyStatus, setCopyStatus] = useState<CopyStatus>('idle');
+	const [copyState, setCopyState] = useState<CopyState | null>(null);
 
+	const copyStatus = copyState && copyState.password === password ? copyState.status : null;
 	const evaluation = evaluatePassword(password);
 	const strengthStyle = strengthStyles[evaluation.strength];
 	const mismatchError =
@@ -89,7 +86,7 @@ export function PasswordFields({
 		onConfirmPasswordChange(generated);
 		setShowPassword(true);
 		setShowConfirm(true);
-		setCopyStatus('idle');
+		setCopyState(null);
 		onGenerated?.(generated);
 	}
 
@@ -99,13 +96,13 @@ export function PasswordFields({
 		}
 		try {
 			if (!navigator.clipboard?.writeText) {
-				setCopyStatus('error');
+				setCopyState({ status: 'error', password });
 				return;
 			}
 			await navigator.clipboard.writeText(password);
-			setCopyStatus('copied');
+			setCopyState({ status: 'copied', password });
 		} catch {
-			setCopyStatus('error');
+			setCopyState({ status: 'error', password });
 		}
 	}
 
@@ -144,37 +141,25 @@ export function PasswordFields({
 					) : null}
 				</div>
 
-				<div className="relative">
-					<Input
-						id={passwordId}
-						name="newPassword"
-						type={showPassword ? 'text' : 'password'}
-						autoComplete={passwordAutoComplete}
-						className="pr-9"
-						value={password}
-						onChange={(e) => {
-							onPasswordChange(e.target.value);
-							if (copyStatus !== 'idle') {
-								setCopyStatus('idle');
-							}
-						}}
-						aria-invalid={Boolean(passwordError)}
-						aria-describedby={passwordError ? passwordErrorId : undefined}
-						disabled={disabled}
-					/>
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon-xs"
-						className="absolute top-1/2 right-1 -translate-y-1/2"
-						onClick={() => setShowPassword((prev) => !prev)}
-						aria-label={showPassword ? 'Hide password' : 'Show password'}
-						aria-pressed={showPassword}
-						disabled={disabled}
-					>
-						{showPassword ? <RiEyeOffLine /> : <RiEyeLine />}
-					</Button>
-				</div>
+				<PasswordInput
+					id={passwordId}
+					name="newPassword"
+					autoComplete={passwordAutoComplete}
+					value={password}
+					onChange={(value) => {
+						onPasswordChange(value);
+						if (copyState !== null) {
+							setCopyState(null);
+						}
+					}}
+					visible={showPassword}
+					onToggleVisible={() => setShowPassword((prev) => !prev)}
+					showLabel="Show password"
+					hideLabel="Hide password"
+					invalid={Boolean(passwordError)}
+					describedBy={passwordError ? passwordErrorId : undefined}
+					disabled={disabled}
+				/>
 
 				{passwordError ? (
 					<p id={passwordErrorId} className="text-destructive text-xs">
@@ -236,32 +221,20 @@ export function PasswordFields({
 
 			<div className="flex flex-col gap-1.5">
 				<Label htmlFor={confirmId}>{confirmLabel}</Label>
-				<div className="relative">
-					<Input
-						id={confirmId}
-						name="confirmPassword"
-						type={showConfirm ? 'text' : 'password'}
-						autoComplete={confirmAutoComplete}
-						className="pr-9"
-						value={confirmPassword}
-						onChange={(e) => onConfirmPasswordChange(e.target.value)}
-						aria-invalid={Boolean(displayedConfirmError)}
-						aria-describedby={displayedConfirmError ? confirmErrorId : undefined}
-						disabled={disabled}
-					/>
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon-xs"
-						className="absolute top-1/2 right-1 -translate-y-1/2"
-						onClick={() => setShowConfirm((prev) => !prev)}
-						aria-label={showConfirm ? 'Hide confirmation password' : 'Show confirmation password'}
-						aria-pressed={showConfirm}
-						disabled={disabled}
-					>
-						{showConfirm ? <RiEyeOffLine /> : <RiEyeLine />}
-					</Button>
-				</div>
+				<PasswordInput
+					id={confirmId}
+					name="confirmPassword"
+					autoComplete={confirmAutoComplete}
+					value={confirmPassword}
+					onChange={onConfirmPasswordChange}
+					visible={showConfirm}
+					onToggleVisible={() => setShowConfirm((prev) => !prev)}
+					showLabel="Show confirmation password"
+					hideLabel="Hide confirmation password"
+					invalid={Boolean(displayedConfirmError)}
+					describedBy={displayedConfirmError ? confirmErrorId : undefined}
+					disabled={disabled}
+				/>
 				{displayedConfirmError ? (
 					<p id={confirmErrorId} className="text-destructive text-xs">
 						{displayedConfirmError}

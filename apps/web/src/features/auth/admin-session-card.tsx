@@ -11,8 +11,7 @@ import {
 	CardTitle
 } from '@/components/ui/card';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
-import type { StaffMember } from './model';
-import { authKeys, logoutMutationOptions } from './queries';
+import { authKeys, logoutMutationOptions, type StaffMember } from './queries';
 
 export interface AdminSessionCardProps {
 	staffMember: StaffMember;

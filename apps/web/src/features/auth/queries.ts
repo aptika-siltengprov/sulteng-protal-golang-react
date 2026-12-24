@@ -1,6 +1,9 @@
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
-import { extractProblemMessage, type LoginInput, type StaffMember } from './model';
+import type { components } from '@/lib/api/schema';
+import { extractProblemMessage, type LoginInput } from './model';
+
+export type StaffMember = components['schemas']['StaffMember'];
 
 export const authKeys = {
 	all: ['auth'] as const,

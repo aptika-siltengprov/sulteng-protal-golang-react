@@ -12,15 +12,6 @@ export const loginSchema = z.object({
 
 export type LoginInput = z.infer<typeof loginSchema>;
 
-export interface StaffMember {
-	id: string;
-	email: string;
-	displayName: string;
-	roles: string[];
-	mustChangePassword: boolean;
-	tempPasswordExpiresAt?: string | null;
-}
-
 export interface ProblemDetailsLike {
 	detail?: string;
 	title?: string;

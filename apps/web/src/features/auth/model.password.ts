@@ -47,7 +47,7 @@ export function evaluatePassword(password: string): PasswordEvaluation {
 	const hasUppercase = /\p{Lu}/u.test(password);
 	const hasLowercase = /\p{Ll}/u.test(password);
 	const hasDigit = /\p{Nd}/u.test(password);
-	const hasSymbol = /[^A-Za-z0-9]/.test(password);
+	const hasSymbol = /[^\p{L}\p{N}\s]/u.test(password);
 
 	const requirements: PasswordRequirement[] = [
 		{ key: 'minLength', label: 'At least 8 characters', met: hasMinLength },
@@ -100,6 +100,22 @@ export function evaluatePassword(password: string): PasswordEvaluation {
 		label: 'Fair',
 		meetsPolicy: true
 	};
+}
+
+export const PASSWORD_POLICY_ERROR = 'Choose a password that meets all requirements.';
+export const PASSWORD_REUSE_ERROR = 'New password must be different from your current password.';
+
+export function validateNewPassword(
+	newPassword: string,
+	options?: { currentPassword?: string }
+): string | null {
+	if (!evaluatePassword(newPassword).meetsPolicy) {
+		return PASSWORD_POLICY_ERROR;
+	}
+	if (options?.currentPassword && newPassword === options.currentPassword) {
+		return PASSWORD_REUSE_ERROR;
+	}
+	return null;
 }
 
 export function validatePasswordConfirmation(

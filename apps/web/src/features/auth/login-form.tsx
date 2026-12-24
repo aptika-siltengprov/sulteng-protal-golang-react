@@ -8,8 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
-import { loginSchema, type StaffMember } from './model';
-import { authKeys, loginMutationOptions } from './queries';
+import { loginSchema } from './model';
+import { authKeys, loginMutationOptions, type StaffMember } from './queries';
 
 export interface LoginFormProps {
 	client?: typeof defaultApiClient;

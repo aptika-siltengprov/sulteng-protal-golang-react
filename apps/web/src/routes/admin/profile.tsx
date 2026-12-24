@@ -6,7 +6,7 @@ export const Route = createFileRoute('/admin/profile')({
 	staticData: {
 		breadcrumb: 'Profile',
 		title: 'Profile',
-		description: 'Manage your staff account and password.'
+		description: 'Manage your staff profile and password.'
 	},
 	component: ProfilePage
 });
@@ -18,7 +18,7 @@ function ProfilePage() {
 	return (
 		<>
 			<section className="grid gap-3">
-				<h2 className="font-semibold">Account</h2>
+				<h2 className="font-semibold">Staff profile</h2>
 				<AdminSessionCard
 					staffMember={staffMember}
 					client={apiClient}

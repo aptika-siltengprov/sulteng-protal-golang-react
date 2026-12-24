@@ -207,6 +207,74 @@ describe('Forced password change flows', () => {
 		const alert = await screen.findByRole('alert');
 		expect(alert).toHaveTextContent('new password must be different from the current password');
 	});
+
+	it('switches to expired guidance when change-password returns 401 expired mid-session', async () => {
+		const user = userEvent.setup();
+
+		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
+			const req = input as Request;
+			if (req.url === 'http://localhost/api/v1/auth/me') {
+				return jsonResponse(tempStaff, 200);
+			}
+			if (req.url === 'http://localhost/api/v1/auth/change-password' && req.method === 'POST') {
+				return jsonResponse(
+					{
+						type: 'https://museum-portal.local/problems/unauthorized',
+						title: 'Unauthorized',
+						status: 401,
+						detail: 'temporary password has expired'
+					},
+					401
+				);
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		renderApp('/change-password', fetchMock);
+
+		await user.type(await screen.findByLabelText('New password'), 'BrandNewPass12!');
+		await user.type(screen.getByLabelText('Confirm password'), 'BrandNewPass12!');
+		await user.click(screen.getByRole('button', { name: 'Update password' }));
+
+		expect(
+			await screen.findByRole('heading', { name: 'Temporary password expired' })
+		).toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'Update password' })).not.toBeInTheDocument();
+	});
+
+	it('shows an error alert when sign out fails on forced password change', async () => {
+		const user = userEvent.setup();
+
+		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
+			const req = input as Request;
+			if (req.url === 'http://localhost/api/v1/auth/me') {
+				return jsonResponse(expiredTempStaff, 200);
+			}
+			if (req.url === 'http://localhost/api/v1/auth/logout' && req.method === 'POST') {
+				return jsonResponse(
+					{
+						type: 'https://museum-portal.local/problems/internal-error',
+						title: 'Internal Server Error',
+						status: 500,
+						detail: 'Unable to sign out right now.'
+					},
+					500
+				);
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		renderApp('/change-password', fetchMock);
+
+		expect(
+			await screen.findByRole('heading', { name: 'Temporary password expired' })
+		).toBeInTheDocument();
+
+		await user.click(screen.getByRole('button', { name: 'Sign out' }));
+
+		const alert = await screen.findByRole('alert');
+		expect(alert).toHaveTextContent('Unable to sign out. Please try again.');
+	});
 });
 
 describe('Profile password change flow', () => {
