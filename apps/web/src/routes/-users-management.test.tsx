@@ -294,7 +294,7 @@ describe('User Management directory, filters, tabs, and error states', () => {
 			return new Response(null, { status: 404 });
 		});
 
-		const { router } = renderApp('/admin/users', fetchMock);
+		const { router } = renderUsersShell(adminSession, fetchMock);
 		await router.load();
 
 		const table = await screen.findByRole('table');
@@ -312,17 +312,22 @@ describe('User Management directory, filters, tabs, and error states', () => {
 		expect(screen.getByText('Disabled')).toBeInTheDocument();
 		expect(screen.getByText('Password reset required')).toBeInTheDocument();
 		expect(screen.getByText('Never')).toBeInTheDocument();
-		expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+		expect(screen.getByText(/Page 1 of 2/)).toBeInTheDocument();
 
 		expect(requests[0]?.searchParams.get('pageSize')).toBe('10');
 		expect(requests[0]?.searchParams.get('page')).toBe('1');
 
-		await user.type(screen.getByPlaceholderText(/search by name or email/i), 'Alan');
+		await user.click(screen.getByRole('button', { name: 'Search' }));
+		await user.type(await screen.findByPlaceholderText(/search by name or email/i), 'Alan');
 		await waitFor(() => {
 			expect(requests.some((u) => u.searchParams.get('search') === 'Alan')).toBe(true);
 		});
+		await user.keyboard('{Escape}');
+		await waitFor(() => {
+			expect(screen.queryByPlaceholderText(/search by name or email/i)).not.toBeInTheDocument();
+		});
 
-		await user.click(screen.getByRole('button', { name: 'Next' }));
+		await user.click(screen.getByRole('button', { name: 'Next page' }));
 		await waitFor(() => {
 			expect(requests.some((u) => u.searchParams.get('page') === '2')).toBe(true);
 		});
@@ -385,7 +390,7 @@ describe('User Management directory, filters, tabs, and error states', () => {
 			return new Response(null, { status: 404 });
 		});
 
-		const { router } = renderApp('/admin/users', fetchMock);
+		const { router } = renderUsersShell(adminSession, fetchMock);
 		await router.load();
 
 		expect(await screen.findByText('Database temporarily unavailable.')).toBeInTheDocument();
@@ -562,8 +567,8 @@ describe('User Management create and edit dialogs', () => {
 		await router.load();
 		expect(await screen.findByText('Grace Hopper')).toBeInTheDocument();
 
-		await user.click(screen.getByRole('button', { name: 'Actions for Grace Hopper' }));
-		await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+		const graceRow = (await screen.findByText('Grace Hopper')).closest('tr')!;
+		await user.click(within(graceRow).getByRole('button', { name: 'Edit' }));
 
 		const dialog = await screen.findByRole('dialog');
 		expect(within(dialog).getByRole('checkbox', { name: 'Administrator' })).toHaveAttribute(
@@ -619,8 +624,8 @@ describe('User Management create and edit dialogs', () => {
 		await router.load();
 		expect(await screen.findByText('Margaret Hamilton')).toBeInTheDocument();
 
-		await user.click(screen.getByRole('button', { name: 'Actions for Margaret Hamilton' }));
-		await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+		const margaretRow = (await screen.findByText('Margaret Hamilton')).closest('tr')!;
+		await user.click(within(margaretRow).getByRole('button', { name: 'Edit' }));
 
 		const dialog = await screen.findByRole('dialog');
 		const nameInput = within(dialog).getByLabelText('Full name');
@@ -726,27 +731,14 @@ describe('User Management lifecycle actions and protections', () => {
 		await router.load();
 		expect(await screen.findByText('Grace Hopper')).toBeInTheDocument();
 
-		await user.click(screen.getByRole('button', { name: 'Actions for Grace Hopper' }));
-		expect(await screen.findByRole('menuitem', { name: 'Reset password' })).toHaveAttribute(
-			'aria-disabled',
-			'true'
-		);
-		expect(screen.getByRole('menuitem', { name: 'Disable' })).toHaveAttribute(
-			'aria-disabled',
-			'true'
-		);
-		expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveAttribute(
-			'aria-disabled',
-			'true'
-		);
-		await user.keyboard('{Escape}');
+		const graceRow = (await screen.findByText('Grace Hopper')).closest('tr')!;
+		expect(within(graceRow).getByRole('button', { name: 'Reset password' })).toBeDisabled();
+		expect(within(graceRow).getByRole('button', { name: 'Disable' })).toBeDisabled();
+		expect(within(graceRow).getByRole('button', { name: 'Delete' })).toBeDisabled();
 
-		await user.click(screen.getByRole('button', { name: 'Actions for Alan Turing' }));
-		expect(await screen.findByRole('menuitem', { name: 'Enable' })).toHaveAttribute(
-			'aria-disabled',
-			'true'
-		);
-		await user.click(screen.getByRole('menuitem', { name: 'Reset password' }));
+		const alanRow = (await screen.findByText('Alan Turing')).closest('tr')!;
+		expect(within(alanRow).getByRole('button', { name: 'Enable' })).toBeDisabled();
+		await user.click(within(alanRow).getByRole('button', { name: 'Reset password' }));
 
 		const resetDialog = await screen.findByRole('dialog');
 		await user.click(within(resetDialog).getByRole('button', { name: 'Generate password' }));
@@ -758,13 +750,12 @@ describe('User Management lifecycle actions and protections', () => {
 		expect(typeof resetBodies[0]?.temporaryPassword).toBe('string');
 
 		await user.click(screen.getByRole('tab', { name: 'Deleted' }));
-		expect(await screen.findByText('Katherine Johnson')).toBeInTheDocument();
-		await user.click(screen.getByRole('button', { name: 'Actions for Katherine Johnson' }));
-		const menuItems = await screen.findAllByRole('menuitem');
-		expect(menuItems).toHaveLength(1);
-		expect(menuItems[0]).toHaveTextContent('Restore');
+		const deletedRow = (await screen.findByText('Katherine Johnson')).closest('tr')!;
+		const rowButtons = within(deletedRow).getAllByRole('button');
+		expect(rowButtons).toHaveLength(1);
+		expect(rowButtons[0]).toHaveAttribute('aria-label', 'Restore');
 
-		await user.click(menuItems[0]!);
+		await user.click(rowButtons[0]!);
 		const confirmDialog = await screen.findByRole('alertdialog');
 		await user.click(within(confirmDialog).getByRole('button', { name: 'Restore' }));
 		await waitFor(() => {
@@ -773,13 +764,9 @@ describe('User Management lifecycle actions and protections', () => {
 		expect(restoredIds).toEqual([deletedStaffMember.id]);
 
 		await user.click(screen.getByRole('tab', { name: 'Users' }));
-		expect(await screen.findByText('Katherine Johnson')).toBeInTheDocument();
-		await user.click(screen.getByRole('button', { name: 'Actions for Katherine Johnson' }));
-		expect(await screen.findByRole('menuitem', { name: 'Enable' })).toHaveAttribute(
-			'aria-disabled',
-			'true'
-		);
-		await user.click(screen.getByRole('menuitem', { name: 'Reset password' }));
+		const restoredRow = (await screen.findByText('Katherine Johnson')).closest('tr')!;
+		expect(within(restoredRow).getByRole('button', { name: 'Enable' })).toBeDisabled();
+		await user.click(within(restoredRow).getByRole('button', { name: 'Reset password' }));
 
 		const restoredResetDialog = await screen.findByRole('dialog');
 		await user.click(
@@ -790,10 +777,10 @@ describe('User Management lifecycle actions and protections', () => {
 			expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 		});
 
-		await user.click(screen.getByRole('button', { name: 'Actions for Katherine Johnson' }));
-		const enableItem = await screen.findByRole('menuitem', { name: 'Enable' });
-		expect(enableItem).not.toHaveAttribute('aria-disabled', 'true');
-		await user.click(enableItem);
+		const katherineRowAfterReset = (await screen.findByText('Katherine Johnson')).closest('tr')!;
+		const enableButton = within(katherineRowAfterReset).getByRole('button', { name: 'Enable' });
+		expect(enableButton).not.toBeDisabled();
+		await user.click(enableButton);
 		const enableDialog = await screen.findByRole('alertdialog');
 		await user.click(within(enableDialog).getByRole('button', { name: 'Enable' }));
 		await waitFor(() => {
@@ -854,8 +841,8 @@ describe('User Management lifecycle actions and protections', () => {
 		await router.load();
 		expect(await screen.findByText('Margaret Hamilton')).toBeInTheDocument();
 
-		await user.click(screen.getByRole('button', { name: 'Actions for Margaret Hamilton' }));
-		await user.click(await screen.findByRole('menuitem', { name: 'Disable' }));
+		const margaretRow = (await screen.findByText('Margaret Hamilton')).closest('tr')!;
+		await user.click(within(margaretRow).getByRole('button', { name: 'Disable' }));
 		const disableDialog = await screen.findByRole('alertdialog');
 		await user.click(within(disableDialog).getByRole('button', { name: 'Disable' }));
 		expect(
@@ -867,8 +854,8 @@ describe('User Management lifecycle actions and protections', () => {
 			expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
 		});
 
-		await user.click(screen.getByRole('button', { name: 'Actions for Margaret Hamilton' }));
-		await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+		const margaretRowAfterDisable = (await screen.findByText('Margaret Hamilton')).closest('tr')!;
+		await user.click(within(margaretRowAfterDisable).getByRole('button', { name: 'Delete' }));
 		const deleteDialog = await screen.findByRole('alertdialog');
 		await user.click(within(deleteDialog).getByRole('button', { name: 'Delete' }));
 		await waitFor(() => {
@@ -910,14 +897,13 @@ describe('User Management lifecycle actions and protections', () => {
 		const { router } = renderUsersShell(adminSession, fetchMock);
 		await router.load();
 		expect(await screen.findByText('Grace Hopper')).toBeInTheDocument();
-		expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+		expect(screen.getByText(/Page 1 of 2/)).toBeInTheDocument();
 
-		await user.click(screen.getByRole('button', { name: 'Next' }));
-		expect(await screen.findByText('Margaret Hamilton')).toBeInTheDocument();
-		expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+		await user.click(screen.getByRole('button', { name: 'Next page' }));
+		const margaretRow = (await screen.findByText('Margaret Hamilton')).closest('tr')!;
+		expect(screen.getByText(/Page 2 of 2/)).toBeInTheDocument();
 
-		await user.click(screen.getByRole('button', { name: 'Actions for Margaret Hamilton' }));
-		await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+		await user.click(within(margaretRow).getByRole('button', { name: 'Delete' }));
 		const deleteDialog = await screen.findByRole('alertdialog');
 		await user.click(within(deleteDialog).getByRole('button', { name: 'Delete' }));
 
@@ -925,7 +911,7 @@ describe('User Management lifecycle actions and protections', () => {
 			expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
 		});
 		expect(await screen.findByText('Grace Hopper')).toBeInTheDocument();
-		expect(screen.getByText('Page 1 of 1')).toBeInTheDocument();
+		expect(screen.getByText(/Page 1 of 1/)).toBeInTheDocument();
 		expect(requestedPages[requestedPages.length - 1]).toBe(1);
 	});
 
@@ -964,12 +950,11 @@ describe('User Management lifecycle actions and protections', () => {
 		await router.load();
 		expect(await screen.findByText('Grace Hopper')).toBeInTheDocument();
 
-		await user.click(screen.getByRole('button', { name: 'Next' }));
-		expect(await screen.findByText('Margaret Hamilton')).toBeInTheDocument();
-		expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+		await user.click(screen.getByRole('button', { name: 'Next page' }));
+		const margaretRow = (await screen.findByText('Margaret Hamilton')).closest('tr')!;
+		expect(screen.getByText(/Page 2 of 2/)).toBeInTheDocument();
 
-		await user.click(screen.getByRole('button', { name: 'Actions for Margaret Hamilton' }));
-		await user.click(await screen.findByRole('menuitem', { name: 'Disable' }));
+		await user.click(within(margaretRow).getByRole('button', { name: 'Disable' }));
 		const disableDialog = await screen.findByRole('alertdialog');
 		await user.click(within(disableDialog).getByRole('button', { name: 'Disable' }));
 
@@ -977,7 +962,7 @@ describe('User Management lifecycle actions and protections', () => {
 			expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
 		});
 		expect(await screen.findByText('Grace Hopper')).toBeInTheDocument();
-		expect(screen.getByText('Page 1 of 1')).toBeInTheDocument();
+		expect(screen.getByText(/Page 1 of 1/)).toBeInTheDocument();
 		expect(requestedPages[requestedPages.length - 1]).toBe(1);
 	});
 
@@ -1005,11 +990,11 @@ describe('User Management lifecycle actions and protections', () => {
 		await router.load();
 		expect(await screen.findByText('Alan Turing')).toBeInTheDocument();
 
-		await user.click(screen.getByRole('combobox', { name: 'Filter by role' }));
-		await user.click(await screen.findByRole('option', { name: 'Curator' }));
+		await user.click(screen.getByRole('button', { name: 'Filter by Role' }));
+		await user.click(await screen.findByRole('menuitem', { name: 'Curator' }));
 
-		await user.click(screen.getByRole('combobox', { name: 'Filter by status' }));
-		await user.click(await screen.findByRole('option', { name: 'Disabled' }));
+		await user.click(screen.getByRole('button', { name: 'Filter by Status' }));
+		await user.click(await screen.findByRole('menuitem', { name: 'Disabled' }));
 
 		await waitFor(() => {
 			expect(

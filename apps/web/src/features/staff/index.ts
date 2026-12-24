@@ -1,6 +1,7 @@
 export {
 	DEFAULT_PAGE_SIZE,
 	ROLE_LABELS,
+	STAFF_DIRECTORY_TABS,
 	STAFF_ROLES,
 	STAFF_STATUSES,
 	STATUS_LABELS,
@@ -10,6 +11,8 @@ export {
 	isAdministrator,
 	staffProfileSchema,
 	type StaffActionKind,
+	type StaffDirectorySearch,
+	type StaffDirectoryTab,
 	type StaffProfileInput,
 	type StaffRoleValue,
 	type StaffRowActionAvailability,
