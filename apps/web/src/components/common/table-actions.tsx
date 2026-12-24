@@ -130,7 +130,7 @@ export function TableActions<T>({
 							'absolute top-0 right-0 bottom-0 z-20',
 							'pr-2 pl-8 sm:pl-12',
 							'pointer-events-none opacity-0',
-							'translate-x-1 transition-[opacity,transform] duration-200 ease-in-out',
+							'-translate-x-1 transition-[opacity,transform] duration-200 ease-in-out',
 							'group-hover:pointer-events-auto group-hover:translate-x-0 group-hover:opacity-100',
 							'group-focus-within:pointer-events-auto group-focus-within:translate-x-0 group-focus-within:opacity-100',
 							isDropdownOpen && 'pointer-events-auto translate-x-0 opacity-100'

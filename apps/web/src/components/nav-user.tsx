@@ -1,7 +1,7 @@
 import { RiArrowDownSLine, RiLogoutBoxLine, RiUserLine } from '@remixicon/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { UserAvatar } from '@/components/common/user-avatar';
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -29,18 +29,6 @@ export interface NavUserProps {
 	onSignedOut?: () => void;
 }
 
-function getInitials(name: string): string {
-	return (
-		name
-			.trim()
-			.split(/\s+/)
-			.map((part) => part[0])
-			.join('')
-			.toUpperCase()
-			.slice(0, 2) || 'MP'
-	);
-}
-
 export function NavUser({ user, client = defaultApiClient, onSignedOut }: NavUserProps) {
 	const { setOpenMobile } = useSidebar();
 	const queryClient = useQueryClient();
@@ -66,12 +54,7 @@ export function NavUser({ user, client = defaultApiClient, onSignedOut }: NavUse
 							/>
 						}
 					>
-						<Avatar className="size-9 rounded-md after:rounded-md">
-							{user.avatar ? (
-								<AvatarImage src={user.avatar} alt={user.name} className="rounded-md" />
-							) : null}
-							<AvatarFallback className="rounded-md">{getInitials(user.name)}</AvatarFallback>
-						</Avatar>
+						<UserAvatar name={user.name} src={user.avatar} className="size-9" />
 						<div className="grid flex-1 text-left text-sm leading-tight">
 							<span className="truncate font-semibold">{user.name}</span>
 							<span className="truncate text-xs">{user.email}</span>

@@ -8,13 +8,12 @@ import {
 } from '@remixicon/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { TableActions, type TableAction } from '@/components/common/table-actions';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { UserAvatar } from '@/components/common/user-avatar';
 import { Badge } from '@/components/ui/badge';
 import {
 	ROLE_LABELS,
 	STATUS_LABELS,
 	formatStaffDate,
-	getInitials,
 	getRowActionAvailability,
 	type StaffActionKind
 } from './model';
@@ -48,9 +47,7 @@ export function getStaffColumns({
 				const member = row.original;
 				return (
 					<div className="flex items-center gap-2.5">
-						<Avatar>
-							<AvatarFallback>{getInitials(member.displayName)}</AvatarFallback>
-						</Avatar>
+						<UserAvatar name={member.displayName} />
 						<div className="flex flex-col">
 							<span className="font-medium">{member.displayName}</span>
 							<span className="text-muted-foreground text-xs">{member.email}</span>
