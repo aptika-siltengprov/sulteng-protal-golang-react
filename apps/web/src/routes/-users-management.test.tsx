@@ -17,7 +17,7 @@ import { PageContent } from '@/components/common/app-shell/page-content';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type { StaffMember } from '@/features/auth';
-import { StaffManagementPage, type StaffMemberDetail } from '@/features/staff';
+import { StaffManagementPage, isAdministrator, type StaffMemberDetail } from '@/features/staff';
 import { createApiClient } from '@/lib/api/client';
 import { routeTree } from '@/routeTree.gen';
 
@@ -163,7 +163,7 @@ function renderUsersShell(staffMember: StaffMember, fetchMock: typeof globalThis
 		component: () => (
 			<TooltipProvider>
 				<SidebarProvider>
-					<AppSidebar isAdmin={staffMember.roles.includes('administrator')} />
+					<AppSidebar isAdministrator={isAdministrator(staffMember.roles)} />
 					<SidebarInset className="min-w-0">
 						<HeaderActionsProvider>
 							<AppHeader />
@@ -778,5 +778,55 @@ describe('User Management lifecycle actions and protections', () => {
 		await waitFor(() => {
 			expect(screen.queryByText('Margaret Hamilton')).not.toBeInTheDocument();
 		});
+	});
+
+	it('steps pagination back to page 1 after deleting the last Staff Member on page 2', async () => {
+		const user = userEvent.setup();
+		let page2Items: StaffMemberDetail[] = [activeEditor];
+		const requestedPages: number[] = [];
+
+		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
+			const req = input as Request;
+			const url = new URL(req.url);
+			if (url.pathname === '/api/v1/staff-members' && req.method === 'GET') {
+				const page = Number(url.searchParams.get('page') ?? '1');
+				requestedPages.push(page);
+				const totalItems = sampleStaffMembers.length + page2Items.length;
+				const totalPages = page2Items.length > 0 ? 2 : 1;
+				return jsonResponse({
+					items: page === 2 ? page2Items : sampleStaffMembers,
+					page,
+					pageSize: 10,
+					totalItems,
+					totalPages
+				});
+			}
+			if (url.pathname === `/api/v1/staff-members/${activeEditor.id}` && req.method === 'DELETE') {
+				page2Items = [];
+				return jsonResponse({ ...activeEditor, status: 'deleted', isActive: false }, 200);
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		const { router } = renderUsersShell(adminSession, fetchMock);
+		await router.load();
+		expect(await screen.findByText('Grace Hopper')).toBeInTheDocument();
+		expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+
+		await user.click(screen.getByRole('button', { name: 'Next' }));
+		expect(await screen.findByText('Margaret Hamilton')).toBeInTheDocument();
+		expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+
+		await user.click(screen.getByRole('button', { name: 'Actions for Margaret Hamilton' }));
+		await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+		const deleteDialog = await screen.findByRole('alertdialog');
+		await user.click(within(deleteDialog).getByRole('button', { name: 'Delete' }));
+
+		await waitFor(() => {
+			expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+		});
+		expect(await screen.findByText('Grace Hopper')).toBeInTheDocument();
+		expect(screen.getByText('Page 1 of 1')).toBeInTheDocument();
+		expect(requestedPages[requestedPages.length - 1]).toBe(1);
 	});
 });

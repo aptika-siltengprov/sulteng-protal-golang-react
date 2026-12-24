@@ -6,6 +6,7 @@ export {
 export { LoginForm, type LoginFormProps } from './login-form';
 export {
 	extractProblemMessage,
+	isAdministrator,
 	loginSchema,
 	resolveSafeRedirect,
 	type LoginInput,

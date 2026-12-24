@@ -5,7 +5,7 @@ import { AppHeader } from '@/components/common/app-shell/app-header';
 import { PageContent } from '@/components/common/app-shell/page-content';
 import { HeaderActionsProvider } from '@/components/common/app-shell/header-actions-context';
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
-import { meQueryOptions } from '@/features/auth';
+import { isAdministrator, meQueryOptions } from '@/features/auth';
 
 export const Route = createFileRoute('/admin')({
 	ssr: false,
@@ -37,12 +37,11 @@ export const Route = createFileRoute('/admin')({
 
 function AdminLayout() {
 	const { staffMember } = Route.useRouteContext();
-	const isAdmin = staffMember.roles.includes('administrator');
 
 	return (
 		<TooltipProvider>
 			<SidebarProvider>
-				<AppSidebar isAdmin={isAdmin} />
+				<AppSidebar isAdministrator={isAdministrator(staffMember.roles)} />
 				<SidebarInset id="overview" className="min-w-0">
 					<HeaderActionsProvider>
 						<AppHeader />

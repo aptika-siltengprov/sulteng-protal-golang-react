@@ -34,3 +34,7 @@ export function resolveSafeRedirect(raw?: string): string {
 	}
 	return value;
 }
+
+export function isAdministrator(roles: readonly string[]): boolean {
+	return roles.includes('administrator');
+}

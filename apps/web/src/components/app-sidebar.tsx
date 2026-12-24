@@ -22,15 +22,15 @@ import {
 } from '@/components/ui/sidebar';
 
 export interface AppSidebarProps {
-	isAdmin?: boolean;
+	isAdministrator?: boolean;
 }
 
-export function AppSidebar({ isAdmin = false }: AppSidebarProps) {
+export function AppSidebar({ isAdministrator = false }: AppSidebarProps) {
 	const { setOpenMobile } = useSidebar();
 	const sections = [
 		{ label: 'Overview', icon: RiDashboardLine, to: '/admin' as const },
 		{ label: 'System status', icon: RiPulseLine, href: '#status' },
-		...(isAdmin
+		...(isAdministrator
 			? [{ label: 'User Management', icon: RiGroupLine, to: '/admin/users' as const }]
 			: []),
 		{ label: 'Staff profile', icon: RiUserLine, to: '/admin/profile' as const }

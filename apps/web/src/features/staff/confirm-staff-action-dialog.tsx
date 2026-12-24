@@ -13,6 +13,7 @@ import {
 	AlertDialogTitle
 } from '@/components/ui/alert-dialog';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
+import type { StaffActionKind } from './model';
 import {
 	StaffApiError,
 	deleteStaffMemberMutationOptions,
@@ -21,7 +22,6 @@ import {
 	restoreStaffMemberMutationOptions,
 	type StaffMemberDetail
 } from './queries';
-import type { StaffActionKind } from './staff-management-page';
 
 export interface ConfirmStaffActionDialogProps {
 	kind: StaffActionKind;
@@ -75,6 +75,13 @@ const ACTION_COPY: Record<
 	}
 };
 
+const ACTION_MUTATIONS = {
+	disable: disableStaffMemberMutationOptions,
+	enable: enableStaffMemberMutationOptions,
+	delete: deleteStaffMemberMutationOptions,
+	restore: restoreStaffMemberMutationOptions
+} as const;
+
 export function ConfirmStaffActionDialog({
 	kind,
 	staff,
@@ -84,32 +91,15 @@ export function ConfirmStaffActionDialog({
 	onSessionExpired
 }: ConfirmStaffActionDialogProps) {
 	const [serverError, setServerError] = useState<string | null>(null);
-
-	const disableMutation = useMutation(disableStaffMemberMutationOptions(client));
-	const enableMutation = useMutation(enableStaffMemberMutationOptions(client));
-	const deleteMutation = useMutation(deleteStaffMemberMutationOptions(client));
-	const restoreMutation = useMutation(restoreStaffMemberMutationOptions(client));
-
-	const isPending =
-		disableMutation.isPending ||
-		enableMutation.isPending ||
-		deleteMutation.isPending ||
-		restoreMutation.isPending;
+	const mutation = useMutation(ACTION_MUTATIONS[kind](client));
+	const isPending = mutation.isPending;
 
 	const copy = ACTION_COPY[kind];
 
 	async function handleConfirm() {
 		setServerError(null);
 		try {
-			if (kind === 'disable') {
-				await disableMutation.mutateAsync(staff.id);
-			} else if (kind === 'enable') {
-				await enableMutation.mutateAsync(staff.id);
-			} else if (kind === 'delete') {
-				await deleteMutation.mutateAsync(staff.id);
-			} else {
-				await restoreMutation.mutateAsync(staff.id);
-			}
+			await mutation.mutateAsync(staff.id);
 			onCompleted();
 			onOpenChange(false);
 		} catch (err) {

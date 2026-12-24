@@ -9,6 +9,7 @@ export {
 	getRowActionAvailability,
 	isAdministrator,
 	staffProfileSchema,
+	type StaffActionKind,
 	type StaffProfileInput,
 	type StaffRoleValue,
 	type StaffRowActionAvailability,

@@ -51,7 +51,8 @@ import {
 	formatStaffDate,
 	getInitials,
 	getRowActionAvailability,
-	isAdministrator
+	isAdministrator as hasAdministratorRole,
+	type StaffActionKind
 } from './model';
 import {
 	StaffApiError,
@@ -68,8 +69,6 @@ import { StaffFormDialog } from './staff-form-dialog';
 type DirectoryTab = 'users' | 'deleted';
 type RoleFilter = 'all' | StaffRole;
 type StatusFilter = 'all' | 'active' | 'disabled';
-
-export type StaffActionKind = 'disable' | 'enable' | 'delete' | 'restore';
 
 export interface StaffManagementPageProps {
 	currentStaff: StaffMember;
@@ -116,7 +115,7 @@ export function StaffManagementPage({
 		staff: StaffMemberDetail;
 	} | null>(null);
 
-	const isAdmin = isAdministrator(currentStaff.roles);
+	const isAdministrator = hasAdministratorRole(currentStaff.roles);
 
 	const effectiveStatus: StaffStatus | undefined =
 		tab === 'deleted' ? 'deleted' : statusFilter === 'all' ? undefined : statusFilter;
@@ -132,7 +131,7 @@ export function StaffManagementPage({
 	const baseOptions = listStaffMembersQueryOptions(params, client);
 	const staffQuery = useQuery({
 		...baseOptions,
-		enabled: isAdmin,
+		enabled: isAdministrator,
 		queryFn: async (ctx) => {
 			try {
 				return await baseOptions.queryFn!(ctx);
@@ -145,7 +144,7 @@ export function StaffManagementPage({
 		}
 	});
 
-	if (!isAdmin) {
+	if (!isAdministrator) {
 		return (
 			<Alert variant="destructive">
 				<RiErrorWarningLine />
@@ -532,7 +531,16 @@ export function StaffManagementPage({
 							setConfirmAction(null);
 						}
 					}}
-					onCompleted={refreshDirectory}
+					onCompleted={() => {
+						if (
+							(confirmAction.kind === 'delete' || confirmAction.kind === 'restore') &&
+							data?.items.length === 1 &&
+							page > 1
+						) {
+							setPage((current) => Math.max(1, current - 1));
+						}
+						refreshDirectory();
+					}}
 					onSessionExpired={onSessionExpired}
 				/>
 			) : null}

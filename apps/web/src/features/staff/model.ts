@@ -1,5 +1,6 @@
 import { format, isValid, parseISO } from 'date-fns';
 import { z } from 'zod';
+export { isAdministrator } from '@/features/auth';
 
 export const DEFAULT_PAGE_SIZE = 10;
 
@@ -8,6 +9,8 @@ export type StaffRoleValue = (typeof STAFF_ROLES)[number];
 
 export const STAFF_STATUSES = ['active', 'disabled', 'deleted'] as const;
 export type StaffStatusValue = (typeof STAFF_STATUSES)[number];
+
+export type StaffActionKind = 'disable' | 'enable' | 'delete' | 'restore';
 
 export const ROLE_LABELS: Record<StaffRoleValue, string> = {
 	administrator: 'Administrator',
@@ -20,10 +23,6 @@ export const STATUS_LABELS: Record<StaffStatusValue, string> = {
 	disabled: 'Disabled',
 	deleted: 'Deleted'
 };
-
-export function isAdministrator(roles: readonly string[]): boolean {
-	return roles.includes('administrator');
-}
 
 export function getInitials(displayName: string): string {
 	const parts = displayName

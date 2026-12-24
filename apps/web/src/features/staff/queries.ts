@@ -58,6 +58,16 @@ function toStaffApiError(error: unknown, status: number, fallback: string): Staf
 	);
 }
 
+function unwrapStaffResponse<T>(
+	result: { data?: T; error?: unknown; response: Response },
+	fallback: string
+): T {
+	if (result.error || !result.data) {
+		throw toStaffApiError(result.error, result.response.status, fallback);
+	}
+	return result.data;
+}
+
 export function listStaffMembersQueryOptions(
 	params: ListStaffMembersParams,
 	client = defaultApiClient
@@ -88,16 +98,7 @@ export function listStaffMembersQueryOptions(
 			}
 
 			const result = await sendRequest(() => client.GET('/staff-members', { params: { query } }));
-
-			if (result.error || !result.data) {
-				throw toStaffApiError(
-					result.error,
-					result.response.status,
-					'Unable to load staff members.'
-				);
-			}
-
-			return result.data;
+			return unwrapStaffResponse(result, 'Unable to load staff members.');
 		}
 	});
 }
@@ -106,16 +107,7 @@ export function createStaffMemberMutationOptions(client = defaultApiClient) {
 	return mutationOptions({
 		mutationFn: async (body: CreateStaffMemberRequest): Promise<StaffMemberDetail> => {
 			const result = await sendRequest(() => client.POST('/staff-members', { body }));
-
-			if (result.error || !result.data) {
-				throw toStaffApiError(
-					result.error,
-					result.response.status,
-					'Unable to create staff member.'
-				);
-			}
-
-			return result.data;
+			return unwrapStaffResponse(result, 'Unable to create staff member.');
 		}
 	});
 }
@@ -135,16 +127,7 @@ export function updateStaffMemberMutationOptions(client = defaultApiClient) {
 					body
 				})
 			);
-
-			if (result.error || !result.data) {
-				throw toStaffApiError(
-					result.error,
-					result.response.status,
-					'Unable to update staff member.'
-				);
-			}
-
-			return result.data;
+			return unwrapStaffResponse(result, 'Unable to update staff member.');
 		}
 	});
 }
@@ -157,16 +140,7 @@ export function disableStaffMemberMutationOptions(client = defaultApiClient) {
 					params: { path: { id } }
 				})
 			);
-
-			if (result.error || !result.data) {
-				throw toStaffApiError(
-					result.error,
-					result.response.status,
-					'Unable to disable staff member.'
-				);
-			}
-
-			return result.data;
+			return unwrapStaffResponse(result, 'Unable to disable staff member.');
 		}
 	});
 }
@@ -179,16 +153,7 @@ export function enableStaffMemberMutationOptions(client = defaultApiClient) {
 					params: { path: { id } }
 				})
 			);
-
-			if (result.error || !result.data) {
-				throw toStaffApiError(
-					result.error,
-					result.response.status,
-					'Unable to enable staff member.'
-				);
-			}
-
-			return result.data;
+			return unwrapStaffResponse(result, 'Unable to enable staff member.');
 		}
 	});
 }
@@ -201,16 +166,7 @@ export function deleteStaffMemberMutationOptions(client = defaultApiClient) {
 					params: { path: { id } }
 				})
 			);
-
-			if (result.error || !result.data) {
-				throw toStaffApiError(
-					result.error,
-					result.response.status,
-					'Unable to delete staff member.'
-				);
-			}
-
-			return result.data;
+			return unwrapStaffResponse(result, 'Unable to delete staff member.');
 		}
 	});
 }
@@ -223,16 +179,7 @@ export function restoreStaffMemberMutationOptions(client = defaultApiClient) {
 					params: { path: { id } }
 				})
 			);
-
-			if (result.error || !result.data) {
-				throw toStaffApiError(
-					result.error,
-					result.response.status,
-					'Unable to restore staff member.'
-				);
-			}
-
-			return result.data;
+			return unwrapStaffResponse(result, 'Unable to restore staff member.');
 		}
 	});
 }
@@ -252,12 +199,7 @@ export function resetStaffMemberPasswordMutationOptions(client = defaultApiClien
 					body
 				})
 			);
-
-			if (result.error || !result.data) {
-				throw toStaffApiError(result.error, result.response.status, 'Unable to reset password.');
-			}
-
-			return result.data;
+			return unwrapStaffResponse(result, 'Unable to reset password.');
 		}
 	});
 }
