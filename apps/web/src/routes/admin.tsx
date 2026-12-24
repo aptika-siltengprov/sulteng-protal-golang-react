@@ -4,7 +4,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { AppHeader } from '@/components/common/app-shell/app-header';
 import { PageContent } from '@/components/common/app-shell/page-content';
 import { HeaderActionsProvider } from '@/components/common/app-shell/header-actions-context';
-import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
+import { createFileRoute, Outlet, redirect, useNavigate } from '@tanstack/react-router';
 import {
 	authKeys,
 	isAdministrator,
@@ -51,12 +51,18 @@ export const Route = createFileRoute('/admin')({
 });
 
 function AdminLayout() {
-	const { staffMember } = Route.useRouteContext();
+	const { staffMember, apiClient } = Route.useRouteContext();
+	const navigate = useNavigate();
 
 	return (
 		<TooltipProvider>
 			<SidebarProvider>
-				<AppSidebar isAdministrator={isAdministrator(staffMember.roles)} />
+				<AppSidebar
+					isAdministrator={isAdministrator(staffMember.roles)}
+					user={{ name: staffMember.displayName, email: staffMember.email }}
+					client={apiClient}
+					onSignedOut={() => void navigate({ to: '/login' })}
+				/>
 				<SidebarInset id="overview" className="min-w-0">
 					<HeaderActionsProvider>
 						<AppHeader />

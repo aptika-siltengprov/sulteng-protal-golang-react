@@ -1,90 +1,87 @@
-import {
-	RiBankLine,
-	RiDashboardLine,
-	RiExternalLinkLine,
-	RiGroupLine,
-	RiPulseLine,
-	RiUserLine
-} from '@remixicon/react';
-import { Link } from '@tanstack/react-router';
+import * as React from 'react';
+import { navGroupLabel, navGroups } from '@/components/nav-groups';
+import { NavUser } from '@/components/nav-user';
+import { SidebarNav } from '@/components/sidebar-nav';
 import {
 	Sidebar,
 	SidebarContent,
-	SidebarFooter,
 	SidebarGroup,
-	SidebarGroupLabel,
+	SidebarGroupContent,
 	SidebarHeader,
 	SidebarMenu,
-	SidebarMenuButton,
-	SidebarMenuItem,
-	SidebarRail,
-	useSidebar
+	SidebarMenuSkeleton,
+	SidebarRail
 } from '@/components/ui/sidebar';
+import { Skeleton } from '@/components/ui/skeleton';
+import { apiClient as defaultApiClient } from '@/lib/api/client';
 
-export interface AppSidebarProps {
+export interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
 	isAdministrator?: boolean;
+	isPending?: boolean;
+	user?: {
+		name: string;
+		email: string;
+		avatar?: string;
+	};
+	client?: typeof defaultApiClient;
+	onSignedOut?: () => void;
 }
 
-export function AppSidebar({ isAdministrator = false }: AppSidebarProps) {
-	const { setOpenMobile } = useSidebar();
-	const sections = [
-		{ label: 'Overview', icon: RiDashboardLine, to: '/admin' as const },
-		{ label: 'System status', icon: RiPulseLine, href: '#status' },
-		...(isAdministrator
-			? [{ label: 'User Management', icon: RiGroupLine, to: '/admin/users' as const }]
-			: []),
-		{ label: 'Staff profile', icon: RiUserLine, to: '/admin/profile' as const }
-	];
+export function AppSidebar({
+	isAdministrator = false,
+	isPending = false,
+	user,
+	client = defaultApiClient,
+	onSignedOut,
+	...props
+}: AppSidebarProps) {
+	const filteredGroups = navGroups
+		.map((group) => ({
+			...group,
+			items: group.items.filter((item) => !item.adminOnly || isAdministrator)
+		}))
+		.filter((group) => group.items.length > 0);
+
+	const displayUser = {
+		name: user?.name ?? 'Museum Portal',
+		email: user?.email ?? '',
+		avatar: user?.avatar
+	};
+
 	return (
-		<Sidebar collapsible="icon">
-			<SidebarHeader>
-				<SidebarMenu>
-					<SidebarMenuItem>
-						<SidebarMenuButton
-							size="lg"
-							render={<Link to="/admin" />}
-							onClick={() => setOpenMobile(false)}
-						>
-							<span className="bg-sidebar-primary text-sidebar-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
-								<RiBankLine className="size-5" />
-							</span>
-							<span className="grid">
-								<strong>Museum Portal</strong>
-								<span className="text-muted-foreground text-xs">Staff workspace</span>
-							</span>
-						</SidebarMenuButton>
-					</SidebarMenuItem>
-				</SidebarMenu>
+		<Sidebar collapsible="icon" {...props}>
+			<SidebarHeader className="flex h-16 flex-col justify-center border-b py-0">
+				{isPending ? (
+					<div className="flex items-center gap-3 px-2">
+						<Skeleton className="size-8 rounded-md" />
+						<div className="flex-1 space-y-1.5">
+							<Skeleton className="h-3.5 w-24" />
+							<Skeleton className="h-2.5 w-32" />
+						</div>
+					</div>
+				) : (
+					<NavUser user={displayUser} client={client} onSignedOut={onSignedOut} />
+				)}
 			</SidebarHeader>
-			<SidebarContent>
-				<SidebarGroup>
-					<SidebarGroupLabel>Dashboard</SidebarGroupLabel>
-					<SidebarMenu>
-						{sections.map(({ label, icon: Icon, href, to }) => (
-							<SidebarMenuItem key={to ?? href}>
-								<SidebarMenuButton
-									tooltip={label}
-									render={to ? <Link to={to} /> : <a href={href} />}
-									onClick={() => setOpenMobile(false)}
-								>
-									<Icon />
-									<span>{label}</span>
-								</SidebarMenuButton>
-							</SidebarMenuItem>
-						))}
-					</SidebarMenu>
-				</SidebarGroup>
-			</SidebarContent>
-			<SidebarFooter>
-				<SidebarMenu>
-					<SidebarMenuItem>
-						<SidebarMenuButton tooltip="Public portal" render={<Link to="/" />}>
-							<RiExternalLinkLine />
-							<span>Public portal</span>
-						</SidebarMenuButton>
-					</SidebarMenuItem>
-				</SidebarMenu>
-			</SidebarFooter>
+
+			{isPending ? (
+				<SidebarContent>
+					<SidebarGroup>
+						<SidebarGroupContent>
+							<SidebarMenu>
+								{Array.from({ length: 5 }).map((_, i) => (
+									<SidebarMenuSkeleton key={i} showIcon />
+								))}
+							</SidebarMenu>
+						</SidebarGroupContent>
+					</SidebarGroup>
+				</SidebarContent>
+			) : (
+				<SidebarNav
+					groups={filteredGroups.map((group) => ({ ...group, label: navGroupLabel(group.label) }))}
+				/>
+			)}
+
 			<SidebarRail />
 		</Sidebar>
 	);

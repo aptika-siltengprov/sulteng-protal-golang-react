@@ -10,7 +10,8 @@ import {
 	BreadcrumbSeparator
 } from '@/components/ui/breadcrumb';
 import { Separator } from '@/components/ui/separator';
-import { SidebarTrigger } from '@/components/ui/sidebar';
+import { useSidebar } from '@/components/ui/sidebar';
+import { cn } from '@/lib/utils';
 import { HeaderActionsSlot } from './header-actions-context';
 
 declare module '@tanstack/react-router' {
@@ -28,6 +29,8 @@ interface RouteHeaderData {
 }
 
 export function AppHeader() {
+	const { open, openMobile, isMobile, toggleSidebar } = useSidebar();
+	const isOpen = isMobile ? openMobile : open;
 	const matches = useMatches();
 	const routes = matches.map(({ id, pathname, staticData, loaderData }) => {
 		const data = loaderData as RouteHeaderData | undefined;
@@ -48,12 +51,39 @@ export function AppHeader() {
 	return (
 		<header className="bg-background flex h-16 shrink-0 items-center justify-between gap-2 border-b px-3 sm:px-4">
 			<div className="flex min-w-0 grow items-center">
-				<SidebarTrigger className="size-9 shrink-0 sm:mr-4" />
+				<button
+					type="button"
+					data-sidebar="trigger"
+					data-slot="sidebar-trigger"
+					aria-expanded={isOpen}
+					onClick={toggleSidebar}
+					className="relative size-9 shrink-0 cursor-pointer p-0 sm:mr-4"
+				>
+					<img
+						src="/cat-logo-open.svg"
+						alt=""
+						aria-hidden="true"
+						className={cn(
+							'absolute inset-0 size-full object-contain transition-all duration-200 ease-in-out',
+							isOpen ? 'scale-100 opacity-100' : 'scale-90 opacity-0'
+						)}
+					/>
+					<img
+						src="/cat-logo.svg"
+						alt=""
+						aria-hidden="true"
+						className={cn(
+							'absolute inset-0 size-full object-contain transition-all duration-200 ease-in-out',
+							isOpen ? 'scale-90 opacity-0' : 'scale-100 opacity-100'
+						)}
+					/>
+					<span className="sr-only">Toggle Sidebar</span>
+				</button>
 				<Separator orientation="vertical" className="hidden h-16 sm:block" />
 				<div className="flex min-w-0 flex-col justify-center gap-0.5 pl-2 sm:pl-4">
 					{crumbs.length > 0 && (
 						<Breadcrumb className="hidden sm:block">
-							<BreadcrumbList className="flex-nowrap">
+							<BreadcrumbList className="flex-nowrap text-xs">
 								<BreadcrumbItem>
 									<RiStackFill className="size-3 opacity-60" aria-hidden="true" />
 								</BreadcrumbItem>

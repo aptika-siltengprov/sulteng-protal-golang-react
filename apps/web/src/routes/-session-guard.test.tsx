@@ -130,7 +130,7 @@ describe('Auth session guard and sign-out', () => {
 
 		const { router: unsafeRouter } = renderApp('/login?redirect=https%3A%2F%2Fevil.com', fetchMock);
 
-		expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument();
+		expect(await screen.findByRole('main')).toHaveTextContent('Ada Lovelace');
 		expect(await screen.findAllByText('Unavailable')).toHaveLength(3);
 		expect(screen.getByText('Toggle Sidebar')).toBeInTheDocument();
 		expect(unsafeRouter.state.location.pathname).toBe('/admin');
@@ -140,7 +140,7 @@ describe('Auth session guard and sign-out', () => {
 
 		const { router: selfRouter } = renderApp('/login?redirect=%2Flogin', fetchMock);
 
-		expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument();
+		expect(await screen.findByRole('main')).toHaveTextContent('Ada Lovelace');
 		expect(selfRouter.state.location.pathname).toBe('/admin');
 	});
 
@@ -172,7 +172,7 @@ describe('Auth session guard and sign-out', () => {
 
 		await submitLoginCredentials(user);
 
-		expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument();
+		expect(await screen.findByRole('main')).toHaveTextContent('Ada Lovelace');
 		expect(await screen.findByText('up')).toBeInTheDocument();
 		expect(router.state.location.pathname).toBe('/admin');
 		expect(getMeCalls()).toBe(1);
@@ -209,8 +209,8 @@ describe('Auth session guard and sign-out', () => {
 
 		const { router, queryClient } = renderApp('/admin', fetchMock);
 
-		expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument();
-		expect(screen.getByText('curator@museum.org')).toBeInTheDocument();
+		expect(await screen.findByRole('main')).toHaveTextContent('Ada Lovelace');
+		expect(screen.getByRole('main')).toHaveTextContent('curator@museum.org');
 		expect(screen.getByText('curator')).toBeInTheDocument();
 		expect(screen.getByText('editor')).toBeInTheDocument();
 

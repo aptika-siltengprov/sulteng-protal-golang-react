@@ -63,10 +63,10 @@ export function LoginForm({ client = defaultApiClient, onSuccess }: LoginFormPro
 	return (
 		<div className="mx-auto flex w-full max-w-sm flex-col gap-6">
 			<div className="flex flex-col items-center gap-4 text-center">
-				<img src="/cat-logo.svg" alt="" className="size-16 dark:invert" />
+				<img src="/cat-logo.svg" alt="" className="size-24 dark:invert" />
 
 				<div>
-					<h1 className="text-xl font-bold tracking-tight">Mee At Portal</h1>
+					<h1 className="font-mono text-xl font-semibold tracking-wide">Mee At Portal</h1>
 					<p className="text-muted-foreground">Sign in with your staff credentials</p>
 				</div>
 			</div>
@@ -80,7 +80,9 @@ export function LoginForm({ client = defaultApiClient, onSuccess }: LoginFormPro
 
 			<form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
 				<div className="flex flex-col gap-1.5">
-					<Label htmlFor="login-email">Email</Label>
+					<Label className="text-sm" htmlFor="login-email">
+						Email
+					</Label>
 					<Input
 						id="login-email"
 						name="email"
@@ -107,10 +109,12 @@ export function LoginForm({ client = defaultApiClient, onSuccess }: LoginFormPro
 
 				<div className="flex flex-col gap-1.5">
 					<div className="flex items-center justify-between">
-						<Label htmlFor="login-password">Password</Label>
+						<Label className="text-sm" htmlFor="login-password">
+							Password
+						</Label>
 						<Link
 							to="/forgot-password"
-							className="text-muted-foreground hover:text-foreground text-xs underline-offset-4 hover:underline"
+							className="text-muted-foreground hover:text-foreground text-sm underline-offset-4 hover:underline"
 						>
 							Forgot password?
 						</Link>
@@ -136,7 +140,7 @@ export function LoginForm({ client = defaultApiClient, onSuccess }: LoginFormPro
 						<Button
 							type="button"
 							variant="ghost"
-							size="icon-xs"
+							size="icon"
 							className="absolute top-1/2 right-1 -translate-y-1/2"
 							onClick={() => setShowPassword((prev) => !prev)}
 							aria-label={showPassword ? 'Hide password' : 'Show password'}
@@ -160,7 +164,7 @@ export function LoginForm({ client = defaultApiClient, onSuccess }: LoginFormPro
 						onCheckedChange={setStayLoggedIn}
 						disabled={loginMutation.isPending}
 					/>
-					<Label htmlFor="stay-logged-in" className="font-normal">
+					<Label htmlFor="stay-logged-in" className="text-sm font-medium">
 						Stay logged in
 					</Label>
 				</div>

@@ -139,9 +139,9 @@ describe('Forced password change flows', () => {
 		await user.type(screen.getByLabelText('Confirm password'), 'NewPass1234!');
 		await user.click(submitButton);
 
-		expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument();
 		await waitFor(() => {
 			expect(router.state.location.pathname).toBe('/admin');
+			expect(screen.getByRole('main')).toHaveTextContent('Ada Lovelace');
 		});
 		expect(changeBodies).toEqual([{ newPassword: 'NewPass1234!' }]);
 	});

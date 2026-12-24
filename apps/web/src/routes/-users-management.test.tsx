@@ -297,11 +297,12 @@ describe('User Management directory, filters, tabs, and error states', () => {
 		const { router } = renderApp('/admin/users', fetchMock);
 		await router.load();
 
-		expect(await screen.findByText('Grace Hopper')).toBeInTheDocument();
-		expect(screen.getByText('GH')).toBeInTheDocument();
-		expect(screen.getByText('admin@museum.org')).toBeInTheDocument();
-		expect(screen.getByText('Administrator')).toBeInTheDocument();
-		expect(screen.getByText('Active')).toBeInTheDocument();
+		const table = await screen.findByRole('table');
+		expect(within(table).getByText('Grace Hopper')).toBeInTheDocument();
+		expect(within(table).getByText('GH')).toBeInTheDocument();
+		expect(within(table).getByText('admin@museum.org')).toBeInTheDocument();
+		expect(within(table).getByText('Administrator')).toBeInTheDocument();
+		expect(within(table).getByText('Active')).toBeInTheDocument();
 
 		expect(screen.getByText('Alan Turing')).toBeInTheDocument();
 		expect(screen.getByText('AT')).toBeInTheDocument();
@@ -390,7 +391,8 @@ describe('User Management directory, filters, tabs, and error states', () => {
 		expect(await screen.findByText('Database temporarily unavailable.')).toBeInTheDocument();
 		shouldFail = false;
 		await user.click(screen.getByRole('button', { name: 'Retry' }));
-		expect(await screen.findByText('Grace Hopper')).toBeInTheDocument();
+		const table = await screen.findByRole('table');
+		expect(within(table).getByText('Grace Hopper')).toBeInTheDocument();
 	});
 
 	it('shows forbidden alert when staff list returns 403', async () => {
