@@ -2,6 +2,7 @@ import {
 	RiBankLine,
 	RiDashboardLine,
 	RiExternalLinkLine,
+	RiGroupLine,
 	RiPulseLine,
 	RiUserLine
 } from '@remixicon/react';
@@ -20,14 +21,20 @@ import {
 	useSidebar
 } from '@/components/ui/sidebar';
 
-const sections = [
-	{ label: 'Overview', icon: RiDashboardLine, to: '/admin' as const },
-	{ label: 'System status', icon: RiPulseLine, href: '#status' },
-	{ label: 'Staff profile', icon: RiUserLine, to: '/admin/profile' as const }
-];
+export interface AppSidebarProps {
+	isAdmin?: boolean;
+}
 
-export function AppSidebar() {
+export function AppSidebar({ isAdmin = false }: AppSidebarProps) {
 	const { setOpenMobile } = useSidebar();
+	const sections = [
+		{ label: 'Overview', icon: RiDashboardLine, to: '/admin' as const },
+		{ label: 'System status', icon: RiPulseLine, href: '#status' },
+		...(isAdmin
+			? [{ label: 'User Management', icon: RiGroupLine, to: '/admin/users' as const }]
+			: []),
+		{ label: 'Staff profile', icon: RiUserLine, to: '/admin/profile' as const }
+	];
 	return (
 		<Sidebar collapsible="icon">
 			<SidebarHeader>

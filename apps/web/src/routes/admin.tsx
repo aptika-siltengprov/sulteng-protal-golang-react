@@ -36,10 +36,13 @@ export const Route = createFileRoute('/admin')({
 });
 
 function AdminLayout() {
+	const { staffMember } = Route.useRouteContext();
+	const isAdmin = staffMember.roles.includes('administrator');
+
 	return (
 		<TooltipProvider>
 			<SidebarProvider>
-				<AppSidebar />
+				<AppSidebar isAdmin={isAdmin} />
 				<SidebarInset id="overview" className="min-w-0">
 					<HeaderActionsProvider>
 						<AppHeader />

@@ -14,10 +14,12 @@ export {
 export {
 	GENERATED_PASSWORD_LENGTH,
 	MIN_PASSWORD_LENGTH,
+	PASSWORD_POLICY_ERROR,
 	STRONG_PASSWORD_LENGTH,
 	evaluatePassword,
 	generateStrongPassword,
 	isTempPasswordExpired,
+	validateNewPassword,
 	validatePasswordConfirmation,
 	type PasswordEvaluation,
 	type PasswordRequirement,
