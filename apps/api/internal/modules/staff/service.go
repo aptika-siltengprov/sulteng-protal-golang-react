@@ -3,16 +3,48 @@ package staff
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/mail"
 	"strings"
+	"time"
+
+	platformauth "museum-portal/api/internal/platform/auth"
 )
 
-type Service struct {
-	store Store
+type ServiceOption func(*Service)
+
+func WithPasswordHasher(hasher platformauth.PasswordHasher) ServiceOption {
+	return func(s *Service) {
+		if hasher != nil {
+			s.hasher = hasher
+		}
+	}
 }
 
-func NewService(store Store) *Service {
-	return &Service{store: store}
+func WithServiceClock(now func() time.Time) ServiceOption {
+	return func(s *Service) {
+		if now != nil {
+			s.now = now
+		}
+	}
+}
+
+type Service struct {
+	store  Store
+	hasher platformauth.PasswordHasher
+	now    func() time.Time
+}
+
+func NewService(store Store, opts ...ServiceOption) *Service {
+	s := &Service{
+		store:  store,
+		hasher: platformauth.NewArgon2idHasher(),
+		now:    time.Now,
+	}
+	for _, opt := range opts {
+		opt(s)
+	}
+	return s
 }
 
 func (s *Service) AuthenticateAdmin(ctx context.Context, staffID string, sessionVersion int) (StaffMember, error) {
@@ -33,6 +65,12 @@ func (s *Service) AuthenticateAdmin(ctx context.Context, staffID string, session
 	}
 	if member.SessionVersion > 0 && sessionVersion != member.SessionVersion {
 		return StaffMember{}, ErrUnauthorized
+	}
+	if member.MustChangePassword {
+		if member.TempPasswordExpiresAt != nil && !member.TempPasswordExpiresAt.After(s.now().UTC()) {
+			return StaffMember{}, ErrUnauthorized
+		}
+		return StaffMember{}, ErrPasswordChangeRequired
 	}
 	if !member.HasRole(RoleAdministrator) {
 		return StaffMember{}, ErrForbidden
@@ -97,14 +135,24 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (StaffMember, e
 		return StaffMember{}, err
 	}
 
+	if err := platformauth.ValidatePasswordPolicy(input.TemporaryPassword); err != nil {
+		return StaffMember{}, ValidationError{Detail: err.Error()}
+	}
+
+	hash, err := s.hasher.Hash(input.TemporaryPassword)
+	if err != nil {
+		return StaffMember{}, fmt.Errorf("hash temporary password: %w", err)
+	}
+	expiresAt := s.now().UTC().Add(platformauth.TempPasswordTTL)
+
 	return s.store.Create(ctx, CreateInput{
 		ActorID:                   input.ActorID,
 		DisplayName:               displayName,
 		Email:                     email,
 		Roles:                     roles,
-		PasswordHash:              nil,
+		PasswordHash:              &hash,
 		MustChangePassword:        true,
-		TempPasswordExpiresAt:     nil,
+		TempPasswordExpiresAt:     &expiresAt,
 		ResetRequiredBeforeEnable: false,
 	})
 }
@@ -170,6 +218,25 @@ func (s *Service) SoftDelete(ctx context.Context, actorID, id string) (StaffMemb
 
 func (s *Service) Restore(ctx context.Context, actorID, id string) (StaffMember, error) {
 	return s.store.Restore(ctx, strings.TrimSpace(actorID), strings.TrimSpace(id))
+}
+
+func (s *Service) ResetPassword(ctx context.Context, actorID, id, temporaryPassword string) (StaffMember, error) {
+	actor := strings.TrimSpace(actorID)
+	targetID := strings.TrimSpace(id)
+	if isSelfAction(actor, targetID) {
+		return StaffMember{}, ErrSelfPasswordReset
+	}
+
+	if err := platformauth.ValidatePasswordPolicy(temporaryPassword); err != nil {
+		return StaffMember{}, ValidationError{Detail: err.Error()}
+	}
+
+	hash, err := s.hasher.Hash(temporaryPassword)
+	if err != nil {
+		return StaffMember{}, fmt.Errorf("hash temporary password: %w", err)
+	}
+	expiresAt := s.now().UTC().Add(platformauth.TempPasswordTTL)
+	return s.store.ResetPassword(ctx, actor, targetID, hash, expiresAt)
 }
 
 func validateEmail(raw string) (string, error) {

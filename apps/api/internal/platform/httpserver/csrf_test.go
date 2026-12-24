@@ -28,6 +28,10 @@ func (stubStrictServer) PostAuthLogout(context.Context, openapi.PostAuthLogoutRe
 	return openapi.PostAuthLogout204Response{}, nil
 }
 
+func (stubStrictServer) PostAuthChangePassword(context.Context, openapi.PostAuthChangePasswordRequestObject) (openapi.PostAuthChangePasswordResponseObject, error) {
+	return openapi.PostAuthChangePassword200JSONResponse{}, nil
+}
+
 func (stubStrictServer) GetAuthMe(context.Context, openapi.GetAuthMeRequestObject) (openapi.GetAuthMeResponseObject, error) {
 	return openapi.GetAuthMe200JSONResponse{}, nil
 }
@@ -62,6 +66,10 @@ func (stubStrictServer) EnableStaffMember(context.Context, openapi.EnableStaffMe
 
 func (stubStrictServer) RestoreStaffMember(context.Context, openapi.RestoreStaffMemberRequestObject) (openapi.RestoreStaffMemberResponseObject, error) {
 	return openapi.RestoreStaffMember200JSONResponse{}, nil
+}
+
+func (stubStrictServer) ResetStaffMemberPassword(context.Context, openapi.ResetStaffMemberPasswordRequestObject) (openapi.ResetStaffMemberPasswordResponseObject, error) {
+	return openapi.ResetStaffMemberPassword200JSONResponse{}, nil
 }
 
 func newCSRFRouter() http.Handler {

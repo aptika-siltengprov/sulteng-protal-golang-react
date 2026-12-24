@@ -70,6 +70,11 @@ func (h *Handler) PostAuthLogin(ctx context.Context, request openapi.PostAuthLog
 		if errors.As(err, &valErr) {
 			return loginValidationProblem(valErr.Detail), nil
 		}
+		if errors.Is(err, ErrTempPasswordExpired) {
+			return openapi.PostAuthLogin401ApplicationProblemPlusJSONResponse(
+				unauthorizedProblem("Temporary password has expired. Ask an administrator to reset it.", "/api/v1/auth/login"),
+			), nil
+		}
 		if errors.Is(err, ErrInvalidCredentials) {
 			return openapi.PostAuthLogin401ApplicationProblemPlusJSONResponse(
 				unauthorizedProblem("Invalid email or password.", "/api/v1/auth/login"),
@@ -86,7 +91,8 @@ func (h *Handler) PostAuthLogin(ctx context.Context, request openapi.PostAuthLog
 	if err := h.sessionMgr.RenewToken(ctx); err != nil {
 		return nil, fmt.Errorf("renew session token: %w", err)
 	}
-	stayLoggedIn := request.Body.StayLoggedIn != nil && *request.Body.StayLoggedIn
+	now := h.now().UTC()
+	stayLoggedIn := !record.MustChangePassword && request.Body.StayLoggedIn != nil && *request.Body.StayLoggedIn
 	h.sessionMgr.RememberMe(ctx, stayLoggedIn)
 	h.sessionMgr.Put(ctx, SessionStaffMemberIDKey, record.ID)
 	if record.SessionVersion > 0 {
@@ -97,11 +103,14 @@ func (h *Handler) PostAuthLogin(ctx context.Context, request openapi.PostAuthLog
 	if stayLoggedIn {
 		h.sessionMgr.Remove(ctx, SessionExpiresAtKey)
 	} else {
-		expiresAt := h.now().UTC().Add(h.sessionLifetime).Unix()
-		h.sessionMgr.Put(ctx, SessionExpiresAtKey, expiresAt)
+		expiresAt := now.Add(h.sessionLifetime)
+		if record.MustChangePassword && record.TempPasswordExpiresAt != nil && record.TempPasswordExpiresAt.Before(expiresAt) {
+			expiresAt = *record.TempPasswordExpiresAt
+		}
+		h.sessionMgr.Put(ctx, SessionExpiresAtKey, expiresAt.Unix())
 	}
 	if h.loginRecorder != nil {
-		if err := h.loginRecorder.UpdateLastLogin(ctx, record.ID, h.now().UTC()); err != nil {
+		if err := h.loginRecorder.UpdateLastLogin(ctx, record.ID, now); err != nil {
 			return nil, fmt.Errorf("record last login: %w", err)
 		}
 	}
@@ -150,6 +159,82 @@ func (h *Handler) PostAuthLogout(ctx context.Context, _ openapi.PostAuthLogoutRe
 	return openapi.PostAuthLogout204Response{}, nil
 }
 
+func (h *Handler) PostAuthChangePassword(ctx context.Context, request openapi.PostAuthChangePasswordRequestObject) (openapi.PostAuthChangePasswordResponseObject, error) {
+	instance := "/api/v1/auth/change-password"
+	rawID := h.sessionMgr.GetString(ctx, SessionStaffMemberIDKey)
+	if rawID == "" {
+		return openapi.PostAuthChangePassword401ApplicationProblemPlusJSONResponse(
+			unauthorizedProblem("Authentication required.", instance),
+		), nil
+	}
+
+	if h.sessionMgr.Exists(ctx, SessionExpiresAtKey) {
+		expiresAt := h.sessionMgr.GetInt64(ctx, SessionExpiresAtKey)
+		if h.now().UTC().Unix() > expiresAt {
+			if err := h.sessionMgr.Destroy(ctx); err != nil {
+				return nil, fmt.Errorf("destroy session: %w", err)
+			}
+			return openapi.PostAuthChangePassword401ApplicationProblemPlusJSONResponse(
+				unauthorizedProblem("Authentication required.", instance),
+			), nil
+		}
+	}
+
+	if request.Body == nil {
+		return openapi.PostAuthChangePassword422ApplicationProblemPlusJSONResponse(
+			validationProblem("Request body is required.", instance),
+		), nil
+	}
+
+	currentPassword := ""
+	if request.Body.CurrentPassword != nil {
+		currentPassword = *request.Body.CurrentPassword
+	}
+	sessionVersion := h.sessionMgr.GetInt(ctx, SessionVersionKey)
+	updated, err := h.service.ChangePassword(ctx, rawID, sessionVersion, currentPassword, request.Body.NewPassword)
+	if err != nil {
+		if errors.Is(err, ErrTempPasswordExpired) {
+			if destroyErr := h.sessionMgr.Destroy(ctx); destroyErr != nil {
+				return nil, fmt.Errorf("destroy session: %w", destroyErr)
+			}
+			return openapi.PostAuthChangePassword401ApplicationProblemPlusJSONResponse(
+				unauthorizedProblem("Temporary password has expired. Ask an administrator to reset it.", instance),
+			), nil
+		}
+		if errors.Is(err, ErrUnauthorized) {
+			if destroyErr := h.sessionMgr.Destroy(ctx); destroyErr != nil {
+				return nil, fmt.Errorf("destroy session: %w", destroyErr)
+			}
+			return openapi.PostAuthChangePassword401ApplicationProblemPlusJSONResponse(
+				unauthorizedProblem("Authentication required.", instance),
+			), nil
+		}
+		var valErr ValidationError
+		if errors.As(err, &valErr) {
+			return openapi.PostAuthChangePassword422ApplicationProblemPlusJSONResponse(
+				validationProblem(valErr.Detail, instance),
+			), nil
+		}
+		if errors.Is(err, ErrPasswordReuse) || errors.Is(err, ErrInvalidCurrentPassword) {
+			return openapi.PostAuthChangePassword422ApplicationProblemPlusJSONResponse(
+				validationProblem(err.Error(), instance),
+			), nil
+		}
+		return nil, err
+	}
+
+	// Keep the current session alive while all other sessions are invalidated by version mismatch.
+	if updated.SessionVersion > 0 {
+		h.sessionMgr.Put(ctx, SessionVersionKey, updated.SessionVersion)
+	}
+
+	resp, err := toStaffMemberResponse(updated)
+	if err != nil {
+		return nil, err
+	}
+	return openapi.PostAuthChangePassword200JSONResponse(resp), nil
+}
+
 func (h *Handler) destroyAndUnauthorized(ctx context.Context) (openapi.GetAuthMeResponseObject, error) {
 	if err := h.sessionMgr.Destroy(ctx); err != nil {
 		return nil, fmt.Errorf("destroy session: %w", err)
@@ -165,10 +250,12 @@ func toStaffMemberResponse(record StaffRecord) (openapi.StaffMember, error) {
 		return openapi.StaffMember{}, fmt.Errorf("parse staff member id: %w", err)
 	}
 	return openapi.StaffMember{
-		Id:          staffID,
-		Email:       openapi_types.Email(record.Email),
-		DisplayName: record.DisplayName,
-		Roles:       record.Roles,
+		Id:                    staffID,
+		Email:                 openapi_types.Email(record.Email),
+		DisplayName:           record.DisplayName,
+		Roles:                 record.Roles,
+		MustChangePassword:    record.MustChangePassword,
+		TempPasswordExpiresAt: record.TempPasswordExpiresAt,
 	}, nil
 }
 
@@ -182,13 +269,18 @@ func unauthorizedProblem(detail, instance string) openapi.ProblemDetails {
 	}
 }
 
-func loginValidationProblem(detail string) openapi.PostAuthLogin422ApplicationProblemPlusJSONResponse {
-	instance := "/api/v1/auth/login"
-	return openapi.PostAuthLogin422ApplicationProblemPlusJSONResponse{
+func validationProblem(detail, instance string) openapi.ProblemDetails {
+	return openapi.ProblemDetails{
 		Type:     "https://museum-portal.local/problems/validation-error",
 		Title:    "Unprocessable Entity",
 		Status:   422,
 		Detail:   &detail,
 		Instance: &instance,
 	}
+}
+
+func loginValidationProblem(detail string) openapi.PostAuthLogin422ApplicationProblemPlusJSONResponse {
+	return openapi.PostAuthLogin422ApplicationProblemPlusJSONResponse(
+		validationProblem(detail, "/api/v1/auth/login"),
+	)
 }

@@ -42,11 +42,18 @@ const (
 	Disabled StaffStatus = "disabled"
 )
 
+// ChangePasswordRequest defines model for ChangePasswordRequest.
+type ChangePasswordRequest struct {
+	CurrentPassword *string `json:"currentPassword,omitempty"`
+	NewPassword     string  `json:"newPassword"`
+}
+
 // CreateStaffMemberRequest defines model for CreateStaffMemberRequest.
 type CreateStaffMemberRequest struct {
-	DisplayName string              `json:"displayName"`
-	Email       openapi_types.Email `json:"email"`
-	Roles       []StaffRole         `json:"roles"`
+	DisplayName       string              `json:"displayName"`
+	Email             openapi_types.Email `json:"email"`
+	Roles             []StaffRole         `json:"roles"`
+	TemporaryPassword string              `json:"temporaryPassword"`
 }
 
 // HealthResponse defines model for HealthResponse.
@@ -79,12 +86,19 @@ type ProblemDetails struct {
 	Type     string  `json:"type"`
 }
 
+// ResetStaffPasswordRequest defines model for ResetStaffPasswordRequest.
+type ResetStaffPasswordRequest struct {
+	TemporaryPassword string `json:"temporaryPassword"`
+}
+
 // StaffMember defines model for StaffMember.
 type StaffMember struct {
-	DisplayName string              `json:"displayName"`
-	Email       openapi_types.Email `json:"email"`
-	Id          openapi_types.UUID  `json:"id"`
-	Roles       []string            `json:"roles"`
+	DisplayName           string              `json:"displayName"`
+	Email                 openapi_types.Email `json:"email"`
+	Id                    openapi_types.UUID  `json:"id"`
+	MustChangePassword    bool                `json:"mustChangePassword"`
+	Roles                 []string            `json:"roles"`
+	TempPasswordExpiresAt *time.Time          `json:"tempPasswordExpiresAt"`
 }
 
 // StaffMemberDetail defines model for StaffMemberDetail.
@@ -135,6 +149,9 @@ type ListStaffMembersParams struct {
 	PageSize *int         `form:"pageSize,omitempty" json:"pageSize,omitempty"`
 }
 
+// PostAuthChangePasswordJSONRequestBody defines body for PostAuthChangePassword for application/json ContentType.
+type PostAuthChangePasswordJSONRequestBody = ChangePasswordRequest
+
 // PostAuthLoginJSONRequestBody defines body for PostAuthLogin for application/json ContentType.
 type PostAuthLoginJSONRequestBody = LoginRequest
 
@@ -144,8 +161,14 @@ type CreateStaffMemberJSONRequestBody = CreateStaffMemberRequest
 // UpdateStaffMemberJSONRequestBody defines body for UpdateStaffMember for application/json ContentType.
 type UpdateStaffMemberJSONRequestBody = UpdateStaffMemberRequest
 
+// ResetStaffMemberPasswordJSONRequestBody defines body for ResetStaffMemberPassword for application/json ContentType.
+type ResetStaffMemberPasswordJSONRequestBody = ResetStaffPasswordRequest
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// Change the current Staff Member password
+	// (POST /auth/change-password)
+	PostAuthChangePassword(w http.ResponseWriter, r *http.Request)
 	// Authenticate a Staff Member
 	// (POST /auth/login)
 	PostAuthLogin(w http.ResponseWriter, r *http.Request)
@@ -179,6 +202,9 @@ type ServerInterface interface {
 	// Enable a Staff Member
 	// (POST /staff-members/{id}/enable)
 	EnableStaffMember(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// Reset a Staff Member password
+	// (POST /staff-members/{id}/reset-password)
+	ResetStaffMemberPassword(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// Restore a deleted Staff Member
 	// (POST /staff-members/{id}/restore)
 	RestoreStaffMember(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -187,6 +213,12 @@ type ServerInterface interface {
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
 
 type Unimplemented struct{}
+
+// Change the current Staff Member password
+// (POST /auth/change-password)
+func (_ Unimplemented) PostAuthChangePassword(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
 
 // Authenticate a Staff Member
 // (POST /auth/login)
@@ -254,6 +286,12 @@ func (_ Unimplemented) EnableStaffMember(w http.ResponseWriter, r *http.Request,
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// Reset a Staff Member password
+// (POST /staff-members/{id}/reset-password)
+func (_ Unimplemented) ResetStaffMemberPassword(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Restore a deleted Staff Member
 // (POST /staff-members/{id}/restore)
 func (_ Unimplemented) RestoreStaffMember(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
@@ -268,6 +306,20 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// PostAuthChangePassword operation middleware
+func (siw *ServerInterfaceWrapper) PostAuthChangePassword(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PostAuthChangePassword(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // PostAuthLogin operation middleware
 func (siw *ServerInterfaceWrapper) PostAuthLogin(w http.ResponseWriter, r *http.Request) {
@@ -523,6 +575,31 @@ func (siw *ServerInterfaceWrapper) EnableStaffMember(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// ResetStaffMemberPassword operation middleware
+func (siw *ServerInterfaceWrapper) ResetStaffMemberPassword(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResetStaffMemberPassword(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RestoreStaffMember operation middleware
 func (siw *ServerInterfaceWrapper) RestoreStaffMember(w http.ResponseWriter, r *http.Request) {
 
@@ -662,6 +739,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	}
 
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/auth/change-password", wrapper.PostAuthChangePassword)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/auth/login", wrapper.PostAuthLogin)
 	})
 	r.Group(func(r chi.Router) {
@@ -695,10 +775,48 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/staff-members/{id}/enable", wrapper.EnableStaffMember)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/staff-members/{id}/reset-password", wrapper.ResetStaffMemberPassword)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/staff-members/{id}/restore", wrapper.RestoreStaffMember)
 	})
 
 	return r
+}
+
+type PostAuthChangePasswordRequestObject struct {
+	Body *PostAuthChangePasswordJSONRequestBody
+}
+
+type PostAuthChangePasswordResponseObject interface {
+	VisitPostAuthChangePasswordResponse(w http.ResponseWriter) error
+}
+
+type PostAuthChangePassword200JSONResponse StaffMember
+
+func (response PostAuthChangePassword200JSONResponse) VisitPostAuthChangePasswordResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type PostAuthChangePassword401ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response PostAuthChangePassword401ApplicationProblemPlusJSONResponse) VisitPostAuthChangePasswordResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type PostAuthChangePassword422ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response PostAuthChangePassword422ApplicationProblemPlusJSONResponse) VisitPostAuthChangePasswordResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+
+	return json.NewEncoder(w).Encode(response)
 }
 
 type PostAuthLoginRequestObject struct {
@@ -1164,6 +1282,69 @@ func (response EnableStaffMember409ApplicationProblemPlusJSONResponse) VisitEnab
 	return json.NewEncoder(w).Encode(response)
 }
 
+type ResetStaffMemberPasswordRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *ResetStaffMemberPasswordJSONRequestBody
+}
+
+type ResetStaffMemberPasswordResponseObject interface {
+	VisitResetStaffMemberPasswordResponse(w http.ResponseWriter) error
+}
+
+type ResetStaffMemberPassword200JSONResponse StaffMemberDetail
+
+func (response ResetStaffMemberPassword200JSONResponse) VisitResetStaffMemberPasswordResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ResetStaffMemberPassword401ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response ResetStaffMemberPassword401ApplicationProblemPlusJSONResponse) VisitResetStaffMemberPasswordResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ResetStaffMemberPassword403ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response ResetStaffMemberPassword403ApplicationProblemPlusJSONResponse) VisitResetStaffMemberPasswordResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ResetStaffMemberPassword404ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response ResetStaffMemberPassword404ApplicationProblemPlusJSONResponse) VisitResetStaffMemberPasswordResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ResetStaffMemberPassword409ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response ResetStaffMemberPassword409ApplicationProblemPlusJSONResponse) VisitResetStaffMemberPasswordResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ResetStaffMemberPassword422ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response ResetStaffMemberPassword422ApplicationProblemPlusJSONResponse) VisitResetStaffMemberPasswordResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 type RestoreStaffMemberRequestObject struct {
 	Id openapi_types.UUID `json:"id"`
 }
@@ -1219,6 +1400,9 @@ func (response RestoreStaffMember409ApplicationProblemPlusJSONResponse) VisitRes
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// Change the current Staff Member password
+	// (POST /auth/change-password)
+	PostAuthChangePassword(ctx context.Context, request PostAuthChangePasswordRequestObject) (PostAuthChangePasswordResponseObject, error)
 	// Authenticate a Staff Member
 	// (POST /auth/login)
 	PostAuthLogin(ctx context.Context, request PostAuthLoginRequestObject) (PostAuthLoginResponseObject, error)
@@ -1252,6 +1436,9 @@ type StrictServerInterface interface {
 	// Enable a Staff Member
 	// (POST /staff-members/{id}/enable)
 	EnableStaffMember(ctx context.Context, request EnableStaffMemberRequestObject) (EnableStaffMemberResponseObject, error)
+	// Reset a Staff Member password
+	// (POST /staff-members/{id}/reset-password)
+	ResetStaffMemberPassword(ctx context.Context, request ResetStaffMemberPasswordRequestObject) (ResetStaffMemberPasswordResponseObject, error)
 	// Restore a deleted Staff Member
 	// (POST /staff-members/{id}/restore)
 	RestoreStaffMember(ctx context.Context, request RestoreStaffMemberRequestObject) (RestoreStaffMemberResponseObject, error)
@@ -1284,6 +1471,37 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// PostAuthChangePassword operation middleware
+func (sh *strictHandler) PostAuthChangePassword(w http.ResponseWriter, r *http.Request) {
+	var request PostAuthChangePasswordRequestObject
+
+	var body PostAuthChangePasswordJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PostAuthChangePassword(ctx, request.(PostAuthChangePasswordRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostAuthChangePassword")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PostAuthChangePasswordResponseObject); ok {
+		if err := validResponse.VisitPostAuthChangePasswordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // PostAuthLogin operation middleware
@@ -1576,6 +1794,39 @@ func (sh *strictHandler) EnableStaffMember(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(EnableStaffMemberResponseObject); ok {
 		if err := validResponse.VisitEnableStaffMemberResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResetStaffMemberPassword operation middleware
+func (sh *strictHandler) ResetStaffMemberPassword(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request ResetStaffMemberPasswordRequestObject
+
+	request.Id = id
+
+	var body ResetStaffMemberPasswordJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ResetStaffMemberPassword(ctx, request.(ResetStaffMemberPasswordRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResetStaffMemberPassword")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResetStaffMemberPasswordResponseObject); ok {
+		if err := validResponse.VisitResetStaffMemberPasswordResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -13,6 +13,7 @@ import (
 type Querier interface {
 	AcquireStaffAdminLock(ctx context.Context) error
 	AssignStaffMemberRole(ctx context.Context, arg AssignStaffMemberRoleParams) error
+	ChangeStaffMemberPassword(ctx context.Context, arg ChangeStaffMemberPasswordParams) (ChangeStaffMemberPasswordRow, error)
 	ClearStaffMemberRoles(ctx context.Context, staffMemberID pgtype.UUID) error
 	CountActiveAdministrators(ctx context.Context) (int64, error)
 	CountStaffMembers(ctx context.Context, arg CountStaffMembersParams) (int64, error)
@@ -27,6 +28,7 @@ type Querier interface {
 	ListStaffAuditLogsByTarget(ctx context.Context, targetStaffMemberID pgtype.UUID) ([]StaffAuditLog, error)
 	ListStaffMembers(ctx context.Context, arg ListStaffMembersParams) ([]ListStaffMembersRow, error)
 	PingDB(ctx context.Context) (int32, error)
+	ResetStaffMemberPassword(ctx context.Context, arg ResetStaffMemberPasswordParams) (ResetStaffMemberPasswordRow, error)
 	RestoreStaffMember(ctx context.Context, id pgtype.UUID) (RestoreStaffMemberRow, error)
 	SoftDeleteStaffMember(ctx context.Context, id pgtype.UUID) (SoftDeleteStaffMemberRow, error)
 	UpdateStaffMemberDetails(ctx context.Context, arg UpdateStaffMemberDetailsParams) (UpdateStaffMemberDetailsRow, error)

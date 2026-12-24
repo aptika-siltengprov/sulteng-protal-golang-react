@@ -40,6 +40,10 @@ func (testStrictServer) PostAuthLogout(context.Context, openapi.PostAuthLogoutRe
 	return nil, errors.New("not implemented in health test")
 }
 
+func (testStrictServer) PostAuthChangePassword(context.Context, openapi.PostAuthChangePasswordRequestObject) (openapi.PostAuthChangePasswordResponseObject, error) {
+	return nil, errors.New("not implemented in health test")
+}
+
 func (testStrictServer) ListStaffMembers(context.Context, openapi.ListStaffMembersRequestObject) (openapi.ListStaffMembersResponseObject, error) {
 	return nil, errors.New("not implemented in health test")
 }
@@ -69,6 +73,10 @@ func (testStrictServer) EnableStaffMember(context.Context, openapi.EnableStaffMe
 }
 
 func (testStrictServer) RestoreStaffMember(context.Context, openapi.RestoreStaffMemberRequestObject) (openapi.RestoreStaffMemberResponseObject, error) {
+	return nil, errors.New("not implemented in health test")
+}
+
+func (testStrictServer) ResetStaffMemberPassword(context.Context, openapi.ResetStaffMemberPasswordRequestObject) (openapi.ResetStaffMemberPasswordResponseObject, error) {
 	return nil, errors.New("not implemented in health test")
 }
 

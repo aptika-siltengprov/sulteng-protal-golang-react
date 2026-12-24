@@ -36,14 +36,16 @@ func (a authRepoAdapter) GetByEmail(ctx context.Context, email string) (auth.Sta
 		return auth.StaffRecord{}, err
 	}
 	return auth.StaffRecord{
-		ID:             m.ID,
-		Email:          m.Email,
-		DisplayName:    m.DisplayName,
-		PasswordHash:   m.PasswordHash,
-		IsActive:       m.IsActive,
-		DeletedAt:      m.DeletedAt,
-		SessionVersion: m.SessionVersion,
-		Roles:          m.Roles,
+		ID:                    m.ID,
+		Email:                 m.Email,
+		DisplayName:           m.DisplayName,
+		PasswordHash:          m.PasswordHash,
+		IsActive:              m.IsActive,
+		DeletedAt:             m.DeletedAt,
+		MustChangePassword:    m.MustChangePassword,
+		TempPasswordExpiresAt: m.TempPasswordExpiresAt,
+		SessionVersion:        m.SessionVersion,
+		Roles:                 m.Roles,
 	}, nil
 }
 
@@ -56,14 +58,38 @@ func (a authRepoAdapter) GetByID(ctx context.Context, id string) (auth.StaffReco
 		return auth.StaffRecord{}, err
 	}
 	return auth.StaffRecord{
-		ID:             m.ID,
-		Email:          m.Email,
-		DisplayName:    m.DisplayName,
-		PasswordHash:   m.PasswordHash,
-		IsActive:       m.IsActive,
-		DeletedAt:      m.DeletedAt,
-		SessionVersion: m.SessionVersion,
-		Roles:          m.Roles,
+		ID:                    m.ID,
+		Email:                 m.Email,
+		DisplayName:           m.DisplayName,
+		PasswordHash:          m.PasswordHash,
+		IsActive:              m.IsActive,
+		DeletedAt:             m.DeletedAt,
+		MustChangePassword:    m.MustChangePassword,
+		TempPasswordExpiresAt: m.TempPasswordExpiresAt,
+		SessionVersion:        m.SessionVersion,
+		Roles:                 m.Roles,
+	}, nil
+}
+
+func (a authRepoAdapter) ChangePassword(ctx context.Context, id, passwordHash string) (auth.StaffRecord, error) {
+	m, err := a.repo.ChangePassword(ctx, id, passwordHash)
+	if err != nil {
+		if err == staff.ErrNotFound {
+			return auth.StaffRecord{}, auth.ErrNotFound
+		}
+		return auth.StaffRecord{}, err
+	}
+	return auth.StaffRecord{
+		ID:                    m.ID,
+		Email:                 m.Email,
+		DisplayName:           m.DisplayName,
+		PasswordHash:          m.PasswordHash,
+		IsActive:              m.IsActive,
+		DeletedAt:             m.DeletedAt,
+		MustChangePassword:    m.MustChangePassword,
+		TempPasswordExpiresAt: m.TempPasswordExpiresAt,
+		SessionVersion:        m.SessionVersion,
+		Roles:                 m.Roles,
 	}, nil
 }
 
@@ -92,7 +118,7 @@ func setupStaffTestServer(t *testing.T) (http.Handler, pgx.Tx, func(email, role 
 	sm.Cookie.Persist = false
 	sm.Cookie.Path = "/"
 
-	authSvc := auth.NewService(adapter, hasher)
+	authSvc := auth.NewService(adapter, hasher, auth.WithPasswordHasher(hasher), auth.WithPasswordChanger(adapter))
 	authHandler := auth.NewHandler(authSvc, sm, auth.WithLoginRecorder(adapter))
 	staffHandler := staff.NewHandler(svc, sm)
 
@@ -146,6 +172,9 @@ func (c *composedServer) GetAuthMe(ctx context.Context, r openapi.GetAuthMeReque
 func (c *composedServer) PostAuthLogout(ctx context.Context, r openapi.PostAuthLogoutRequestObject) (openapi.PostAuthLogoutResponseObject, error) {
 	return c.authHandler.PostAuthLogout(ctx, r)
 }
+func (c *composedServer) PostAuthChangePassword(ctx context.Context, r openapi.PostAuthChangePasswordRequestObject) (openapi.PostAuthChangePasswordResponseObject, error) {
+	return c.authHandler.PostAuthChangePassword(ctx, r)
+}
 func (c *composedServer) ListStaffMembers(ctx context.Context, r openapi.ListStaffMembersRequestObject) (openapi.ListStaffMembersResponseObject, error) {
 	return c.staffHandler.ListStaffMembers(ctx, r)
 }
@@ -169,6 +198,9 @@ func (c *composedServer) EnableStaffMember(ctx context.Context, r openapi.Enable
 }
 func (c *composedServer) RestoreStaffMember(ctx context.Context, r openapi.RestoreStaffMemberRequestObject) (openapi.RestoreStaffMemberResponseObject, error) {
 	return c.staffHandler.RestoreStaffMember(ctx, r)
+}
+func (c *composedServer) ResetStaffMemberPassword(ctx context.Context, r openapi.ResetStaffMemberPasswordRequestObject) (openapi.ResetStaffMemberPasswordResponseObject, error) {
+	return c.staffHandler.ResetStaffMemberPassword(ctx, r)
 }
 
 func doJSON(router http.Handler, method, path string, body any, cookies ...*http.Cookie) *httptest.ResponseRecorder {
@@ -236,9 +268,10 @@ func TestStaffAPI_CreateListDetailPaginationAndValidation(t *testing.T) {
 	var lastCreated openapi.StaffMemberDetail
 	for i := 1; i <= 11; i++ {
 		rec := doJSON(router, http.MethodPost, "/api/v1/staff-members", map[string]any{
-			"displayName": fmt.Sprintf("%s User %02d", tag, i),
-			"email":       fmt.Sprintf("%s-u%02d@museum.org", tag, i),
-			"roles":       []string{staff.RoleEditor},
+			"displayName":       fmt.Sprintf("%s User %02d", tag, i),
+			"email":             fmt.Sprintf("%s-u%02d@museum.org", tag, i),
+			"roles":             []string{staff.RoleEditor},
+			"temporaryPassword": "TempPass123",
 		}, adminCookie)
 		require.Equal(t, http.StatusCreated, rec.Code)
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &lastCreated))
@@ -271,9 +304,10 @@ func TestStaffAPI_CreateListDetailPaginationAndValidation(t *testing.T) {
 
 	// Duplicate email returns 409.
 	dupRec := doJSON(router, http.MethodPost, "/api/v1/staff-members", map[string]any{
-		"displayName": "Dup User",
-		"email":       string(lastCreated.Email),
-		"roles":       []string{staff.RoleCurator},
+		"displayName":       "Dup User",
+		"email":             string(lastCreated.Email),
+		"roles":             []string{staff.RoleCurator},
+		"temporaryPassword": "TempPass123",
 	}, adminCookie)
 	assert.Equal(t, http.StatusConflict, dupRec.Code)
 }

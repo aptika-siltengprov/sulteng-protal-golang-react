@@ -81,6 +81,10 @@ func (testStrictServer) RestoreStaffMember(context.Context, openapi.RestoreStaff
 	return openapi.RestoreStaffMember200JSONResponse{}, nil
 }
 
+func (testStrictServer) ResetStaffMemberPassword(context.Context, openapi.ResetStaffMemberPasswordRequestObject) (openapi.ResetStaffMemberPasswordResponseObject, error) {
+	return openapi.ResetStaffMemberPassword200JSONResponse{}, nil
+}
+
 func newTestRouterWithClock(t *testing.T, now func() time.Time, records ...auth.StaffRecord) (http.Handler, *scs.SessionManager, *stubStaffReader) {
 	t.Helper()
 	byEmail := make(map[string]auth.StaffRecord, len(records))

@@ -98,6 +98,38 @@ paths:
       responses:
         "204":
           description: Session destroyed
+  /auth/change-password:
+    post:
+      operationId: postAuthChangePassword
+      summary: Change the current Staff Member password
+      description: Replaces a temporary password on forced change or updates the current password on personal change. Keeps the current session active and revokes all other sessions.
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+      responses:
+        "200":
+          description: Password changed successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffMember"
+        "401":
+          description: Unauthenticated, expired session, or expired temporary password
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "422":
+          description: Validation error (policy violation, password reuse, or invalid current password)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
   /staff-members:
     get:
       operationId: listStaffMembers
@@ -477,6 +509,63 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
+  /staff-members/{id}/reset-password:
+    post:
+      operationId: resetStaffMemberPassword
+      summary: Reset a Staff Member password
+      description: Issues a temporary password valid for 24 hours, clears any post-restoration activation restriction, leaves access state unchanged, and revokes all active sessions.
+      tags:
+        - Staff
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetStaffPasswordRequest"
+      responses:
+        "200":
+          description: Temporary password issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffMemberDetail"
+        "401":
+          description: Unauthenticated
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "403":
+          description: Forbidden (administrator Role required or password change required)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "404":
+          description: Staff Member not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "409":
+          description: Conflict (self-reset or deleted record)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "422":
+          description: Validation error (password policy violation)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
 components:
   schemas:
     LoginRequest:
@@ -501,6 +590,7 @@ components:
         - email
         - displayName
         - roles
+        - mustChangePassword
       properties:
         id:
           type: string
@@ -516,6 +606,31 @@ components:
             type: string
           example:
             - administrator
+        mustChangePassword:
+          type: boolean
+        tempPasswordExpiresAt:
+          type: string
+          format: date-time
+          nullable: true
+    ChangePasswordRequest:
+      type: object
+      required:
+        - newPassword
+      properties:
+        currentPassword:
+          type: string
+          format: password
+        newPassword:
+          type: string
+          format: password
+    ResetStaffPasswordRequest:
+      type: object
+      required:
+        - temporaryPassword
+      properties:
+        temporaryPassword:
+          type: string
+          format: password
     StaffRole:
       type: string
       enum:
@@ -612,6 +727,7 @@ components:
         - displayName
         - email
         - roles
+        - temporaryPassword
       properties:
         displayName:
           type: string
@@ -623,6 +739,9 @@ components:
           minItems: 1
           items:
             $ref: "#/components/schemas/StaffRole"
+        temporaryPassword:
+          type: string
+          format: password
     UpdateStaffMemberRequest:
       type: object
       properties:

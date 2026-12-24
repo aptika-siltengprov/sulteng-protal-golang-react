@@ -29,6 +29,10 @@ type PasswordVerifier interface {
 	VerifyDummy(password string) error
 }
 
+type PasswordHasher interface {
+	Hash(password string) (string, error)
+}
+
 type argon2idParams struct {
 	Memory      uint32
 	Iterations  uint32

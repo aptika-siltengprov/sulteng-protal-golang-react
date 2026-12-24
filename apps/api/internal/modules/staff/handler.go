@@ -13,16 +13,32 @@ import (
 	platformsession "museum-portal/api/internal/platform/session"
 )
 
+type HandlerOption func(*Handler)
+
+func WithClock(now func() time.Time) HandlerOption {
+	return func(h *Handler) {
+		if now != nil {
+			h.now = now
+		}
+	}
+}
+
 type Handler struct {
 	service    *Service
 	sessionMgr *scs.SessionManager
+	now        func() time.Time
 }
 
-func NewHandler(service *Service, sessionMgr *scs.SessionManager) *Handler {
-	return &Handler{
+func NewHandler(service *Service, sessionMgr *scs.SessionManager, opts ...HandlerOption) *Handler {
+	h := &Handler{
 		service:    service,
 		sessionMgr: sessionMgr,
+		now:        time.Now,
 	}
+	for _, opt := range opts {
+		opt(h)
+	}
+	return h
 }
 
 func (h *Handler) requireAdmin(ctx context.Context) (StaffMember, *openapi.ProblemDetails, error) {
@@ -34,7 +50,7 @@ func (h *Handler) requireAdmin(ctx context.Context) (StaffMember, *openapi.Probl
 
 	if h.sessionMgr.Exists(ctx, platformsession.ExpiresAtKey) {
 		expiresAt := h.sessionMgr.GetInt64(ctx, platformsession.ExpiresAtKey)
-		if time.Now().UTC().Unix() > expiresAt {
+		if h.now().UTC().Unix() > expiresAt {
 			if err := h.sessionMgr.Destroy(ctx); err != nil {
 				return StaffMember{}, nil, fmt.Errorf("destroy session: %w", err)
 			}
@@ -51,6 +67,10 @@ func (h *Handler) requireAdmin(ctx context.Context) (StaffMember, *openapi.Probl
 				return StaffMember{}, nil, fmt.Errorf("destroy session: %w", destroyErr)
 			}
 			p := unauthorizedProblem()
+			return StaffMember{}, &p, nil
+		}
+		if errors.Is(err, ErrPasswordChangeRequired) {
+			p := passwordChangeRequiredProblem()
 			return StaffMember{}, &p, nil
 		}
 		if errors.Is(err, ErrForbidden) {
@@ -143,10 +163,11 @@ func (h *Handler) CreateStaffMember(ctx context.Context, request openapi.CreateS
 	}
 
 	created, err := h.service.Create(ctx, CreateInput{
-		ActorID:     actor.ID,
-		DisplayName: request.Body.DisplayName,
-		Email:       string(request.Body.Email),
-		Roles:       roles,
+		ActorID:           actor.ID,
+		DisplayName:       request.Body.DisplayName,
+		Email:             string(request.Body.Email),
+		Roles:             roles,
+		TemporaryPassword: request.Body.TemporaryPassword,
 	})
 	if err != nil {
 		var valErr ValidationError
@@ -407,6 +428,54 @@ func (h *Handler) RestoreStaffMember(ctx context.Context, request openapi.Restor
 	return openapi.RestoreStaffMember200JSONResponse(detail), nil
 }
 
+func (h *Handler) ResetStaffMemberPassword(ctx context.Context, request openapi.ResetStaffMemberPasswordRequestObject) (openapi.ResetStaffMemberPasswordResponseObject, error) {
+	actor, prob, err := h.requireAdmin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if prob != nil {
+		if prob.Status == 403 {
+			return openapi.ResetStaffMemberPassword403ApplicationProblemPlusJSONResponse(*prob), nil
+		}
+		return openapi.ResetStaffMemberPassword401ApplicationProblemPlusJSONResponse(*prob), nil
+	}
+
+	id := request.Id.String()
+	instance := "/api/v1/staff-members/" + id + "/reset-password"
+	if request.Body == nil {
+		return openapi.ResetStaffMemberPassword422ApplicationProblemPlusJSONResponse(
+			validationProblem("Request body is required.", instance),
+		), nil
+	}
+
+	updated, err := h.service.ResetPassword(ctx, actor.ID, id, request.Body.TemporaryPassword)
+	if err != nil {
+		var valErr ValidationError
+		if errors.As(err, &valErr) {
+			return openapi.ResetStaffMemberPassword422ApplicationProblemPlusJSONResponse(
+				validationProblem(valErr.Detail, instance),
+			), nil
+		}
+		if errors.Is(err, ErrNotFound) {
+			return openapi.ResetStaffMemberPassword404ApplicationProblemPlusJSONResponse(
+				notFoundProblem(instance),
+			), nil
+		}
+		if isConflictError(err) {
+			return openapi.ResetStaffMemberPassword409ApplicationProblemPlusJSONResponse(
+				conflictProblem(err.Error(), instance),
+			), nil
+		}
+		return nil, err
+	}
+
+	detail, err := toStaffMemberDetail(updated)
+	if err != nil {
+		return nil, err
+	}
+	return openapi.ResetStaffMemberPassword200JSONResponse(detail), nil
+}
+
 func toStaffMemberDetail(m StaffMember) (openapi.StaffMemberDetail, error) {
 	var id openapi_types.UUID
 	if err := id.UnmarshalText([]byte(m.ID)); err != nil {
@@ -440,6 +509,7 @@ func isConflictError(err error) bool {
 		errors.Is(err, ErrSelfDisable) ||
 		errors.Is(err, ErrSelfDelete) ||
 		errors.Is(err, ErrSelfRoleChange) ||
+		errors.Is(err, ErrSelfPasswordReset) ||
 		errors.Is(err, ErrLastActiveAdmin) ||
 		errors.Is(err, ErrResetRequiredToEnable) ||
 		errors.Is(err, ErrAlreadyDeleted) ||
@@ -452,6 +522,10 @@ func unauthorizedProblem() openapi.ProblemDetails {
 
 func forbiddenProblem() openapi.ProblemDetails {
 	return newProblem(403, "https://museum-portal.local/problems/forbidden", "Forbidden", "Administrator access required.", "")
+}
+
+func passwordChangeRequiredProblem() openapi.ProblemDetails {
+	return newProblem(403, "https://museum-portal.local/problems/password-change-required", "Password Change Required", "Password change required before accessing this resource.", "")
 }
 
 func validationProblem(detail, instance string) openapi.ProblemDetails {

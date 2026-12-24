@@ -49,14 +49,16 @@ func toAuthStaffRecord(member staff.StaffMember, err error) (auth.StaffRecord, e
 		return auth.StaffRecord{}, err
 	}
 	return auth.StaffRecord{
-		ID:             member.ID,
-		Email:          member.Email,
-		DisplayName:    member.DisplayName,
-		PasswordHash:   member.PasswordHash,
-		IsActive:       member.IsActive,
-		DeletedAt:      member.DeletedAt,
-		SessionVersion: member.SessionVersion,
-		Roles:          member.Roles,
+		ID:                    member.ID,
+		Email:                 member.Email,
+		DisplayName:           member.DisplayName,
+		PasswordHash:          member.PasswordHash,
+		IsActive:              member.IsActive,
+		DeletedAt:             member.DeletedAt,
+		MustChangePassword:    member.MustChangePassword,
+		TempPasswordExpiresAt: member.TempPasswordExpiresAt,
+		SessionVersion:        member.SessionVersion,
+		Roles:                 member.Roles,
 	}, nil
 }
 
@@ -67,6 +69,11 @@ func (a staffReaderAdapter) GetByEmail(ctx context.Context, email string) (auth.
 
 func (a staffReaderAdapter) GetByID(ctx context.Context, id string) (auth.StaffRecord, error) {
 	member, err := a.repo.GetByID(ctx, id)
+	return toAuthStaffRecord(member, err)
+}
+
+func (a staffReaderAdapter) ChangePassword(ctx context.Context, id, passwordHash string) (auth.StaffRecord, error) {
+	member, err := a.repo.ChangePassword(ctx, id, passwordHash)
 	return toAuthStaffRecord(member, err)
 }
 
@@ -108,10 +115,15 @@ func main() {
 	sessionMgr := session.NewManager(pool, cfg.SessionCookieName, cfg.SessionRememberLifetime(), cfg.SessionCookieSecure)
 
 	staffRepo := staff.NewRepository(pool)
-	staffSvc := staff.NewService(staffRepo)
+	passwordHasher := platformauth.NewArgon2idHasher()
+	staffSvc := staff.NewService(staffRepo, staff.WithPasswordHasher(passwordHasher))
 	staffAdapter := staffReaderAdapter{repo: staffRepo}
-	passwordVerifier := platformauth.NewArgon2idHasher()
-	authSvc := auth.NewService(staffAdapter, passwordVerifier)
+	authSvc := auth.NewService(
+		staffAdapter,
+		passwordHasher,
+		auth.WithPasswordHasher(passwordHasher),
+		auth.WithPasswordChanger(staffAdapter),
+	)
 
 	server := &apiServer{
 		healthHandler: health.NewHandler(pool, cfg.AppVersion),

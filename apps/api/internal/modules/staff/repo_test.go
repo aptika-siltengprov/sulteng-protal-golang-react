@@ -577,3 +577,95 @@ func TestRepository_ConcurrentLastActiveAdminProtection(t *testing.T) {
 		)
 	})
 }
+
+func TestRepository_ResetPasswordAfterRestoreAuditAndSessionRevocation(t *testing.T) {
+	pool := dbtest.OpenPool(t)
+	ctx := context.Background()
+	tx, err := pool.Begin(ctx)
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	repo := staff.NewRepository(tx)
+	hasher := platformauth.NewArgon2idHasher()
+	admin, err := repo.UpsertWithRole(ctx, staff.UpsertInput{
+		Email:       "repo-reset-admin@museum.org",
+		DisplayName: "Admin Actor",
+		IsActive:    true,
+		RoleName:    staff.RoleAdministrator,
+	})
+	require.NoError(t, err)
+
+	initialHash, err := hasher.Hash("InitialPass1")
+	require.NoError(t, err)
+	expires := time.Now().UTC().Add(24 * time.Hour)
+	target, err := repo.Create(ctx, staff.CreateInput{
+		ActorID:               admin.ID,
+		DisplayName:           "Returned Staff",
+		Email:                 "repo-reset-target@museum.org",
+		Roles:                 []string{staff.RoleCurator},
+		PasswordHash:          &initialHash,
+		MustChangePassword:    true,
+		TempPasswordExpiresAt: &expires,
+	})
+	require.NoError(t, err)
+
+	// Self-reset rejected.
+	resetHash, err := hasher.Hash("TempResetPass1")
+	require.NoError(t, err)
+	_, err = repo.ResetPassword(ctx, admin.ID, admin.ID, resetHash, expires)
+	assert.ErrorIs(t, err, staff.ErrSelfPasswordReset)
+
+	// Soft-delete rejects reset.
+	deleted, err := repo.SoftDelete(ctx, admin.ID, target.ID)
+	require.NoError(t, err)
+	_, err = repo.ResetPassword(ctx, admin.ID, target.ID, resetHash, expires)
+	assert.ErrorIs(t, err, staff.ErrAlreadyDeleted)
+
+	// Restore leaves staff member disabled and requires password reset before enable.
+	restored, err := repo.Restore(ctx, admin.ID, deleted.ID)
+	require.NoError(t, err)
+	assert.False(t, restored.IsActive)
+	assert.True(t, restored.ResetRequiredBeforeEnable)
+
+	_, err = repo.Enable(ctx, admin.ID, restored.ID)
+	assert.ErrorIs(t, err, staff.ErrResetRequiredToEnable)
+
+	// Reset password clears reset_required_before_enable, bumps session_version, and leaves is_active=false.
+	resetExpires := time.Now().UTC().Add(24 * time.Hour).Truncate(time.Second)
+	afterReset, err := repo.ResetPassword(ctx, admin.ID, restored.ID, resetHash, resetExpires)
+	require.NoError(t, err)
+	assert.False(t, afterReset.IsActive)
+	assert.Equal(t, staff.StatusDisabled, afterReset.Status())
+	assert.False(t, afterReset.ResetRequiredBeforeEnable)
+	assert.True(t, afterReset.MustChangePassword)
+	require.NotNil(t, afterReset.TempPasswordExpiresAt)
+	assert.Equal(t, restored.SessionVersion+1, afterReset.SessionVersion)
+
+	// Enable now succeeds, preserving the bumped session_version.
+	enabled, err := repo.Enable(ctx, admin.ID, afterReset.ID)
+	require.NoError(t, err)
+	assert.True(t, enabled.IsActive)
+	assert.Equal(t, afterReset.SessionVersion, enabled.SessionVersion)
+
+	// Audit log contains staff.password_reset with actor/target and NO secrets.
+	audits, err := repo.ListAuditByTarget(ctx, target.ID)
+	require.NoError(t, err)
+	var found *staff.AuditEntry
+	for i := range audits {
+		if audits[i].Action == staff.AuditActionPasswordReset {
+			found = &audits[i]
+			break
+		}
+	}
+	require.NotNil(t, found)
+	require.NotNil(t, found.ActorID)
+	assert.Equal(t, admin.ID, *found.ActorID)
+	assert.Equal(t, target.ID, found.TargetStaffMemberID)
+	assert.Equal(t, true, found.Metadata["sessionRevoked"])
+	assert.Equal(t, true, found.Metadata["clearedResetRequirement"])
+	for k := range found.Metadata {
+		assert.NotContains(t, k, "password")
+		assert.NotContains(t, k, "hash")
+		assert.NotContains(t, k, "secret")
+	}
+}

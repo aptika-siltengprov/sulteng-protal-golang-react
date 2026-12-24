@@ -31,17 +31,19 @@ const (
 )
 
 var (
-	ErrNotFound              = errors.New("staff member not found")
-	ErrEmailTaken            = errors.New("email address is already in use")
-	ErrSelfDisable           = errors.New("administrators cannot disable themselves")
-	ErrSelfDelete            = errors.New("administrators cannot delete themselves")
-	ErrSelfRoleChange        = errors.New("administrators cannot change their own roles")
-	ErrLastActiveAdmin       = errors.New("at least one active administrator must remain")
-	ErrResetRequiredToEnable = errors.New("password reset is required before enabling this staff member")
-	ErrAlreadyDeleted        = errors.New("staff member is already deleted")
-	ErrNotDeleted            = errors.New("staff member is not deleted")
-	ErrUnauthorized          = errors.New("unauthorized")
-	ErrForbidden             = errors.New("forbidden")
+	ErrNotFound               = errors.New("staff member not found")
+	ErrEmailTaken             = errors.New("email address is already in use")
+	ErrSelfDisable            = errors.New("administrators cannot disable themselves")
+	ErrSelfDelete             = errors.New("administrators cannot delete themselves")
+	ErrSelfRoleChange         = errors.New("administrators cannot change their own roles")
+	ErrSelfPasswordReset      = errors.New("administrators cannot reset their own password")
+	ErrLastActiveAdmin        = errors.New("at least one active administrator must remain")
+	ErrResetRequiredToEnable  = errors.New("password reset is required before enabling this staff member")
+	ErrAlreadyDeleted         = errors.New("staff member is already deleted")
+	ErrNotDeleted             = errors.New("staff member is not deleted")
+	ErrUnauthorized           = errors.New("unauthorized")
+	ErrForbidden              = errors.New("forbidden")
+	ErrPasswordChangeRequired = errors.New("password change required before accessing this resource")
 )
 
 type ValidationError struct {
@@ -104,6 +106,7 @@ type CreateInput struct {
 	DisplayName               string
 	Email                     string
 	Roles                     []string
+	TemporaryPassword         string
 	PasswordHash              *string
 	MustChangePassword        bool
 	TempPasswordExpiresAt     *time.Time
@@ -137,6 +140,7 @@ type Store interface {
 	Enable(ctx context.Context, actorID, id string) (StaffMember, error)
 	SoftDelete(ctx context.Context, actorID, id string) (StaffMember, error)
 	Restore(ctx context.Context, actorID, id string) (StaffMember, error)
+	ResetPassword(ctx context.Context, actorID, id, passwordHash string, expiresAt time.Time) (StaffMember, error)
 	RecordAudit(ctx context.Context, entry AuditEntry) (AuditEntry, error)
 	ListAuditByTarget(ctx context.Context, targetID string) ([]AuditEntry, error)
 }

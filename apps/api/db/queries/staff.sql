@@ -129,6 +129,35 @@ UPDATE staff_members
 SET last_login_at = sqlc.arg(last_login_at)
 WHERE id = sqlc.arg(id);
 
+-- name: ResetStaffMemberPassword :one
+UPDATE staff_members
+SET
+    password_hash = sqlc.arg(password_hash),
+    must_change_password = TRUE,
+    temp_password_expires_at = sqlc.arg(temp_password_expires_at),
+    reset_required_before_enable = FALSE,
+    session_version = session_version + 1,
+    updated_at = NOW()
+WHERE id = sqlc.arg(id) AND deleted_at IS NULL
+RETURNING
+    id, email, display_name, password_hash, is_active,
+    deleted_at, last_login_at, must_change_password, temp_password_expires_at,
+    reset_required_before_enable, session_version, created_at, updated_at;
+
+-- name: ChangeStaffMemberPassword :one
+UPDATE staff_members
+SET
+    password_hash = sqlc.arg(password_hash),
+    must_change_password = FALSE,
+    temp_password_expires_at = NULL,
+    session_version = session_version + 1,
+    updated_at = NOW()
+WHERE id = sqlc.arg(id) AND deleted_at IS NULL AND is_active = TRUE
+RETURNING
+    id, email, display_name, password_hash, is_active,
+    deleted_at, last_login_at, must_change_password, temp_password_expires_at,
+    reset_required_before_enable, session_version, created_at, updated_at;
+
 -- name: ListStaffMembers :many
 SELECT
     sm.id, sm.email, sm.display_name, sm.password_hash, sm.is_active,

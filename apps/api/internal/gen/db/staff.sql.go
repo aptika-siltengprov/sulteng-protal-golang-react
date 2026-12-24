@@ -36,6 +36,63 @@ func (q *Queries) AssignStaffMemberRole(ctx context.Context, arg AssignStaffMemb
 	return err
 }
 
+const changeStaffMemberPassword = `-- name: ChangeStaffMemberPassword :one
+UPDATE staff_members
+SET
+    password_hash = $1,
+    must_change_password = FALSE,
+    temp_password_expires_at = NULL,
+    session_version = session_version + 1,
+    updated_at = NOW()
+WHERE id = $2 AND deleted_at IS NULL AND is_active = TRUE
+RETURNING
+    id, email, display_name, password_hash, is_active,
+    deleted_at, last_login_at, must_change_password, temp_password_expires_at,
+    reset_required_before_enable, session_version, created_at, updated_at
+`
+
+type ChangeStaffMemberPasswordParams struct {
+	PasswordHash pgtype.Text `json:"password_hash"`
+	ID           pgtype.UUID `json:"id"`
+}
+
+type ChangeStaffMemberPasswordRow struct {
+	ID                        pgtype.UUID        `json:"id"`
+	Email                     string             `json:"email"`
+	DisplayName               string             `json:"display_name"`
+	PasswordHash              pgtype.Text        `json:"password_hash"`
+	IsActive                  bool               `json:"is_active"`
+	DeletedAt                 pgtype.Timestamptz `json:"deleted_at"`
+	LastLoginAt               pgtype.Timestamptz `json:"last_login_at"`
+	MustChangePassword        bool               `json:"must_change_password"`
+	TempPasswordExpiresAt     pgtype.Timestamptz `json:"temp_password_expires_at"`
+	ResetRequiredBeforeEnable bool               `json:"reset_required_before_enable"`
+	SessionVersion            int32              `json:"session_version"`
+	CreatedAt                 pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                 pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) ChangeStaffMemberPassword(ctx context.Context, arg ChangeStaffMemberPasswordParams) (ChangeStaffMemberPasswordRow, error) {
+	row := q.db.QueryRow(ctx, changeStaffMemberPassword, arg.PasswordHash, arg.ID)
+	var i ChangeStaffMemberPasswordRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.DisplayName,
+		&i.PasswordHash,
+		&i.IsActive,
+		&i.DeletedAt,
+		&i.LastLoginAt,
+		&i.MustChangePassword,
+		&i.TempPasswordExpiresAt,
+		&i.ResetRequiredBeforeEnable,
+		&i.SessionVersion,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const clearStaffMemberRoles = `-- name: ClearStaffMemberRoles :exec
 DELETE FROM staff_member_roles
 WHERE staff_member_id = $1
@@ -581,6 +638,65 @@ func (q *Queries) ListStaffMembers(ctx context.Context, arg ListStaffMembersPara
 		return nil, err
 	}
 	return items, nil
+}
+
+const resetStaffMemberPassword = `-- name: ResetStaffMemberPassword :one
+UPDATE staff_members
+SET
+    password_hash = $1,
+    must_change_password = TRUE,
+    temp_password_expires_at = $2,
+    reset_required_before_enable = FALSE,
+    session_version = session_version + 1,
+    updated_at = NOW()
+WHERE id = $3 AND deleted_at IS NULL
+RETURNING
+    id, email, display_name, password_hash, is_active,
+    deleted_at, last_login_at, must_change_password, temp_password_expires_at,
+    reset_required_before_enable, session_version, created_at, updated_at
+`
+
+type ResetStaffMemberPasswordParams struct {
+	PasswordHash          pgtype.Text        `json:"password_hash"`
+	TempPasswordExpiresAt pgtype.Timestamptz `json:"temp_password_expires_at"`
+	ID                    pgtype.UUID        `json:"id"`
+}
+
+type ResetStaffMemberPasswordRow struct {
+	ID                        pgtype.UUID        `json:"id"`
+	Email                     string             `json:"email"`
+	DisplayName               string             `json:"display_name"`
+	PasswordHash              pgtype.Text        `json:"password_hash"`
+	IsActive                  bool               `json:"is_active"`
+	DeletedAt                 pgtype.Timestamptz `json:"deleted_at"`
+	LastLoginAt               pgtype.Timestamptz `json:"last_login_at"`
+	MustChangePassword        bool               `json:"must_change_password"`
+	TempPasswordExpiresAt     pgtype.Timestamptz `json:"temp_password_expires_at"`
+	ResetRequiredBeforeEnable bool               `json:"reset_required_before_enable"`
+	SessionVersion            int32              `json:"session_version"`
+	CreatedAt                 pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                 pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) ResetStaffMemberPassword(ctx context.Context, arg ResetStaffMemberPasswordParams) (ResetStaffMemberPasswordRow, error) {
+	row := q.db.QueryRow(ctx, resetStaffMemberPassword, arg.PasswordHash, arg.TempPasswordExpiresAt, arg.ID)
+	var i ResetStaffMemberPasswordRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.DisplayName,
+		&i.PasswordHash,
+		&i.IsActive,
+		&i.DeletedAt,
+		&i.LastLoginAt,
+		&i.MustChangePassword,
+		&i.TempPasswordExpiresAt,
+		&i.ResetRequiredBeforeEnable,
+		&i.SessionVersion,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const restoreStaffMember = `-- name: RestoreStaffMember :one
