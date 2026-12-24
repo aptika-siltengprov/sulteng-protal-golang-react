@@ -64,8 +64,8 @@ func (a authRepoAdapter) GetByID(ctx context.Context, id string) (auth.StaffReco
 	return toAuthStaffRecord(m), nil
 }
 
-func (a authRepoAdapter) ChangePassword(ctx context.Context, id, passwordHash string) (auth.StaffRecord, error) {
-	m, err := a.repo.ChangePassword(ctx, id, passwordHash)
+func (a authRepoAdapter) ChangePassword(ctx context.Context, id string, expectedSessionVersion int, passwordHash string) (auth.StaffRecord, error) {
+	m, err := a.repo.ChangePassword(ctx, id, expectedSessionVersion, passwordHash)
 	if err != nil {
 		if err == staff.ErrNotFound {
 			return auth.StaffRecord{}, auth.ErrNotFound
@@ -210,17 +210,14 @@ func TestStaffAPI_AuthRBACAndCSRF(t *testing.T) {
 	_, curatorCookie := seedAndLogin("http-curator-rbac@museum.org", staff.RoleCurator)
 	_, adminCookie := seedAndLogin("http-admin-rbac@museum.org", staff.RoleAdministrator)
 
-	// Unauthenticated -> 401
 	unauthRec := doJSON(router, http.MethodGet, "/api/v1/staff-members", nil)
 	assert.Equal(t, http.StatusUnauthorized, unauthRec.Code)
 	assert.Contains(t, unauthRec.Header().Get("Content-Type"), httpserver.ProblemJSONContentType)
 
-	// Non-admin -> 403
 	forbRec := doJSON(router, http.MethodGet, "/api/v1/staff-members", nil, curatorCookie)
 	assert.Equal(t, http.StatusForbidden, forbRec.Code)
 	assert.Contains(t, forbRec.Header().Get("Content-Type"), httpserver.ProblemJSONContentType)
 
-	// Cross-origin mutation blocked by CSRF middleware -> 403
 	req := httptest.NewRequest(http.MethodPost, "http://museum.local/api/v1/staff-members", bytes.NewReader([]byte(`{"displayName":"X","email":"x@museum.org","roles":["editor"]}`)))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Sec-Fetch-Site", "cross-site")
@@ -235,7 +232,6 @@ func TestStaffAPI_CreateListDetailPaginationAndValidation(t *testing.T) {
 	tag := fmt.Sprintf("api-%d", time.Now().UnixNano())
 	admin, adminCookie := seedAndLogin(tag+"-admin@museum.org", staff.RoleAdministrator)
 
-	// Validation error on empty roles.
 	badRec := doJSON(router, http.MethodPost, "/api/v1/staff-members", map[string]any{
 		"displayName": "No Roles",
 		"email":       tag + "-bad@museum.org",
@@ -265,7 +261,6 @@ func TestStaffAPI_CreateListDetailPaginationAndValidation(t *testing.T) {
 		require.NoError(t, err)
 	}
 
-	// Default list returns 10 items, newest first.
 	listRec := doJSON(router, http.MethodGet, "/api/v1/staff-members?search="+tag, nil, adminCookie)
 	require.Equal(t, http.StatusOK, listRec.Code)
 	var listResp openapi.StaffMemberListResponse
@@ -277,14 +272,12 @@ func TestStaffAPI_CreateListDetailPaginationAndValidation(t *testing.T) {
 	assert.Len(t, listResp.Items, 10)
 	assert.Equal(t, lastCreated.Id, listResp.Items[0].Id)
 
-	// Detail endpoint returns lastLoginAt for admin who logged in.
 	detailRec := doJSON(router, http.MethodGet, "/api/v1/staff-members/"+admin.ID, nil, adminCookie)
 	require.Equal(t, http.StatusOK, detailRec.Code)
 	var adminDetail openapi.StaffMemberDetail
 	require.NoError(t, json.Unmarshal(detailRec.Body.Bytes(), &adminDetail))
 	assert.NotNil(t, adminDetail.LastLoginAt)
 
-	// Duplicate email returns 409.
 	dupRec := doJSON(router, http.MethodPost, "/api/v1/staff-members", map[string]any{
 		"displayName":       "Dup User",
 		"email":             string(lastCreated.Email),
@@ -300,21 +293,17 @@ func TestStaffAPI_SelfActionGuardsAndSessionInvalidation(t *testing.T) {
 	admin, adminCookie := seedAndLogin(tag+"-admin@museum.org", staff.RoleAdministrator)
 	target, targetCookie := seedAndLogin(tag+"-target@museum.org", staff.RoleEditor)
 
-	// Self-disable rejected.
 	selfDisable := doJSON(router, http.MethodPost, "/api/v1/staff-members/"+admin.ID+"/disable", nil, adminCookie)
 	assert.Equal(t, http.StatusConflict, selfDisable.Code)
 
-	// Self-delete rejected.
 	selfDelete := doJSON(router, http.MethodDelete, "/api/v1/staff-members/"+admin.ID, nil, adminCookie)
 	assert.Equal(t, http.StatusConflict, selfDelete.Code)
 
-	// Self Role change rejected.
 	selfRole := doJSON(router, http.MethodPatch, "/api/v1/staff-members/"+admin.ID, map[string]any{
 		"roles": []string{staff.RoleCurator},
 	}, adminCookie)
 	assert.Equal(t, http.StatusConflict, selfRole.Code)
 
-	// Name-only change preserves target's session.
 	nameEdit := doJSON(router, http.MethodPatch, "/api/v1/staff-members/"+target.ID, map[string]any{
 		"displayName": "Renamed Editor",
 	}, adminCookie)
@@ -322,7 +311,6 @@ func TestStaffAPI_SelfActionGuardsAndSessionInvalidation(t *testing.T) {
 	meAfterName := doJSON(router, http.MethodGet, "/api/v1/auth/me", nil, targetCookie)
 	assert.Equal(t, http.StatusOK, meAfterName.Code)
 
-	// Email change invalidates target's session.
 	emailEdit := doJSON(router, http.MethodPatch, "/api/v1/staff-members/"+target.ID, map[string]any{
 		"email": tag + "-changed@museum.org",
 	}, adminCookie)
@@ -330,7 +318,6 @@ func TestStaffAPI_SelfActionGuardsAndSessionInvalidation(t *testing.T) {
 	meAfterEmail := doJSON(router, http.MethodGet, "/api/v1/auth/me", nil, targetCookie)
 	assert.Equal(t, http.StatusUnauthorized, meAfterEmail.Code)
 
-	// Re-login with new email, then verify Role change invalidates session.
 	loginRec := doJSON(router, http.MethodPost, "/api/v1/auth/login", map[string]any{
 		"email":    tag + "-changed@museum.org",
 		"password": "StrongPass123!",
@@ -345,7 +332,6 @@ func TestStaffAPI_SelfActionGuardsAndSessionInvalidation(t *testing.T) {
 	meAfterRole := doJSON(router, http.MethodGet, "/api/v1/auth/me", nil, targetCookie)
 	assert.Equal(t, http.StatusUnauthorized, meAfterRole.Code)
 
-	// Re-login, then disable invalidates session.
 	loginRec = doJSON(router, http.MethodPost, "/api/v1/auth/login", map[string]any{
 		"email":    tag + "-changed@museum.org",
 		"password": "StrongPass123!",
@@ -358,7 +344,6 @@ func TestStaffAPI_SelfActionGuardsAndSessionInvalidation(t *testing.T) {
 	meAfterDisable := doJSON(router, http.MethodGet, "/api/v1/auth/me", nil, targetCookie)
 	assert.Equal(t, http.StatusUnauthorized, meAfterDisable.Code)
 
-	// Soft-delete -> status=deleted tab -> restore -> disabled with resetRequiredBeforeEnable -> enable rejected.
 	delRec := doJSON(router, http.MethodDelete, "/api/v1/staff-members/"+target.ID, nil, adminCookie)
 	require.Equal(t, http.StatusOK, delRec.Code)
 

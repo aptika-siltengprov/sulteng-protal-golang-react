@@ -165,7 +165,21 @@ export function StaffManagementPage({
 		search.trim().length > 0 || roleFilter !== 'all' || (tab === 'users' && statusFilter !== 'all');
 
 	function refreshDirectory() {
-		void queryClient.invalidateQueries({ queryKey: staffKeys.all });
+		void (async () => {
+			await queryClient.invalidateQueries({ queryKey: staffKeys.all });
+			if (page <= 1) {
+				return;
+			}
+			try {
+				const latest = await queryClient.fetchQuery(listStaffMembersQueryOptions(params, client));
+				const maxPage = Math.max(latest.totalPages, 1);
+				if (page > maxPage) {
+					setPage(maxPage);
+				}
+			} catch {
+				// Error state is handled by the active directory query.
+			}
+		})();
 	}
 
 	return (
@@ -532,13 +546,6 @@ export function StaffManagementPage({
 						}
 					}}
 					onCompleted={() => {
-						if (
-							(confirmAction.kind === 'delete' || confirmAction.kind === 'restore') &&
-							data?.items.length === 1 &&
-							page > 1
-						) {
-							setPage((current) => Math.max(1, current - 1));
-						}
 						refreshDirectory();
 					}}
 					onSessionExpired={onSessionExpired}

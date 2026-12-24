@@ -359,7 +359,7 @@ describe('User Management directory, filters, tabs, and error states', () => {
 
 	it('shows error state and recovers on Retry click', async () => {
 		const user = userEvent.setup();
-		let failedOnce = false;
+		let shouldFail = true;
 		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
 			const req = input as Request;
 			const url = new URL(req.url);
@@ -367,8 +367,7 @@ describe('User Management directory, filters, tabs, and error states', () => {
 				return jsonResponse(adminSession, 200);
 			}
 			if (url.pathname === '/api/v1/staff-members') {
-				if (!failedOnce) {
-					failedOnce = true;
+				if (shouldFail) {
 					return jsonResponse(
 						{ title: 'Internal Error', status: 500, detail: 'Database temporarily unavailable.' },
 						500
@@ -389,6 +388,7 @@ describe('User Management directory, filters, tabs, and error states', () => {
 		await router.load();
 
 		expect(await screen.findByText('Database temporarily unavailable.')).toBeInTheDocument();
+		shouldFail = false;
 		await user.click(screen.getByRole('button', { name: 'Retry' }));
 		expect(await screen.findByText('Grace Hopper')).toBeInTheDocument();
 	});
@@ -582,9 +582,54 @@ describe('User Management create and edit dialogs', () => {
 		});
 		expect(await screen.findByText('Grace M. Hopper')).toBeInTheDocument();
 		expect(patchBodies[0]).toEqual({
-			displayName: 'Grace M. Hopper',
-			email: 'admin@museum.org'
+			displayName: 'Grace M. Hopper'
 		});
+	});
+
+	it('sends only changed fields when saving a name correction so concurrent role changes are preserved', async () => {
+		const user = userEvent.setup();
+		const list = [...sampleStaffMembers, activeEditor];
+		const patchBodies: Array<Record<string, unknown>> = [];
+
+		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
+			const req = input as Request;
+			const url = new URL(req.url);
+			if (url.pathname === '/api/v1/staff-members' && req.method === 'GET') {
+				return jsonResponse({
+					items: list,
+					page: 1,
+					pageSize: 10,
+					totalItems: list.length,
+					totalPages: 1
+				});
+			}
+			if (url.pathname === `/api/v1/staff-members/${activeEditor.id}` && req.method === 'PATCH') {
+				const body = (await req.json()) as Record<string, unknown>;
+				patchBodies.push(body);
+				const updated = { ...activeEditor, displayName: String(body.displayName) };
+				list[2] = updated;
+				return jsonResponse(updated, 200);
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		const { router } = renderUsersShell(adminSession, fetchMock);
+		await router.load();
+		expect(await screen.findByText('Margaret Hamilton')).toBeInTheDocument();
+
+		await user.click(screen.getByRole('button', { name: 'Actions for Margaret Hamilton' }));
+		await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+
+		const dialog = await screen.findByRole('dialog');
+		const nameInput = within(dialog).getByLabelText('Full name');
+		await user.clear(nameInput);
+		await user.type(nameInput, 'Margaret H. Hamilton');
+		await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+
+		await waitFor(() => {
+			expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+		});
+		expect(patchBodies).toEqual([{ displayName: 'Margaret H. Hamilton' }]);
 	});
 });
 
@@ -636,6 +681,28 @@ describe('User Management lifecycle actions and protections', () => {
 				};
 				usersList.unshift(restored);
 				return jsonResponse(restored, 200);
+			}
+			if (
+				url.pathname === `/api/v1/staff-members/${deletedStaffMember.id}/reset-password` &&
+				req.method === 'POST'
+			) {
+				const body = (await req.json()) as Record<string, unknown>;
+				resetBodies.push(body);
+				const idx = usersList.findIndex((item) => item.id === deletedStaffMember.id);
+				if (idx !== -1) {
+					usersList[idx] = { ...usersList[idx]!, resetRequiredBeforeEnable: false };
+				}
+				return jsonResponse(usersList[idx], 200);
+			}
+			if (
+				url.pathname === `/api/v1/staff-members/${deletedStaffMember.id}/enable` &&
+				req.method === 'POST'
+			) {
+				const idx = usersList.findIndex((item) => item.id === deletedStaffMember.id);
+				if (idx !== -1) {
+					usersList[idx] = { ...usersList[idx]!, status: 'active' };
+				}
+				return jsonResponse(usersList[idx], 200);
 			}
 			if (
 				url.pathname === `/api/v1/staff-members/${sampleStaffMembers[1]!.id}/reset-password` &&
@@ -702,6 +769,36 @@ describe('User Management lifecycle actions and protections', () => {
 			expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
 		});
 		expect(restoredIds).toEqual([deletedStaffMember.id]);
+
+		await user.click(screen.getByRole('tab', { name: 'Users' }));
+		expect(await screen.findByText('Katherine Johnson')).toBeInTheDocument();
+		await user.click(screen.getByRole('button', { name: 'Actions for Katherine Johnson' }));
+		expect(await screen.findByRole('menuitem', { name: 'Enable' })).toHaveAttribute(
+			'aria-disabled',
+			'true'
+		);
+		await user.click(screen.getByRole('menuitem', { name: 'Reset password' }));
+
+		const restoredResetDialog = await screen.findByRole('dialog');
+		await user.click(
+			within(restoredResetDialog).getByRole('button', { name: 'Generate password' })
+		);
+		await user.click(within(restoredResetDialog).getByRole('button', { name: 'Reset password' }));
+		await waitFor(() => {
+			expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+		});
+
+		await user.click(screen.getByRole('button', { name: 'Actions for Katherine Johnson' }));
+		const enableItem = await screen.findByRole('menuitem', { name: 'Enable' });
+		expect(enableItem).not.toHaveAttribute('aria-disabled', 'true');
+		await user.click(enableItem);
+		const enableDialog = await screen.findByRole('alertdialog');
+		await user.click(within(enableDialog).getByRole('button', { name: 'Enable' }));
+		await waitFor(() => {
+			expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+		});
+		const katherineRow = (await screen.findByText('Katherine Johnson')).closest('tr')!;
+		expect(within(katherineRow).getByText('Active')).toBeInTheDocument();
 	});
 
 	it('confirms disable and soft delete and surfaces last-administrator conflict errors', async () => {
@@ -828,5 +925,97 @@ describe('User Management lifecycle actions and protections', () => {
 		expect(await screen.findByText('Grace Hopper')).toBeInTheDocument();
 		expect(screen.getByText('Page 1 of 1')).toBeInTheDocument();
 		expect(requestedPages[requestedPages.length - 1]).toBe(1);
+	});
+
+	it('steps pagination back to page 1 after disabling the last matching Staff Member on page 2', async () => {
+		const user = userEvent.setup();
+		let page2Items: StaffMemberDetail[] = [activeEditor];
+		const requestedPages: number[] = [];
+
+		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
+			const req = input as Request;
+			const url = new URL(req.url);
+			if (url.pathname === '/api/v1/staff-members' && req.method === 'GET') {
+				const page = Number(url.searchParams.get('page') ?? '1');
+				requestedPages.push(page);
+				const totalItems = sampleStaffMembers.length + page2Items.length;
+				const totalPages = page2Items.length > 0 ? 2 : 1;
+				return jsonResponse({
+					items: page === 2 ? page2Items : sampleStaffMembers,
+					page,
+					pageSize: 10,
+					totalItems,
+					totalPages
+				});
+			}
+			if (
+				url.pathname === `/api/v1/staff-members/${activeEditor.id}/disable` &&
+				req.method === 'POST'
+			) {
+				page2Items = [];
+				return jsonResponse({ ...activeEditor, status: 'disabled' }, 200);
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		const { router } = renderUsersShell(adminSession, fetchMock);
+		await router.load();
+		expect(await screen.findByText('Grace Hopper')).toBeInTheDocument();
+
+		await user.click(screen.getByRole('button', { name: 'Next' }));
+		expect(await screen.findByText('Margaret Hamilton')).toBeInTheDocument();
+		expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+
+		await user.click(screen.getByRole('button', { name: 'Actions for Margaret Hamilton' }));
+		await user.click(await screen.findByRole('menuitem', { name: 'Disable' }));
+		const disableDialog = await screen.findByRole('alertdialog');
+		await user.click(within(disableDialog).getByRole('button', { name: 'Disable' }));
+
+		await waitFor(() => {
+			expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+		});
+		expect(await screen.findByText('Grace Hopper')).toBeInTheDocument();
+		expect(screen.getByText('Page 1 of 1')).toBeInTheDocument();
+		expect(requestedPages[requestedPages.length - 1]).toBe(1);
+	});
+
+	it('sends combined role and status filters together', async () => {
+		const user = userEvent.setup();
+		const requests: URL[] = [];
+
+		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
+			const req = input as Request;
+			const url = new URL(req.url);
+			if (url.pathname === '/api/v1/staff-members' && req.method === 'GET') {
+				requests.push(url);
+				return jsonResponse({
+					items: [sampleStaffMembers[1]],
+					page: 1,
+					pageSize: 10,
+					totalItems: 1,
+					totalPages: 1
+				});
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		const { router } = renderUsersShell(adminSession, fetchMock);
+		await router.load();
+		expect(await screen.findByText('Alan Turing')).toBeInTheDocument();
+
+		await user.click(screen.getByRole('combobox', { name: 'Filter by role' }));
+		await user.click(await screen.findByRole('option', { name: 'Curator' }));
+
+		await user.click(screen.getByRole('combobox', { name: 'Filter by status' }));
+		await user.click(await screen.findByRole('option', { name: 'Disabled' }));
+
+		await waitFor(() => {
+			expect(
+				requests.some(
+					(u) =>
+						u.searchParams.get('role') === 'curator' && u.searchParams.get('status') === 'disabled'
+				)
+			).toBe(true);
+		});
 	});
 });

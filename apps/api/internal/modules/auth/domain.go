@@ -4,14 +4,6 @@ import (
 	"context"
 	"errors"
 	"time"
-
-	platformsession "museum-portal/api/internal/platform/session"
-)
-
-const (
-	SessionStaffMemberIDKey = platformsession.StaffMemberIDKey
-	SessionExpiresAtKey     = platformsession.ExpiresAtKey
-	SessionVersionKey       = platformsession.VersionKey
 )
 
 var (
@@ -51,7 +43,7 @@ type StaffReader interface {
 }
 
 type PasswordChanger interface {
-	ChangePassword(ctx context.Context, id, passwordHash string) (StaffRecord, error)
+	ChangePassword(ctx context.Context, id string, expectedSessionVersion int, passwordHash string) (StaffRecord, error)
 }
 
 type LoginRecorder interface {

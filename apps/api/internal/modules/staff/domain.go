@@ -178,3 +178,9 @@ func NormalizeRoles(roles []string) ([]string, error) {
 	slices.Sort(out)
 	return out, nil
 }
+
+func isSelfAction(actorID, targetID string) bool {
+	actor := strings.TrimSpace(actorID)
+	target := strings.TrimSpace(targetID)
+	return actor != "" && actor == target
+}

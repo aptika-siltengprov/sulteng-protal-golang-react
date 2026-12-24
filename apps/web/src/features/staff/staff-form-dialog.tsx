@@ -119,14 +119,31 @@ export function StaffFormDialog({
 
 		try {
 			if (isEdit && staff) {
-				await updateMutation.mutateAsync({
-					id: staff.id,
-					body: {
-						displayName: parsed.data.displayName,
-						email: parsed.data.email,
-						...(isSelf ? {} : { roles: parsed.data.roles })
+				const patch: {
+					displayName?: string;
+					email?: string;
+					roles?: StaffRole[];
+				} = {};
+				if (parsed.data.displayName !== staff.displayName) {
+					patch.displayName = parsed.data.displayName;
+				}
+				if (parsed.data.email.toLowerCase() !== staff.email.toLowerCase()) {
+					patch.email = parsed.data.email;
+				}
+				if (!isSelf) {
+					const nextRoles = [...parsed.data.roles].sort();
+					const currentRoles = [...staff.roles].sort();
+					const rolesChanged =
+						nextRoles.length !== currentRoles.length ||
+						nextRoles.some((role, idx) => role !== currentRoles[idx]);
+					if (rolesChanged) {
+						patch.roles = parsed.data.roles;
 					}
-				});
+				}
+				if (Object.keys(patch).length > 0) {
+					await updateMutation.mutateAsync({ id: staff.id, body: patch });
+					onSaved();
+				}
 			} else {
 				await createMutation.mutateAsync({
 					displayName: parsed.data.displayName,
@@ -134,8 +151,8 @@ export function StaffFormDialog({
 					roles: parsed.data.roles,
 					temporaryPassword
 				});
+				onSaved();
 			}
-			onSaved();
 			onOpenChange(false);
 		} catch (err) {
 			if (err instanceof StaffApiError && err.status === 401) {

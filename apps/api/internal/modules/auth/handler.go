@@ -10,9 +10,13 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"museum-portal/api/internal/gen/openapi"
+	platformsession "museum-portal/api/internal/platform/session"
 )
 
-const defaultSessionLifetime = 24 * time.Hour
+const (
+	defaultSessionLifetime = 24 * time.Hour
+	tempPasswordExpiredMsg = "Temporary password has expired. Ask an administrator to reset it."
+)
 
 type HandlerOption func(*Handler)
 
@@ -94,20 +98,20 @@ func (h *Handler) PostAuthLogin(ctx context.Context, request openapi.PostAuthLog
 	now := h.now().UTC()
 	stayLoggedIn := !record.MustChangePassword && request.Body.StayLoggedIn != nil && *request.Body.StayLoggedIn
 	h.sessionMgr.RememberMe(ctx, stayLoggedIn)
-	h.sessionMgr.Put(ctx, SessionStaffMemberIDKey, record.ID)
+	h.sessionMgr.Put(ctx, platformsession.StaffMemberIDKey, record.ID)
 	if record.SessionVersion > 0 {
-		h.sessionMgr.Put(ctx, SessionVersionKey, record.SessionVersion)
+		h.sessionMgr.Put(ctx, platformsession.VersionKey, record.SessionVersion)
 	} else {
-		h.sessionMgr.Remove(ctx, SessionVersionKey)
+		h.sessionMgr.Remove(ctx, platformsession.VersionKey)
 	}
 	if stayLoggedIn {
-		h.sessionMgr.Remove(ctx, SessionExpiresAtKey)
+		h.sessionMgr.Remove(ctx, platformsession.ExpiresAtKey)
 	} else {
 		expiresAt := now.Add(h.sessionLifetime)
 		if record.MustChangePassword && record.TempPasswordExpiresAt != nil && record.TempPasswordExpiresAt.Before(expiresAt) {
 			expiresAt = *record.TempPasswordExpiresAt
 		}
-		h.sessionMgr.Put(ctx, SessionExpiresAtKey, expiresAt.Unix())
+		h.sessionMgr.Put(ctx, platformsession.ExpiresAtKey, expiresAt.Unix())
 	}
 	if h.loginRecorder != nil {
 		if err := h.loginRecorder.UpdateLastLogin(ctx, record.ID, now); err != nil {
@@ -119,28 +123,34 @@ func (h *Handler) PostAuthLogin(ctx context.Context, request openapi.PostAuthLog
 }
 
 func (h *Handler) GetAuthMe(ctx context.Context, _ openapi.GetAuthMeRequestObject) (openapi.GetAuthMeResponseObject, error) {
-	rawID := h.sessionMgr.GetString(ctx, SessionStaffMemberIDKey)
+	rawID := h.sessionMgr.GetString(ctx, platformsession.StaffMemberIDKey)
 	if rawID == "" {
 		return openapi.GetAuthMe401ApplicationProblemPlusJSONResponse(
 			unauthorizedProblem("Authentication required.", "/api/v1/auth/me"),
 		), nil
 	}
 
-	if h.sessionMgr.Exists(ctx, SessionExpiresAtKey) {
-		expiresAt := h.sessionMgr.GetInt64(ctx, SessionExpiresAtKey)
-		if h.now().UTC().Unix() > expiresAt {
-			return h.destroyAndUnauthorized(ctx)
-		}
-	}
+	sessionExpired := h.sessionMgr.Exists(ctx, platformsession.ExpiresAtKey) &&
+		h.now().UTC().Unix() > h.sessionMgr.GetInt64(ctx, platformsession.ExpiresAtKey)
 
 	record, err := h.service.CurrentStaff(ctx, rawID)
 	if err != nil {
+		if errors.Is(err, ErrTempPasswordExpired) {
+			problem, destroyErr := h.destroyAndProblem(ctx, tempPasswordExpiredMsg, "/api/v1/auth/me")
+			if destroyErr != nil {
+				return nil, destroyErr
+			}
+			return openapi.GetAuthMe401ApplicationProblemPlusJSONResponse(problem), nil
+		}
 		if errors.Is(err, ErrUnauthorized) {
 			return h.destroyAndUnauthorized(ctx)
 		}
 		return nil, err
 	}
-	if record.SessionVersion > 0 && h.sessionMgr.GetInt(ctx, SessionVersionKey) != record.SessionVersion {
+	if sessionExpired {
+		return h.destroyAndUnauthorized(ctx)
+	}
+	if record.SessionVersion > 0 && h.sessionMgr.GetInt(ctx, platformsession.VersionKey) != record.SessionVersion {
 		return h.destroyAndUnauthorized(ctx)
 	}
 
@@ -161,17 +171,23 @@ func (h *Handler) PostAuthLogout(ctx context.Context, _ openapi.PostAuthLogoutRe
 
 func (h *Handler) PostAuthChangePassword(ctx context.Context, request openapi.PostAuthChangePasswordRequestObject) (openapi.PostAuthChangePasswordResponseObject, error) {
 	instance := "/api/v1/auth/change-password"
-	rawID := h.sessionMgr.GetString(ctx, SessionStaffMemberIDKey)
+	rawID := h.sessionMgr.GetString(ctx, platformsession.StaffMemberIDKey)
 	if rawID == "" {
 		return openapi.PostAuthChangePassword401ApplicationProblemPlusJSONResponse(
 			unauthorizedProblem("Authentication required.", instance),
 		), nil
 	}
 
-	if h.sessionMgr.Exists(ctx, SessionExpiresAtKey) {
-		expiresAt := h.sessionMgr.GetInt64(ctx, SessionExpiresAtKey)
+	if h.sessionMgr.Exists(ctx, platformsession.ExpiresAtKey) {
+		expiresAt := h.sessionMgr.GetInt64(ctx, platformsession.ExpiresAtKey)
 		if h.now().UTC().Unix() > expiresAt {
-			problem, err := h.destroyAndProblem(ctx, "Authentication required.", instance)
+			detail := "Authentication required."
+			if _, err := h.service.CurrentStaff(ctx, rawID); errors.Is(err, ErrTempPasswordExpired) {
+				detail = tempPasswordExpiredMsg
+			} else if err != nil && !errors.Is(err, ErrUnauthorized) {
+				return nil, err
+			}
+			problem, err := h.destroyAndProblem(ctx, detail, instance)
 			if err != nil {
 				return nil, err
 			}
@@ -189,11 +205,11 @@ func (h *Handler) PostAuthChangePassword(ctx context.Context, request openapi.Po
 	if request.Body.CurrentPassword != nil {
 		currentPassword = *request.Body.CurrentPassword
 	}
-	sessionVersion := h.sessionMgr.GetInt(ctx, SessionVersionKey)
+	sessionVersion := h.sessionMgr.GetInt(ctx, platformsession.VersionKey)
 	updated, err := h.service.ChangePassword(ctx, rawID, sessionVersion, currentPassword, request.Body.NewPassword)
 	if err != nil {
 		if errors.Is(err, ErrTempPasswordExpired) {
-			problem, destroyErr := h.destroyAndProblem(ctx, "Temporary password has expired. Ask an administrator to reset it.", instance)
+			problem, destroyErr := h.destroyAndProblem(ctx, tempPasswordExpiredMsg, instance)
 			if destroyErr != nil {
 				return nil, destroyErr
 			}
@@ -222,10 +238,10 @@ func (h *Handler) PostAuthChangePassword(ctx context.Context, request openapi.Po
 
 	// Keep the current session alive while all other sessions are invalidated by version mismatch.
 	if updated.SessionVersion > 0 {
-		h.sessionMgr.Put(ctx, SessionVersionKey, updated.SessionVersion)
+		h.sessionMgr.Put(ctx, platformsession.VersionKey, updated.SessionVersion)
 	}
-	if h.sessionMgr.Exists(ctx, SessionExpiresAtKey) {
-		h.sessionMgr.Put(ctx, SessionExpiresAtKey, h.now().UTC().Add(h.sessionLifetime).Unix())
+	if h.sessionMgr.Exists(ctx, platformsession.ExpiresAtKey) {
+		h.sessionMgr.Put(ctx, platformsession.ExpiresAtKey, h.now().UTC().Add(h.sessionLifetime).Unix())
 	}
 
 	resp, err := toStaffMemberResponse(updated)

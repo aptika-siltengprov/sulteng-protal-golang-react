@@ -133,7 +133,6 @@ func TestTempPasswordLifecycle_RestrictionsExpiryReissueAndForcedChange(t *testi
 	tag := fmt.Sprintf("temp-%d", time.Now().UnixNano())
 	_, adminCookie := seedAndLogin(tag+"-admin@museum.org", "AdminPass123", staff.RoleAdministrator)
 
-	// Create a new administrator with a temporary password.
 	createRec := doJSON(router, http.MethodPost, "/api/v1/staff-members", map[string]any{
 		"displayName":       "Temp Admin",
 		"email":             tag + "-newadmin@museum.org",
@@ -161,33 +160,28 @@ func TestTempPasswordLifecycle_RestrictionsExpiryReissueAndForcedChange(t *testi
 	assert.Equal(t, clock.Now().Add(24*time.Hour), loginUser.TempPasswordExpiresAt.UTC())
 	tempCookie := loginRec.Result().Cookies()[0]
 
-	// Last successful login is recorded.
 	stored, err := repo.GetByID(context.Background(), created.Id.String())
 	require.NoError(t, err)
 	require.NotNil(t, stored.LastLoginAt)
 	assert.Equal(t, clock.Now(), stored.LastLoginAt.UTC())
 
-	// Session lookup reports forced-change state.
 	meRec := doJSON(router, http.MethodGet, "/api/v1/auth/me", nil, tempCookie)
 	require.Equal(t, http.StatusOK, meRec.Code)
 	var meUser openapi.StaffMember
 	require.NoError(t, json.Unmarshal(meRec.Body.Bytes(), &meUser))
 	assert.True(t, meUser.MustChangePassword)
 
-	// Temporary admin session is blocked from direct access to staff management API.
 	blockedRec := doJSON(router, http.MethodGet, "/api/v1/staff-members", nil, tempCookie)
 	require.Equal(t, http.StatusForbidden, blockedRec.Code)
 	var problem openapi.ProblemDetails
 	require.NoError(t, json.Unmarshal(blockedRec.Body.Bytes(), &problem))
 	assert.Equal(t, "https://museum-portal.local/problems/password-change-required", problem.Type)
 
-	// Forced change rejects reuse of temporary password.
 	reuseRec := doJSON(router, http.MethodPost, "/api/v1/auth/change-password", map[string]any{
 		"newPassword": "TempPassword1",
 	}, tempCookie)
 	require.Equal(t, http.StatusUnprocessableEntity, reuseRec.Code)
 
-	// Forced change with weak password rejected.
 	weakRec := doJSON(router, http.MethodPost, "/api/v1/auth/change-password", map[string]any{
 		"newPassword": "short1A",
 	}, tempCookie)
@@ -201,18 +195,18 @@ func TestTempPasswordLifecycle_RestrictionsExpiryReissueAndForcedChange(t *testi
 		"password": "TempPassword1",
 	})
 	require.Equal(t, http.StatusUnauthorized, expiredLogin.Code)
+	assert.Contains(t, expiredLogin.Body.String(), "Temporary password has expired")
 
 	expiredMe := doJSON(router, http.MethodGet, "/api/v1/auth/me", nil, tempCookie)
 	require.Equal(t, http.StatusUnauthorized, expiredMe.Code)
+	assert.Contains(t, expiredMe.Body.String(), "Temporary password has expired")
 
-	// Admin can reissue temporary password after expiry.
 	adminResetCookie := seedFreshSession(t, router, tag+"-admin@museum.org", "AdminPass123")
 	reissueRec := doJSON(router, http.MethodPost, "/api/v1/staff-members/"+created.Id.String()+"/reset-password", map[string]any{
 		"temporaryPassword": "TempPassword2",
 	}, adminResetCookie)
 	require.Equal(t, http.StatusOK, reissueRec.Code)
 
-	// Login with reissued temp password works and forced replacement unlocks access.
 	login2 := doJSON(router, http.MethodPost, "/api/v1/auth/login", map[string]any{
 		"email":    tag + "-newadmin@museum.org",
 		"password": "TempPassword2",
@@ -223,7 +217,6 @@ func TestTempPasswordLifecycle_RestrictionsExpiryReissueAndForcedChange(t *testi
 	// Keep a second temporary session active across forced change to prove it is revoked.
 	otherTempCookie := seedFreshSession(t, router, tag+"-newadmin@museum.org", "TempPassword2")
 
-	// Forced logout works for a separate temporary session.
 	logoutCookie := seedFreshSession(t, router, tag+"-newadmin@museum.org", "TempPassword2")
 	logoutRec := doJSON(router, http.MethodPost, "/api/v1/auth/logout", nil, logoutCookie)
 	assert.Equal(t, http.StatusNoContent, logoutRec.Code)
@@ -300,27 +293,23 @@ func TestPersonalPasswordChange_MultiDeviceRevocation(t *testing.T) {
 	_, deviceA := seedAndLogin(tag+"-user@museum.org", "InitialPass1", staff.RoleCurator)
 	deviceB := seedFreshSession(t, router, tag+"-user@museum.org", "InitialPass1")
 
-	// Missing currentPassword -> 422.
 	missingRec := doJSON(router, http.MethodPost, "/api/v1/auth/change-password", map[string]any{
 		"newPassword": "NewPassword2",
 	}, deviceA)
 	require.Equal(t, http.StatusUnprocessableEntity, missingRec.Code)
 
-	// Wrong currentPassword -> 422.
 	wrongRec := doJSON(router, http.MethodPost, "/api/v1/auth/change-password", map[string]any{
 		"currentPassword": "WrongPassword1",
 		"newPassword":     "NewPassword2",
 	}, deviceA)
 	require.Equal(t, http.StatusUnprocessableEntity, wrongRec.Code)
 
-	// Reuse of current password -> 422.
 	reuseRec := doJSON(router, http.MethodPost, "/api/v1/auth/change-password", map[string]any{
 		"currentPassword": "InitialPass1",
 		"newPassword":     "InitialPass1",
 	}, deviceA)
 	require.Equal(t, http.StatusUnprocessableEntity, reuseRec.Code)
 
-	// Valid change on Device A succeeds, keeps Device A alive, and revokes Device B.
 	okRec := doJSON(router, http.MethodPost, "/api/v1/auth/change-password", map[string]any{
 		"currentPassword": "InitialPass1",
 		"newPassword":     "NewPassword2",
@@ -330,7 +319,6 @@ func TestPersonalPasswordChange_MultiDeviceRevocation(t *testing.T) {
 	assert.Equal(t, http.StatusOK, doJSON(router, http.MethodGet, "/api/v1/auth/me", nil, deviceA).Code)
 	assert.Equal(t, http.StatusUnauthorized, doJSON(router, http.MethodGet, "/api/v1/auth/me", nil, deviceB).Code)
 
-	// Old password fails login, new password succeeds.
 	oldLogin := doJSON(router, http.MethodPost, "/api/v1/auth/login", map[string]any{
 		"email":    tag + "-user@museum.org",
 		"password": "InitialPass1",
@@ -351,13 +339,11 @@ func TestAdminPasswordReset_SelfResetAndRevokesAllSessionsAcrossReactivation(t *
 	target, deviceA := seedAndLogin(tag+"-target@museum.org", "TargetPass1", staff.RoleEditor)
 	deviceB := seedFreshSession(t, router, tag+"-target@museum.org", "TargetPass1")
 
-	// Self-reset rejected.
 	selfReset := doJSON(router, http.MethodPost, "/api/v1/staff-members/"+admin.ID+"/reset-password", map[string]any{
 		"temporaryPassword": "NewAdminPass1",
 	}, adminCookie)
 	assert.Equal(t, http.StatusConflict, selfReset.Code)
 
-	// Admin resets target password -> revokes BOTH devices immediately.
 	resetRec := doJSON(router, http.MethodPost, "/api/v1/staff-members/"+target.ID+"/reset-password", map[string]any{
 		"temporaryPassword": "TempResetPass1",
 	}, adminCookie)
@@ -370,7 +356,6 @@ func TestAdminPasswordReset_SelfResetAndRevokesAllSessionsAcrossReactivation(t *
 	assert.Equal(t, http.StatusUnauthorized, doJSON(router, http.MethodGet, "/api/v1/auth/me", nil, deviceA).Code)
 	assert.Equal(t, http.StatusUnauthorized, doJSON(router, http.MethodGet, "/api/v1/auth/me", nil, deviceB).Code)
 
-	// Disable and re-enable target: previous cookies remain invalid.
 	require.Equal(t, http.StatusOK, doJSON(router, http.MethodPost, "/api/v1/staff-members/"+target.ID+"/disable", nil, adminCookie).Code)
 	require.Equal(t, http.StatusOK, doJSON(router, http.MethodPost, "/api/v1/staff-members/"+target.ID+"/enable", nil, adminCookie).Code)
 	assert.Equal(t, http.StatusUnauthorized, doJSON(router, http.MethodGet, "/api/v1/auth/me", nil, deviceA).Code)

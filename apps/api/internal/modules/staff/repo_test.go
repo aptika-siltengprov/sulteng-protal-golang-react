@@ -42,7 +42,6 @@ func TestRepository_UpsertAndRetrieveCaseInsensitive(t *testing.T) {
 	assert.Equal(t, "Seed Test Curator", created.DisplayName)
 	assert.Contains(t, created.Roles, "administrator")
 
-	// Idempotent re-run preserves ID and keeps role assignment without error.
 	updated, err := repo.UpsertWithRole(ctx, staff.UpsertInput{
 		Email:        email,
 		DisplayName:  "Seed Test Admin",
@@ -64,7 +63,6 @@ func TestRepository_UpsertAndRetrieveCaseInsensitive(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, ok)
 
-	// Canonical roles seeded by migration must all exist.
 	for _, roleName := range []string{"administrator", "curator", "editor"} {
 		var exists bool
 		err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM roles WHERE name = $1)", roleName).Scan(&exists)
@@ -105,7 +103,6 @@ func TestRepository_CreateEmailUniquenessAcrossAllStates(t *testing.T) {
 	assert.Nil(t, created.LastLoginAt)
 	assert.Equal(t, []string{staff.RoleCurator, staff.RoleEditor}, created.Roles)
 
-	// Duplicate email rejected when active.
 	_, err = repo.Create(ctx, staff.CreateInput{
 		ActorID:     admin.ID,
 		DisplayName: "Duplicate Active",
@@ -114,7 +111,6 @@ func TestRepository_CreateEmailUniquenessAcrossAllStates(t *testing.T) {
 	})
 	assert.ErrorIs(t, err, staff.ErrEmailTaken)
 
-	// Duplicate email rejected when disabled.
 	disabled, err := repo.Disable(ctx, admin.ID, created.ID)
 	require.NoError(t, err)
 	assert.False(t, disabled.IsActive)
@@ -129,7 +125,6 @@ func TestRepository_CreateEmailUniquenessAcrossAllStates(t *testing.T) {
 	})
 	assert.ErrorIs(t, err, staff.ErrEmailTaken)
 
-	// Duplicate email rejected when soft-deleted.
 	deleted, err := repo.SoftDelete(ctx, admin.ID, created.ID)
 	require.NoError(t, err)
 	assert.Equal(t, staff.StatusDeleted, deleted.Status())
@@ -146,7 +141,6 @@ func TestRepository_CreateEmailUniquenessAcrossAllStates(t *testing.T) {
 	})
 	assert.ErrorIs(t, err, staff.ErrEmailTaken)
 
-	// Restore returns to disabled state with roles preserved and reset still required.
 	restored, err := repo.Restore(ctx, admin.ID, created.ID)
 	require.NoError(t, err)
 	assert.Equal(t, staff.StatusDisabled, restored.Status())
@@ -155,11 +149,9 @@ func TestRepository_CreateEmailUniquenessAcrossAllStates(t *testing.T) {
 	assert.True(t, restored.ResetRequiredBeforeEnable)
 	assert.Equal(t, []string{staff.RoleCurator, staff.RoleEditor}, restored.Roles)
 
-	// Cannot enable restored staff member until fresh admin password reset.
 	_, err = repo.Enable(ctx, admin.ID, created.ID)
 	assert.ErrorIs(t, err, staff.ErrResetRequiredToEnable)
 
-	// Audit entries exist for every mutation without any secret keys.
 	audits, err := repo.ListAuditByTarget(ctx, created.ID)
 	require.NoError(t, err)
 	actions := make([]string, 0, len(audits))
@@ -203,7 +195,6 @@ func TestRepository_UpdateSessionVersionAndAuditWithoutSecrets(t *testing.T) {
 	require.NoError(t, err)
 	initialVersion := member.SessionVersion
 
-	// Name-only change preserves session_version.
 	newName := "Updated Name"
 	nameUpdated, err := repo.Update(ctx, staff.UpdateInput{
 		ActorID:     admin.ID,
@@ -214,7 +205,6 @@ func TestRepository_UpdateSessionVersionAndAuditWithoutSecrets(t *testing.T) {
 	assert.Equal(t, "Updated Name", nameUpdated.DisplayName)
 	assert.Equal(t, initialVersion, nameUpdated.SessionVersion)
 
-	// Email change bumps session_version.
 	newEmail := "new-upd@museum.org"
 	emailUpdated, err := repo.Update(ctx, staff.UpdateInput{
 		ActorID: admin.ID,
@@ -225,7 +215,6 @@ func TestRepository_UpdateSessionVersionAndAuditWithoutSecrets(t *testing.T) {
 	assert.Equal(t, "new-upd@museum.org", emailUpdated.Email)
 	assert.Equal(t, initialVersion+1, emailUpdated.SessionVersion)
 
-	// Role change bumps session_version.
 	roleUpdated, err := repo.Update(ctx, staff.UpdateInput{
 		ActorID: admin.ID,
 		ID:      member.ID,
@@ -235,7 +224,6 @@ func TestRepository_UpdateSessionVersionAndAuditWithoutSecrets(t *testing.T) {
 	assert.Equal(t, []string{staff.RoleCurator, staff.RoleEditor}, roleUpdated.Roles)
 	assert.Equal(t, initialVersion+2, roleUpdated.SessionVersion)
 
-	// Audit helper strips any secret fields at top level and nested maps/slices.
 	auditEntry, err := repo.RecordAudit(ctx, staff.AuditEntry{
 		ActorID:             &admin.ID,
 		TargetStaffMemberID: member.ID,
@@ -311,7 +299,6 @@ func TestRepository_NoOpMutationsSkipAuditAndSessionBump(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	// No-op Enable on already-active member.
 	enabledAgain, err := repo.Enable(ctx, admin.ID, member.ID)
 	require.NoError(t, err)
 	assert.Equal(t, member.SessionVersion, enabledAgain.SessionVersion)
@@ -319,7 +306,6 @@ func TestRepository_NoOpMutationsSkipAuditAndSessionBump(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, audits, 1) // only staff.created
 
-	// No-op Update with identical values.
 	sameName := "  NoOp User  "
 	sameEmail := "NOOP@MUSEUM.ORG"
 	updatedAgain, err := repo.Update(ctx, staff.UpdateInput{
@@ -335,7 +321,6 @@ func TestRepository_NoOpMutationsSkipAuditAndSessionBump(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, audits, 1)
 
-	// Disable once -> emits audit and bumps session_version.
 	disabled, err := repo.Disable(ctx, admin.ID, member.ID)
 	require.NoError(t, err)
 	assert.Equal(t, member.SessionVersion+1, disabled.SessionVersion)
@@ -343,7 +328,6 @@ func TestRepository_NoOpMutationsSkipAuditAndSessionBump(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, audits, 2)
 
-	// No-op Disable on already-disabled member -> no extra audit, no version bump.
 	disabledAgain, err := repo.Disable(ctx, admin.ID, member.ID)
 	require.NoError(t, err)
 	assert.Equal(t, disabled.SessionVersion, disabledAgain.SessionVersion)
@@ -400,20 +384,17 @@ func TestRepository_ListSearchFilterAndSeparateDeleted(t *testing.T) {
 	_, err = repo.SoftDelete(ctx, admin.ID, deletedCurator.ID)
 	require.NoError(t, err)
 
-	// Default list (Users tab) excludes deleted records.
 	usersPage, err := repo.List(ctx, staff.ListFilter{Search: tag})
 	require.NoError(t, err)
 	assert.Equal(t, int64(3), usersPage.TotalItems)
 	assert.Equal(t, 1, usersPage.Page)
 	assert.Equal(t, 10, usersPage.PageSize)
 
-	// Status=deleted only shows deleted records.
 	deletedPage, err := repo.List(ctx, staff.ListFilter{Search: tag, Status: staff.StatusDeleted})
 	require.NoError(t, err)
 	require.Equal(t, int64(1), deletedPage.TotalItems)
 	assert.Equal(t, deletedCurator.ID, deletedPage.Items[0].ID)
 
-	// Role + status filter.
 	curatorActive, err := repo.List(ctx, staff.ListFilter{
 		Search: tag,
 		Role:   staff.RoleCurator,
@@ -423,7 +404,6 @@ func TestRepository_ListSearchFilterAndSeparateDeleted(t *testing.T) {
 	require.Equal(t, int64(1), curatorActive.TotalItems)
 	assert.Equal(t, activeCurator.ID, curatorActive.Items[0].ID)
 
-	// LIKE wildcard characters are matched literally.
 	percentUser, err := repo.Create(ctx, staff.CreateInput{
 		ActorID:            admin.ID,
 		DisplayName:        "100% Real " + tag,
@@ -621,7 +601,6 @@ func TestRepository_ResetPasswordAfterRestoreAuditAndSessionRevocation(t *testin
 	_, err = repo.ResetPassword(ctx, admin.ID, target.ID, resetHash, expires)
 	assert.ErrorIs(t, err, staff.ErrAlreadyDeleted)
 
-	// Restore leaves staff member disabled and requires password reset before enable.
 	restored, err := repo.Restore(ctx, admin.ID, deleted.ID)
 	require.NoError(t, err)
 	assert.False(t, restored.IsActive)
@@ -630,7 +609,6 @@ func TestRepository_ResetPasswordAfterRestoreAuditAndSessionRevocation(t *testin
 	_, err = repo.Enable(ctx, admin.ID, restored.ID)
 	assert.ErrorIs(t, err, staff.ErrResetRequiredToEnable)
 
-	// Reset password clears reset_required_before_enable, bumps session_version, and leaves is_active=false.
 	resetExpires := time.Now().UTC().Add(24 * time.Hour).Truncate(time.Second)
 	afterReset, err := repo.ResetPassword(ctx, admin.ID, restored.ID, resetHash, resetExpires)
 	require.NoError(t, err)
@@ -646,7 +624,6 @@ func TestRepository_ResetPasswordAfterRestoreAuditAndSessionRevocation(t *testin
 	assert.True(t, enabled.IsActive)
 	assert.Equal(t, afterReset.SessionVersion, enabled.SessionVersion)
 
-	// Audit log contains staff.password_reset with actor/target and NO secrets.
 	audits, err := repo.ListAuditByTarget(ctx, target.ID)
 	require.NoError(t, err)
 	var found *staff.AuditEntry

@@ -117,7 +117,7 @@ func (s *Service) CurrentStaff(ctx context.Context, id string) (StaffRecord, err
 		return StaffRecord{}, ErrUnauthorized
 	}
 	if platformauth.IsTempPasswordExpired(record.MustChangePassword, record.TempPasswordExpiresAt, s.now().UTC()) {
-		return StaffRecord{}, ErrUnauthorized
+		return StaffRecord{}, ErrTempPasswordExpired
 	}
 
 	if record.Roles == nil {
@@ -184,7 +184,7 @@ func (s *Service) ChangePassword(ctx context.Context, staffID string, sessionVer
 		return StaffRecord{}, fmt.Errorf("hash new password: %w", err)
 	}
 
-	updated, err := s.changer.ChangePassword(ctx, record.ID, newHash)
+	updated, err := s.changer.ChangePassword(ctx, record.ID, record.SessionVersion, newHash)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
 			return StaffRecord{}, ErrUnauthorized

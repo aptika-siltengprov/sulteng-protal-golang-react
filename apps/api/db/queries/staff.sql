@@ -152,7 +152,10 @@ SET
     temp_password_expires_at = NULL,
     session_version = session_version + 1,
     updated_at = NOW()
-WHERE id = sqlc.arg(id) AND deleted_at IS NULL AND is_active = TRUE
+WHERE id = sqlc.arg(id)
+    AND deleted_at IS NULL
+    AND is_active = TRUE
+    AND session_version = sqlc.arg(expected_session_version)
 RETURNING
     id, email, display_name, password_hash, is_active,
     deleted_at, last_login_at, must_change_password, temp_password_expires_at,

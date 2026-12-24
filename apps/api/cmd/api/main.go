@@ -72,8 +72,8 @@ func (a staffReaderAdapter) GetByID(ctx context.Context, id string) (auth.StaffR
 	return toAuthStaffRecord(member, err)
 }
 
-func (a staffReaderAdapter) ChangePassword(ctx context.Context, id, passwordHash string) (auth.StaffRecord, error) {
-	member, err := a.repo.ChangePassword(ctx, id, passwordHash)
+func (a staffReaderAdapter) ChangePassword(ctx context.Context, id string, expectedSessionVersion int, passwordHash string) (auth.StaffRecord, error) {
+	member, err := a.repo.ChangePassword(ctx, id, expectedSessionVersion, passwordHash)
 	return toAuthStaffRecord(member, err)
 }
 

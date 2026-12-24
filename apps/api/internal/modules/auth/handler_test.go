@@ -104,7 +104,7 @@ func newTestRouterWithClock(t *testing.T, now func() time.Time, records ...auth.
 	sm.Cookie.Path = "/"
 
 	verifier := platformauth.NewArgon2idHasher()
-	svc := auth.NewService(store, verifier)
+	svc := auth.NewService(store, verifier, auth.WithServiceClock(now))
 	handler := auth.NewHandler(svc, sm, auth.WithSessionLifetime(24*time.Hour), auth.WithClock(now))
 
 	router := httpserver.NewRouter(httpserver.Options{
@@ -511,4 +511,124 @@ func TestGetAuthMe_PersistentSessionLivesPast24Hours(t *testing.T) {
 	currentTime = currentTime.Add(48 * time.Hour)
 	meRec := getMe(router, sessionCookie)
 	require.Equal(t, http.StatusOK, meRec.Code)
+}
+
+type concurrentBumpChanger struct {
+	store             *stubStaffReader
+	called            bool
+	expectedVersion   int
+	simulateAdminBump bool
+}
+
+func (c *concurrentBumpChanger) ChangePassword(_ context.Context, id string, expectedSessionVersion int, _ string) (auth.StaffRecord, error) {
+	c.called = true
+	c.expectedVersion = expectedSessionVersion
+	rec, ok := c.store.byID[id]
+	if !ok {
+		return auth.StaffRecord{}, auth.ErrNotFound
+	}
+	if c.simulateAdminBump {
+		rec.SessionVersion++
+		c.store.byID[id] = rec
+	}
+	if rec.SessionVersion != expectedSessionVersion {
+		return auth.StaffRecord{}, auth.ErrNotFound
+	}
+	rec.SessionVersion++
+	rec.MustChangePassword = false
+	rec.TempPasswordExpiresAt = nil
+	c.store.byID[id] = rec
+	return rec, nil
+}
+
+func TestPostAuthChangePassword_RejectsConcurrentSessionVersionBump(t *testing.T) {
+	rec := newActiveCuratorRecord(t, "SecretPass123!")
+	rec.SessionVersion = 2
+	store := &stubStaffReader{
+		byEmail: map[string]auth.StaffRecord{rec.Email: rec},
+		byID:    map[string]auth.StaffRecord{rec.ID: rec},
+	}
+	changer := &concurrentBumpChanger{store: store, simulateAdminBump: true}
+
+	sm := scs.New()
+	sm.Lifetime = 720 * time.Hour
+	sm.Cookie.Name = "museum_session"
+	sm.Cookie.HttpOnly = true
+	sm.Cookie.SameSite = http.SameSiteLaxMode
+	sm.Cookie.Persist = false
+	sm.Cookie.Path = "/"
+
+	verifier := platformauth.NewArgon2idHasher()
+	svc := auth.NewService(store, verifier, auth.WithPasswordChanger(changer))
+	handler := auth.NewHandler(svc, sm, auth.WithSessionLifetime(24*time.Hour))
+	router := httpserver.NewRouter(httpserver.Options{
+		SessionManager: sm,
+		StrictServer:   &testStrictServer{Handler: handler},
+	})
+
+	loginRec := postLogin(router, map[string]any{
+		"email":    rec.Email,
+		"password": "SecretPass123!",
+	})
+	require.Equal(t, http.StatusOK, loginRec.Code)
+	sessionCookie := loginRec.Result().Cookies()[0]
+
+	body, err := json.Marshal(map[string]any{
+		"currentPassword": "SecretPass123!",
+		"newPassword":     "NewStrongPass456!",
+	})
+	require.NoError(t, err)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/change-password", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.AddCookie(sessionCookie)
+	changeRec := httptest.NewRecorder()
+	router.ServeHTTP(changeRec, req)
+
+	assert.True(t, changer.called)
+	assert.Equal(t, 2, changer.expectedVersion)
+	require.Equal(t, http.StatusUnauthorized, changeRec.Code)
+	assert.Equal(t, http.StatusUnauthorized, getMe(router, sessionCookie).Code)
+}
+
+func TestAuthTempPasswordExpiry_ReturnsSpecificMessageOnMeAndChangePassword(t *testing.T) {
+	currentTime := time.Date(2026, 12, 23, 9, 0, 0, 0, time.UTC)
+	expiresAt := currentTime.Add(10 * time.Minute)
+	rec := newActiveCuratorRecord(t, "TempPass123!")
+	rec.MustChangePassword = true
+	rec.TempPasswordExpiresAt = &expiresAt
+
+	router, _, _ := newTestRouterWithClock(t, func() time.Time { return currentTime }, rec)
+
+	loginRec := postLogin(router, map[string]any{
+		"email":    rec.Email,
+		"password": "TempPass123!",
+	})
+	require.Equal(t, http.StatusOK, loginRec.Code)
+	sessionCookie := loginRec.Result().Cookies()[0]
+
+	currentTime = expiresAt.Add(1 * time.Second)
+
+	changeBody, err := json.Marshal(map[string]any{"newPassword": "BrandNewPass123!"})
+	require.NoError(t, err)
+	changeReq := httptest.NewRequest(http.MethodPost, "/api/v1/auth/change-password", bytes.NewReader(changeBody))
+	changeReq.Header.Set("Content-Type", "application/json")
+	changeReq.AddCookie(sessionCookie)
+	changeRec := httptest.NewRecorder()
+	router.ServeHTTP(changeRec, changeReq)
+	require.Equal(t, http.StatusUnauthorized, changeRec.Code)
+	assert.Contains(t, changeRec.Body.String(), "Temporary password has expired")
+
+	// Fresh session check for /auth/me expiry path.
+	currentTime = time.Date(2026, 12, 23, 9, 0, 0, 0, time.UTC)
+	loginRec2 := postLogin(router, map[string]any{
+		"email":    rec.Email,
+		"password": "TempPass123!",
+	})
+	require.Equal(t, http.StatusOK, loginRec2.Code)
+	sessionCookie2 := loginRec2.Result().Cookies()[0]
+
+	currentTime = expiresAt.Add(1 * time.Second)
+	meRec := getMe(router, sessionCookie2)
+	require.Equal(t, http.StatusUnauthorized, meRec.Code)
+	assert.Contains(t, meRec.Body.String(), "Temporary password has expired")
 }

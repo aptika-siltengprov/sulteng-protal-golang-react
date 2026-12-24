@@ -592,15 +592,16 @@ func (r *Repository) ResetPassword(ctx context.Context, actorID, id, passwordHas
 	return member, err
 }
 
-func (r *Repository) ChangePassword(ctx context.Context, id, passwordHash string) (StaffMember, error) {
+func (r *Repository) ChangePassword(ctx context.Context, id string, expectedSessionVersion int, passwordHash string) (StaffMember, error) {
 	pgID, err := parseUUID(id)
 	if err != nil {
 		return StaffMember{}, ErrNotFound
 	}
 
 	row, err := r.queries.ChangeStaffMemberPassword(ctx, gendb.ChangeStaffMemberPasswordParams{
-		ID:           pgID,
-		PasswordHash: toPgText(&passwordHash),
+		ID:                     pgID,
+		PasswordHash:           toPgText(&passwordHash),
+		ExpectedSessionVersion: int32(expectedSessionVersion),
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -825,12 +826,6 @@ var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 func escapeLikePattern(s string) string {
 	return likeEscaper.Replace(s)
-}
-
-func isSelfAction(actorID, targetID string) bool {
-	actor := strings.TrimSpace(actorID)
-	target := strings.TrimSpace(targetID)
-	return actor != "" && actor == target
 }
 
 func isUniqueViolation(err error) bool {

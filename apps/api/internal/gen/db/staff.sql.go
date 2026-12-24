@@ -44,7 +44,10 @@ SET
     temp_password_expires_at = NULL,
     session_version = session_version + 1,
     updated_at = NOW()
-WHERE id = $2 AND deleted_at IS NULL AND is_active = TRUE
+WHERE id = $2
+    AND deleted_at IS NULL
+    AND is_active = TRUE
+    AND session_version = $3
 RETURNING
     id, email, display_name, password_hash, is_active,
     deleted_at, last_login_at, must_change_password, temp_password_expires_at,
@@ -52,8 +55,9 @@ RETURNING
 `
 
 type ChangeStaffMemberPasswordParams struct {
-	PasswordHash pgtype.Text `json:"password_hash"`
-	ID           pgtype.UUID `json:"id"`
+	PasswordHash           pgtype.Text `json:"password_hash"`
+	ID                     pgtype.UUID `json:"id"`
+	ExpectedSessionVersion int32       `json:"expected_session_version"`
 }
 
 type ChangeStaffMemberPasswordRow struct {
@@ -73,7 +77,7 @@ type ChangeStaffMemberPasswordRow struct {
 }
 
 func (q *Queries) ChangeStaffMemberPassword(ctx context.Context, arg ChangeStaffMemberPasswordParams) (ChangeStaffMemberPasswordRow, error) {
-	row := q.db.QueryRow(ctx, changeStaffMemberPassword, arg.PasswordHash, arg.ID)
+	row := q.db.QueryRow(ctx, changeStaffMemberPassword, arg.PasswordHash, arg.ID, arg.ExpectedSessionVersion)
 	var i ChangeStaffMemberPasswordRow
 	err := row.Scan(
 		&i.ID,
