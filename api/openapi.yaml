@@ -13,6 +13,8 @@ tags:
     description: Operational and health endpoints
   - name: Auth
     description: Staff Member authentication and session endpoints
+  - name: Staff
+    description: Administrator Staff Member directory and lifecycle endpoints
 paths:
   /health:
     get:
@@ -96,6 +98,385 @@ paths:
       responses:
         "204":
           description: Session destroyed
+  /staff-members:
+    get:
+      operationId: listStaffMembers
+      summary: List Staff Members
+      description: Paginated staff directory search with Role and status filters. Deleted records are excluded unless status=deleted.
+      tags:
+        - Staff
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: role
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/StaffRole"
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/StaffStatus"
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        "200":
+          description: Staff directory page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffMemberListResponse"
+        "401":
+          description: Unauthenticated
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "403":
+          description: Forbidden (administrator Role required)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "422":
+          description: Validation error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    post:
+      operationId: createStaffMember
+      summary: Create a Staff Member
+      description: Creates an active Staff Member with required name, unique email, and one or more Roles. Mandatory password replacement remains enforced until a temporary password is issued.
+      tags:
+        - Staff
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStaffMemberRequest"
+      responses:
+        "201":
+          description: Staff Member created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffMemberDetail"
+        "401":
+          description: Unauthenticated
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "403":
+          description: Forbidden (administrator Role required)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "409":
+          description: Email already in use
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "422":
+          description: Validation error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /staff-members/{id}:
+    get:
+      operationId: getStaffMember
+      summary: Get Staff Member detail
+      tags:
+        - Staff
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Staff Member found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffMemberDetail"
+        "401":
+          description: Unauthenticated
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "403":
+          description: Forbidden (administrator Role required)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "404":
+          description: Staff Member not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    patch:
+      operationId: updateStaffMember
+      summary: Update a Staff Member
+      description: Updates display name, email, and/or Roles. Invalidates sessions on email or Role changes, preserving sessions on display name change only.
+      tags:
+        - Staff
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStaffMemberRequest"
+      responses:
+        "200":
+          description: Staff Member updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffMemberDetail"
+        "401":
+          description: Unauthenticated
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "403":
+          description: Forbidden (administrator Role required)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "404":
+          description: Staff Member not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "409":
+          description: Conflict (duplicate email, self Role change, last active administrator, or deleted record)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "422":
+          description: Validation error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    delete:
+      operationId: deleteStaffMember
+      summary: Soft-delete a Staff Member
+      description: Soft-deletes a Staff Member, preserving attribution, email, and Roles while revoking active sessions.
+      tags:
+        - Staff
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Staff Member soft-deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffMemberDetail"
+        "401":
+          description: Unauthenticated
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "403":
+          description: Forbidden (administrator Role required)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "404":
+          description: Staff Member not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "409":
+          description: Conflict (self-delete, last active administrator, or already deleted)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /staff-members/{id}/disable:
+    post:
+      operationId: disableStaffMember
+      summary: Disable a Staff Member
+      description: Suspends access and revokes all active sessions for the Staff Member.
+      tags:
+        - Staff
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Staff Member disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffMemberDetail"
+        "401":
+          description: Unauthenticated
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "403":
+          description: Forbidden (administrator Role required)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "404":
+          description: Staff Member not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "409":
+          description: Conflict (self-disable, last active administrator, or deleted record)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /staff-members/{id}/enable:
+    post:
+      operationId: enableStaffMember
+      summary: Enable a Staff Member
+      description: Re-enables a disabled Staff Member unless a fresh administrator password reset is required first.
+      tags:
+        - Staff
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Staff Member enabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffMemberDetail"
+        "401":
+          description: Unauthenticated
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "403":
+          description: Forbidden (administrator Role required)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "404":
+          description: Staff Member not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "409":
+          description: Conflict (deleted record or password reset required before enable)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /staff-members/{id}/restore:
+    post:
+      operationId: restoreStaffMember
+      summary: Restore a deleted Staff Member
+      description: Restores a soft-deleted Staff Member in the disabled state with previous Roles, requiring a fresh administrator password reset before enabling.
+      tags:
+        - Staff
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Staff Member restored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffMemberDetail"
+        "401":
+          description: Unauthenticated
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "403":
+          description: Forbidden (administrator Role required)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "404":
+          description: Staff Member not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "409":
+          description: Conflict (record is not deleted)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
 components:
   schemas:
     LoginRequest:
@@ -135,6 +516,126 @@ components:
             type: string
           example:
             - administrator
+    StaffRole:
+      type: string
+      enum:
+        - administrator
+        - curator
+        - editor
+    StaffStatus:
+      type: string
+      enum:
+        - active
+        - disabled
+        - deleted
+    StaffMemberDetail:
+      type: object
+      required:
+        - id
+        - email
+        - displayName
+        - roles
+        - status
+        - isActive
+        - mustChangePassword
+        - resetRequiredBeforeEnable
+        - lastLoginAt
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        displayName:
+          type: string
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/StaffRole"
+        status:
+          $ref: "#/components/schemas/StaffStatus"
+        isActive:
+          type: boolean
+        mustChangePassword:
+          type: boolean
+        tempPasswordExpiresAt:
+          type: string
+          format: date-time
+          nullable: true
+        resetRequiredBeforeEnable:
+          type: boolean
+        lastLoginAt:
+          type: string
+          format: date-time
+          nullable: true
+        deletedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    StaffMemberListResponse:
+      type: object
+      required:
+        - items
+        - page
+        - pageSize
+        - totalItems
+        - totalPages
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/StaffMemberDetail"
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalItems:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    CreateStaffMemberRequest:
+      type: object
+      required:
+        - displayName
+        - email
+        - roles
+      properties:
+        displayName:
+          type: string
+        email:
+          type: string
+          format: email
+        roles:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/StaffRole"
+    UpdateStaffMemberRequest:
+      type: object
+      properties:
+        displayName:
+          type: string
+        email:
+          type: string
+          format: email
+        roles:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/StaffRole"
     HealthResponse:
       type: object
       required:

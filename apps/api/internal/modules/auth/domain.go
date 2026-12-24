@@ -3,11 +3,15 @@ package auth
 import (
 	"context"
 	"errors"
+	"time"
+
+	platformsession "museum-portal/api/internal/platform/session"
 )
 
 const (
-	SessionStaffMemberIDKey = "staff_member_id"
-	SessionExpiresAtKey     = "session_expires_at"
+	SessionStaffMemberIDKey = platformsession.StaffMemberIDKey
+	SessionExpiresAtKey     = platformsession.ExpiresAtKey
+	SessionVersionKey       = platformsession.VersionKey
 )
 
 var (
@@ -26,15 +30,21 @@ func (e ValidationError) Error() string {
 }
 
 type StaffRecord struct {
-	ID           string
-	Email        string
-	DisplayName  string
-	PasswordHash *string
-	IsActive     bool
-	Roles        []string
+	ID             string
+	Email          string
+	DisplayName    string
+	PasswordHash   *string
+	IsActive       bool
+	DeletedAt      *time.Time
+	SessionVersion int
+	Roles          []string
 }
 
 type StaffReader interface {
 	GetByEmail(ctx context.Context, email string) (StaffRecord, error)
 	GetByID(ctx context.Context, id string) (StaffRecord, error)
+}
+
+type LoginRecorder interface {
+	UpdateLastLogin(ctx context.Context, id string, at time.Time) error
 }

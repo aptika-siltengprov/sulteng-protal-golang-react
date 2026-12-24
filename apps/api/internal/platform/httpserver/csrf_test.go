@@ -32,6 +32,38 @@ func (stubStrictServer) GetAuthMe(context.Context, openapi.GetAuthMeRequestObjec
 	return openapi.GetAuthMe200JSONResponse{}, nil
 }
 
+func (stubStrictServer) ListStaffMembers(context.Context, openapi.ListStaffMembersRequestObject) (openapi.ListStaffMembersResponseObject, error) {
+	return openapi.ListStaffMembers200JSONResponse{}, nil
+}
+
+func (stubStrictServer) CreateStaffMember(context.Context, openapi.CreateStaffMemberRequestObject) (openapi.CreateStaffMemberResponseObject, error) {
+	return openapi.CreateStaffMember201JSONResponse{}, nil
+}
+
+func (stubStrictServer) GetStaffMember(context.Context, openapi.GetStaffMemberRequestObject) (openapi.GetStaffMemberResponseObject, error) {
+	return openapi.GetStaffMember200JSONResponse{}, nil
+}
+
+func (stubStrictServer) UpdateStaffMember(context.Context, openapi.UpdateStaffMemberRequestObject) (openapi.UpdateStaffMemberResponseObject, error) {
+	return openapi.UpdateStaffMember200JSONResponse{}, nil
+}
+
+func (stubStrictServer) DeleteStaffMember(context.Context, openapi.DeleteStaffMemberRequestObject) (openapi.DeleteStaffMemberResponseObject, error) {
+	return openapi.DeleteStaffMember200JSONResponse{}, nil
+}
+
+func (stubStrictServer) DisableStaffMember(context.Context, openapi.DisableStaffMemberRequestObject) (openapi.DisableStaffMemberResponseObject, error) {
+	return openapi.DisableStaffMember200JSONResponse{}, nil
+}
+
+func (stubStrictServer) EnableStaffMember(context.Context, openapi.EnableStaffMemberRequestObject) (openapi.EnableStaffMemberResponseObject, error) {
+	return openapi.EnableStaffMember200JSONResponse{}, nil
+}
+
+func (stubStrictServer) RestoreStaffMember(context.Context, openapi.RestoreStaffMemberRequestObject) (openapi.RestoreStaffMemberResponseObject, error) {
+	return openapi.RestoreStaffMember200JSONResponse{}, nil
+}
+
 func newCSRFRouter() http.Handler {
 	return httpserver.NewRouter(httpserver.Options{
 		StrictServer: stubStrictServer{},

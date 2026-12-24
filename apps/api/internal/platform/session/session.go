@@ -9,6 +9,12 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+const (
+	StaffMemberIDKey = "staff_member_id"
+	ExpiresAtKey     = "session_expires_at"
+	VersionKey       = "session_version"
+)
+
 // NewManager configures an scs session manager backed by PostgreSQL.
 // Cookies default to non-persistent browser-session cookies; persistent
 // sessions opt in per request via RememberMe(ctx, true) up to rememberLifetime.

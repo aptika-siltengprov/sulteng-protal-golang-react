@@ -40,6 +40,38 @@ func (testStrictServer) PostAuthLogout(context.Context, openapi.PostAuthLogoutRe
 	return nil, errors.New("not implemented in health test")
 }
 
+func (testStrictServer) ListStaffMembers(context.Context, openapi.ListStaffMembersRequestObject) (openapi.ListStaffMembersResponseObject, error) {
+	return nil, errors.New("not implemented in health test")
+}
+
+func (testStrictServer) CreateStaffMember(context.Context, openapi.CreateStaffMemberRequestObject) (openapi.CreateStaffMemberResponseObject, error) {
+	return nil, errors.New("not implemented in health test")
+}
+
+func (testStrictServer) GetStaffMember(context.Context, openapi.GetStaffMemberRequestObject) (openapi.GetStaffMemberResponseObject, error) {
+	return nil, errors.New("not implemented in health test")
+}
+
+func (testStrictServer) UpdateStaffMember(context.Context, openapi.UpdateStaffMemberRequestObject) (openapi.UpdateStaffMemberResponseObject, error) {
+	return nil, errors.New("not implemented in health test")
+}
+
+func (testStrictServer) DeleteStaffMember(context.Context, openapi.DeleteStaffMemberRequestObject) (openapi.DeleteStaffMemberResponseObject, error) {
+	return nil, errors.New("not implemented in health test")
+}
+
+func (testStrictServer) DisableStaffMember(context.Context, openapi.DisableStaffMemberRequestObject) (openapi.DisableStaffMemberResponseObject, error) {
+	return nil, errors.New("not implemented in health test")
+}
+
+func (testStrictServer) EnableStaffMember(context.Context, openapi.EnableStaffMemberRequestObject) (openapi.EnableStaffMemberResponseObject, error) {
+	return nil, errors.New("not implemented in health test")
+}
+
+func (testStrictServer) RestoreStaffMember(context.Context, openapi.RestoreStaffMemberRequestObject) (openapi.RestoreStaffMemberResponseObject, error) {
+	return nil, errors.New("not implemented in health test")
+}
+
 func TestGetHealth_OK(t *testing.T) {
 	h := health.NewHandler(stubPinger{}, "0.1.0")
 	router := httpserver.NewRouter(httpserver.Options{

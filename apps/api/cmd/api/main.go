@@ -27,12 +27,14 @@ import (
 type (
 	healthHandler = health.Handler
 	authHandler   = auth.Handler
+	staffHandler  = staff.Handler
 )
 
 // apiServer composes module handlers implementing openapi.StrictServerInterface.
 type apiServer struct {
 	*healthHandler
 	*authHandler
+	*staffHandler
 }
 
 type staffReaderAdapter struct {
@@ -47,12 +49,14 @@ func toAuthStaffRecord(member staff.StaffMember, err error) (auth.StaffRecord, e
 		return auth.StaffRecord{}, err
 	}
 	return auth.StaffRecord{
-		ID:           member.ID,
-		Email:        member.Email,
-		DisplayName:  member.DisplayName,
-		PasswordHash: member.PasswordHash,
-		IsActive:     member.IsActive,
-		Roles:        member.Roles,
+		ID:             member.ID,
+		Email:          member.Email,
+		DisplayName:    member.DisplayName,
+		PasswordHash:   member.PasswordHash,
+		IsActive:       member.IsActive,
+		DeletedAt:      member.DeletedAt,
+		SessionVersion: member.SessionVersion,
+		Roles:          member.Roles,
 	}, nil
 }
 
@@ -64,6 +68,10 @@ func (a staffReaderAdapter) GetByEmail(ctx context.Context, email string) (auth.
 func (a staffReaderAdapter) GetByID(ctx context.Context, id string) (auth.StaffRecord, error) {
 	member, err := a.repo.GetByID(ctx, id)
 	return toAuthStaffRecord(member, err)
+}
+
+func (a staffReaderAdapter) UpdateLastLogin(ctx context.Context, id string, at time.Time) error {
+	return a.repo.UpdateLastLogin(ctx, id, at)
 }
 
 func main() {
@@ -100,12 +108,20 @@ func main() {
 	sessionMgr := session.NewManager(pool, cfg.SessionCookieName, cfg.SessionRememberLifetime(), cfg.SessionCookieSecure)
 
 	staffRepo := staff.NewRepository(pool)
+	staffSvc := staff.NewService(staffRepo)
+	staffAdapter := staffReaderAdapter{repo: staffRepo}
 	passwordVerifier := platformauth.NewArgon2idHasher()
-	authSvc := auth.NewService(staffReaderAdapter{repo: staffRepo}, passwordVerifier)
+	authSvc := auth.NewService(staffAdapter, passwordVerifier)
 
 	server := &apiServer{
 		healthHandler: health.NewHandler(pool, cfg.AppVersion),
-		authHandler:   auth.NewHandler(authSvc, sessionMgr, auth.WithSessionLifetime(cfg.SessionLifetime())),
+		authHandler: auth.NewHandler(
+			authSvc,
+			sessionMgr,
+			auth.WithSessionLifetime(cfg.SessionLifetime()),
+			auth.WithLoginRecorder(staffAdapter),
+		),
+		staffHandler: staff.NewHandler(staffSvc, sessionMgr),
 	}
 
 	router := httpserver.NewRouter(httpserver.Options{

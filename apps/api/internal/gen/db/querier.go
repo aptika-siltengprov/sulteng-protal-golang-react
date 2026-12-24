@@ -11,13 +11,27 @@ import (
 )
 
 type Querier interface {
+	AcquireStaffAdminLock(ctx context.Context) error
 	AssignStaffMemberRole(ctx context.Context, arg AssignStaffMemberRoleParams) error
+	ClearStaffMemberRoles(ctx context.Context, staffMemberID pgtype.UUID) error
+	CountActiveAdministrators(ctx context.Context) (int64, error)
+	CountStaffMembers(ctx context.Context, arg CountStaffMembersParams) (int64, error)
+	CreateStaffMember(ctx context.Context, arg CreateStaffMemberParams) (CreateStaffMemberRow, error)
+	DisableStaffMember(ctx context.Context, id pgtype.UUID) (DisableStaffMemberRow, error)
+	EnableStaffMember(ctx context.Context, id pgtype.UUID) (EnableStaffMemberRow, error)
 	GetRoleByName(ctx context.Context, name string) (Role, error)
-	GetStaffMemberByEmail(ctx context.Context, email string) (StaffMember, error)
-	GetStaffMemberByID(ctx context.Context, id pgtype.UUID) (StaffMember, error)
+	GetStaffMemberByEmail(ctx context.Context, email string) (GetStaffMemberByEmailRow, error)
+	GetStaffMemberByID(ctx context.Context, id pgtype.UUID) (GetStaffMemberByIDRow, error)
+	InsertStaffAuditLog(ctx context.Context, arg InsertStaffAuditLogParams) (StaffAuditLog, error)
 	ListRolesByStaffMemberID(ctx context.Context, staffMemberID pgtype.UUID) ([]Role, error)
+	ListStaffAuditLogsByTarget(ctx context.Context, targetStaffMemberID pgtype.UUID) ([]StaffAuditLog, error)
+	ListStaffMembers(ctx context.Context, arg ListStaffMembersParams) ([]ListStaffMembersRow, error)
 	PingDB(ctx context.Context) (int32, error)
-	UpsertStaffMember(ctx context.Context, arg UpsertStaffMemberParams) (StaffMember, error)
+	RestoreStaffMember(ctx context.Context, id pgtype.UUID) (RestoreStaffMemberRow, error)
+	SoftDeleteStaffMember(ctx context.Context, id pgtype.UUID) (SoftDeleteStaffMemberRow, error)
+	UpdateStaffMemberDetails(ctx context.Context, arg UpdateStaffMemberDetailsParams) (UpdateStaffMemberDetailsRow, error)
+	UpdateStaffMemberLastLogin(ctx context.Context, arg UpdateStaffMemberLastLoginParams) error
+	UpsertStaffMember(ctx context.Context, arg UpsertStaffMemberParams) (UpsertStaffMemberRow, error)
 }
 
 var _ Querier = (*Queries)(nil)

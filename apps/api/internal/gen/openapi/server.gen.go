@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/oapi-codegen/runtime"
 	strictnethttp "github.com/oapi-codegen/runtime/strictmiddleware/nethttp"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
@@ -26,6 +27,27 @@ const (
 	Degraded HealthResponseStatus = "degraded"
 	Ok       HealthResponseStatus = "ok"
 )
+
+// Defines values for StaffRole.
+const (
+	Administrator StaffRole = "administrator"
+	Curator       StaffRole = "curator"
+	Editor        StaffRole = "editor"
+)
+
+// Defines values for StaffStatus.
+const (
+	Active   StaffStatus = "active"
+	Deleted  StaffStatus = "deleted"
+	Disabled StaffStatus = "disabled"
+)
+
+// CreateStaffMemberRequest defines model for CreateStaffMemberRequest.
+type CreateStaffMemberRequest struct {
+	DisplayName string              `json:"displayName"`
+	Email       openapi_types.Email `json:"email"`
+	Roles       []StaffRole         `json:"roles"`
+}
 
 // HealthResponse defines model for HealthResponse.
 type HealthResponse struct {
@@ -65,8 +87,62 @@ type StaffMember struct {
 	Roles       []string            `json:"roles"`
 }
 
+// StaffMemberDetail defines model for StaffMemberDetail.
+type StaffMemberDetail struct {
+	CreatedAt                 time.Time           `json:"createdAt"`
+	DeletedAt                 *time.Time          `json:"deletedAt"`
+	DisplayName               string              `json:"displayName"`
+	Email                     openapi_types.Email `json:"email"`
+	Id                        openapi_types.UUID  `json:"id"`
+	IsActive                  bool                `json:"isActive"`
+	LastLoginAt               *time.Time          `json:"lastLoginAt"`
+	MustChangePassword        bool                `json:"mustChangePassword"`
+	ResetRequiredBeforeEnable bool                `json:"resetRequiredBeforeEnable"`
+	Roles                     []StaffRole         `json:"roles"`
+	Status                    StaffStatus         `json:"status"`
+	TempPasswordExpiresAt     *time.Time          `json:"tempPasswordExpiresAt"`
+	UpdatedAt                 time.Time           `json:"updatedAt"`
+}
+
+// StaffMemberListResponse defines model for StaffMemberListResponse.
+type StaffMemberListResponse struct {
+	Items      []StaffMemberDetail `json:"items"`
+	Page       int32               `json:"page"`
+	PageSize   int32               `json:"pageSize"`
+	TotalItems int64               `json:"totalItems"`
+	TotalPages int32               `json:"totalPages"`
+}
+
+// StaffRole defines model for StaffRole.
+type StaffRole string
+
+// StaffStatus defines model for StaffStatus.
+type StaffStatus string
+
+// UpdateStaffMemberRequest defines model for UpdateStaffMemberRequest.
+type UpdateStaffMemberRequest struct {
+	DisplayName *string              `json:"displayName,omitempty"`
+	Email       *openapi_types.Email `json:"email,omitempty"`
+	Roles       *[]StaffRole         `json:"roles,omitempty"`
+}
+
+// ListStaffMembersParams defines parameters for ListStaffMembers.
+type ListStaffMembersParams struct {
+	Search   *string      `form:"search,omitempty" json:"search,omitempty"`
+	Role     *StaffRole   `form:"role,omitempty" json:"role,omitempty"`
+	Status   *StaffStatus `form:"status,omitempty" json:"status,omitempty"`
+	Page     *int         `form:"page,omitempty" json:"page,omitempty"`
+	PageSize *int         `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+}
+
 // PostAuthLoginJSONRequestBody defines body for PostAuthLogin for application/json ContentType.
 type PostAuthLoginJSONRequestBody = LoginRequest
+
+// CreateStaffMemberJSONRequestBody defines body for CreateStaffMember for application/json ContentType.
+type CreateStaffMemberJSONRequestBody = CreateStaffMemberRequest
+
+// UpdateStaffMemberJSONRequestBody defines body for UpdateStaffMember for application/json ContentType.
+type UpdateStaffMemberJSONRequestBody = UpdateStaffMemberRequest
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -82,6 +158,30 @@ type ServerInterface interface {
 	// Service health check
 	// (GET /health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
+	// List Staff Members
+	// (GET /staff-members)
+	ListStaffMembers(w http.ResponseWriter, r *http.Request, params ListStaffMembersParams)
+	// Create a Staff Member
+	// (POST /staff-members)
+	CreateStaffMember(w http.ResponseWriter, r *http.Request)
+	// Soft-delete a Staff Member
+	// (DELETE /staff-members/{id})
+	DeleteStaffMember(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// Get Staff Member detail
+	// (GET /staff-members/{id})
+	GetStaffMember(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// Update a Staff Member
+	// (PATCH /staff-members/{id})
+	UpdateStaffMember(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// Disable a Staff Member
+	// (POST /staff-members/{id}/disable)
+	DisableStaffMember(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// Enable a Staff Member
+	// (POST /staff-members/{id}/enable)
+	EnableStaffMember(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// Restore a deleted Staff Member
+	// (POST /staff-members/{id}/restore)
+	RestoreStaffMember(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -109,6 +209,54 @@ func (_ Unimplemented) GetAuthMe(w http.ResponseWriter, r *http.Request) {
 // Service health check
 // (GET /health)
 func (_ Unimplemented) GetHealth(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// List Staff Members
+// (GET /staff-members)
+func (_ Unimplemented) ListStaffMembers(w http.ResponseWriter, r *http.Request, params ListStaffMembersParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Create a Staff Member
+// (POST /staff-members)
+func (_ Unimplemented) CreateStaffMember(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Soft-delete a Staff Member
+// (DELETE /staff-members/{id})
+func (_ Unimplemented) DeleteStaffMember(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Get Staff Member detail
+// (GET /staff-members/{id})
+func (_ Unimplemented) GetStaffMember(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Update a Staff Member
+// (PATCH /staff-members/{id})
+func (_ Unimplemented) UpdateStaffMember(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Disable a Staff Member
+// (POST /staff-members/{id}/disable)
+func (_ Unimplemented) DisableStaffMember(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Enable a Staff Member
+// (POST /staff-members/{id}/enable)
+func (_ Unimplemented) EnableStaffMember(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Restore a deleted Staff Member
+// (POST /staff-members/{id}/restore)
+func (_ Unimplemented) RestoreStaffMember(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -168,6 +316,229 @@ func (siw *ServerInterfaceWrapper) GetHealth(w http.ResponseWriter, r *http.Requ
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetHealth(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListStaffMembers operation middleware
+func (siw *ServerInterfaceWrapper) ListStaffMembers(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListStaffMembersParams
+
+	// ------------- Optional query parameter "search" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "search", r.URL.Query(), &params.Search)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "search", Err: err})
+		return
+	}
+
+	// ------------- Optional query parameter "role" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "role", r.URL.Query(), &params.Role)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "role", Err: err})
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "status", r.URL.Query(), &params.Status)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		return
+	}
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "page", r.URL.Query(), &params.Page)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		return
+	}
+
+	// ------------- Optional query parameter "pageSize" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "pageSize", r.URL.Query(), &params.PageSize)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "pageSize", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListStaffMembers(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateStaffMember operation middleware
+func (siw *ServerInterfaceWrapper) CreateStaffMember(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateStaffMember(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteStaffMember operation middleware
+func (siw *ServerInterfaceWrapper) DeleteStaffMember(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteStaffMember(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetStaffMember operation middleware
+func (siw *ServerInterfaceWrapper) GetStaffMember(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetStaffMember(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateStaffMember operation middleware
+func (siw *ServerInterfaceWrapper) UpdateStaffMember(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateStaffMember(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DisableStaffMember operation middleware
+func (siw *ServerInterfaceWrapper) DisableStaffMember(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DisableStaffMember(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EnableStaffMember operation middleware
+func (siw *ServerInterfaceWrapper) EnableStaffMember(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EnableStaffMember(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreStaffMember operation middleware
+func (siw *ServerInterfaceWrapper) RestoreStaffMember(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreStaffMember(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -302,6 +673,30 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/health", wrapper.GetHealth)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/staff-members", wrapper.ListStaffMembers)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/staff-members", wrapper.CreateStaffMember)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/staff-members/{id}", wrapper.DeleteStaffMember)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/staff-members/{id}", wrapper.GetStaffMember)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/staff-members/{id}", wrapper.UpdateStaffMember)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/staff-members/{id}/disable", wrapper.DisableStaffMember)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/staff-members/{id}/enable", wrapper.EnableStaffMember)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/staff-members/{id}/restore", wrapper.RestoreStaffMember)
+	})
 
 	return r
 }
@@ -406,6 +801,422 @@ func (response GetHealth503ApplicationProblemPlusJSONResponse) VisitGetHealthRes
 	return json.NewEncoder(w).Encode(response)
 }
 
+type ListStaffMembersRequestObject struct {
+	Params ListStaffMembersParams
+}
+
+type ListStaffMembersResponseObject interface {
+	VisitListStaffMembersResponse(w http.ResponseWriter) error
+}
+
+type ListStaffMembers200JSONResponse StaffMemberListResponse
+
+func (response ListStaffMembers200JSONResponse) VisitListStaffMembersResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListStaffMembers401ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response ListStaffMembers401ApplicationProblemPlusJSONResponse) VisitListStaffMembersResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListStaffMembers403ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response ListStaffMembers403ApplicationProblemPlusJSONResponse) VisitListStaffMembersResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListStaffMembers422ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response ListStaffMembers422ApplicationProblemPlusJSONResponse) VisitListStaffMembersResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateStaffMemberRequestObject struct {
+	Body *CreateStaffMemberJSONRequestBody
+}
+
+type CreateStaffMemberResponseObject interface {
+	VisitCreateStaffMemberResponse(w http.ResponseWriter) error
+}
+
+type CreateStaffMember201JSONResponse StaffMemberDetail
+
+func (response CreateStaffMember201JSONResponse) VisitCreateStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateStaffMember401ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response CreateStaffMember401ApplicationProblemPlusJSONResponse) VisitCreateStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateStaffMember403ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response CreateStaffMember403ApplicationProblemPlusJSONResponse) VisitCreateStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateStaffMember409ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response CreateStaffMember409ApplicationProblemPlusJSONResponse) VisitCreateStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateStaffMember422ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response CreateStaffMember422ApplicationProblemPlusJSONResponse) VisitCreateStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type DeleteStaffMemberRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type DeleteStaffMemberResponseObject interface {
+	VisitDeleteStaffMemberResponse(w http.ResponseWriter) error
+}
+
+type DeleteStaffMember200JSONResponse StaffMemberDetail
+
+func (response DeleteStaffMember200JSONResponse) VisitDeleteStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type DeleteStaffMember401ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response DeleteStaffMember401ApplicationProblemPlusJSONResponse) VisitDeleteStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type DeleteStaffMember403ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response DeleteStaffMember403ApplicationProblemPlusJSONResponse) VisitDeleteStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type DeleteStaffMember404ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response DeleteStaffMember404ApplicationProblemPlusJSONResponse) VisitDeleteStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type DeleteStaffMember409ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response DeleteStaffMember409ApplicationProblemPlusJSONResponse) VisitDeleteStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetStaffMemberRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type GetStaffMemberResponseObject interface {
+	VisitGetStaffMemberResponse(w http.ResponseWriter) error
+}
+
+type GetStaffMember200JSONResponse StaffMemberDetail
+
+func (response GetStaffMember200JSONResponse) VisitGetStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetStaffMember401ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response GetStaffMember401ApplicationProblemPlusJSONResponse) VisitGetStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetStaffMember403ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response GetStaffMember403ApplicationProblemPlusJSONResponse) VisitGetStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetStaffMember404ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response GetStaffMember404ApplicationProblemPlusJSONResponse) VisitGetStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateStaffMemberRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *UpdateStaffMemberJSONRequestBody
+}
+
+type UpdateStaffMemberResponseObject interface {
+	VisitUpdateStaffMemberResponse(w http.ResponseWriter) error
+}
+
+type UpdateStaffMember200JSONResponse StaffMemberDetail
+
+func (response UpdateStaffMember200JSONResponse) VisitUpdateStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateStaffMember401ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response UpdateStaffMember401ApplicationProblemPlusJSONResponse) VisitUpdateStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateStaffMember403ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response UpdateStaffMember403ApplicationProblemPlusJSONResponse) VisitUpdateStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateStaffMember404ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response UpdateStaffMember404ApplicationProblemPlusJSONResponse) VisitUpdateStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateStaffMember409ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response UpdateStaffMember409ApplicationProblemPlusJSONResponse) VisitUpdateStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateStaffMember422ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response UpdateStaffMember422ApplicationProblemPlusJSONResponse) VisitUpdateStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type DisableStaffMemberRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type DisableStaffMemberResponseObject interface {
+	VisitDisableStaffMemberResponse(w http.ResponseWriter) error
+}
+
+type DisableStaffMember200JSONResponse StaffMemberDetail
+
+func (response DisableStaffMember200JSONResponse) VisitDisableStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type DisableStaffMember401ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response DisableStaffMember401ApplicationProblemPlusJSONResponse) VisitDisableStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type DisableStaffMember403ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response DisableStaffMember403ApplicationProblemPlusJSONResponse) VisitDisableStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type DisableStaffMember404ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response DisableStaffMember404ApplicationProblemPlusJSONResponse) VisitDisableStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type DisableStaffMember409ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response DisableStaffMember409ApplicationProblemPlusJSONResponse) VisitDisableStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type EnableStaffMemberRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type EnableStaffMemberResponseObject interface {
+	VisitEnableStaffMemberResponse(w http.ResponseWriter) error
+}
+
+type EnableStaffMember200JSONResponse StaffMemberDetail
+
+func (response EnableStaffMember200JSONResponse) VisitEnableStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type EnableStaffMember401ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response EnableStaffMember401ApplicationProblemPlusJSONResponse) VisitEnableStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type EnableStaffMember403ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response EnableStaffMember403ApplicationProblemPlusJSONResponse) VisitEnableStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type EnableStaffMember404ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response EnableStaffMember404ApplicationProblemPlusJSONResponse) VisitEnableStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type EnableStaffMember409ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response EnableStaffMember409ApplicationProblemPlusJSONResponse) VisitEnableStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RestoreStaffMemberRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type RestoreStaffMemberResponseObject interface {
+	VisitRestoreStaffMemberResponse(w http.ResponseWriter) error
+}
+
+type RestoreStaffMember200JSONResponse StaffMemberDetail
+
+func (response RestoreStaffMember200JSONResponse) VisitRestoreStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RestoreStaffMember401ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response RestoreStaffMember401ApplicationProblemPlusJSONResponse) VisitRestoreStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RestoreStaffMember403ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response RestoreStaffMember403ApplicationProblemPlusJSONResponse) VisitRestoreStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RestoreStaffMember404ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response RestoreStaffMember404ApplicationProblemPlusJSONResponse) VisitRestoreStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RestoreStaffMember409ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response RestoreStaffMember409ApplicationProblemPlusJSONResponse) VisitRestoreStaffMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// Authenticate a Staff Member
@@ -420,6 +1231,30 @@ type StrictServerInterface interface {
 	// Service health check
 	// (GET /health)
 	GetHealth(ctx context.Context, request GetHealthRequestObject) (GetHealthResponseObject, error)
+	// List Staff Members
+	// (GET /staff-members)
+	ListStaffMembers(ctx context.Context, request ListStaffMembersRequestObject) (ListStaffMembersResponseObject, error)
+	// Create a Staff Member
+	// (POST /staff-members)
+	CreateStaffMember(ctx context.Context, request CreateStaffMemberRequestObject) (CreateStaffMemberResponseObject, error)
+	// Soft-delete a Staff Member
+	// (DELETE /staff-members/{id})
+	DeleteStaffMember(ctx context.Context, request DeleteStaffMemberRequestObject) (DeleteStaffMemberResponseObject, error)
+	// Get Staff Member detail
+	// (GET /staff-members/{id})
+	GetStaffMember(ctx context.Context, request GetStaffMemberRequestObject) (GetStaffMemberResponseObject, error)
+	// Update a Staff Member
+	// (PATCH /staff-members/{id})
+	UpdateStaffMember(ctx context.Context, request UpdateStaffMemberRequestObject) (UpdateStaffMemberResponseObject, error)
+	// Disable a Staff Member
+	// (POST /staff-members/{id}/disable)
+	DisableStaffMember(ctx context.Context, request DisableStaffMemberRequestObject) (DisableStaffMemberResponseObject, error)
+	// Enable a Staff Member
+	// (POST /staff-members/{id}/enable)
+	EnableStaffMember(ctx context.Context, request EnableStaffMemberRequestObject) (EnableStaffMemberResponseObject, error)
+	// Restore a deleted Staff Member
+	// (POST /staff-members/{id}/restore)
+	RestoreStaffMember(ctx context.Context, request RestoreStaffMemberRequestObject) (RestoreStaffMemberResponseObject, error)
 }
 
 type StrictHandlerFunc = strictnethttp.StrictHTTPHandlerFunc
@@ -547,6 +1382,226 @@ func (sh *strictHandler) GetHealth(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetHealthResponseObject); ok {
 		if err := validResponse.VisitGetHealthResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListStaffMembers operation middleware
+func (sh *strictHandler) ListStaffMembers(w http.ResponseWriter, r *http.Request, params ListStaffMembersParams) {
+	var request ListStaffMembersRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListStaffMembers(ctx, request.(ListStaffMembersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListStaffMembers")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListStaffMembersResponseObject); ok {
+		if err := validResponse.VisitListStaffMembersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateStaffMember operation middleware
+func (sh *strictHandler) CreateStaffMember(w http.ResponseWriter, r *http.Request) {
+	var request CreateStaffMemberRequestObject
+
+	var body CreateStaffMemberJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateStaffMember(ctx, request.(CreateStaffMemberRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateStaffMember")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateStaffMemberResponseObject); ok {
+		if err := validResponse.VisitCreateStaffMemberResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteStaffMember operation middleware
+func (sh *strictHandler) DeleteStaffMember(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request DeleteStaffMemberRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteStaffMember(ctx, request.(DeleteStaffMemberRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteStaffMember")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteStaffMemberResponseObject); ok {
+		if err := validResponse.VisitDeleteStaffMemberResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetStaffMember operation middleware
+func (sh *strictHandler) GetStaffMember(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request GetStaffMemberRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetStaffMember(ctx, request.(GetStaffMemberRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetStaffMember")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetStaffMemberResponseObject); ok {
+		if err := validResponse.VisitGetStaffMemberResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateStaffMember operation middleware
+func (sh *strictHandler) UpdateStaffMember(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request UpdateStaffMemberRequestObject
+
+	request.Id = id
+
+	var body UpdateStaffMemberJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateStaffMember(ctx, request.(UpdateStaffMemberRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateStaffMember")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateStaffMemberResponseObject); ok {
+		if err := validResponse.VisitUpdateStaffMemberResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DisableStaffMember operation middleware
+func (sh *strictHandler) DisableStaffMember(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request DisableStaffMemberRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DisableStaffMember(ctx, request.(DisableStaffMemberRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DisableStaffMember")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DisableStaffMemberResponseObject); ok {
+		if err := validResponse.VisitDisableStaffMemberResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// EnableStaffMember operation middleware
+func (sh *strictHandler) EnableStaffMember(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request EnableStaffMemberRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.EnableStaffMember(ctx, request.(EnableStaffMemberRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "EnableStaffMember")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(EnableStaffMemberResponseObject); ok {
+		if err := validResponse.VisitEnableStaffMemberResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestoreStaffMember operation middleware
+func (sh *strictHandler) RestoreStaffMember(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request RestoreStaffMemberRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RestoreStaffMember(ctx, request.(RestoreStaffMemberRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestoreStaffMember")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestoreStaffMemberResponseObject); ok {
+		if err := validResponse.VisitRestoreStaffMemberResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -11,6 +11,15 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const acquireStaffAdminLock = `-- name: AcquireStaffAdminLock :exec
+SELECT pg_advisory_xact_lock(7249103824)
+`
+
+func (q *Queries) AcquireStaffAdminLock(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, acquireStaffAdminLock)
+	return err
+}
+
 const assignStaffMemberRole = `-- name: AssignStaffMemberRole :exec
 INSERT INTO staff_member_roles (staff_member_id, role_id)
 VALUES ($1, $2)
@@ -27,6 +36,251 @@ func (q *Queries) AssignStaffMemberRole(ctx context.Context, arg AssignStaffMemb
 	return err
 }
 
+const clearStaffMemberRoles = `-- name: ClearStaffMemberRoles :exec
+DELETE FROM staff_member_roles
+WHERE staff_member_id = $1
+`
+
+func (q *Queries) ClearStaffMemberRoles(ctx context.Context, staffMemberID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, clearStaffMemberRoles, staffMemberID)
+	return err
+}
+
+const countActiveAdministrators = `-- name: CountActiveAdministrators :one
+SELECT COUNT(*)
+FROM staff_members sm
+WHERE sm.deleted_at IS NULL
+    AND sm.is_active = TRUE
+    AND EXISTS (
+        SELECT 1
+        FROM staff_member_roles smr
+        INNER JOIN roles r ON r.id = smr.role_id
+        WHERE smr.staff_member_id = sm.id AND r.name = 'administrator'
+    )
+`
+
+func (q *Queries) CountActiveAdministrators(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countActiveAdministrators)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countStaffMembers = `-- name: CountStaffMembers :one
+SELECT COUNT(*)
+FROM staff_members sm
+WHERE (
+        ($1::text = '' AND sm.deleted_at IS NULL)
+        OR ($1::text = 'active' AND sm.deleted_at IS NULL AND sm.is_active = TRUE)
+        OR ($1::text = 'disabled' AND sm.deleted_at IS NULL AND sm.is_active = FALSE)
+        OR ($1::text = 'deleted' AND sm.deleted_at IS NOT NULL)
+    )
+    AND (
+        $2::text = ''
+        OR LOWER(sm.display_name) LIKE '%' || LOWER($2::text) || '%'
+        OR LOWER(sm.email) LIKE '%' || LOWER($2::text) || '%'
+    )
+    AND (
+        $3::text = ''
+        OR EXISTS (
+            SELECT 1
+            FROM staff_member_roles smr
+            INNER JOIN roles r ON r.id = smr.role_id
+            WHERE smr.staff_member_id = sm.id AND r.name = $3::text
+        )
+    )
+`
+
+type CountStaffMembersParams struct {
+	StatusFilter string `json:"status_filter"`
+	Search       string `json:"search"`
+	RoleFilter   string `json:"role_filter"`
+}
+
+func (q *Queries) CountStaffMembers(ctx context.Context, arg CountStaffMembersParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countStaffMembers, arg.StatusFilter, arg.Search, arg.RoleFilter)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const createStaffMember = `-- name: CreateStaffMember :one
+INSERT INTO staff_members (
+    id, email, display_name, password_hash, is_active,
+    must_change_password, temp_password_expires_at, reset_required_before_enable
+)
+VALUES (
+    $1,
+    LOWER($2),
+    $3,
+    $4,
+    $5,
+    $6,
+    $7,
+    $8
+)
+RETURNING
+    id, email, display_name, password_hash, is_active,
+    deleted_at, last_login_at, must_change_password, temp_password_expires_at,
+    reset_required_before_enable, session_version, created_at, updated_at
+`
+
+type CreateStaffMemberParams struct {
+	ID                        pgtype.UUID        `json:"id"`
+	Email                     string             `json:"email"`
+	DisplayName               string             `json:"display_name"`
+	PasswordHash              pgtype.Text        `json:"password_hash"`
+	IsActive                  bool               `json:"is_active"`
+	MustChangePassword        bool               `json:"must_change_password"`
+	TempPasswordExpiresAt     pgtype.Timestamptz `json:"temp_password_expires_at"`
+	ResetRequiredBeforeEnable bool               `json:"reset_required_before_enable"`
+}
+
+type CreateStaffMemberRow struct {
+	ID                        pgtype.UUID        `json:"id"`
+	Email                     string             `json:"email"`
+	DisplayName               string             `json:"display_name"`
+	PasswordHash              pgtype.Text        `json:"password_hash"`
+	IsActive                  bool               `json:"is_active"`
+	DeletedAt                 pgtype.Timestamptz `json:"deleted_at"`
+	LastLoginAt               pgtype.Timestamptz `json:"last_login_at"`
+	MustChangePassword        bool               `json:"must_change_password"`
+	TempPasswordExpiresAt     pgtype.Timestamptz `json:"temp_password_expires_at"`
+	ResetRequiredBeforeEnable bool               `json:"reset_required_before_enable"`
+	SessionVersion            int32              `json:"session_version"`
+	CreatedAt                 pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                 pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) CreateStaffMember(ctx context.Context, arg CreateStaffMemberParams) (CreateStaffMemberRow, error) {
+	row := q.db.QueryRow(ctx, createStaffMember,
+		arg.ID,
+		arg.Email,
+		arg.DisplayName,
+		arg.PasswordHash,
+		arg.IsActive,
+		arg.MustChangePassword,
+		arg.TempPasswordExpiresAt,
+		arg.ResetRequiredBeforeEnable,
+	)
+	var i CreateStaffMemberRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.DisplayName,
+		&i.PasswordHash,
+		&i.IsActive,
+		&i.DeletedAt,
+		&i.LastLoginAt,
+		&i.MustChangePassword,
+		&i.TempPasswordExpiresAt,
+		&i.ResetRequiredBeforeEnable,
+		&i.SessionVersion,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const disableStaffMember = `-- name: DisableStaffMember :one
+UPDATE staff_members
+SET
+    is_active = FALSE,
+    session_version = session_version + 1,
+    updated_at = NOW()
+WHERE id = $1 AND deleted_at IS NULL
+RETURNING
+    id, email, display_name, password_hash, is_active,
+    deleted_at, last_login_at, must_change_password, temp_password_expires_at,
+    reset_required_before_enable, session_version, created_at, updated_at
+`
+
+type DisableStaffMemberRow struct {
+	ID                        pgtype.UUID        `json:"id"`
+	Email                     string             `json:"email"`
+	DisplayName               string             `json:"display_name"`
+	PasswordHash              pgtype.Text        `json:"password_hash"`
+	IsActive                  bool               `json:"is_active"`
+	DeletedAt                 pgtype.Timestamptz `json:"deleted_at"`
+	LastLoginAt               pgtype.Timestamptz `json:"last_login_at"`
+	MustChangePassword        bool               `json:"must_change_password"`
+	TempPasswordExpiresAt     pgtype.Timestamptz `json:"temp_password_expires_at"`
+	ResetRequiredBeforeEnable bool               `json:"reset_required_before_enable"`
+	SessionVersion            int32              `json:"session_version"`
+	CreatedAt                 pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                 pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) DisableStaffMember(ctx context.Context, id pgtype.UUID) (DisableStaffMemberRow, error) {
+	row := q.db.QueryRow(ctx, disableStaffMember, id)
+	var i DisableStaffMemberRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.DisplayName,
+		&i.PasswordHash,
+		&i.IsActive,
+		&i.DeletedAt,
+		&i.LastLoginAt,
+		&i.MustChangePassword,
+		&i.TempPasswordExpiresAt,
+		&i.ResetRequiredBeforeEnable,
+		&i.SessionVersion,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const enableStaffMember = `-- name: EnableStaffMember :one
+UPDATE staff_members
+SET
+    is_active = TRUE,
+    updated_at = NOW()
+WHERE id = $1 AND deleted_at IS NULL
+RETURNING
+    id, email, display_name, password_hash, is_active,
+    deleted_at, last_login_at, must_change_password, temp_password_expires_at,
+    reset_required_before_enable, session_version, created_at, updated_at
+`
+
+type EnableStaffMemberRow struct {
+	ID                        pgtype.UUID        `json:"id"`
+	Email                     string             `json:"email"`
+	DisplayName               string             `json:"display_name"`
+	PasswordHash              pgtype.Text        `json:"password_hash"`
+	IsActive                  bool               `json:"is_active"`
+	DeletedAt                 pgtype.Timestamptz `json:"deleted_at"`
+	LastLoginAt               pgtype.Timestamptz `json:"last_login_at"`
+	MustChangePassword        bool               `json:"must_change_password"`
+	TempPasswordExpiresAt     pgtype.Timestamptz `json:"temp_password_expires_at"`
+	ResetRequiredBeforeEnable bool               `json:"reset_required_before_enable"`
+	SessionVersion            int32              `json:"session_version"`
+	CreatedAt                 pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                 pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) EnableStaffMember(ctx context.Context, id pgtype.UUID) (EnableStaffMemberRow, error) {
+	row := q.db.QueryRow(ctx, enableStaffMember, id)
+	var i EnableStaffMemberRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.DisplayName,
+		&i.PasswordHash,
+		&i.IsActive,
+		&i.DeletedAt,
+		&i.LastLoginAt,
+		&i.MustChangePassword,
+		&i.TempPasswordExpiresAt,
+		&i.ResetRequiredBeforeEnable,
+		&i.SessionVersion,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getRoleByName = `-- name: GetRoleByName :one
 SELECT id, name, description
 FROM roles
@@ -41,20 +295,45 @@ func (q *Queries) GetRoleByName(ctx context.Context, name string) (Role, error) 
 }
 
 const getStaffMemberByEmail = `-- name: GetStaffMemberByEmail :one
-SELECT id, email, display_name, password_hash, is_active, created_at, updated_at
+SELECT
+    id, email, display_name, password_hash, is_active,
+    deleted_at, last_login_at, must_change_password, temp_password_expires_at,
+    reset_required_before_enable, session_version, created_at, updated_at
 FROM staff_members
 WHERE LOWER(email) = LOWER($1)
 `
 
-func (q *Queries) GetStaffMemberByEmail(ctx context.Context, email string) (StaffMember, error) {
+type GetStaffMemberByEmailRow struct {
+	ID                        pgtype.UUID        `json:"id"`
+	Email                     string             `json:"email"`
+	DisplayName               string             `json:"display_name"`
+	PasswordHash              pgtype.Text        `json:"password_hash"`
+	IsActive                  bool               `json:"is_active"`
+	DeletedAt                 pgtype.Timestamptz `json:"deleted_at"`
+	LastLoginAt               pgtype.Timestamptz `json:"last_login_at"`
+	MustChangePassword        bool               `json:"must_change_password"`
+	TempPasswordExpiresAt     pgtype.Timestamptz `json:"temp_password_expires_at"`
+	ResetRequiredBeforeEnable bool               `json:"reset_required_before_enable"`
+	SessionVersion            int32              `json:"session_version"`
+	CreatedAt                 pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                 pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) GetStaffMemberByEmail(ctx context.Context, email string) (GetStaffMemberByEmailRow, error) {
 	row := q.db.QueryRow(ctx, getStaffMemberByEmail, email)
-	var i StaffMember
+	var i GetStaffMemberByEmailRow
 	err := row.Scan(
 		&i.ID,
 		&i.Email,
 		&i.DisplayName,
 		&i.PasswordHash,
 		&i.IsActive,
+		&i.DeletedAt,
+		&i.LastLoginAt,
+		&i.MustChangePassword,
+		&i.TempPasswordExpiresAt,
+		&i.ResetRequiredBeforeEnable,
+		&i.SessionVersion,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -62,22 +341,87 @@ func (q *Queries) GetStaffMemberByEmail(ctx context.Context, email string) (Staf
 }
 
 const getStaffMemberByID = `-- name: GetStaffMemberByID :one
-SELECT id, email, display_name, password_hash, is_active, created_at, updated_at
+SELECT
+    id, email, display_name, password_hash, is_active,
+    deleted_at, last_login_at, must_change_password, temp_password_expires_at,
+    reset_required_before_enable, session_version, created_at, updated_at
 FROM staff_members
 WHERE id = $1
 `
 
-func (q *Queries) GetStaffMemberByID(ctx context.Context, id pgtype.UUID) (StaffMember, error) {
+type GetStaffMemberByIDRow struct {
+	ID                        pgtype.UUID        `json:"id"`
+	Email                     string             `json:"email"`
+	DisplayName               string             `json:"display_name"`
+	PasswordHash              pgtype.Text        `json:"password_hash"`
+	IsActive                  bool               `json:"is_active"`
+	DeletedAt                 pgtype.Timestamptz `json:"deleted_at"`
+	LastLoginAt               pgtype.Timestamptz `json:"last_login_at"`
+	MustChangePassword        bool               `json:"must_change_password"`
+	TempPasswordExpiresAt     pgtype.Timestamptz `json:"temp_password_expires_at"`
+	ResetRequiredBeforeEnable bool               `json:"reset_required_before_enable"`
+	SessionVersion            int32              `json:"session_version"`
+	CreatedAt                 pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                 pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) GetStaffMemberByID(ctx context.Context, id pgtype.UUID) (GetStaffMemberByIDRow, error) {
 	row := q.db.QueryRow(ctx, getStaffMemberByID, id)
-	var i StaffMember
+	var i GetStaffMemberByIDRow
 	err := row.Scan(
 		&i.ID,
 		&i.Email,
 		&i.DisplayName,
 		&i.PasswordHash,
 		&i.IsActive,
+		&i.DeletedAt,
+		&i.LastLoginAt,
+		&i.MustChangePassword,
+		&i.TempPasswordExpiresAt,
+		&i.ResetRequiredBeforeEnable,
+		&i.SessionVersion,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const insertStaffAuditLog = `-- name: InsertStaffAuditLog :one
+INSERT INTO staff_audit_logs (id, actor_id, target_staff_member_id, action, metadata)
+VALUES (
+    $1,
+    $2,
+    $3,
+    $4,
+    $5
+)
+RETURNING id, actor_id, target_staff_member_id, action, metadata, created_at
+`
+
+type InsertStaffAuditLogParams struct {
+	ID                  pgtype.UUID `json:"id"`
+	ActorID             pgtype.UUID `json:"actor_id"`
+	TargetStaffMemberID pgtype.UUID `json:"target_staff_member_id"`
+	Action              string      `json:"action"`
+	Metadata            []byte      `json:"metadata"`
+}
+
+func (q *Queries) InsertStaffAuditLog(ctx context.Context, arg InsertStaffAuditLogParams) (StaffAuditLog, error) {
+	row := q.db.QueryRow(ctx, insertStaffAuditLog,
+		arg.ID,
+		arg.ActorID,
+		arg.TargetStaffMemberID,
+		arg.Action,
+		arg.Metadata,
+	)
+	var i StaffAuditLog
+	err := row.Scan(
+		&i.ID,
+		&i.ActorID,
+		&i.TargetStaffMemberID,
+		&i.Action,
+		&i.Metadata,
+		&i.CreatedAt,
 	)
 	return i, err
 }
@@ -110,6 +454,317 @@ func (q *Queries) ListRolesByStaffMemberID(ctx context.Context, staffMemberID pg
 	return items, nil
 }
 
+const listStaffAuditLogsByTarget = `-- name: ListStaffAuditLogsByTarget :many
+SELECT id, actor_id, target_staff_member_id, action, metadata, created_at
+FROM staff_audit_logs
+WHERE target_staff_member_id = $1
+ORDER BY created_at DESC, id DESC
+`
+
+func (q *Queries) ListStaffAuditLogsByTarget(ctx context.Context, targetStaffMemberID pgtype.UUID) ([]StaffAuditLog, error) {
+	rows, err := q.db.Query(ctx, listStaffAuditLogsByTarget, targetStaffMemberID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []StaffAuditLog{}
+	for rows.Next() {
+		var i StaffAuditLog
+		if err := rows.Scan(
+			&i.ID,
+			&i.ActorID,
+			&i.TargetStaffMemberID,
+			&i.Action,
+			&i.Metadata,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listStaffMembers = `-- name: ListStaffMembers :many
+SELECT
+    sm.id, sm.email, sm.display_name, sm.password_hash, sm.is_active,
+    sm.deleted_at, sm.last_login_at, sm.must_change_password, sm.temp_password_expires_at,
+    sm.reset_required_before_enable, sm.session_version, sm.created_at, sm.updated_at
+FROM staff_members sm
+WHERE (
+        ($1::text = '' AND sm.deleted_at IS NULL)
+        OR ($1::text = 'active' AND sm.deleted_at IS NULL AND sm.is_active = TRUE)
+        OR ($1::text = 'disabled' AND sm.deleted_at IS NULL AND sm.is_active = FALSE)
+        OR ($1::text = 'deleted' AND sm.deleted_at IS NOT NULL)
+    )
+    AND (
+        $2::text = ''
+        OR LOWER(sm.display_name) LIKE '%' || LOWER($2::text) || '%'
+        OR LOWER(sm.email) LIKE '%' || LOWER($2::text) || '%'
+    )
+    AND (
+        $3::text = ''
+        OR EXISTS (
+            SELECT 1
+            FROM staff_member_roles smr
+            INNER JOIN roles r ON r.id = smr.role_id
+            WHERE smr.staff_member_id = sm.id AND r.name = $3::text
+        )
+    )
+ORDER BY sm.created_at DESC, sm.id DESC
+LIMIT $5::int
+OFFSET $4::int
+`
+
+type ListStaffMembersParams struct {
+	StatusFilter string `json:"status_filter"`
+	Search       string `json:"search"`
+	RoleFilter   string `json:"role_filter"`
+	OffsetCount  int32  `json:"offset_count"`
+	LimitCount   int32  `json:"limit_count"`
+}
+
+type ListStaffMembersRow struct {
+	ID                        pgtype.UUID        `json:"id"`
+	Email                     string             `json:"email"`
+	DisplayName               string             `json:"display_name"`
+	PasswordHash              pgtype.Text        `json:"password_hash"`
+	IsActive                  bool               `json:"is_active"`
+	DeletedAt                 pgtype.Timestamptz `json:"deleted_at"`
+	LastLoginAt               pgtype.Timestamptz `json:"last_login_at"`
+	MustChangePassword        bool               `json:"must_change_password"`
+	TempPasswordExpiresAt     pgtype.Timestamptz `json:"temp_password_expires_at"`
+	ResetRequiredBeforeEnable bool               `json:"reset_required_before_enable"`
+	SessionVersion            int32              `json:"session_version"`
+	CreatedAt                 pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                 pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) ListStaffMembers(ctx context.Context, arg ListStaffMembersParams) ([]ListStaffMembersRow, error) {
+	rows, err := q.db.Query(ctx, listStaffMembers,
+		arg.StatusFilter,
+		arg.Search,
+		arg.RoleFilter,
+		arg.OffsetCount,
+		arg.LimitCount,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListStaffMembersRow{}
+	for rows.Next() {
+		var i ListStaffMembersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Email,
+			&i.DisplayName,
+			&i.PasswordHash,
+			&i.IsActive,
+			&i.DeletedAt,
+			&i.LastLoginAt,
+			&i.MustChangePassword,
+			&i.TempPasswordExpiresAt,
+			&i.ResetRequiredBeforeEnable,
+			&i.SessionVersion,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const restoreStaffMember = `-- name: RestoreStaffMember :one
+UPDATE staff_members
+SET
+    is_active = FALSE,
+    deleted_at = NULL,
+    reset_required_before_enable = TRUE,
+    updated_at = NOW()
+WHERE id = $1 AND deleted_at IS NOT NULL
+RETURNING
+    id, email, display_name, password_hash, is_active,
+    deleted_at, last_login_at, must_change_password, temp_password_expires_at,
+    reset_required_before_enable, session_version, created_at, updated_at
+`
+
+type RestoreStaffMemberRow struct {
+	ID                        pgtype.UUID        `json:"id"`
+	Email                     string             `json:"email"`
+	DisplayName               string             `json:"display_name"`
+	PasswordHash              pgtype.Text        `json:"password_hash"`
+	IsActive                  bool               `json:"is_active"`
+	DeletedAt                 pgtype.Timestamptz `json:"deleted_at"`
+	LastLoginAt               pgtype.Timestamptz `json:"last_login_at"`
+	MustChangePassword        bool               `json:"must_change_password"`
+	TempPasswordExpiresAt     pgtype.Timestamptz `json:"temp_password_expires_at"`
+	ResetRequiredBeforeEnable bool               `json:"reset_required_before_enable"`
+	SessionVersion            int32              `json:"session_version"`
+	CreatedAt                 pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                 pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) RestoreStaffMember(ctx context.Context, id pgtype.UUID) (RestoreStaffMemberRow, error) {
+	row := q.db.QueryRow(ctx, restoreStaffMember, id)
+	var i RestoreStaffMemberRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.DisplayName,
+		&i.PasswordHash,
+		&i.IsActive,
+		&i.DeletedAt,
+		&i.LastLoginAt,
+		&i.MustChangePassword,
+		&i.TempPasswordExpiresAt,
+		&i.ResetRequiredBeforeEnable,
+		&i.SessionVersion,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const softDeleteStaffMember = `-- name: SoftDeleteStaffMember :one
+UPDATE staff_members
+SET
+    is_active = FALSE,
+    deleted_at = NOW(),
+    reset_required_before_enable = TRUE,
+    session_version = session_version + 1,
+    updated_at = NOW()
+WHERE id = $1 AND deleted_at IS NULL
+RETURNING
+    id, email, display_name, password_hash, is_active,
+    deleted_at, last_login_at, must_change_password, temp_password_expires_at,
+    reset_required_before_enable, session_version, created_at, updated_at
+`
+
+type SoftDeleteStaffMemberRow struct {
+	ID                        pgtype.UUID        `json:"id"`
+	Email                     string             `json:"email"`
+	DisplayName               string             `json:"display_name"`
+	PasswordHash              pgtype.Text        `json:"password_hash"`
+	IsActive                  bool               `json:"is_active"`
+	DeletedAt                 pgtype.Timestamptz `json:"deleted_at"`
+	LastLoginAt               pgtype.Timestamptz `json:"last_login_at"`
+	MustChangePassword        bool               `json:"must_change_password"`
+	TempPasswordExpiresAt     pgtype.Timestamptz `json:"temp_password_expires_at"`
+	ResetRequiredBeforeEnable bool               `json:"reset_required_before_enable"`
+	SessionVersion            int32              `json:"session_version"`
+	CreatedAt                 pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                 pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) SoftDeleteStaffMember(ctx context.Context, id pgtype.UUID) (SoftDeleteStaffMemberRow, error) {
+	row := q.db.QueryRow(ctx, softDeleteStaffMember, id)
+	var i SoftDeleteStaffMemberRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.DisplayName,
+		&i.PasswordHash,
+		&i.IsActive,
+		&i.DeletedAt,
+		&i.LastLoginAt,
+		&i.MustChangePassword,
+		&i.TempPasswordExpiresAt,
+		&i.ResetRequiredBeforeEnable,
+		&i.SessionVersion,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const updateStaffMemberDetails = `-- name: UpdateStaffMemberDetails :one
+UPDATE staff_members
+SET
+    email = LOWER($1),
+    display_name = $2,
+    session_version = CASE WHEN $3::boolean THEN session_version + 1 ELSE session_version END,
+    updated_at = NOW()
+WHERE id = $4
+RETURNING
+    id, email, display_name, password_hash, is_active,
+    deleted_at, last_login_at, must_change_password, temp_password_expires_at,
+    reset_required_before_enable, session_version, created_at, updated_at
+`
+
+type UpdateStaffMemberDetailsParams struct {
+	Email              string      `json:"email"`
+	DisplayName        string      `json:"display_name"`
+	BumpSessionVersion bool        `json:"bump_session_version"`
+	ID                 pgtype.UUID `json:"id"`
+}
+
+type UpdateStaffMemberDetailsRow struct {
+	ID                        pgtype.UUID        `json:"id"`
+	Email                     string             `json:"email"`
+	DisplayName               string             `json:"display_name"`
+	PasswordHash              pgtype.Text        `json:"password_hash"`
+	IsActive                  bool               `json:"is_active"`
+	DeletedAt                 pgtype.Timestamptz `json:"deleted_at"`
+	LastLoginAt               pgtype.Timestamptz `json:"last_login_at"`
+	MustChangePassword        bool               `json:"must_change_password"`
+	TempPasswordExpiresAt     pgtype.Timestamptz `json:"temp_password_expires_at"`
+	ResetRequiredBeforeEnable bool               `json:"reset_required_before_enable"`
+	SessionVersion            int32              `json:"session_version"`
+	CreatedAt                 pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                 pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) UpdateStaffMemberDetails(ctx context.Context, arg UpdateStaffMemberDetailsParams) (UpdateStaffMemberDetailsRow, error) {
+	row := q.db.QueryRow(ctx, updateStaffMemberDetails,
+		arg.Email,
+		arg.DisplayName,
+		arg.BumpSessionVersion,
+		arg.ID,
+	)
+	var i UpdateStaffMemberDetailsRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.DisplayName,
+		&i.PasswordHash,
+		&i.IsActive,
+		&i.DeletedAt,
+		&i.LastLoginAt,
+		&i.MustChangePassword,
+		&i.TempPasswordExpiresAt,
+		&i.ResetRequiredBeforeEnable,
+		&i.SessionVersion,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const updateStaffMemberLastLogin = `-- name: UpdateStaffMemberLastLogin :exec
+UPDATE staff_members
+SET last_login_at = $1
+WHERE id = $2
+`
+
+type UpdateStaffMemberLastLoginParams struct {
+	LastLoginAt pgtype.Timestamptz `json:"last_login_at"`
+	ID          pgtype.UUID        `json:"id"`
+}
+
+func (q *Queries) UpdateStaffMemberLastLogin(ctx context.Context, arg UpdateStaffMemberLastLoginParams) error {
+	_, err := q.db.Exec(ctx, updateStaffMemberLastLogin, arg.LastLoginAt, arg.ID)
+	return err
+}
+
 const upsertStaffMember = `-- name: UpsertStaffMember :one
 INSERT INTO staff_members (id, email, display_name, password_hash, is_active)
 VALUES (
@@ -125,7 +780,10 @@ SET
     password_hash = EXCLUDED.password_hash,
     is_active = EXCLUDED.is_active,
     updated_at = NOW()
-RETURNING id, email, display_name, password_hash, is_active, created_at, updated_at
+RETURNING
+    id, email, display_name, password_hash, is_active,
+    deleted_at, last_login_at, must_change_password, temp_password_expires_at,
+    reset_required_before_enable, session_version, created_at, updated_at
 `
 
 type UpsertStaffMemberParams struct {
@@ -136,7 +794,23 @@ type UpsertStaffMemberParams struct {
 	IsActive     bool        `json:"is_active"`
 }
 
-func (q *Queries) UpsertStaffMember(ctx context.Context, arg UpsertStaffMemberParams) (StaffMember, error) {
+type UpsertStaffMemberRow struct {
+	ID                        pgtype.UUID        `json:"id"`
+	Email                     string             `json:"email"`
+	DisplayName               string             `json:"display_name"`
+	PasswordHash              pgtype.Text        `json:"password_hash"`
+	IsActive                  bool               `json:"is_active"`
+	DeletedAt                 pgtype.Timestamptz `json:"deleted_at"`
+	LastLoginAt               pgtype.Timestamptz `json:"last_login_at"`
+	MustChangePassword        bool               `json:"must_change_password"`
+	TempPasswordExpiresAt     pgtype.Timestamptz `json:"temp_password_expires_at"`
+	ResetRequiredBeforeEnable bool               `json:"reset_required_before_enable"`
+	SessionVersion            int32              `json:"session_version"`
+	CreatedAt                 pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                 pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) UpsertStaffMember(ctx context.Context, arg UpsertStaffMemberParams) (UpsertStaffMemberRow, error) {
 	row := q.db.QueryRow(ctx, upsertStaffMember,
 		arg.ID,
 		arg.Email,
@@ -144,13 +818,19 @@ func (q *Queries) UpsertStaffMember(ctx context.Context, arg UpsertStaffMemberPa
 		arg.PasswordHash,
 		arg.IsActive,
 	)
-	var i StaffMember
+	var i UpsertStaffMemberRow
 	err := row.Scan(
 		&i.ID,
 		&i.Email,
 		&i.DisplayName,
 		&i.PasswordHash,
 		&i.IsActive,
+		&i.DeletedAt,
+		&i.LastLoginAt,
+		&i.MustChangePassword,
+		&i.TempPasswordExpiresAt,
+		&i.ResetRequiredBeforeEnable,
+		&i.SessionVersion,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

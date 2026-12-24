@@ -20,14 +20,29 @@ type Session struct {
 	Expiry pgtype.Timestamptz `json:"expiry"`
 }
 
+type StaffAuditLog struct {
+	ID                  pgtype.UUID        `json:"id"`
+	ActorID             pgtype.UUID        `json:"actor_id"`
+	TargetStaffMemberID pgtype.UUID        `json:"target_staff_member_id"`
+	Action              string             `json:"action"`
+	Metadata            []byte             `json:"metadata"`
+	CreatedAt           pgtype.Timestamptz `json:"created_at"`
+}
+
 type StaffMember struct {
-	ID           pgtype.UUID        `json:"id"`
-	Email        string             `json:"email"`
-	DisplayName  string             `json:"display_name"`
-	PasswordHash pgtype.Text        `json:"password_hash"`
-	IsActive     bool               `json:"is_active"`
-	CreatedAt    pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+	ID                        pgtype.UUID        `json:"id"`
+	Email                     string             `json:"email"`
+	DisplayName               string             `json:"display_name"`
+	PasswordHash              pgtype.Text        `json:"password_hash"`
+	IsActive                  bool               `json:"is_active"`
+	CreatedAt                 pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                 pgtype.Timestamptz `json:"updated_at"`
+	DeletedAt                 pgtype.Timestamptz `json:"deleted_at"`
+	LastLoginAt               pgtype.Timestamptz `json:"last_login_at"`
+	MustChangePassword        bool               `json:"must_change_password"`
+	TempPasswordExpiresAt     pgtype.Timestamptz `json:"temp_password_expires_at"`
+	ResetRequiredBeforeEnable bool               `json:"reset_required_before_enable"`
+	SessionVersion            int32              `json:"session_version"`
 }
 
 type StaffMemberRole struct {

@@ -32,11 +32,18 @@ func WithClock(now func() time.Time) HandlerOption {
 	}
 }
 
+func WithLoginRecorder(recorder LoginRecorder) HandlerOption {
+	return func(h *Handler) {
+		h.loginRecorder = recorder
+	}
+}
+
 type Handler struct {
 	service         *Service
 	sessionMgr      *scs.SessionManager
 	sessionLifetime time.Duration
 	now             func() time.Time
+	loginRecorder   LoginRecorder
 }
 
 func NewHandler(service *Service, sessionMgr *scs.SessionManager, opts ...HandlerOption) *Handler {
@@ -82,11 +89,21 @@ func (h *Handler) PostAuthLogin(ctx context.Context, request openapi.PostAuthLog
 	stayLoggedIn := request.Body.StayLoggedIn != nil && *request.Body.StayLoggedIn
 	h.sessionMgr.RememberMe(ctx, stayLoggedIn)
 	h.sessionMgr.Put(ctx, SessionStaffMemberIDKey, record.ID)
+	if record.SessionVersion > 0 {
+		h.sessionMgr.Put(ctx, SessionVersionKey, record.SessionVersion)
+	} else {
+		h.sessionMgr.Remove(ctx, SessionVersionKey)
+	}
 	if stayLoggedIn {
 		h.sessionMgr.Remove(ctx, SessionExpiresAtKey)
 	} else {
 		expiresAt := h.now().UTC().Add(h.sessionLifetime).Unix()
 		h.sessionMgr.Put(ctx, SessionExpiresAtKey, expiresAt)
+	}
+	if h.loginRecorder != nil {
+		if err := h.loginRecorder.UpdateLastLogin(ctx, record.ID, h.now().UTC()); err != nil {
+			return nil, fmt.Errorf("record last login: %w", err)
+		}
 	}
 
 	return openapi.PostAuthLogin200JSONResponse(resp), nil
@@ -113,6 +130,9 @@ func (h *Handler) GetAuthMe(ctx context.Context, _ openapi.GetAuthMeRequestObjec
 			return h.destroyAndUnauthorized(ctx)
 		}
 		return nil, err
+	}
+	if record.SessionVersion > 0 && h.sessionMgr.GetInt(ctx, SessionVersionKey) != record.SessionVersion {
+		return h.destroyAndUnauthorized(ctx)
 	}
 
 	resp, err := toStaffMemberResponse(record)

@@ -52,7 +52,7 @@ func (s *Service) Login(ctx context.Context, email, password string) (StaffRecor
 	if err != nil {
 		return StaffRecord{}, ErrInvalidCredentials
 	}
-	if !ok || !record.IsActive {
+	if !ok || !record.IsActive || record.DeletedAt != nil {
 		return StaffRecord{}, ErrInvalidCredentials
 	}
 
@@ -75,7 +75,7 @@ func (s *Service) CurrentStaff(ctx context.Context, id string) (StaffRecord, err
 		return StaffRecord{}, err
 	}
 
-	if !record.IsActive {
+	if !record.IsActive || record.DeletedAt != nil {
 		return StaffRecord{}, ErrUnauthorized
 	}
 
