@@ -143,8 +143,8 @@ WHERE (
     )
     AND (
         sqlc.arg(search)::text = ''
-        OR LOWER(sm.display_name) LIKE '%' || LOWER(sqlc.arg(search)::text) || '%'
-        OR LOWER(sm.email) LIKE '%' || LOWER(sqlc.arg(search)::text) || '%'
+        OR LOWER(sm.display_name) LIKE '%' || LOWER(sqlc.arg(search)::text) || '%' ESCAPE '\'
+        OR LOWER(sm.email) LIKE '%' || LOWER(sqlc.arg(search)::text) || '%' ESCAPE '\'
     )
     AND (
         sqlc.arg(role_filter)::text = ''
@@ -170,8 +170,8 @@ WHERE (
     )
     AND (
         sqlc.arg(search)::text = ''
-        OR LOWER(sm.display_name) LIKE '%' || LOWER(sqlc.arg(search)::text) || '%'
-        OR LOWER(sm.email) LIKE '%' || LOWER(sqlc.arg(search)::text) || '%'
+        OR LOWER(sm.display_name) LIKE '%' || LOWER(sqlc.arg(search)::text) || '%' ESCAPE '\'
+        OR LOWER(sm.email) LIKE '%' || LOWER(sqlc.arg(search)::text) || '%' ESCAPE '\'
     )
     AND (
         sqlc.arg(role_filter)::text = ''

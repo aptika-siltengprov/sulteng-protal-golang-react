@@ -77,8 +77,8 @@ WHERE (
     )
     AND (
         $2::text = ''
-        OR LOWER(sm.display_name) LIKE '%' || LOWER($2::text) || '%'
-        OR LOWER(sm.email) LIKE '%' || LOWER($2::text) || '%'
+        OR LOWER(sm.display_name) LIKE '%' || LOWER($2::text) || '%' ESCAPE '\'
+        OR LOWER(sm.email) LIKE '%' || LOWER($2::text) || '%' ESCAPE '\'
     )
     AND (
         $3::text = ''
@@ -502,8 +502,8 @@ WHERE (
     )
     AND (
         $2::text = ''
-        OR LOWER(sm.display_name) LIKE '%' || LOWER($2::text) || '%'
-        OR LOWER(sm.email) LIKE '%' || LOWER($2::text) || '%'
+        OR LOWER(sm.display_name) LIKE '%' || LOWER($2::text) || '%' ESCAPE '\'
+        OR LOWER(sm.email) LIKE '%' || LOWER($2::text) || '%' ESCAPE '\'
     )
     AND (
         $3::text = ''

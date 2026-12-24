@@ -59,21 +59,7 @@ func (r *Repository) GetByEmail(ctx context.Context, email string) (StaffMember,
 		}
 		return StaffMember{}, fmt.Errorf("get staff member by email: %w", err)
 	}
-	return hydrateFromRow(ctx, r.queries, staffRow{
-		ID:                        row.ID,
-		Email:                     row.Email,
-		DisplayName:               row.DisplayName,
-		PasswordHash:              row.PasswordHash,
-		IsActive:                  row.IsActive,
-		DeletedAt:                 row.DeletedAt,
-		LastLoginAt:               row.LastLoginAt,
-		MustChangePassword:        row.MustChangePassword,
-		TempPasswordExpiresAt:     row.TempPasswordExpiresAt,
-		ResetRequiredBeforeEnable: row.ResetRequiredBeforeEnable,
-		SessionVersion:            row.SessionVersion,
-		CreatedAt:                 row.CreatedAt,
-		UpdatedAt:                 row.UpdatedAt,
-	})
+	return hydrateFromRow(ctx, r.queries, staffRow(row))
 }
 
 func (r *Repository) GetByID(ctx context.Context, id string) (StaffMember, error) {
@@ -88,21 +74,7 @@ func (r *Repository) GetByID(ctx context.Context, id string) (StaffMember, error
 		}
 		return StaffMember{}, fmt.Errorf("get staff member by id: %w", err)
 	}
-	return hydrateFromRow(ctx, r.queries, staffRow{
-		ID:                        row.ID,
-		Email:                     row.Email,
-		DisplayName:               row.DisplayName,
-		PasswordHash:              row.PasswordHash,
-		IsActive:                  row.IsActive,
-		DeletedAt:                 row.DeletedAt,
-		LastLoginAt:               row.LastLoginAt,
-		MustChangePassword:        row.MustChangePassword,
-		TempPasswordExpiresAt:     row.TempPasswordExpiresAt,
-		ResetRequiredBeforeEnable: row.ResetRequiredBeforeEnable,
-		SessionVersion:            row.SessionVersion,
-		CreatedAt:                 row.CreatedAt,
-		UpdatedAt:                 row.UpdatedAt,
-	})
+	return hydrateFromRow(ctx, r.queries, staffRow(row))
 }
 
 func (r *Repository) UpdateLastLogin(ctx context.Context, id string, at time.Time) error {
@@ -129,7 +101,7 @@ func (r *Repository) List(ctx context.Context, filter ListFilter) (ListResult, e
 		pageSize = MaxPageSize
 	}
 	offset := int32((page - 1) * pageSize)
-	search := strings.TrimSpace(filter.Search)
+	search := escapeLikePattern(strings.TrimSpace(filter.Search))
 	roleFilter := strings.ToLower(strings.TrimSpace(filter.Role))
 	statusFilter := strings.ToLower(strings.TrimSpace(filter.Status))
 
@@ -155,21 +127,7 @@ func (r *Repository) List(ctx context.Context, filter ListFilter) (ListResult, e
 
 	items := make([]StaffMember, 0, len(rows))
 	for _, row := range rows {
-		m, err := hydrateFromRow(ctx, r.queries, staffRow{
-			ID:                        row.ID,
-			Email:                     row.Email,
-			DisplayName:               row.DisplayName,
-			PasswordHash:              row.PasswordHash,
-			IsActive:                  row.IsActive,
-			DeletedAt:                 row.DeletedAt,
-			LastLoginAt:               row.LastLoginAt,
-			MustChangePassword:        row.MustChangePassword,
-			TempPasswordExpiresAt:     row.TempPasswordExpiresAt,
-			ResetRequiredBeforeEnable: row.ResetRequiredBeforeEnable,
-			SessionVersion:            row.SessionVersion,
-			CreatedAt:                 row.CreatedAt,
-			UpdatedAt:                 row.UpdatedAt,
-		})
+		m, err := hydrateFromRow(ctx, r.queries, staffRow(row))
 		if err != nil {
 			return ListResult{}, err
 		}
@@ -232,21 +190,7 @@ func (r *Repository) UpsertWithRole(ctx context.Context, input UpsertInput) (Sta
 			return fmt.Errorf("assign role %q: %w", input.RoleName, err)
 		}
 
-		member, err = hydrateFromRow(ctx, q, staffRow{
-			ID:                        row.ID,
-			Email:                     row.Email,
-			DisplayName:               row.DisplayName,
-			PasswordHash:              row.PasswordHash,
-			IsActive:                  row.IsActive,
-			DeletedAt:                 row.DeletedAt,
-			LastLoginAt:               row.LastLoginAt,
-			MustChangePassword:        row.MustChangePassword,
-			TempPasswordExpiresAt:     row.TempPasswordExpiresAt,
-			ResetRequiredBeforeEnable: row.ResetRequiredBeforeEnable,
-			SessionVersion:            row.SessionVersion,
-			CreatedAt:                 row.CreatedAt,
-			UpdatedAt:                 row.UpdatedAt,
-		})
+		member, err = hydrateFromRow(ctx, q, staffRow(row))
 		return err
 	})
 	return member, err
@@ -301,21 +245,7 @@ func (r *Repository) Create(ctx context.Context, input CreateInput) (StaffMember
 			return err
 		}
 
-		member, err = hydrateFromRow(ctx, q, staffRow{
-			ID:                        row.ID,
-			Email:                     row.Email,
-			DisplayName:               row.DisplayName,
-			PasswordHash:              row.PasswordHash,
-			IsActive:                  row.IsActive,
-			DeletedAt:                 row.DeletedAt,
-			LastLoginAt:               row.LastLoginAt,
-			MustChangePassword:        row.MustChangePassword,
-			TempPasswordExpiresAt:     row.TempPasswordExpiresAt,
-			ResetRequiredBeforeEnable: row.ResetRequiredBeforeEnable,
-			SessionVersion:            row.SessionVersion,
-			CreatedAt:                 row.CreatedAt,
-			UpdatedAt:                 row.UpdatedAt,
-		})
+		member, err = hydrateFromRow(ctx, q, staffRow(row))
 		return err
 	})
 	return member, err
@@ -336,39 +266,19 @@ func (r *Repository) Update(ctx context.Context, input UpdateInput) (StaffMember
 			}
 		}
 
-		currentRow, err := q.GetStaffMemberByID(ctx, pgID)
-		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return ErrNotFound
-			}
-			return fmt.Errorf("get staff member: %w", err)
-		}
-		if currentRow.DeletedAt.Valid {
-			return ErrAlreadyDeleted
-		}
-
-		current, err := hydrateFromRow(ctx, q, staffRow{
-			ID:                        currentRow.ID,
-			Email:                     currentRow.Email,
-			DisplayName:               currentRow.DisplayName,
-			PasswordHash:              currentRow.PasswordHash,
-			IsActive:                  currentRow.IsActive,
-			DeletedAt:                 currentRow.DeletedAt,
-			LastLoginAt:               currentRow.LastLoginAt,
-			MustChangePassword:        currentRow.MustChangePassword,
-			TempPasswordExpiresAt:     currentRow.TempPasswordExpiresAt,
-			ResetRequiredBeforeEnable: currentRow.ResetRequiredBeforeEnable,
-			SessionVersion:            currentRow.SessionVersion,
-			CreatedAt:                 currentRow.CreatedAt,
-			UpdatedAt:                 currentRow.UpdatedAt,
-		})
+		current, err := loadActiveStaffMember(ctx, q, pgID)
 		if err != nil {
 			return err
 		}
 
 		nextName := current.DisplayName
+		nameChanged := false
 		if input.DisplayName != nil {
-			nextName = strings.TrimSpace(*input.DisplayName)
+			candidate := strings.TrimSpace(*input.DisplayName)
+			if candidate != current.DisplayName {
+				nextName = candidate
+				nameChanged = true
+			}
 		}
 		nextEmail := current.Email
 		emailChanged := false
@@ -393,16 +303,17 @@ func (r *Repository) Update(ctx context.Context, input UpdateInput) (StaffMember
 			}
 		}
 
-		if rolesChanged && input.ActorID != "" && input.ActorID == current.ID {
+		if !nameChanged && !emailChanged && !rolesChanged {
+			member = current
+			return nil
+		}
+
+		if rolesChanged && isSelfAction(input.ActorID, current.ID) {
 			return ErrSelfRoleChange
 		}
-		if rolesChanged && current.IsActive && current.HasRole(RoleAdministrator) && !slices.Contains(nextRoles, RoleAdministrator) {
-			count, err := q.CountActiveAdministrators(ctx)
-			if err != nil {
-				return fmt.Errorf("count active administrators: %w", err)
-			}
-			if count <= 1 {
-				return ErrLastActiveAdmin
+		if rolesChanged && !slices.Contains(nextRoles, RoleAdministrator) {
+			if err := ensureNotLastActiveAdmin(ctx, q, current); err != nil {
+				return err
 			}
 		}
 
@@ -427,7 +338,7 @@ func (r *Repository) Update(ctx context.Context, input UpdateInput) (StaffMember
 		}
 
 		changedFields := make([]string, 0, 3)
-		if nextName != current.DisplayName {
+		if nameChanged {
 			changedFields = append(changedFields, "displayName")
 		}
 		if emailChanged {
@@ -456,28 +367,14 @@ func (r *Repository) Update(ctx context.Context, input UpdateInput) (StaffMember
 			return err
 		}
 
-		member, err = hydrateFromRow(ctx, q, staffRow{
-			ID:                        updatedRow.ID,
-			Email:                     updatedRow.Email,
-			DisplayName:               updatedRow.DisplayName,
-			PasswordHash:              updatedRow.PasswordHash,
-			IsActive:                  updatedRow.IsActive,
-			DeletedAt:                 updatedRow.DeletedAt,
-			LastLoginAt:               updatedRow.LastLoginAt,
-			MustChangePassword:        updatedRow.MustChangePassword,
-			TempPasswordExpiresAt:     updatedRow.TempPasswordExpiresAt,
-			ResetRequiredBeforeEnable: updatedRow.ResetRequiredBeforeEnable,
-			SessionVersion:            updatedRow.SessionVersion,
-			CreatedAt:                 updatedRow.CreatedAt,
-			UpdatedAt:                 updatedRow.UpdatedAt,
-		})
+		member, err = hydrateFromRow(ctx, q, staffRow(updatedRow))
 		return err
 	})
 	return member, err
 }
 
 func (r *Repository) Disable(ctx context.Context, actorID, id string) (StaffMember, error) {
-	if actorID != "" && actorID == id {
+	if isSelfAction(actorID, id) {
 		return StaffMember{}, ErrSelfDisable
 	}
 	pgID, err := parseUUID(id)
@@ -491,44 +388,17 @@ func (r *Repository) Disable(ctx context.Context, actorID, id string) (StaffMemb
 			return fmt.Errorf("acquire admin lock: %w", err)
 		}
 
-		currentRow, err := q.GetStaffMemberByID(ctx, pgID)
-		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return ErrNotFound
-			}
-			return fmt.Errorf("get staff member: %w", err)
-		}
-		if currentRow.DeletedAt.Valid {
-			return ErrAlreadyDeleted
-		}
-
-		current, err := hydrateFromRow(ctx, q, staffRow{
-			ID:                        currentRow.ID,
-			Email:                     currentRow.Email,
-			DisplayName:               currentRow.DisplayName,
-			PasswordHash:              currentRow.PasswordHash,
-			IsActive:                  currentRow.IsActive,
-			DeletedAt:                 currentRow.DeletedAt,
-			LastLoginAt:               currentRow.LastLoginAt,
-			MustChangePassword:        currentRow.MustChangePassword,
-			TempPasswordExpiresAt:     currentRow.TempPasswordExpiresAt,
-			ResetRequiredBeforeEnable: currentRow.ResetRequiredBeforeEnable,
-			SessionVersion:            currentRow.SessionVersion,
-			CreatedAt:                 currentRow.CreatedAt,
-			UpdatedAt:                 currentRow.UpdatedAt,
-		})
+		current, err := loadActiveStaffMember(ctx, q, pgID)
 		if err != nil {
 			return err
 		}
+		if !current.IsActive {
+			member = current
+			return nil
+		}
 
-		if current.IsActive && current.HasRole(RoleAdministrator) {
-			count, err := q.CountActiveAdministrators(ctx)
-			if err != nil {
-				return fmt.Errorf("count active administrators: %w", err)
-			}
-			if count <= 1 {
-				return ErrLastActiveAdmin
-			}
+		if err := ensureNotLastActiveAdmin(ctx, q, current); err != nil {
+			return err
 		}
 
 		row, err := q.DisableStaffMember(ctx, pgID)
@@ -545,21 +415,7 @@ func (r *Repository) Disable(ctx context.Context, actorID, id string) (StaffMemb
 			return err
 		}
 
-		member, err = hydrateFromRow(ctx, q, staffRow{
-			ID:                        row.ID,
-			Email:                     row.Email,
-			DisplayName:               row.DisplayName,
-			PasswordHash:              row.PasswordHash,
-			IsActive:                  row.IsActive,
-			DeletedAt:                 row.DeletedAt,
-			LastLoginAt:               row.LastLoginAt,
-			MustChangePassword:        row.MustChangePassword,
-			TempPasswordExpiresAt:     row.TempPasswordExpiresAt,
-			ResetRequiredBeforeEnable: row.ResetRequiredBeforeEnable,
-			SessionVersion:            row.SessionVersion,
-			CreatedAt:                 row.CreatedAt,
-			UpdatedAt:                 row.UpdatedAt,
-		})
+		member, err = hydrateFromRow(ctx, q, staffRow(row))
 		return err
 	})
 	return member, err
@@ -573,18 +429,16 @@ func (r *Repository) Enable(ctx context.Context, actorID, id string) (StaffMembe
 
 	var member StaffMember
 	err = r.withTx(ctx, func(q *gendb.Queries) error {
-		currentRow, err := q.GetStaffMemberByID(ctx, pgID)
+		current, err := loadActiveStaffMember(ctx, q, pgID)
 		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return ErrNotFound
-			}
-			return fmt.Errorf("get staff member: %w", err)
+			return err
 		}
-		if currentRow.DeletedAt.Valid {
-			return ErrAlreadyDeleted
-		}
-		if currentRow.ResetRequiredBeforeEnable {
+		if current.ResetRequiredBeforeEnable {
 			return ErrResetRequiredToEnable
+		}
+		if current.IsActive {
+			member = current
+			return nil
 		}
 
 		row, err := q.EnableStaffMember(ctx, pgID)
@@ -594,35 +448,21 @@ func (r *Repository) Enable(ctx context.Context, actorID, id string) (StaffMembe
 
 		if _, err := insertAuditTx(ctx, q, AuditEntry{
 			ActorID:             optionalStringPtr(actorID),
-			TargetStaffMemberID: id,
+			TargetStaffMemberID: current.ID,
 			Action:              AuditActionEnabled,
 			Metadata:            map[string]any{},
 		}); err != nil {
 			return err
 		}
 
-		member, err = hydrateFromRow(ctx, q, staffRow{
-			ID:                        row.ID,
-			Email:                     row.Email,
-			DisplayName:               row.DisplayName,
-			PasswordHash:              row.PasswordHash,
-			IsActive:                  row.IsActive,
-			DeletedAt:                 row.DeletedAt,
-			LastLoginAt:               row.LastLoginAt,
-			MustChangePassword:        row.MustChangePassword,
-			TempPasswordExpiresAt:     row.TempPasswordExpiresAt,
-			ResetRequiredBeforeEnable: row.ResetRequiredBeforeEnable,
-			SessionVersion:            row.SessionVersion,
-			CreatedAt:                 row.CreatedAt,
-			UpdatedAt:                 row.UpdatedAt,
-		})
+		member, err = hydrateFromRow(ctx, q, staffRow(row))
 		return err
 	})
 	return member, err
 }
 
 func (r *Repository) SoftDelete(ctx context.Context, actorID, id string) (StaffMember, error) {
-	if actorID != "" && actorID == id {
+	if isSelfAction(actorID, id) {
 		return StaffMember{}, ErrSelfDelete
 	}
 	pgID, err := parseUUID(id)
@@ -636,44 +476,13 @@ func (r *Repository) SoftDelete(ctx context.Context, actorID, id string) (StaffM
 			return fmt.Errorf("acquire admin lock: %w", err)
 		}
 
-		currentRow, err := q.GetStaffMemberByID(ctx, pgID)
-		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return ErrNotFound
-			}
-			return fmt.Errorf("get staff member: %w", err)
-		}
-		if currentRow.DeletedAt.Valid {
-			return ErrAlreadyDeleted
-		}
-
-		current, err := hydrateFromRow(ctx, q, staffRow{
-			ID:                        currentRow.ID,
-			Email:                     currentRow.Email,
-			DisplayName:               currentRow.DisplayName,
-			PasswordHash:              currentRow.PasswordHash,
-			IsActive:                  currentRow.IsActive,
-			DeletedAt:                 currentRow.DeletedAt,
-			LastLoginAt:               currentRow.LastLoginAt,
-			MustChangePassword:        currentRow.MustChangePassword,
-			TempPasswordExpiresAt:     currentRow.TempPasswordExpiresAt,
-			ResetRequiredBeforeEnable: currentRow.ResetRequiredBeforeEnable,
-			SessionVersion:            currentRow.SessionVersion,
-			CreatedAt:                 currentRow.CreatedAt,
-			UpdatedAt:                 currentRow.UpdatedAt,
-		})
+		current, err := loadActiveStaffMember(ctx, q, pgID)
 		if err != nil {
 			return err
 		}
 
-		if current.IsActive && current.HasRole(RoleAdministrator) {
-			count, err := q.CountActiveAdministrators(ctx)
-			if err != nil {
-				return fmt.Errorf("count active administrators: %w", err)
-			}
-			if count <= 1 {
-				return ErrLastActiveAdmin
-			}
+		if err := ensureNotLastActiveAdmin(ctx, q, current); err != nil {
+			return err
 		}
 
 		row, err := q.SoftDeleteStaffMember(ctx, pgID)
@@ -694,21 +503,7 @@ func (r *Repository) SoftDelete(ctx context.Context, actorID, id string) (StaffM
 			return err
 		}
 
-		member, err = hydrateFromRow(ctx, q, staffRow{
-			ID:                        row.ID,
-			Email:                     row.Email,
-			DisplayName:               row.DisplayName,
-			PasswordHash:              row.PasswordHash,
-			IsActive:                  row.IsActive,
-			DeletedAt:                 row.DeletedAt,
-			LastLoginAt:               row.LastLoginAt,
-			MustChangePassword:        row.MustChangePassword,
-			TempPasswordExpiresAt:     row.TempPasswordExpiresAt,
-			ResetRequiredBeforeEnable: row.ResetRequiredBeforeEnable,
-			SessionVersion:            row.SessionVersion,
-			CreatedAt:                 row.CreatedAt,
-			UpdatedAt:                 row.UpdatedAt,
-		})
+		member, err = hydrateFromRow(ctx, q, staffRow(row))
 		return err
 	})
 	return member, err
@@ -740,28 +535,14 @@ func (r *Repository) Restore(ctx context.Context, actorID, id string) (StaffMemb
 
 		if _, err := insertAuditTx(ctx, q, AuditEntry{
 			ActorID:             optionalStringPtr(actorID),
-			TargetStaffMemberID: id,
+			TargetStaffMemberID: currentRow.ID.String(),
 			Action:              AuditActionRestored,
 			Metadata:            map[string]any{"resetRequiredBeforeEnable": true},
 		}); err != nil {
 			return err
 		}
 
-		member, err = hydrateFromRow(ctx, q, staffRow{
-			ID:                        row.ID,
-			Email:                     row.Email,
-			DisplayName:               row.DisplayName,
-			PasswordHash:              row.PasswordHash,
-			IsActive:                  row.IsActive,
-			DeletedAt:                 row.DeletedAt,
-			LastLoginAt:               row.LastLoginAt,
-			MustChangePassword:        row.MustChangePassword,
-			TempPasswordExpiresAt:     row.TempPasswordExpiresAt,
-			ResetRequiredBeforeEnable: row.ResetRequiredBeforeEnable,
-			SessionVersion:            row.SessionVersion,
-			CreatedAt:                 row.CreatedAt,
-			UpdatedAt:                 row.UpdatedAt,
-		})
+		member, err = hydrateFromRow(ctx, q, staffRow(row))
 		return err
 	})
 	return member, err
@@ -805,20 +586,34 @@ func (r *Repository) ListAuditByTarget(ctx context.Context, targetID string) ([]
 	return out, nil
 }
 
-type staffRow struct {
-	ID                        pgtype.UUID
-	Email                     string
-	DisplayName               string
-	PasswordHash              pgtype.Text
-	IsActive                  bool
-	DeletedAt                 pgtype.Timestamptz
-	LastLoginAt               pgtype.Timestamptz
-	MustChangePassword        bool
-	TempPasswordExpiresAt     pgtype.Timestamptz
-	ResetRequiredBeforeEnable bool
-	SessionVersion            int32
-	CreatedAt                 pgtype.Timestamptz
-	UpdatedAt                 pgtype.Timestamptz
+type staffRow = gendb.GetStaffMemberByIDRow
+
+func loadActiveStaffMember(ctx context.Context, q *gendb.Queries, pgID pgtype.UUID) (StaffMember, error) {
+	row, err := q.GetStaffMemberByID(ctx, pgID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return StaffMember{}, ErrNotFound
+		}
+		return StaffMember{}, fmt.Errorf("get staff member: %w", err)
+	}
+	if row.DeletedAt.Valid {
+		return StaffMember{}, ErrAlreadyDeleted
+	}
+	return hydrateFromRow(ctx, q, staffRow(row))
+}
+
+func ensureNotLastActiveAdmin(ctx context.Context, q *gendb.Queries, current StaffMember) error {
+	if !current.IsActive || !current.HasRole(RoleAdministrator) {
+		return nil
+	}
+	count, err := q.CountActiveAdministrators(ctx)
+	if err != nil {
+		return fmt.Errorf("count active administrators: %w", err)
+	}
+	if count <= 1 {
+		return ErrLastActiveAdmin
+	}
+	return nil
 }
 
 func hydrateFromRow(ctx context.Context, q *gendb.Queries, row staffRow) (StaffMember, error) {
@@ -932,13 +727,47 @@ func insertAuditTx(ctx context.Context, q *gendb.Queries, entry AuditEntry) (Aud
 func sanitizeAuditMetadata(meta map[string]any) map[string]any {
 	out := make(map[string]any, len(meta))
 	for k, v := range meta {
-		lower := strings.ToLower(k)
-		if strings.Contains(lower, "password") || strings.Contains(lower, "secret") || strings.Contains(lower, "token") || strings.Contains(lower, "hash") {
+		if isSensitiveAuditKey(k) {
 			continue
 		}
-		out[k] = v
+		out[k] = sanitizeAuditValue(v)
 	}
 	return out
+}
+
+func sanitizeAuditValue(v any) any {
+	switch val := v.(type) {
+	case map[string]any:
+		return sanitizeAuditMetadata(val)
+	case []any:
+		out := make([]any, len(val))
+		for i, item := range val {
+			out[i] = sanitizeAuditValue(item)
+		}
+		return out
+	default:
+		return v
+	}
+}
+
+func isSensitiveAuditKey(k string) bool {
+	lower := strings.ToLower(k)
+	return strings.Contains(lower, "password") ||
+		strings.Contains(lower, "secret") ||
+		strings.Contains(lower, "token") ||
+		strings.Contains(lower, "hash")
+}
+
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+func escapeLikePattern(s string) string {
+	return likeEscaper.Replace(s)
+}
+
+func isSelfAction(actorID, targetID string) bool {
+	actor := strings.TrimSpace(actorID)
+	target := strings.TrimSpace(targetID)
+	return actor != "" && actor == target
 }
 
 func isUniqueViolation(err error) bool {

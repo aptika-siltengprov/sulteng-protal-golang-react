@@ -233,7 +233,7 @@ func TestRepository_UpdateSessionVersionAndAuditWithoutSecrets(t *testing.T) {
 	assert.Equal(t, []string{staff.RoleCurator, staff.RoleEditor}, roleUpdated.Roles)
 	assert.Equal(t, initialVersion+2, roleUpdated.SessionVersion)
 
-	// Audit helper strips any secret fields even if caller accidentally passes them.
+	// Audit helper strips any secret fields at top level and nested maps/slices.
 	auditEntry, err := repo.RecordAudit(ctx, staff.AuditEntry{
 		ActorID:             &admin.ID,
 		TargetStaffMemberID: member.ID,
@@ -243,6 +243,21 @@ func TestRepository_UpdateSessionVersionAndAuditWithoutSecrets(t *testing.T) {
 			"password":     "should-be-stripped",
 			"passwordHash": "should-be-stripped",
 			"secret":       "should-be-stripped",
+			"nested": map[string]any{
+				"kept":         "ok",
+				"sessionToken": "should-be-stripped",
+				"deep": map[string]any{
+					"apiSecret": "should-be-stripped",
+					"note":      "still-here",
+				},
+			},
+			"items": []any{
+				map[string]any{
+					"label":    "item-1",
+					"hashData": "should-be-stripped",
+				},
+				"plain",
+			},
 		},
 	})
 	require.NoError(t, err)
@@ -251,6 +266,88 @@ func TestRepository_UpdateSessionVersionAndAuditWithoutSecrets(t *testing.T) {
 	assert.NotContains(t, auditEntry.Metadata, "password")
 	assert.NotContains(t, auditEntry.Metadata, "passwordHash")
 	assert.NotContains(t, auditEntry.Metadata, "secret")
+	nested, ok := auditEntry.Metadata["nested"].(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, "ok", nested["kept"])
+	assert.NotContains(t, nested, "sessionToken")
+	deep, ok := nested["deep"].(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, "still-here", deep["note"])
+	assert.NotContains(t, deep, "apiSecret")
+	items, ok := auditEntry.Metadata["items"].([]any)
+	require.True(t, ok)
+	require.Len(t, items, 2)
+	item0, ok := items[0].(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, "item-1", item0["label"])
+	assert.NotContains(t, item0, "hashData")
+	assert.Equal(t, "plain", items[1])
+}
+
+func TestRepository_NoOpMutationsSkipAuditAndSessionBump(t *testing.T) {
+	pool := dbtest.OpenPool(t)
+	ctx := context.Background()
+	tx, err := pool.Begin(ctx)
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	repo := staff.NewRepository(tx)
+	admin, err := repo.UpsertWithRole(ctx, staff.UpsertInput{
+		Email:       "repo-admin-noop@museum.org",
+		DisplayName: "Admin NoOp",
+		IsActive:    true,
+		RoleName:    staff.RoleAdministrator,
+	})
+	require.NoError(t, err)
+
+	member, err := repo.Create(ctx, staff.CreateInput{
+		ActorID:            admin.ID,
+		DisplayName:        "NoOp User",
+		Email:              "noop@museum.org",
+		Roles:              []string{staff.RoleEditor},
+		MustChangePassword: true,
+	})
+	require.NoError(t, err)
+
+	// No-op Enable on already-active member.
+	enabledAgain, err := repo.Enable(ctx, admin.ID, member.ID)
+	require.NoError(t, err)
+	assert.Equal(t, member.SessionVersion, enabledAgain.SessionVersion)
+	audits, err := repo.ListAuditByTarget(ctx, member.ID)
+	require.NoError(t, err)
+	assert.Len(t, audits, 1) // only staff.created
+
+	// No-op Update with identical values.
+	sameName := "  NoOp User  "
+	sameEmail := "NOOP@MUSEUM.ORG"
+	updatedAgain, err := repo.Update(ctx, staff.UpdateInput{
+		ActorID:     admin.ID,
+		ID:          member.ID,
+		DisplayName: &sameName,
+		Email:       &sameEmail,
+		Roles:       []string{staff.RoleEditor},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, member.SessionVersion, updatedAgain.SessionVersion)
+	audits, err = repo.ListAuditByTarget(ctx, member.ID)
+	require.NoError(t, err)
+	assert.Len(t, audits, 1)
+
+	// Disable once -> emits audit and bumps session_version.
+	disabled, err := repo.Disable(ctx, admin.ID, member.ID)
+	require.NoError(t, err)
+	assert.Equal(t, member.SessionVersion+1, disabled.SessionVersion)
+	audits, err = repo.ListAuditByTarget(ctx, member.ID)
+	require.NoError(t, err)
+	assert.Len(t, audits, 2)
+
+	// No-op Disable on already-disabled member -> no extra audit, no version bump.
+	disabledAgain, err := repo.Disable(ctx, admin.ID, member.ID)
+	require.NoError(t, err)
+	assert.Equal(t, disabled.SessionVersion, disabledAgain.SessionVersion)
+	audits, err = repo.ListAuditByTarget(ctx, member.ID)
+	require.NoError(t, err)
+	assert.Len(t, audits, 2)
 }
 
 func TestRepository_ListSearchFilterAndSeparateDeleted(t *testing.T) {
@@ -323,95 +420,160 @@ func TestRepository_ListSearchFilterAndSeparateDeleted(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, int64(1), curatorActive.TotalItems)
 	assert.Equal(t, activeCurator.ID, curatorActive.Items[0].ID)
+
+	// LIKE wildcard characters are matched literally.
+	percentUser, err := repo.Create(ctx, staff.CreateInput{
+		ActorID:            admin.ID,
+		DisplayName:        "100% Real " + tag,
+		Email:              tag + "-pct_literal@museum.org",
+		Roles:              []string{staff.RoleEditor},
+		MustChangePassword: true,
+	})
+	require.NoError(t, err)
+
+	byPercent, err := repo.List(ctx, staff.ListFilter{Search: "100% Real " + tag})
+	require.NoError(t, err)
+	require.Equal(t, int64(1), byPercent.TotalItems)
+	assert.Equal(t, percentUser.ID, byPercent.Items[0].ID)
+
+	byUnderscore, err := repo.List(ctx, staff.ListFilter{Search: tag + "-pct_literal"})
+	require.NoError(t, err)
+	require.Equal(t, int64(1), byUnderscore.TotalItems)
+	assert.Equal(t, percentUser.ID, byUnderscore.Items[0].ID)
+
+	noWildcardMatch, err := repo.List(ctx, staff.ListFilter{Search: tag + "-pctXliteral"})
+	require.NoError(t, err)
+	assert.Equal(t, int64(0), noWildcardMatch.TotalItems)
 }
 
 func TestRepository_ConcurrentLastActiveAdminProtection(t *testing.T) {
-	pool := dbtest.OpenPool(t)
-	ctx := context.Background()
+	runPair := func(t *testing.T, op1, op2 func(repo *staff.Repository, a1, a2 staff.StaffMember) error) {
+		t.Helper()
+		pool := dbtest.OpenPool(t)
+		ctx := context.Background()
 
-	// Ensure test isolates only the two admins we create by temporarily using a dedicated cleanup.
-	tag := fmt.Sprintf("conc-%d", time.Now().UnixNano())
-	repo := staff.NewRepository(pool)
+		tag := fmt.Sprintf("conc-%d", time.Now().UnixNano())
+		repo := staff.NewRepository(pool)
 
-	var prevActiveAdminIDs []string
-	rows, err := pool.Query(ctx, `
-		SELECT sm.id::text
-		FROM staff_members sm
-		INNER JOIN staff_member_roles smr ON smr.staff_member_id = sm.id
-		INNER JOIN roles r ON r.id = smr.role_id
-		WHERE r.name = 'administrator' AND sm.is_active = TRUE AND sm.deleted_at IS NULL
-	`)
-	require.NoError(t, err)
-	for rows.Next() {
-		var id string
-		require.NoError(t, rows.Scan(&id))
-		prevActiveAdminIDs = append(prevActiveAdminIDs, id)
-	}
-	rows.Close()
-
-	// Temporarily deactivate existing active admins for the concurrency assertion, restore in cleanup.
-	for _, id := range prevActiveAdminIDs {
-		_, err := pool.Exec(ctx, "UPDATE staff_members SET is_active = FALSE WHERE id = $1", id)
+		var prevActiveAdminIDs []string
+		rows, err := pool.Query(ctx, `
+			SELECT sm.id::text
+			FROM staff_members sm
+			INNER JOIN staff_member_roles smr ON smr.staff_member_id = sm.id
+			INNER JOIN roles r ON r.id = smr.role_id
+			WHERE r.name = 'administrator' AND sm.is_active = TRUE AND sm.deleted_at IS NULL
+		`)
 		require.NoError(t, err)
-	}
-	var admin1ID, admin2ID string
-	t.Cleanup(func() {
-		if admin1ID != "" {
-			_, _ = pool.Exec(ctx, "DELETE FROM staff_audit_logs WHERE actor_id = $1 OR target_staff_member_id = $1", admin1ID)
-			_, _ = pool.Exec(ctx, "DELETE FROM staff_members WHERE id = $1", admin1ID)
+		for rows.Next() {
+			var id string
+			require.NoError(t, rows.Scan(&id))
+			prevActiveAdminIDs = append(prevActiveAdminIDs, id)
 		}
-		if admin2ID != "" {
-			_, _ = pool.Exec(ctx, "DELETE FROM staff_audit_logs WHERE actor_id = $1 OR target_staff_member_id = $1", admin2ID)
-			_, _ = pool.Exec(ctx, "DELETE FROM staff_members WHERE id = $1", admin2ID)
-		}
+		rows.Close()
+
 		for _, id := range prevActiveAdminIDs {
-			_, _ = pool.Exec(ctx, "UPDATE staff_members SET is_active = TRUE WHERE id = $1", id)
+			_, err := pool.Exec(ctx, "UPDATE staff_members SET is_active = FALSE WHERE id = $1", id)
+			require.NoError(t, err)
 		}
-	})
+		var admin1ID, admin2ID string
+		t.Cleanup(func() {
+			if admin1ID != "" {
+				_, _ = pool.Exec(ctx, "DELETE FROM staff_audit_logs WHERE actor_id = $1 OR target_staff_member_id = $1", admin1ID)
+				_, _ = pool.Exec(ctx, "DELETE FROM staff_members WHERE id = $1", admin1ID)
+			}
+			if admin2ID != "" {
+				_, _ = pool.Exec(ctx, "DELETE FROM staff_audit_logs WHERE actor_id = $1 OR target_staff_member_id = $1", admin2ID)
+				_, _ = pool.Exec(ctx, "DELETE FROM staff_members WHERE id = $1", admin2ID)
+			}
+			for _, id := range prevActiveAdminIDs {
+				_, _ = pool.Exec(ctx, "UPDATE staff_members SET is_active = TRUE WHERE id = $1", id)
+			}
+		})
 
-	a1, err := repo.UpsertWithRole(ctx, staff.UpsertInput{
-		Email:       tag + "-a1@museum.org",
-		DisplayName: "Admin 1",
-		IsActive:    true,
-		RoleName:    staff.RoleAdministrator,
-	})
-	require.NoError(t, err)
-	admin1ID = a1.ID
+		a1, err := repo.UpsertWithRole(ctx, staff.UpsertInput{
+			Email:       tag + "-a1@museum.org",
+			DisplayName: "Admin 1",
+			IsActive:    true,
+			RoleName:    staff.RoleAdministrator,
+		})
+		require.NoError(t, err)
+		admin1ID = a1.ID
 
-	a2, err := repo.UpsertWithRole(ctx, staff.UpsertInput{
-		Email:       tag + "-a2@museum.org",
-		DisplayName: "Admin 2",
-		IsActive:    true,
-		RoleName:    staff.RoleAdministrator,
-	})
-	require.NoError(t, err)
-	admin2ID = a2.ID
+		a2, err := repo.UpsertWithRole(ctx, staff.UpsertInput{
+			Email:       tag + "-a2@museum.org",
+			DisplayName: "Admin 2",
+			IsActive:    true,
+			RoleName:    staff.RoleAdministrator,
+		})
+		require.NoError(t, err)
+		admin2ID = a2.ID
 
-	// Concurrently try to disable each other: exactly one must succeed and one must fail with ErrLastActiveAdmin.
-	var wg sync.WaitGroup
-	errs := make(chan error, 2)
-	wg.Add(2)
-	go func() {
-		defer wg.Done()
-		_, err := repo.Disable(ctx, a1.ID, a2.ID)
-		errs <- err
-	}()
-	go func() {
-		defer wg.Done()
-		_, err := repo.Disable(ctx, a2.ID, a1.ID)
-		errs <- err
-	}()
-	wg.Wait()
-	close(errs)
+		var wg sync.WaitGroup
+		errs := make(chan error, 2)
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			errs <- op1(repo, a1, a2)
+		}()
+		go func() {
+			defer wg.Done()
+			errs <- op2(repo, a1, a2)
+		}()
+		wg.Wait()
+		close(errs)
 
-	var successes, lastAdminErrs int
-	for err := range errs {
-		if err == nil {
-			successes++
-		} else if assert.ErrorIs(t, err, staff.ErrLastActiveAdmin) {
-			lastAdminErrs++
+		var successes, lastAdminErrs int
+		for err := range errs {
+			if err == nil {
+				successes++
+			} else if assert.ErrorIs(t, err, staff.ErrLastActiveAdmin) {
+				lastAdminErrs++
+			}
 		}
+		assert.Equal(t, 1, successes, "expected exactly one concurrent operation to succeed")
+		assert.Equal(t, 1, lastAdminErrs, "expected exactly one concurrent operation to be rejected")
 	}
-	assert.Equal(t, 1, successes, "expected exactly one concurrent disable to succeed")
-	assert.Equal(t, 1, lastAdminErrs, "expected exactly one concurrent disable to be rejected")
+
+	t.Run("disable_vs_disable", func(t *testing.T) {
+		runPair(t,
+			func(repo *staff.Repository, a1, a2 staff.StaffMember) error {
+				_, err := repo.Disable(context.Background(), a1.ID, a2.ID)
+				return err
+			},
+			func(repo *staff.Repository, a1, a2 staff.StaffMember) error {
+				_, err := repo.Disable(context.Background(), a2.ID, a1.ID)
+				return err
+			},
+		)
+	})
+
+	t.Run("soft_delete_vs_demote", func(t *testing.T) {
+		runPair(t,
+			func(repo *staff.Repository, a1, a2 staff.StaffMember) error {
+				_, err := repo.SoftDelete(context.Background(), a1.ID, a2.ID)
+				return err
+			},
+			func(repo *staff.Repository, a1, a2 staff.StaffMember) error {
+				_, err := repo.Update(context.Background(), staff.UpdateInput{
+					ActorID: a2.ID,
+					ID:      a1.ID,
+					Roles:   []string{staff.RoleCurator},
+				})
+				return err
+			},
+		)
+	})
+
+	t.Run("soft_delete_vs_disable", func(t *testing.T) {
+		runPair(t,
+			func(repo *staff.Repository, a1, a2 staff.StaffMember) error {
+				_, err := repo.SoftDelete(context.Background(), a1.ID, a2.ID)
+				return err
+			},
+			func(repo *staff.Repository, a1, a2 staff.StaffMember) error {
+				_, err := repo.Disable(context.Background(), a2.ID, a1.ID)
+				return err
+			},
+		)
+	})
 }

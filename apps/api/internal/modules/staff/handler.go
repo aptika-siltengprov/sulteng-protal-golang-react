@@ -13,48 +13,32 @@ import (
 	platformsession "museum-portal/api/internal/platform/session"
 )
 
-type HandlerOption func(*Handler)
-
-func WithClock(now func() time.Time) HandlerOption {
-	return func(h *Handler) {
-		if now != nil {
-			h.now = now
-		}
-	}
-}
-
 type Handler struct {
 	service    *Service
 	sessionMgr *scs.SessionManager
-	now        func() time.Time
 }
 
-func NewHandler(service *Service, sessionMgr *scs.SessionManager, opts ...HandlerOption) *Handler {
-	h := &Handler{
+func NewHandler(service *Service, sessionMgr *scs.SessionManager) *Handler {
+	return &Handler{
 		service:    service,
 		sessionMgr: sessionMgr,
-		now:        time.Now,
 	}
-	for _, opt := range opts {
-		opt(h)
-	}
-	return h
 }
 
 func (h *Handler) requireAdmin(ctx context.Context) (StaffMember, *openapi.ProblemDetails, error) {
 	rawID := h.sessionMgr.GetString(ctx, platformsession.StaffMemberIDKey)
 	if rawID == "" {
-		p := newProblem(401, "https://museum-portal.local/problems/unauthorized", "Unauthorized", "Authentication required.", "")
+		p := unauthorizedProblem()
 		return StaffMember{}, &p, nil
 	}
 
 	if h.sessionMgr.Exists(ctx, platformsession.ExpiresAtKey) {
 		expiresAt := h.sessionMgr.GetInt64(ctx, platformsession.ExpiresAtKey)
-		if h.now().UTC().Unix() > expiresAt {
+		if time.Now().UTC().Unix() > expiresAt {
 			if err := h.sessionMgr.Destroy(ctx); err != nil {
 				return StaffMember{}, nil, fmt.Errorf("destroy session: %w", err)
 			}
-			p := newProblem(401, "https://museum-portal.local/problems/unauthorized", "Unauthorized", "Authentication required.", "")
+			p := unauthorizedProblem()
 			return StaffMember{}, &p, nil
 		}
 	}
@@ -66,11 +50,11 @@ func (h *Handler) requireAdmin(ctx context.Context) (StaffMember, *openapi.Probl
 			if destroyErr := h.sessionMgr.Destroy(ctx); destroyErr != nil {
 				return StaffMember{}, nil, fmt.Errorf("destroy session: %w", destroyErr)
 			}
-			p := newProblem(401, "https://museum-portal.local/problems/unauthorized", "Unauthorized", "Authentication required.", "")
+			p := unauthorizedProblem()
 			return StaffMember{}, &p, nil
 		}
 		if errors.Is(err, ErrForbidden) {
-			p := newProblem(403, "https://museum-portal.local/problems/forbidden", "Forbidden", "Administrator access required.", "")
+			p := forbiddenProblem()
 			return StaffMember{}, &p, nil
 		}
 		return StaffMember{}, nil, err
@@ -111,7 +95,7 @@ func (h *Handler) ListStaffMembers(ctx context.Context, request openapi.ListStaf
 		var valErr ValidationError
 		if errors.As(err, &valErr) {
 			return openapi.ListStaffMembers422ApplicationProblemPlusJSONResponse(
-				newProblem(422, "https://museum-portal.local/problems/validation-error", "Unprocessable Entity", valErr.Detail, "/api/v1/staff-members"),
+				validationProblem(valErr.Detail, "/api/v1/staff-members"),
 			), nil
 		}
 		return nil, err
@@ -149,7 +133,7 @@ func (h *Handler) CreateStaffMember(ctx context.Context, request openapi.CreateS
 
 	if request.Body == nil {
 		return openapi.CreateStaffMember422ApplicationProblemPlusJSONResponse(
-			newProblem(422, "https://museum-portal.local/problems/validation-error", "Unprocessable Entity", "Request body is required.", "/api/v1/staff-members"),
+			validationProblem("Request body is required.", "/api/v1/staff-members"),
 		), nil
 	}
 
@@ -168,12 +152,12 @@ func (h *Handler) CreateStaffMember(ctx context.Context, request openapi.CreateS
 		var valErr ValidationError
 		if errors.As(err, &valErr) {
 			return openapi.CreateStaffMember422ApplicationProblemPlusJSONResponse(
-				newProblem(422, "https://museum-portal.local/problems/validation-error", "Unprocessable Entity", valErr.Detail, "/api/v1/staff-members"),
+				validationProblem(valErr.Detail, "/api/v1/staff-members"),
 			), nil
 		}
 		if errors.Is(err, ErrEmailTaken) {
 			return openapi.CreateStaffMember409ApplicationProblemPlusJSONResponse(
-				newProblem(409, "https://museum-portal.local/problems/conflict", "Conflict", err.Error(), "/api/v1/staff-members"),
+				conflictProblem(err.Error(), "/api/v1/staff-members"),
 			), nil
 		}
 		return nil, err
@@ -201,7 +185,7 @@ func (h *Handler) GetStaffMember(ctx context.Context, request openapi.GetStaffMe
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
 			return openapi.GetStaffMember404ApplicationProblemPlusJSONResponse(
-				newProblem(404, "https://museum-portal.local/problems/not-found", "Not Found", "Staff Member not found.", "/api/v1/staff-members/"+id),
+				notFoundProblem("/api/v1/staff-members/" + id),
 			), nil
 		}
 		return nil, err
@@ -230,7 +214,7 @@ func (h *Handler) UpdateStaffMember(ctx context.Context, request openapi.UpdateS
 	instance := "/api/v1/staff-members/" + id
 	if request.Body == nil {
 		return openapi.UpdateStaffMember422ApplicationProblemPlusJSONResponse(
-			newProblem(422, "https://museum-portal.local/problems/validation-error", "Unprocessable Entity", "Request body is required.", instance),
+			validationProblem("Request body is required.", instance),
 		), nil
 	}
 
@@ -256,17 +240,17 @@ func (h *Handler) UpdateStaffMember(ctx context.Context, request openapi.UpdateS
 		var valErr ValidationError
 		if errors.As(err, &valErr) {
 			return openapi.UpdateStaffMember422ApplicationProblemPlusJSONResponse(
-				newProblem(422, "https://museum-portal.local/problems/validation-error", "Unprocessable Entity", valErr.Detail, instance),
+				validationProblem(valErr.Detail, instance),
 			), nil
 		}
 		if errors.Is(err, ErrNotFound) {
 			return openapi.UpdateStaffMember404ApplicationProblemPlusJSONResponse(
-				newProblem(404, "https://museum-portal.local/problems/not-found", "Not Found", "Staff Member not found.", instance),
+				notFoundProblem(instance),
 			), nil
 		}
 		if isConflictError(err) {
 			return openapi.UpdateStaffMember409ApplicationProblemPlusJSONResponse(
-				newProblem(409, "https://museum-portal.local/problems/conflict", "Conflict", err.Error(), instance),
+				conflictProblem(err.Error(), instance),
 			), nil
 		}
 		return nil, err
@@ -297,12 +281,12 @@ func (h *Handler) DisableStaffMember(ctx context.Context, request openapi.Disabl
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
 			return openapi.DisableStaffMember404ApplicationProblemPlusJSONResponse(
-				newProblem(404, "https://museum-portal.local/problems/not-found", "Not Found", "Staff Member not found.", instance),
+				notFoundProblem(instance),
 			), nil
 		}
 		if isConflictError(err) {
 			return openapi.DisableStaffMember409ApplicationProblemPlusJSONResponse(
-				newProblem(409, "https://museum-portal.local/problems/conflict", "Conflict", err.Error(), instance),
+				conflictProblem(err.Error(), instance),
 			), nil
 		}
 		return nil, err
@@ -333,12 +317,12 @@ func (h *Handler) EnableStaffMember(ctx context.Context, request openapi.EnableS
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
 			return openapi.EnableStaffMember404ApplicationProblemPlusJSONResponse(
-				newProblem(404, "https://museum-portal.local/problems/not-found", "Not Found", "Staff Member not found.", instance),
+				notFoundProblem(instance),
 			), nil
 		}
 		if isConflictError(err) {
 			return openapi.EnableStaffMember409ApplicationProblemPlusJSONResponse(
-				newProblem(409, "https://museum-portal.local/problems/conflict", "Conflict", err.Error(), instance),
+				conflictProblem(err.Error(), instance),
 			), nil
 		}
 		return nil, err
@@ -369,12 +353,12 @@ func (h *Handler) DeleteStaffMember(ctx context.Context, request openapi.DeleteS
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
 			return openapi.DeleteStaffMember404ApplicationProblemPlusJSONResponse(
-				newProblem(404, "https://museum-portal.local/problems/not-found", "Not Found", "Staff Member not found.", instance),
+				notFoundProblem(instance),
 			), nil
 		}
 		if isConflictError(err) {
 			return openapi.DeleteStaffMember409ApplicationProblemPlusJSONResponse(
-				newProblem(409, "https://museum-portal.local/problems/conflict", "Conflict", err.Error(), instance),
+				conflictProblem(err.Error(), instance),
 			), nil
 		}
 		return nil, err
@@ -405,12 +389,12 @@ func (h *Handler) RestoreStaffMember(ctx context.Context, request openapi.Restor
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
 			return openapi.RestoreStaffMember404ApplicationProblemPlusJSONResponse(
-				newProblem(404, "https://museum-portal.local/problems/not-found", "Not Found", "Staff Member not found.", instance),
+				notFoundProblem(instance),
 			), nil
 		}
 		if isConflictError(err) {
 			return openapi.RestoreStaffMember409ApplicationProblemPlusJSONResponse(
-				newProblem(409, "https://museum-portal.local/problems/conflict", "Conflict", err.Error(), instance),
+				conflictProblem(err.Error(), instance),
 			), nil
 		}
 		return nil, err
@@ -460,6 +444,26 @@ func isConflictError(err error) bool {
 		errors.Is(err, ErrResetRequiredToEnable) ||
 		errors.Is(err, ErrAlreadyDeleted) ||
 		errors.Is(err, ErrNotDeleted)
+}
+
+func unauthorizedProblem() openapi.ProblemDetails {
+	return newProblem(401, "https://museum-portal.local/problems/unauthorized", "Unauthorized", "Authentication required.", "")
+}
+
+func forbiddenProblem() openapi.ProblemDetails {
+	return newProblem(403, "https://museum-portal.local/problems/forbidden", "Forbidden", "Administrator access required.", "")
+}
+
+func validationProblem(detail, instance string) openapi.ProblemDetails {
+	return newProblem(422, "https://museum-portal.local/problems/validation-error", "Unprocessable Entity", detail, instance)
+}
+
+func notFoundProblem(instance string) openapi.ProblemDetails {
+	return newProblem(404, "https://museum-portal.local/problems/not-found", "Not Found", "Staff Member not found.", instance)
+}
+
+func conflictProblem(detail, instance string) openapi.ProblemDetails {
+	return newProblem(409, "https://museum-portal.local/problems/conflict", "Conflict", detail, instance)
 }
 
 func newProblem(status int32, problemType, title, detail, instance string) openapi.ProblemDetails {

@@ -147,27 +147,29 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) (StaffMember, e
 }
 
 func (s *Service) Disable(ctx context.Context, actorID, id string) (StaffMember, error) {
+	actor := strings.TrimSpace(actorID)
 	targetID := strings.TrimSpace(id)
-	if actorID != "" && actorID == targetID {
+	if isSelfAction(actor, targetID) {
 		return StaffMember{}, ErrSelfDisable
 	}
-	return s.store.Disable(ctx, actorID, targetID)
+	return s.store.Disable(ctx, actor, targetID)
 }
 
 func (s *Service) Enable(ctx context.Context, actorID, id string) (StaffMember, error) {
-	return s.store.Enable(ctx, actorID, strings.TrimSpace(id))
+	return s.store.Enable(ctx, strings.TrimSpace(actorID), strings.TrimSpace(id))
 }
 
 func (s *Service) SoftDelete(ctx context.Context, actorID, id string) (StaffMember, error) {
+	actor := strings.TrimSpace(actorID)
 	targetID := strings.TrimSpace(id)
-	if actorID != "" && actorID == targetID {
+	if isSelfAction(actor, targetID) {
 		return StaffMember{}, ErrSelfDelete
 	}
-	return s.store.SoftDelete(ctx, actorID, targetID)
+	return s.store.SoftDelete(ctx, actor, targetID)
 }
 
 func (s *Service) Restore(ctx context.Context, actorID, id string) (StaffMember, error) {
-	return s.store.Restore(ctx, actorID, strings.TrimSpace(id))
+	return s.store.Restore(ctx, strings.TrimSpace(actorID), strings.TrimSpace(id))
 }
 
 func validateEmail(raw string) (string, error) {
