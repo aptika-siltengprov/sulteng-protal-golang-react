@@ -11,9 +11,21 @@ export type ContentType = components['schemas']['ContentType'];
 export type CreateCategoryRequest = components['schemas']['CreateCategoryRequest'];
 export type UpdateCategoryRequest = components['schemas']['UpdateCategoryRequest'];
 
+export type Tag = components['schemas']['Tag'];
+export type TagListResponse = components['schemas']['TagListResponse'];
+export type TagStatus = components['schemas']['TagStatus'];
+export type TagStatusFilter = components['schemas']['TagStatusFilter'];
+export type CreateTagRequest = components['schemas']['CreateTagRequest'];
+export type UpdateTagRequest = components['schemas']['UpdateTagRequest'];
+
 export interface ListCategoriesParams {
 	contentType?: ContentType;
 	status?: CategoryStatusFilter;
+	search?: string;
+}
+
+export interface ListTagsParams {
+	status?: TagStatusFilter;
 	search?: string;
 }
 
@@ -21,7 +33,9 @@ export const taxonomyKeys = {
 	all: ['taxonomy'] as const,
 	categories: () => [...taxonomyKeys.all, 'categories'] as const,
 	categoryList: (params: ListCategoriesParams) =>
-		[...taxonomyKeys.categories(), 'list', params] as const
+		[...taxonomyKeys.categories(), 'list', params] as const,
+	tags: () => [...taxonomyKeys.all, 'tags'] as const,
+	tagList: (params: ListTagsParams) => [...taxonomyKeys.tags(), 'list', params] as const
 };
 
 export class TaxonomyApiError extends Error {
@@ -165,6 +179,93 @@ export function deleteCategoryMutationOptions(client = defaultApiClient) {
 					result.response.status,
 					'Unable to delete category.'
 				);
+			}
+		}
+	});
+}
+
+export function listTagsQueryOptions(params: ListTagsParams, client = defaultApiClient) {
+	return queryOptions({
+		queryKey: taxonomyKeys.tagList(params),
+		queryFn: async (): Promise<TagListResponse> => {
+			const query: {
+				status?: TagStatusFilter;
+				search?: string;
+			} = {};
+
+			if (params.status) {
+				query.status = params.status;
+			}
+			const trimmedSearch = params.search?.trim();
+			if (trimmedSearch) {
+				query.search = trimmedSearch;
+			}
+
+			const result = await sendRequest(() => client.GET('/tags', { params: { query } }));
+			return unwrapTaxonomyResponse(result, 'Unable to load tags.');
+		}
+	});
+}
+
+export function createTagMutationOptions(client = defaultApiClient) {
+	return mutationOptions({
+		mutationFn: async (body: CreateTagRequest): Promise<Tag> => {
+			const result = await sendRequest(() => client.POST('/tags', { body }));
+			return unwrapTaxonomyResponse(result, 'Unable to create tag.');
+		}
+	});
+}
+
+export function updateTagMutationOptions(client = defaultApiClient) {
+	return mutationOptions({
+		mutationFn: async ({ id, body }: { id: string; body: UpdateTagRequest }): Promise<Tag> => {
+			const result = await sendRequest(() =>
+				client.PATCH('/tags/{id}', {
+					params: { path: { id } },
+					body
+				})
+			);
+			return unwrapTaxonomyResponse(result, 'Unable to update tag.');
+		}
+	});
+}
+
+export function archiveTagMutationOptions(client = defaultApiClient) {
+	return mutationOptions({
+		mutationFn: async (id: string): Promise<Tag> => {
+			const result = await sendRequest(() =>
+				client.POST('/tags/{id}/archive', {
+					params: { path: { id } }
+				})
+			);
+			return unwrapTaxonomyResponse(result, 'Unable to archive tag.');
+		}
+	});
+}
+
+export function restoreTagMutationOptions(client = defaultApiClient) {
+	return mutationOptions({
+		mutationFn: async (id: string): Promise<Tag> => {
+			const result = await sendRequest(() =>
+				client.POST('/tags/{id}/restore', {
+					params: { path: { id } }
+				})
+			);
+			return unwrapTaxonomyResponse(result, 'Unable to restore tag.');
+		}
+	});
+}
+
+export function deleteTagMutationOptions(client = defaultApiClient) {
+	return mutationOptions({
+		mutationFn: async (id: string): Promise<void> => {
+			const result = await sendRequest(() =>
+				client.DELETE('/tags/{id}', {
+					params: { path: { id } }
+				})
+			);
+			if (result.error) {
+				throw toTaxonomyApiError(result.error, result.response.status, 'Unable to delete tag.');
 			}
 		}
 	});

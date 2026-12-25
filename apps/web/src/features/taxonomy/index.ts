@@ -5,35 +5,56 @@ export {
 	CONTENT_TYPES,
 	CONTENT_TYPE_LABELS,
 	DEFAULT_PAGE_SIZE,
+	TAG_STATUS_FILTERS,
+	TAG_STATUS_FILTER_LABELS,
+	TAG_STATUS_LABELS,
 	categoryFormSchema,
+	tagFormSchema,
 	type CategoryDirectorySearch,
 	type CategoryFormInput,
 	type CategoryStatusFilterValue,
 	type ContentTypeValue,
+	type TagDirectorySearch,
+	type TagFormValues,
+	type TagStatusFilterValue,
 	type TaxonomyActionKind
 } from './model';
 export {
 	TaxonomyApiError,
 	archiveCategoryMutationOptions,
+	archiveTagMutationOptions,
 	createCategoryMutationOptions,
+	createTagMutationOptions,
 	deleteCategoryMutationOptions,
+	deleteTagMutationOptions,
 	listCategoriesQueryOptions,
+	listTagsQueryOptions,
 	restoreCategoryMutationOptions,
+	restoreTagMutationOptions,
 	taxonomyKeys,
 	updateCategoryMutationOptions,
+	updateTagMutationOptions,
 	type Category,
 	type CategoryListResponse,
 	type CategoryStatus,
 	type CategoryStatusFilter,
 	type ContentType,
 	type CreateCategoryRequest,
+	type CreateTagRequest,
 	type ListCategoriesParams,
-	type UpdateCategoryRequest
+	type ListTagsParams,
+	type Tag,
+	type TagListResponse,
+	type TagStatus,
+	type TagStatusFilter,
+	type UpdateCategoryRequest,
+	type UpdateTagRequest
 } from './queries';
 export {
 	CategoryManagementPage,
 	type CategoryManagementPageProps
 } from './category-management-page';
+export { TagManagementPage, type TagManagementPageProps } from './tag-management-page';
 export {
 	ConfirmTaxonomyActionDialog,
 	type ConfirmTaxonomyActionDialogProps

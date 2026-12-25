@@ -44,6 +44,11 @@ export const navGroups: NavGroup[] = [
 						title: 'Categories',
 						url: '/admin/taxonomy/categories',
 						icon: RiPriceTag3Line
+					},
+					{
+						title: 'Tags',
+						url: '/admin/taxonomy/tags',
+						icon: RiPriceTag3Line
 					}
 				]
 			}
