@@ -102,7 +102,7 @@ func TestRepository_CreateEmailUniquenessAcrossAllStates(t *testing.T) {
 	assert.True(t, created.MustChangePassword)
 	assert.Nil(t, created.PasswordHash)
 	assert.Nil(t, created.LastLoginAt)
-	assert.Equal(t, []string{staff.RoleOperator, staff.RoleEditor}, created.Roles)
+	assert.Equal(t, []string{staff.RoleEditor, staff.RoleOperator}, created.Roles)
 
 	_, err = repo.Create(ctx, staff.CreateInput{
 		ActorID:     admin.ID,
@@ -132,7 +132,7 @@ func TestRepository_CreateEmailUniquenessAcrossAllStates(t *testing.T) {
 	assert.NotNil(t, deleted.DeletedAt)
 	assert.False(t, deleted.IsActive)
 	assert.True(t, deleted.ResetRequiredBeforeEnable)
-	assert.Equal(t, []string{staff.RoleOperator, staff.RoleEditor}, deleted.Roles)
+	assert.Equal(t, []string{staff.RoleEditor, staff.RoleOperator}, deleted.Roles)
 
 	_, err = repo.Create(ctx, staff.CreateInput{
 		ActorID:     admin.ID,
@@ -148,7 +148,7 @@ func TestRepository_CreateEmailUniquenessAcrossAllStates(t *testing.T) {
 	assert.Nil(t, restored.DeletedAt)
 	assert.False(t, restored.IsActive)
 	assert.True(t, restored.ResetRequiredBeforeEnable)
-	assert.Equal(t, []string{staff.RoleOperator, staff.RoleEditor}, restored.Roles)
+	assert.Equal(t, []string{staff.RoleEditor, staff.RoleOperator}, restored.Roles)
 
 	_, err = repo.Enable(ctx, admin.ID, created.ID)
 	assert.ErrorIs(t, err, staff.ErrResetRequiredToEnable)
@@ -222,7 +222,7 @@ func TestRepository_UpdateSessionVersionAndAuditWithoutSecrets(t *testing.T) {
 		Roles:   []string{staff.RoleOperator, staff.RoleEditor},
 	})
 	require.NoError(t, err)
-	assert.Equal(t, []string{staff.RoleOperator, staff.RoleEditor}, roleUpdated.Roles)
+	assert.Equal(t, []string{staff.RoleEditor, staff.RoleOperator}, roleUpdated.Roles)
 	assert.Equal(t, initialVersion+2, roleUpdated.SessionVersion)
 
 	auditEntry, err := repo.RecordAudit(ctx, staff.AuditEntry{

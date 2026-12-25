@@ -253,7 +253,7 @@ func TestStaffAPI_CreateListDetailPaginationAndValidation(t *testing.T) {
 		}, adminCookie)
 		require.Equal(t, http.StatusCreated, rec.Code)
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &lastCreated))
-		assert.Equal(t, openapi.Active, lastCreated.Status)
+		assert.Equal(t, openapi.StaffStatusActive, lastCreated.Status)
 		assert.True(t, lastCreated.IsActive)
 		assert.True(t, lastCreated.MustChangePassword)
 		assert.Nil(t, lastCreated.LastLoginAt)
