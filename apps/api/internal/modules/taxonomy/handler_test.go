@@ -55,7 +55,7 @@ func (u *stubUsageChecker) SetTagCount(tagID string, count int64) {
 	u.tagCounts[tagID] = count
 }
 
-func (u *stubUsageChecker) TagUsageCount(_ context.Context, tagID string) (int64, error) {
+func (u *stubUsageChecker) CountByTagID(_ context.Context, tagID string) (int64, error) {
 	u.mu.RLock()
 	defer u.mu.RUnlock()
 	return u.tagCounts[tagID], nil

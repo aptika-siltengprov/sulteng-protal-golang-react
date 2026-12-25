@@ -88,7 +88,7 @@ func (s *Service) DeleteTag(ctx context.Context, id string) error {
 		return err
 	}
 
-	count, err := s.usage.TagUsageCount(ctx, tag.ID)
+	count, err := s.usage.CountByTagID(ctx, tag.ID)
 	if err != nil {
 		return fmt.Errorf("count tag usage: %w", err)
 	}
@@ -155,7 +155,7 @@ func (s *Service) RestoreTag(ctx context.Context, id string) (Tag, error) {
 }
 
 func (s *Service) withTagUsageCount(ctx context.Context, tag Tag) (Tag, error) {
-	count, err := s.usage.TagUsageCount(ctx, tag.ID)
+	count, err := s.usage.CountByTagID(ctx, tag.ID)
 	if err != nil {
 		return Tag{}, fmt.Errorf("count tag usage: %w", err)
 	}
