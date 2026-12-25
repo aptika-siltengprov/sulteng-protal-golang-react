@@ -4,13 +4,14 @@ import { FacetedFilterPill, type FacetedOption } from '@/components/common/filte
 import {
 	ROLE_LABELS,
 	STAFF_ROLES,
+	STAFF_STATUSES,
+	STATUS_LABELS,
 	type StaffDirectorySearch,
-	type StaffDirectoryTab
+	type StaffStatusValue
 } from './model';
 import type { StaffRole } from './queries';
 
 export interface StaffToolbarProps {
-	tab: StaffDirectoryTab;
 	search: StaffDirectorySearch;
 	activeFilterCount: number;
 	setFilter: <K extends keyof StaffDirectorySearch>(key: K, value: StaffDirectorySearch[K]) => void;
@@ -22,13 +23,12 @@ const ROLE_OPTIONS: FacetedOption[] = STAFF_ROLES.map((role) => ({
 	value: role
 }));
 
-const STATUS_OPTIONS: FacetedOption[] = [
-	{ label: 'Active', value: 'active' },
-	{ label: 'Disabled', value: 'disabled' }
-];
+const STATUS_OPTIONS: FacetedOption[] = STAFF_STATUSES.map((status) => ({
+	label: STATUS_LABELS[status],
+	value: status
+}));
 
 export function StaffToolbar({
-	tab,
 	search,
 	activeFilterCount,
 	setFilter,
@@ -49,17 +49,15 @@ export function StaffToolbar({
 				onRemove={() => setFilter('role', undefined)}
 				icon={<RiUser6Fill />}
 			/>
-			{tab === 'users' ? (
-				<FacetedFilterPill
-					label="Status"
-					value={search.status}
-					placeholder="All statuses"
-					options={STATUS_OPTIONS}
-					onSelect={(val) => setFilter('status', val as 'active' | 'disabled' | undefined)}
-					onRemove={() => setFilter('status', undefined)}
-					icon={<RiAlertFill />}
-				/>
-			) : null}
+			<FacetedFilterPill
+				label="Status"
+				value={search.status}
+				placeholder="All statuses"
+				options={STATUS_OPTIONS}
+				onSelect={(val) => setFilter('status', val as StaffStatusValue | undefined)}
+				onRemove={() => setFilter('status', undefined)}
+				icon={<RiAlertFill />}
+			/>
 		</DataTableSubToolbar>
 	);
 }

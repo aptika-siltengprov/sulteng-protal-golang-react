@@ -6,7 +6,6 @@ import { DataTable } from '@/components/common/data-table';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { StaffMember } from '@/features/auth';
 import { useDebouncedSearchParam } from '@/hooks/use-debounced-search-param';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
@@ -16,16 +15,14 @@ import {
 	DEFAULT_PAGE_SIZE,
 	isAdministrator as hasAdministratorRole,
 	type StaffActionKind,
-	type StaffDirectorySearch,
-	type StaffDirectoryTab
+	type StaffDirectorySearch
 } from './model';
 import {
 	StaffApiError,
 	listStaffMembersQueryOptions,
 	staffKeys,
 	type ListStaffMembersParams,
-	type StaffMemberDetail,
-	type StaffStatus
+	type StaffMemberDetail
 } from './queries';
 import { ResetPasswordDialog } from './reset-password-dialog';
 import { getStaffColumns } from './staff-columns';
@@ -73,17 +70,13 @@ export function StaffManagementPage({
 	} | null>(null);
 
 	const isAdministrator = hasAdministratorRole(currentStaff.roles);
-	const tab: StaffDirectoryTab = searchState.tab === 'deleted' ? 'deleted' : 'users';
 	const page = searchState.page ?? 1;
 	const pageSize = searchState.pageSize ?? DEFAULT_PAGE_SIZE;
-
-	const effectiveStatus: StaffStatus | undefined =
-		tab === 'deleted' ? 'deleted' : searchState.status;
 
 	const params: ListStaffMembersParams = {
 		search: searchState.search?.trim() || undefined,
 		role: searchState.role,
-		status: effectiveStatus,
+		status: searchState.status,
 		page,
 		pageSize
 	};
@@ -133,8 +126,7 @@ export function StaffManagementPage({
 	const totalPages = Math.max(data?.totalPages ?? 1, 1);
 	const error = staffQuery.error instanceof StaffApiError ? staffQuery.error : null;
 
-	const activeFilterCount =
-		(searchState.role ? 1 : 0) + (tab === 'users' && searchState.status ? 1 : 0);
+	const activeFilterCount = (searchState.role ? 1 : 0) + (searchState.status ? 1 : 0);
 	const hasActiveFilters = Boolean(searchState.search?.trim()) || activeFilterCount > 0;
 
 	const setFilter = <K extends keyof StaffDirectorySearch>(
@@ -200,9 +192,7 @@ export function StaffManagementPage({
 
 	const emptyMessage = hasActiveFilters
 		? 'No Staff Members match the current search and filters.'
-		: tab === 'deleted'
-			? 'No deleted Staff Members.'
-			: 'No Staff Members found.';
+		: 'No Staff Members found.';
 
 	return (
 		<>
@@ -214,26 +204,6 @@ export function StaffManagementPage({
 			</HeaderActions>
 
 			<section className="flex flex-col gap-4">
-				<Tabs
-					value={tab}
-					onValueChange={(value) => {
-						const nextTab = value as StaffDirectoryTab;
-						navigateSearch({
-							search: (prev) => ({
-								...prev,
-								tab: nextTab === 'deleted' ? 'deleted' : undefined,
-								status: nextTab === 'deleted' ? undefined : prev.status,
-								page: 1
-							})
-						});
-					}}
-				>
-					<TabsList>
-						<TabsTrigger value="users">Users</TabsTrigger>
-						<TabsTrigger value="deleted">Deleted</TabsTrigger>
-					</TabsList>
-				</Tabs>
-
 				{error ? (
 					<Alert variant="destructive">
 						<RiErrorWarningLine />
@@ -290,7 +260,6 @@ export function StaffManagementPage({
 						emptyMessage={emptyMessage}
 						subToolbar={
 							<StaffToolbar
-								tab={tab}
 								search={searchState}
 								activeFilterCount={activeFilterCount}
 								setFilter={setFilter}

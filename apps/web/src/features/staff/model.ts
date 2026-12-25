@@ -4,9 +4,6 @@ export { isAdministrator } from '@/features/auth';
 
 export const DEFAULT_PAGE_SIZE = 10;
 
-export const STAFF_DIRECTORY_TABS = ['users', 'deleted'] as const;
-export type StaffDirectoryTab = (typeof STAFF_DIRECTORY_TABS)[number];
-
 export const STAFF_ROLES = ['administrator', 'curator', 'editor'] as const;
 export type StaffRoleValue = (typeof STAFF_ROLES)[number];
 
@@ -14,12 +11,11 @@ export const STAFF_STATUSES = ['active', 'disabled', 'deleted'] as const;
 export type StaffStatusValue = (typeof STAFF_STATUSES)[number];
 
 export interface StaffDirectorySearch {
-	tab?: StaffDirectoryTab;
 	page?: number;
 	pageSize?: number;
 	search?: string;
 	role?: StaffRoleValue;
-	status?: 'active' | 'disabled';
+	status?: StaffStatusValue;
 }
 
 export type StaffActionKind = 'disable' | 'enable' | 'delete' | 'restore';

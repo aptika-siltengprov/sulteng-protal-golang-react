@@ -2,8 +2,8 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { authKeys } from '@/features/auth';
 import {
 	DEFAULT_PAGE_SIZE,
-	STAFF_DIRECTORY_TABS,
 	STAFF_ROLES,
+	STAFF_STATUSES,
 	StaffManagementPage,
 	isAdministrator,
 	listStaffMembersQueryOptions,
@@ -18,20 +18,13 @@ export const Route = createFileRoute('/admin/users')({
 		title: 'User Management',
 		description: 'Manage Staff Members, Roles, and password access.'
 	},
-	validateSearch: (search: Record<string, unknown>): StaffDirectorySearch => {
-		const tab = asOptionalEnum(search.tab, STAFF_DIRECTORY_TABS);
-		return {
-			tab: tab === 'deleted' ? 'deleted' : undefined,
-			page: asOptionalInt(search.page),
-			pageSize: asPageSize(search.pageSize),
-			search: asOptionalString(search.search),
-			role: asOptionalEnum(search.role, STAFF_ROLES),
-			status:
-				tab === 'deleted'
-					? undefined
-					: asOptionalEnum(search.status, ['active', 'disabled'] as const)
-		};
-	},
+	validateSearch: (search: Record<string, unknown>): StaffDirectorySearch => ({
+		page: asOptionalInt(search.page),
+		pageSize: asPageSize(search.pageSize),
+		search: asOptionalString(search.search),
+		role: asOptionalEnum(search.role, STAFF_ROLES),
+		status: asOptionalEnum(search.status, STAFF_STATUSES)
+	}),
 	loaderDeps: ({ search }) => search,
 	loader: async ({ context, deps }) => {
 		if (!isAdministrator(context.staffMember.roles)) {
@@ -45,7 +38,7 @@ export const Route = createFileRoute('/admin/users')({
 						pageSize: deps.pageSize ?? DEFAULT_PAGE_SIZE,
 						search: deps.search,
 						role: deps.role,
-						status: deps.tab === 'deleted' ? 'deleted' : deps.status
+						status: deps.status
 					},
 					context.apiClient
 				)

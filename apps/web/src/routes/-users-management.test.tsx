@@ -257,7 +257,7 @@ describe('User Management access control', () => {
 	});
 });
 
-describe('User Management directory, filters, tabs, and error states', () => {
+describe('User Management directory, filters, and error states', () => {
 	afterEach(() => {
 		cleanup();
 		vi.unstubAllGlobals();
@@ -332,7 +332,8 @@ describe('User Management directory, filters, tabs, and error states', () => {
 			expect(requests.some((u) => u.searchParams.get('page') === '2')).toBe(true);
 		});
 
-		await user.click(screen.getByRole('tab', { name: 'Deleted' }));
+		await user.click(screen.getByRole('button', { name: 'Filter by Status' }));
+		await user.click(await screen.findByRole('menuitem', { name: 'Deleted' }));
 		const deletedRow = (await screen.findByText('Katherine Johnson')).closest('tr')!;
 		expect(within(deletedRow).getByText('Deleted')).toBeInTheDocument();
 		expect(requests.some((u) => u.searchParams.get('status') === 'deleted')).toBe(true);
@@ -749,7 +750,8 @@ describe('User Management lifecycle actions and protections', () => {
 		expect(resetBodies).toHaveLength(1);
 		expect(typeof resetBodies[0]?.temporaryPassword).toBe('string');
 
-		await user.click(screen.getByRole('tab', { name: 'Deleted' }));
+		await user.click(screen.getByRole('button', { name: 'Filter by Status' }));
+		await user.click(await screen.findByRole('menuitem', { name: 'Deleted' }));
 		const deletedRow = (await screen.findByText('Katherine Johnson')).closest('tr')!;
 		const rowButtons = within(deletedRow).getAllByRole('button');
 		expect(rowButtons).toHaveLength(1);
@@ -763,7 +765,8 @@ describe('User Management lifecycle actions and protections', () => {
 		});
 		expect(restoredIds).toEqual([deletedStaffMember.id]);
 
-		await user.click(screen.getByRole('tab', { name: 'Users' }));
+		await user.click(screen.getByRole('button', { name: 'Filter by Status' }));
+		await user.click(await screen.findByRole('menuitem', { name: 'Clear filter' }));
 		const restoredRow = (await screen.findByText('Katherine Johnson')).closest('tr')!;
 		expect(within(restoredRow).getByRole('button', { name: 'Enable' })).toBeDisabled();
 		await user.click(within(restoredRow).getByRole('button', { name: 'Reset password' }));
