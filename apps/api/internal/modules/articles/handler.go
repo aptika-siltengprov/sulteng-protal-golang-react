@@ -41,21 +41,21 @@ func (h *Handler) requireEditor(ctx context.Context) (StaffIdentity, *openapi.Pr
 	})
 	if err != nil {
 		if errors.Is(err, platformauth.ErrUnauthorized) {
-			p := unauthorizedProblem()
+			p := httpserver.UnauthorizedProblem()
 			return StaffIdentity{}, &p, nil
 		}
 		if errors.Is(err, ErrPasswordChangeRequired) {
-			p := passwordChangeRequiredProblem()
+			p := httpserver.PasswordChangeRequiredProblem()
 			return StaffIdentity{}, &p, nil
 		}
 		return StaffIdentity{}, nil, err
 	}
 	if !ok {
-		p := unauthorizedProblem()
+		p := httpserver.UnauthorizedProblem()
 		return StaffIdentity{}, &p, nil
 	}
 	if !identity.CanManageArticles() {
-		p := forbiddenProblem("Administrator or editor access required.")
+		p := httpserver.ForbiddenProblem("Administrator or editor access required.")
 		return StaffIdentity{}, &p, nil
 	}
 	return identity, nil, nil
@@ -102,7 +102,7 @@ func (h *Handler) ListArticles(ctx context.Context, request openapi.ListArticles
 		var valErr ValidationError
 		if errors.As(err, &valErr) {
 			return openapi.ListArticles422ApplicationProblemPlusJSONResponse(
-				validationProblem(valErr.Detail, "/api/v1/articles"),
+				httpserver.ValidationProblem(valErr.Detail, "/api/v1/articles"),
 			), nil
 		}
 		return nil, err
@@ -128,7 +128,7 @@ func (h *Handler) CreateArticle(ctx context.Context, request openapi.CreateArtic
 	}
 	if request.Body == nil {
 		return openapi.CreateArticle422ApplicationProblemPlusJSONResponse(
-			validationProblem("Request body is required.", "/api/v1/articles"),
+			httpserver.ValidationProblem("Request body is required.", "/api/v1/articles"),
 		), nil
 	}
 
@@ -157,13 +157,13 @@ func (h *Handler) CreateArticle(ctx context.Context, request openapi.CreateArtic
 	if err != nil {
 		if errors.Is(err, ErrSlugTaken) {
 			return openapi.CreateArticle409ApplicationProblemPlusJSONResponse(
-				conflictProblem(err.Error(), "/api/v1/articles"),
+				httpserver.ConflictProblem(err.Error(), "/api/v1/articles"),
 			), nil
 		}
 		var valErr ValidationError
 		if errors.As(err, &valErr) {
 			return openapi.CreateArticle422ApplicationProblemPlusJSONResponse(
-				validationProblem(valErr.Detail, "/api/v1/articles"),
+				httpserver.ValidationProblem(valErr.Detail, "/api/v1/articles"),
 			), nil
 		}
 		return nil, err
@@ -193,7 +193,7 @@ func (h *Handler) GetArticle(ctx context.Context, request openapi.GetArticleRequ
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
 			return openapi.GetArticle404ApplicationProblemPlusJSONResponse(
-				notFoundProblem("/api/v1/articles/" + idStr),
+				httpserver.NotFoundProblem("Article not found.", "/api/v1/articles/"+idStr),
 			), nil
 		}
 		return nil, err
@@ -221,7 +221,7 @@ func (h *Handler) UpdateArticle(ctx context.Context, request openapi.UpdateArtic
 	instance := "/api/v1/articles/" + idStr
 	if request.Body == nil {
 		return openapi.UpdateArticle422ApplicationProblemPlusJSONResponse(
-			validationProblem("Request body is required.", instance),
+			httpserver.ValidationProblem("Request body is required.", instance),
 		), nil
 	}
 
@@ -248,14 +248,14 @@ func (h *Handler) UpdateArticle(ctx context.Context, request openapi.UpdateArtic
 	art, err := h.service.Update(ctx, input)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
-			return openapi.UpdateArticle404ApplicationProblemPlusJSONResponse(notFoundProblem(instance)), nil
+			return openapi.UpdateArticle404ApplicationProblemPlusJSONResponse(httpserver.NotFoundProblem("Article not found.", instance)), nil
 		}
 		if errors.Is(err, ErrSlugTaken) {
-			return openapi.UpdateArticle409ApplicationProblemPlusJSONResponse(conflictProblem(err.Error(), instance)), nil
+			return openapi.UpdateArticle409ApplicationProblemPlusJSONResponse(httpserver.ConflictProblem(err.Error(), instance)), nil
 		}
 		var valErr ValidationError
 		if errors.As(err, &valErr) {
-			return openapi.UpdateArticle422ApplicationProblemPlusJSONResponse(validationProblem(valErr.Detail, instance)), nil
+			return openapi.UpdateArticle422ApplicationProblemPlusJSONResponse(httpserver.ValidationProblem(valErr.Detail, instance)), nil
 		}
 		return nil, err
 	}
@@ -284,7 +284,7 @@ func (h *Handler) ArchiveArticle(ctx context.Context, request openapi.ArchiveArt
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
 			return openapi.ArchiveArticle404ApplicationProblemPlusJSONResponse(
-				notFoundProblem("/api/v1/articles/" + idStr + "/archive"),
+				httpserver.NotFoundProblem("Article not found.", "/api/v1/articles/"+idStr+"/archive"),
 			), nil
 		}
 		return nil, err
@@ -314,7 +314,7 @@ func (h *Handler) RestoreArticle(ctx context.Context, request openapi.RestoreArt
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
 			return openapi.RestoreArticle404ApplicationProblemPlusJSONResponse(
-				notFoundProblem("/api/v1/articles/" + idStr + "/restore"),
+				httpserver.NotFoundProblem("Article not found.", "/api/v1/articles/"+idStr+"/restore"),
 			), nil
 		}
 		return nil, err
@@ -353,7 +353,7 @@ func (h *Handler) ListPublicArticles(ctx context.Context, request openapi.ListPu
 		var valErr ValidationError
 		if errors.As(err, &valErr) {
 			return openapi.ListPublicArticles422ApplicationProblemPlusJSONResponse(
-				validationProblem(valErr.Detail, "/api/v1/public/articles"),
+				httpserver.ValidationProblem(valErr.Detail, "/api/v1/public/articles"),
 			), nil
 		}
 		return nil, err
@@ -371,7 +371,7 @@ func (h *Handler) GetPublicArticleBySlug(ctx context.Context, request openapi.Ge
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
 			return openapi.GetPublicArticleBySlug404ApplicationProblemPlusJSONResponse(
-				notFoundProblem("/api/v1/public/articles/" + request.Slug),
+				httpserver.NotFoundProblem("Article not found.", "/api/v1/public/articles/"+request.Slug),
 			), nil
 		}
 		return nil, err
@@ -463,15 +463,17 @@ func toArticleDTO(art Article) (openapi.Article, error) {
 	}
 	if art.CreatedBy != nil {
 		uid, parseErr := uuid.Parse(*art.CreatedBy)
-		if parseErr == nil {
-			dto.CreatedBy = &uid
+		if parseErr != nil {
+			return openapi.Article{}, fmt.Errorf("parse createdBy uuid: %w", parseErr)
 		}
+		dto.CreatedBy = &uid
 	}
 	if art.UpdatedBy != nil {
 		uid, parseErr := uuid.Parse(*art.UpdatedBy)
-		if parseErr == nil {
-			dto.UpdatedBy = &uid
+		if parseErr != nil {
+			return openapi.Article{}, fmt.Errorf("parse updatedBy uuid: %w", parseErr)
 		}
+		dto.UpdatedBy = &uid
 	}
 	return dto, nil
 }
@@ -487,28 +489,4 @@ func toTaxonomyRefDTO(ref TaxonomyRef) (openapi.ArticleTaxonomyRef, error) {
 		Slug:   ref.Slug,
 		Status: openapi.CategoryStatus(ref.Status()),
 	}, nil
-}
-
-func unauthorizedProblem() openapi.ProblemDetails {
-	return httpserver.UnauthorizedProblem()
-}
-
-func forbiddenProblem(detail string) openapi.ProblemDetails {
-	return httpserver.ForbiddenProblem(detail)
-}
-
-func passwordChangeRequiredProblem() openapi.ProblemDetails {
-	return httpserver.PasswordChangeRequiredProblem()
-}
-
-func notFoundProblem(instance string) openapi.ProblemDetails {
-	return httpserver.NotFoundProblem("Article not found.", instance)
-}
-
-func conflictProblem(detail, instance string) openapi.ProblemDetails {
-	return httpserver.ConflictProblem(detail, instance)
-}
-
-func validationProblem(detail, instance string) openapi.ProblemDetails {
-	return httpserver.ValidationProblem(detail, instance)
 }

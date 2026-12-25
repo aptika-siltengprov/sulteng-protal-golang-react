@@ -8,7 +8,6 @@ import {
 	RiRestartLine
 } from '@remixicon/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { format } from 'date-fns';
 import { useMemo, useState, type FormEvent } from 'react';
 import { HeaderActions } from '@/components/common/app-shell/header-actions-context';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -28,6 +27,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { canManageArticles, type StaffMember } from '@/features/auth';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
+import { formatTimestamp } from './format';
 import {
 	ARTICLE_STATUSES,
 	ARTICLE_STATUS_LABELS,
@@ -98,11 +98,16 @@ function buildInitialValues(article?: PortalArticle): ArticleFormInput {
 	};
 }
 
-function formatTimestamp(iso?: string | null): string {
-	if (!iso) return '—';
-	const date = new Date(iso);
-	if (Number.isNaN(date.getTime())) return iso;
-	return format(date, 'MMM d, yyyy HH:mm');
+function buildArticlePayload(data: ArticleFormInput) {
+	return {
+		title: data.title,
+		...(data.slug ? { slug: data.slug } : {}),
+		excerpt: data.excerpt || null,
+		body: data.body || null,
+		coverImageUrl: data.coverImageUrl || null,
+		categoryId: data.categoryId || null,
+		tagIds: data.tagIds
+	};
 }
 
 export function ArticleFormPage({
@@ -278,18 +283,13 @@ function ArticleFormInner({
 		}
 
 		const data = parsed.data;
+		const payload = buildArticlePayload(data);
 		try {
 			if (article) {
 				const saved = await updateMutation.mutateAsync({
 					id: article.id,
 					body: {
-						title: data.title,
-						...(data.slug ? { slug: data.slug } : {}),
-						excerpt: data.excerpt || null,
-						body: data.body || null,
-						coverImageUrl: data.coverImageUrl || null,
-						categoryId: data.categoryId || null,
-						tagIds: data.tagIds,
+						...payload,
 						...(isArchived ? {} : { status: data.status })
 					}
 				});
@@ -297,13 +297,7 @@ function ArticleFormInner({
 				onSaved(saved);
 			} else {
 				const saved = await createMutation.mutateAsync({
-					title: data.title,
-					...(data.slug ? { slug: data.slug } : {}),
-					excerpt: data.excerpt || null,
-					body: data.body || null,
-					coverImageUrl: data.coverImageUrl || null,
-					categoryId: data.categoryId || null,
-					tagIds: data.tagIds,
+					...payload,
 					status: data.status
 				});
 				invalidate();

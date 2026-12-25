@@ -6,9 +6,9 @@ import {
 	RiRestartLine
 } from '@remixicon/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { format } from 'date-fns';
 import { TableActions, type TableAction } from '@/components/common/table-actions';
 import { Badge } from '@/components/ui/badge';
+import { formatTimestamp } from './format';
 import { ARTICLE_STATUS_LABELS } from './model';
 import type { PortalArticle } from './queries';
 
@@ -18,13 +18,6 @@ export interface ArticleColumnHandlers {
 	onSetDraft: (article: PortalArticle) => void;
 	onArchive: (article: PortalArticle) => void;
 	onRestore: (article: PortalArticle) => void;
-}
-
-function formatTimestamp(iso?: string | null): string {
-	if (!iso) return '—';
-	const date = new Date(iso);
-	if (Number.isNaN(date.getTime())) return iso;
-	return format(date, 'MMM d, yyyy HH:mm');
 }
 
 export function getArticleColumns(handlers: ArticleColumnHandlers): ColumnDef<PortalArticle>[] {
