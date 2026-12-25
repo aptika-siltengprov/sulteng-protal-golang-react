@@ -18,6 +18,7 @@ import { apiClient as defaultApiClient } from '@/lib/api/client';
 export interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
 	isAdministrator?: boolean;
 	canManageTaxonomy?: boolean;
+	canManageEvents?: boolean;
 	isPending?: boolean;
 	user?: {
 		name: string;
@@ -31,6 +32,7 @@ export interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
 export function AppSidebar({
 	isAdministrator = false,
 	canManageTaxonomy = false,
+	canManageEvents = false,
 	isPending = false,
 	user,
 	client = defaultApiClient,
@@ -41,7 +43,10 @@ export function AppSidebar({
 		.map((group) => ({
 			...group,
 			items: group.items.filter(
-				(item) => (!item.adminOnly || isAdministrator) && (!item.taxonomyOnly || canManageTaxonomy)
+				(item) =>
+					(!item.adminOnly || isAdministrator) &&
+					(!item.taxonomyOnly || canManageTaxonomy) &&
+					(!item.eventsOnly || canManageEvents)
 			)
 		}))
 		.filter((group) => group.items.length > 0);

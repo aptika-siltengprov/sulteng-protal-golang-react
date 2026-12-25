@@ -1,0 +1,319 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+	createMemoryHistory,
+	createRootRouteWithContext,
+	createRoute,
+	createRouter,
+	Outlet,
+	RouterProvider
+} from '@tanstack/react-router';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { PortalEvent } from '@/features/events';
+import { createApiClient } from '@/lib/api/client';
+import type { RouterContext } from './__root';
+import { Route as AdminRoute } from './admin';
+import { Route as EditEventRoute } from './admin/events/$eventId';
+import { Route as EventsIndexRoute } from './admin/events/index';
+import { Route as NewEventRoute } from './admin/events/new';
+import { Route as IndexRoute } from './admin/index';
+import { Route as LoginRoute } from './login';
+import {
+	adminSession,
+	editorSession,
+	jsonResponse,
+	operatorSession,
+	withAuthSession
+} from './-taxonomy-test-utils';
+
+const sampleEvent: PortalEvent = {
+	id: '11111111-aaaa-1111-aaaa-111111111111',
+	title: 'Digital Public Briefing',
+	slug: 'digital-public-briefing',
+	summary: 'Quarterly portal update',
+	description: 'Detailed plain-text agenda.',
+	startsAt: '2027-05-10T02:00:00Z',
+	endsAt: '2027-05-10T04:00:00Z',
+	isAllDay: false,
+	timezone: 'Asia/Makassar',
+	attendanceMode: 'hybrid',
+	venueName: 'Main Auditorium',
+	venueAddress: 'Jl. Merdeka 1',
+	onlineUrl: 'https://meet.example.go.id/briefing',
+	organizer: 'Diskominfo',
+	coverImageUrl: null,
+	contactInfo: null,
+	registrationUrl: null,
+	categoryId: 'cat-archived-id',
+	category: {
+		id: 'cat-archived-id',
+		name: 'Legacy Briefings',
+		slug: 'legacy-briefings',
+		status: 'archived'
+	},
+	tags: [
+		{
+			id: 'tag-archived-id',
+			name: 'Legacy Tag',
+			slug: 'legacy-tag',
+			status: 'archived'
+		}
+	],
+	status: 'published',
+	publishedAt: '2027-04-01T00:00:00Z',
+	cancelledAt: null,
+	cancellationReason: null,
+	archivedAt: null,
+	createdBy: adminSession.id,
+	updatedBy: adminSession.id,
+	createdAt: '2027-03-01T00:00:00Z',
+	updatedAt: '2027-04-01T00:00:00Z'
+};
+
+function renderEventsApp(initialEntry: string, fetchMock: typeof globalThis.fetch) {
+	vi.stubGlobal('matchMedia', () => ({
+		matches: false,
+		addEventListener: vi.fn(),
+		removeEventListener: vi.fn()
+	}));
+	const rootRoute = createRootRouteWithContext<RouterContext>()({
+		component: () => <Outlet />
+	});
+	const loginRoute = createRoute({
+		getParentRoute: () => rootRoute,
+		path: '/login',
+		validateSearch: LoginRoute.options.validateSearch,
+		component: LoginRoute.options.component
+	});
+	const adminRoute = createRoute({
+		getParentRoute: () => rootRoute,
+		path: '/admin',
+		ssr: false,
+		staticData: AdminRoute.options.staticData,
+		beforeLoad: AdminRoute.options.beforeLoad,
+		component: AdminRoute.options.component
+	});
+	const adminParent = adminRoute as unknown as typeof AdminRoute;
+	const adminIndexRoute = createRoute({
+		getParentRoute: () => adminParent,
+		path: '/',
+		ssr: false,
+		staticData: IndexRoute.options.staticData,
+		component: IndexRoute.options.component
+	});
+	const eventsIndexRoute = createRoute({
+		getParentRoute: () => adminParent,
+		path: '/events/',
+		ssr: false,
+		staticData: EventsIndexRoute.options.staticData,
+		validateSearch: EventsIndexRoute.options.validateSearch,
+		loaderDeps: EventsIndexRoute.options.loaderDeps,
+		loader: EventsIndexRoute.options.loader,
+		component: EventsIndexRoute.options.component
+	});
+	const newEventRoute = createRoute({
+		...NewEventRoute.options,
+		getParentRoute: () => adminParent,
+		path: '/events/new'
+	});
+	const editEventRoute = createRoute({
+		...EditEventRoute.options,
+		getParentRoute: () => adminParent,
+		path: '/events/$eventId'
+	});
+
+	const queryClient = new QueryClient({
+		defaultOptions: {
+			queries: { retry: false },
+			mutations: { retry: false }
+		}
+	});
+	const apiClient = createApiClient({ baseUrl: 'http://localhost', fetch: fetchMock });
+
+	const router = createRouter({
+		routeTree: rootRoute.addChildren([
+			loginRoute,
+			adminRoute.addChildren([adminIndexRoute, eventsIndexRoute, newEventRoute, editEventRoute])
+		]),
+		context: { queryClient, apiClient },
+		history: createMemoryHistory({ initialEntries: [initialEntry] })
+	});
+
+	render(
+		<QueryClientProvider client={queryClient}>
+			<RouterProvider router={router} />
+		</QueryClientProvider>
+	);
+
+	return { router, queryClient };
+}
+
+describe('Events navigation and RBAC', () => {
+	afterEach(() => {
+		cleanup();
+		vi.unstubAllGlobals();
+	});
+
+	it('hides Events navigation and blocks operator-only Staff Members on /admin/events', async () => {
+		const fetchMock = withAuthSession(operatorSession, () => new Response(null, { status: 404 }));
+		const { router } = renderEventsApp('/admin/events', fetchMock);
+		await router.load();
+
+		expect(
+			await screen.findByText(/administrator or editor role is required/i)
+		).toBeInTheDocument();
+		const sidebar = document.querySelector('[data-sidebar="sidebar"]') as HTMLElement;
+		expect(within(sidebar).queryByRole('link', { name: 'Events' })).not.toBeInTheDocument();
+		expect(
+			fetchMock.mock.calls.some(([input]) => (input as Request).url.includes('/api/v1/events'))
+		).toBe(false);
+	});
+
+	it.each([
+		['administrator', adminSession],
+		['editor', editorSession]
+	])('shows Events link in sidebar for %s Role', async (_label, session) => {
+		const fetchMock = withAuthSession(session, (_req, url) => {
+			if (url.pathname === '/api/v1/health') {
+				return jsonResponse({ status: 'ok', database: 'up' });
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		renderEventsApp('/admin', fetchMock);
+		const link = await screen.findByRole('link', { name: 'Events' });
+		expect(link).toBeInTheDocument();
+	});
+});
+
+describe('Events management table and forms', () => {
+	afterEach(() => {
+		cleanup();
+		vi.unstubAllGlobals();
+	});
+
+	it('renders events table and triggers archive action', async () => {
+		const user = userEvent.setup();
+		let archivedCalled = false;
+		const fetchMock = withAuthSession(editorSession, (req, url) => {
+			if (url.pathname === '/api/v1/categories') {
+				return jsonResponse({ items: [] });
+			}
+			if (url.pathname === '/api/v1/events' && req.method === 'GET') {
+				return jsonResponse({
+					items: archivedCalled ? [] : [sampleEvent],
+					page: 1,
+					pageSize: 10,
+					totalItems: archivedCalled ? 0 : 1,
+					totalPages: archivedCalled ? 0 : 1
+				});
+			}
+			if (url.pathname === `/api/v1/events/${sampleEvent.id}/archive` && req.method === 'POST') {
+				archivedCalled = true;
+				return jsonResponse({ ...sampleEvent, archivedAt: '2027-04-02T00:00:00Z' });
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		renderEventsApp('/admin/events', fetchMock);
+		expect(await screen.findByText('Digital Public Briefing')).toBeInTheDocument();
+		expect(screen.getByText('Hybrid')).toBeInTheDocument();
+		expect(screen.getByText('Published')).toBeInTheDocument();
+
+		const row = screen.getByText('Digital Public Briefing').closest('tr')!;
+		await user.hover(row);
+		await user.click(within(row).getByRole('button', { name: /archive/i }));
+
+		await waitFor(() => expect(archivedCalled).toBe(true));
+	});
+
+	it('validates create form client-side and surfaces RFC 9457 conflict errors', async () => {
+		const user = userEvent.setup();
+		const fetchMock = withAuthSession(adminSession, (req, url) => {
+			if (url.pathname === '/api/v1/categories') {
+				return jsonResponse({ items: [] });
+			}
+			if (url.pathname === '/api/v1/tags') {
+				return jsonResponse({ items: [] });
+			}
+			if (url.pathname === '/api/v1/events' && req.method === 'POST') {
+				return jsonResponse(
+					{
+						type: 'https://gov-portal.local/problems/conflict',
+						title: 'Conflict',
+						status: 409,
+						detail: 'event slug is already in use'
+					},
+					409
+				);
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		renderEventsApp('/admin/events/new', fetchMock);
+		await user.click(await screen.findByRole('button', { name: /create event/i }));
+
+		expect(await screen.findByText('Title is required.')).toBeInTheDocument();
+		expect(screen.getByText('Start date and time is required.')).toBeInTheDocument();
+
+		await user.type(screen.getByLabelText('Title'), 'Duplicate Event');
+		await user.type(screen.getByLabelText('Starts at'), '2027-06-01T09:00');
+		await user.click(screen.getByRole('button', { name: /create event/i }));
+
+		expect(await screen.findByText('event slug is already in use')).toBeInTheDocument();
+	});
+
+	it('preserves archived taxonomy options and warns when editing slug of a published event', async () => {
+		const user = userEvent.setup();
+		const fetchMock = withAuthSession(adminSession, (req, url) => {
+			if (url.pathname === `/api/v1/events/${sampleEvent.id}` && req.method === 'GET') {
+				return jsonResponse(sampleEvent);
+			}
+			if (url.pathname === '/api/v1/categories') {
+				return jsonResponse({
+					items: [
+						{
+							id: 'cat-active-id',
+							contentType: 'event',
+							name: 'Workshops',
+							slug: 'workshops',
+							status: 'active',
+							usageCount: 0,
+							createdAt: '2027-01-01T00:00:00Z',
+							updatedAt: '2027-01-01T00:00:00Z'
+						}
+					]
+				});
+			}
+			if (url.pathname === '/api/v1/tags') {
+				return jsonResponse({
+					items: [
+						{
+							id: 'tag-active-id',
+							name: 'Digital',
+							slug: 'digital',
+							status: 'active',
+							usageCount: 0,
+							createdAt: '2027-01-01T00:00:00Z',
+							updatedAt: '2027-01-01T00:00:00Z'
+						}
+					]
+				});
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		renderEventsApp(`/admin/events/${sampleEvent.id}`, fetchMock);
+
+		expect(await screen.findByDisplayValue('Digital Public Briefing')).toBeInTheDocument();
+		expect(screen.getByText('Legacy Briefings (Archived)')).toBeInTheDocument();
+		expect(screen.getByText('Legacy Tag')).toBeInTheDocument();
+
+		const slugInput = screen.getByLabelText(/slug/i);
+		await user.clear(slugInput);
+		await user.type(slugInput, 'new-public-slug');
+
+		expect(await screen.findByText(/changing slug breaks existing links/i)).toBeInTheDocument();
+	});
+});

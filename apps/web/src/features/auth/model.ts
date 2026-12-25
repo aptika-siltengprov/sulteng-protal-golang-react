@@ -42,3 +42,7 @@ export function isAdministrator(roles: readonly string[]): boolean {
 export function canManageTaxonomy(roles: readonly string[]): boolean {
 	return roles.includes('administrator') || roles.includes('operator');
 }
+
+export function canManageEvents(roles: readonly string[]): boolean {
+	return roles.includes('administrator') || roles.includes('editor');
+}

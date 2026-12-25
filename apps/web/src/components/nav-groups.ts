@@ -32,26 +32,24 @@ export const navGroups: NavGroup[] = [
 				title: 'Events',
 				url: '/admin/events',
 				icon: RiCalendarEventLine,
-				badge: 'Soon',
-				disabled: true
+				eventsOnly: true
+			}
+		]
+	},
+	{
+		label: 'taxonomy',
+		items: [
+			{
+				title: 'Categories',
+				url: '/admin/taxonomy/categories',
+				icon: RiPriceTag3Line,
+				taxonomyOnly: true
 			},
 			{
-				title: 'Taxonomy',
-				url: '/admin/taxonomy',
-				icon: RiPriceTag3Line,
-				taxonomyOnly: true,
-				items: [
-					{
-						title: 'Categories',
-						url: '/admin/taxonomy/categories',
-						icon: RiPriceTag3Line
-					},
-					{
-						title: 'Tags',
-						url: '/admin/taxonomy/tags',
-						icon: RiHashtag
-					}
-				]
+				title: 'Tags',
+				url: '/admin/taxonomy/tags',
+				icon: RiHashtag,
+				taxonomyOnly: true
 			}
 		]
 	},
@@ -99,6 +97,8 @@ export function navGroupLabel(label: string): string {
 	switch (label) {
 		case 'main-menu':
 			return 'Main Menu';
+		case 'taxonomy':
+			return 'Taxonomy';
 		case 'administration':
 			return 'Administration';
 		case 'resources':

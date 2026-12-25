@@ -17,6 +17,9 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminProfileRouteImport } from './routes/admin/profile'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
+import { Route as AdminEventsIndexRouteImport } from './routes/admin/events/index'
+import { Route as AdminEventsEventIdRouteImport } from './routes/admin/events/$eventId'
+import { Route as AdminEventsNewRouteImport } from './routes/admin/events/new'
 import { Route as AdminTaxonomyCategoriesRouteImport } from './routes/admin/taxonomy/categories'
 import { Route as AdminTaxonomyTagsRouteImport } from './routes/admin/taxonomy/tags'
 
@@ -60,6 +63,21 @@ const AdminUsersRoute = AdminUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminEventsIndexRoute = AdminEventsIndexRouteImport.update({
+  id: '/events/',
+  path: '/events/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminEventsEventIdRoute = AdminEventsEventIdRouteImport.update({
+  id: '/events/$eventId',
+  path: '/events/$eventId',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminEventsNewRoute = AdminEventsNewRouteImport.update({
+  id: '/events/new',
+  path: '/events/new',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminTaxonomyCategoriesRoute = AdminTaxonomyCategoriesRouteImport.update({
   id: '/taxonomy/categories',
   path: '/taxonomy/categories',
@@ -80,8 +98,11 @@ export interface FileRoutesByFullPath {
   '/admin/profile': typeof AdminProfileRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/': typeof AdminIndexRoute
+  '/admin/events/$eventId': typeof AdminEventsEventIdRoute
+  '/admin/events/new': typeof AdminEventsNewRoute
   '/admin/taxonomy/categories': typeof AdminTaxonomyCategoriesRoute
   '/admin/taxonomy/tags': typeof AdminTaxonomyTagsRoute
+  '/admin/events/': typeof AdminEventsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -91,8 +112,11 @@ export interface FileRoutesByTo {
   '/admin/profile': typeof AdminProfileRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin': typeof AdminIndexRoute
+  '/admin/events/$eventId': typeof AdminEventsEventIdRoute
+  '/admin/events/new': typeof AdminEventsNewRoute
   '/admin/taxonomy/categories': typeof AdminTaxonomyCategoriesRoute
   '/admin/taxonomy/tags': typeof AdminTaxonomyTagsRoute
+  '/admin/events': typeof AdminEventsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -104,8 +128,11 @@ export interface FileRoutesById {
   '/admin/profile': typeof AdminProfileRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/': typeof AdminIndexRoute
+  '/admin/events/$eventId': typeof AdminEventsEventIdRoute
+  '/admin/events/new': typeof AdminEventsNewRoute
   '/admin/taxonomy/categories': typeof AdminTaxonomyCategoriesRoute
   '/admin/taxonomy/tags': typeof AdminTaxonomyTagsRoute
+  '/admin/events/': typeof AdminEventsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -118,8 +145,11 @@ export interface FileRouteTypes {
     | '/admin/profile'
     | '/admin/users'
     | '/admin/'
+    | '/admin/events/$eventId'
+    | '/admin/events/new'
     | '/admin/taxonomy/categories'
     | '/admin/taxonomy/tags'
+    | '/admin/events/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -129,8 +159,11 @@ export interface FileRouteTypes {
     | '/admin/profile'
     | '/admin/users'
     | '/admin'
+    | '/admin/events/$eventId'
+    | '/admin/events/new'
     | '/admin/taxonomy/categories'
     | '/admin/taxonomy/tags'
+    | '/admin/events'
   id:
     | '__root__'
     | '/'
@@ -141,8 +174,11 @@ export interface FileRouteTypes {
     | '/admin/profile'
     | '/admin/users'
     | '/admin/'
+    | '/admin/events/$eventId'
+    | '/admin/events/new'
     | '/admin/taxonomy/categories'
     | '/admin/taxonomy/tags'
+    | '/admin/events/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -211,6 +247,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminUsersRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/events/': {
+      id: '/admin/events/'
+      path: '/events'
+      fullPath: '/admin/events/'
+      preLoaderRoute: typeof AdminEventsIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/events/$eventId': {
+      id: '/admin/events/$eventId'
+      path: '/events/$eventId'
+      fullPath: '/admin/events/$eventId'
+      preLoaderRoute: typeof AdminEventsEventIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/events/new': {
+      id: '/admin/events/new'
+      path: '/events/new'
+      fullPath: '/admin/events/new'
+      preLoaderRoute: typeof AdminEventsNewRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/taxonomy/categories': {
       id: '/admin/taxonomy/categories'
       path: '/taxonomy/categories'
@@ -232,16 +289,22 @@ interface AdminRouteChildren {
   AdminProfileRoute: typeof AdminProfileRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminEventsEventIdRoute: typeof AdminEventsEventIdRoute
+  AdminEventsNewRoute: typeof AdminEventsNewRoute
   AdminTaxonomyCategoriesRoute: typeof AdminTaxonomyCategoriesRoute
   AdminTaxonomyTagsRoute: typeof AdminTaxonomyTagsRoute
+  AdminEventsIndexRoute: typeof AdminEventsIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminProfileRoute: AdminProfileRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
+  AdminEventsEventIdRoute: AdminEventsEventIdRoute,
+  AdminEventsNewRoute: AdminEventsNewRoute,
   AdminTaxonomyCategoriesRoute: AdminTaxonomyCategoriesRoute,
   AdminTaxonomyTagsRoute: AdminTaxonomyTagsRoute,
+  AdminEventsIndexRoute: AdminEventsIndexRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)

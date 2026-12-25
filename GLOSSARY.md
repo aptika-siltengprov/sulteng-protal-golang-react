@@ -12,6 +12,18 @@ _Avoid_: Post, blog, story
 A scheduled public activity, such as a briefing, workshop, or community session.
 _Avoid_: Program, activity, session
 
+**Draft Event**:
+An **Event** visible only to authorized **Staff Members** while being prepared for publication.
+
+**Published Event**:
+An **Event** visible to the public on the portal.
+
+**Cancelled Event**:
+A previously announced **Event** marked as no longer taking place while remaining visible to the public for notice.
+
+**Archived Event**:
+An **Event** removed from active management and public visibility while remaining preserved for historical attribution and possible restoration.
+
 **Staff Member**:
 An agency employee or contributor whose access to internal management features is governed by one or more **Roles**.
 _Avoid_: User, account, admin (use **Role** for permissions)

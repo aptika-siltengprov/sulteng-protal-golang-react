@@ -65,9 +65,8 @@ describe('Taxonomy navigation and access control', () => {
 		['administrator', adminSession],
 		['operator', operatorSession]
 	])(
-		'shows collapsible Taxonomy -> Categories link in sidebar for %s Role',
+		'shows Taxonomy group with Categories link in sidebar for %s Role',
 		async (_label, session) => {
-			const user = userEvent.setup();
 			const fetchMock = withAuthSession(session, (_req, url) => {
 				if (url.pathname === '/api/v1/health') {
 					return jsonResponse({ status: 'ok', database: 'up' }, 200);
@@ -77,9 +76,11 @@ describe('Taxonomy navigation and access control', () => {
 
 			renderTaxonomyApp('/admin', fetchMock);
 
-			const taxonomyTrigger = await screen.findByRole('button', { name: 'Taxonomy' });
-			await user.click(taxonomyTrigger);
-			expect(await screen.findByRole('link', { name: 'Categories' })).toBeInTheDocument();
+			const sidebar = (await screen.findByRole('link', { name: 'Categories' })).closest(
+				'[data-sidebar="sidebar"]'
+			) as HTMLElement;
+			expect(within(sidebar).getByText('Taxonomy')).toBeInTheDocument();
+			expect(within(sidebar).getByRole('link', { name: 'Categories' })).toBeInTheDocument();
 		}
 	);
 });

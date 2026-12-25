@@ -227,6 +227,30 @@ func (c *composedServer) ListPublicTags(ctx context.Context, r openapi.ListPubli
 func (c *composedServer) GetPublicTagBySlug(ctx context.Context, r openapi.GetPublicTagBySlugRequestObject) (openapi.GetPublicTagBySlugResponseObject, error) {
 	return c.taxonomyHandler.GetPublicTagBySlug(ctx, r)
 }
+func (c *composedServer) ListEvents(context.Context, openapi.ListEventsRequestObject) (openapi.ListEventsResponseObject, error) {
+	return openapi.ListEvents200JSONResponse{}, nil
+}
+func (c *composedServer) CreateEvent(context.Context, openapi.CreateEventRequestObject) (openapi.CreateEventResponseObject, error) {
+	return openapi.CreateEvent201JSONResponse{}, nil
+}
+func (c *composedServer) GetEvent(context.Context, openapi.GetEventRequestObject) (openapi.GetEventResponseObject, error) {
+	return openapi.GetEvent200JSONResponse{}, nil
+}
+func (c *composedServer) UpdateEvent(context.Context, openapi.UpdateEventRequestObject) (openapi.UpdateEventResponseObject, error) {
+	return openapi.UpdateEvent200JSONResponse{}, nil
+}
+func (c *composedServer) ArchiveEvent(context.Context, openapi.ArchiveEventRequestObject) (openapi.ArchiveEventResponseObject, error) {
+	return openapi.ArchiveEvent200JSONResponse{}, nil
+}
+func (c *composedServer) RestoreEvent(context.Context, openapi.RestoreEventRequestObject) (openapi.RestoreEventResponseObject, error) {
+	return openapi.RestoreEvent200JSONResponse{}, nil
+}
+func (c *composedServer) ListPublicEvents(context.Context, openapi.ListPublicEventsRequestObject) (openapi.ListPublicEventsResponseObject, error) {
+	return openapi.ListPublicEvents200JSONResponse{}, nil
+}
+func (c *composedServer) GetPublicEventBySlug(context.Context, openapi.GetPublicEventBySlugRequestObject) (openapi.GetPublicEventBySlugResponseObject, error) {
+	return openapi.GetPublicEventBySlug200JSONResponse{}, nil
+}
 
 func setupTaxonomyTestServer(t *testing.T) (http.Handler, *stubUsageChecker, func(email, role string) *http.Cookie) {
 	t.Helper()
@@ -338,7 +362,7 @@ func TestTaxonomyAPI_CreateGetSlugNormalizationAndUniqueness(t *testing.T) {
 	require.Equal(t, http.StatusCreated, createRec.Code)
 	var created openapi.Category
 	require.NoError(t, json.Unmarshal(createRec.Body.Bytes(), &created))
-	assert.Equal(t, openapi.Article, created.ContentType)
+	assert.Equal(t, openapi.ContentTypeArticle, created.ContentType)
 	assert.Equal(t, "Public  Announcements!", created.Name)
 	assert.Equal(t, "public-announcements", created.Slug)
 	assert.Equal(t, openapi.CategoryStatusActive, created.Status)

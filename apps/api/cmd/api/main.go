@@ -13,6 +13,7 @@ import (
 	"github.com/go-playground/validator/v10"
 
 	"gov-portal/api/internal/modules/auth"
+	"gov-portal/api/internal/modules/events"
 	"gov-portal/api/internal/modules/health"
 	"gov-portal/api/internal/modules/staff"
 	"gov-portal/api/internal/modules/taxonomy"
@@ -30,6 +31,7 @@ type (
 	authHandler     = auth.Handler
 	staffHandler    = staff.Handler
 	taxonomyHandler = taxonomy.Handler
+	eventsHandler   = events.Handler
 )
 
 // apiServer composes module handlers implementing openapi.StrictServerInterface.
@@ -38,6 +40,7 @@ type apiServer struct {
 	*authHandler
 	*staffHandler
 	*taxonomyHandler
+	*eventsHandler
 }
 
 type staffReaderAdapter struct {
@@ -107,6 +110,29 @@ func (a taxonomyStaffAuthAdapter) GetByID(ctx context.Context, id string) (taxon
 	}, nil
 }
 
+type eventsStaffAuthAdapter struct {
+	repo *staff.Repository
+}
+
+func (a eventsStaffAuthAdapter) GetByID(ctx context.Context, id string) (events.StaffIdentity, error) {
+	member, err := a.repo.GetByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, staff.ErrNotFound) {
+			return events.StaffIdentity{}, events.ErrNotFound
+		}
+		return events.StaffIdentity{}, err
+	}
+	return events.StaffIdentity{
+		ID:                    member.ID,
+		IsActive:              member.IsActive,
+		DeletedAt:             member.DeletedAt,
+		MustChangePassword:    member.MustChangePassword,
+		TempPasswordExpiresAt: member.TempPasswordExpiresAt,
+		SessionVersion:        member.SessionVersion,
+		Roles:                 member.Roles,
+	}, nil
+}
+
 func main() {
 	cfg, err := config.Load()
 	if err != nil {
@@ -151,11 +177,14 @@ func main() {
 		auth.WithPasswordChanger(staffAdapter),
 	)
 
+	eventsRepo := events.NewRepository(pool)
+	eventsSvc := events.NewService(eventsRepo, eventsStaffAuthAdapter{repo: staffRepo})
+
 	taxonomyRepo := taxonomy.NewRepository(pool)
 	taxonomySvc := taxonomy.NewService(
 		taxonomyRepo,
 		taxonomyStaffAuthAdapter{repo: staffRepo},
-		taxonomy.ZeroUsageChecker{},
+		eventsRepo,
 	)
 
 	server := &apiServer{
@@ -168,6 +197,7 @@ func main() {
 		),
 		staffHandler:    staff.NewHandler(staffSvc, sessionMgr),
 		taxonomyHandler: taxonomy.NewHandler(taxonomySvc, sessionMgr),
+		eventsHandler:   events.NewHandler(eventsSvc, sessionMgr),
 	}
 
 	router := httpserver.NewRouter(httpserver.Options{

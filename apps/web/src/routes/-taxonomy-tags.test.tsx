@@ -62,8 +62,7 @@ describe('Tag taxonomy navigation and access control', () => {
 	it.each([
 		['administrator', adminSession],
 		['operator', operatorSession]
-	])('shows collapsible Taxonomy -> Tags link in sidebar for %s Role', async (_label, session) => {
-		const user = userEvent.setup();
+	])('shows Taxonomy group with Tags link in sidebar for %s Role', async (_label, session) => {
 		const fetchMock = withAuthSession(session, (_req, url) => {
 			if (url.pathname === '/api/v1/health') {
 				return jsonResponse({ status: 'ok', database: 'up' }, 200);
@@ -73,9 +72,11 @@ describe('Tag taxonomy navigation and access control', () => {
 
 		renderTaxonomyApp('/admin', fetchMock);
 
-		const taxonomyTrigger = await screen.findByRole('button', { name: 'Taxonomy' });
-		await user.click(taxonomyTrigger);
-		expect(await screen.findByRole('link', { name: 'Tags' })).toBeInTheDocument();
+		const sidebar = (await screen.findByRole('link', { name: 'Tags' })).closest(
+			'[data-sidebar="sidebar"]'
+		) as HTMLElement;
+		expect(within(sidebar).getByText('Taxonomy')).toBeInTheDocument();
+		expect(within(sidebar).getByRole('link', { name: 'Tags' })).toBeInTheDocument();
 	});
 });
 

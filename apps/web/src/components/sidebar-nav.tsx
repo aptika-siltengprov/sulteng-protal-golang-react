@@ -36,6 +36,7 @@ export interface NavItem {
 	disabled?: boolean;
 	adminOnly?: boolean;
 	taxonomyOnly?: boolean;
+	eventsOnly?: boolean;
 	isActive?: boolean;
 	items?: NavItem[];
 }

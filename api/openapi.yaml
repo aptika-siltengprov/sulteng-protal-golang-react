@@ -17,6 +17,8 @@ tags:
     description: Administrator Staff Member directory and lifecycle endpoints
   - name: Taxonomy
     description: Category and Tag management and public taxonomy endpoints
+  - name: Events
+    description: Event management and public read endpoints
 paths:
   /health:
     get:
@@ -1349,6 +1351,388 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
+  /events:
+    get:
+      operationId: listEvents
+      summary: List Events (admin)
+      description: Returns a paginated list of Events for administrator and editor Staff Members.
+      tags:
+        - Events
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/EventStatus"
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: attendanceMode
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/EventAttendanceMode"
+        - name: archived
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        "200":
+          description: Paginated list of Events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventListResponse"
+        "401":
+          description: Unauthenticated
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "403":
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "422":
+          description: Validation error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    post:
+      operationId: createEvent
+      summary: Create an Event
+      description: Creates a new Event (defaults to draft). Requires administrator or editor Role.
+      tags:
+        - Events
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEventRequest"
+      responses:
+        "201":
+          description: Event created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "401":
+          description: Unauthenticated
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "403":
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "409":
+          description: Slug conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "422":
+          description: Validation error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /events/{id}:
+    get:
+      operationId: getEvent
+      summary: Get an Event by ID (admin)
+      description: Returns an Event including Archived Events. Requires administrator or editor Role.
+      tags:
+        - Events
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Event detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "401":
+          description: Unauthenticated
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "403":
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "404":
+          description: Event not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    patch:
+      operationId: updateEvent
+      summary: Update an Event
+      description: Updates attributes, taxonomy attachments, and/or lifecycle status of an Event.
+      tags:
+        - Events
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEventRequest"
+      responses:
+        "200":
+          description: Event updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "401":
+          description: Unauthenticated
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "403":
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "404":
+          description: Event not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "409":
+          description: Slug conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "422":
+          description: Validation error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /events/{id}/archive:
+    post:
+      operationId: archiveEvent
+      summary: Archive an Event
+      description: Soft-archives an Event without changing its lifecycle status.
+      tags:
+        - Events
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Event archived
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "401":
+          description: Unauthenticated
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "403":
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "404":
+          description: Event not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /events/{id}/restore:
+    post:
+      operationId: restoreEvent
+      summary: Restore an Archived Event
+      description: Restores an Archived Event back to its preserved lifecycle status.
+      tags:
+        - Events
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Event restored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "401":
+          description: Unauthenticated
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "403":
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "404":
+          description: Event not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /public/events:
+    get:
+      operationId: listPublicEvents
+      summary: List public Events
+      description: Returns paginated non-archived Published Events and Cancelled Events.
+      tags:
+        - Events
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: categorySlug
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: tagSlug
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: attendanceMode
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/EventAttendanceMode"
+        - name: timeframe
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/EventTimeframe"
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        "200":
+          description: Paginated public Events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventListResponse"
+        "422":
+          description: Validation error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /public/events/{slug}:
+    get:
+      operationId: getPublicEventBySlug
+      summary: Get public Event by slug
+      description: Returns a non-archived Published Event or Cancelled Event by slug.
+      tags:
+        - Events
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Event found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "404":
+          description: Event not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
 components:
   schemas:
     LoginRequest:
@@ -1745,6 +2129,391 @@ components:
           x-go-type-skip-optional-pointer: true
           x-oapi-codegen-extra-tags:
             json: description,omitzero
+    EventStatus:
+      type: string
+      enum:
+        - draft
+        - published
+        - cancelled
+    EventAttendanceMode:
+      type: string
+      enum:
+        - in_person
+        - online
+        - hybrid
+    EventTimeframe:
+      type: string
+      enum:
+        - upcoming
+        - past
+        - all
+    EventTaxonomyRef:
+      type: object
+      required:
+        - id
+        - name
+        - slug
+        - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        status:
+          $ref: "#/components/schemas/CategoryStatus"
+    Event:
+      type: object
+      required:
+        - id
+        - title
+        - slug
+        - startsAt
+        - isAllDay
+        - timezone
+        - attendanceMode
+        - status
+        - tags
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        slug:
+          type: string
+        summary:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+          nullable: true
+        isAllDay:
+          type: boolean
+        timezone:
+          type: string
+        attendanceMode:
+          $ref: "#/components/schemas/EventAttendanceMode"
+        venueName:
+          type: string
+          nullable: true
+        venueAddress:
+          type: string
+          nullable: true
+        onlineUrl:
+          type: string
+          nullable: true
+        organizer:
+          type: string
+          nullable: true
+        coverImageUrl:
+          type: string
+          nullable: true
+        contactInfo:
+          type: string
+          nullable: true
+        registrationUrl:
+          type: string
+          nullable: true
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+        category:
+          $ref: "#/components/schemas/EventTaxonomyRef"
+        tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/EventTaxonomyRef"
+        status:
+          $ref: "#/components/schemas/EventStatus"
+        publishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        cancelledAt:
+          type: string
+          format: date-time
+          nullable: true
+        cancellationReason:
+          type: string
+          nullable: true
+        archivedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdBy:
+          type: string
+          format: uuid
+          nullable: true
+        updatedBy:
+          type: string
+          format: uuid
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    EventListResponse:
+      type: object
+      required:
+        - items
+        - page
+        - pageSize
+        - totalItems
+        - totalPages
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Event"
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalItems:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    CreateEventRequest:
+      type: object
+      required:
+        - title
+        - startsAt
+      properties:
+        title:
+          type: string
+        slug:
+          type: string
+          nullable: true
+        summary:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+          nullable: true
+        isAllDay:
+          type: boolean
+        timezone:
+          type: string
+        attendanceMode:
+          $ref: "#/components/schemas/EventAttendanceMode"
+        venueName:
+          type: string
+          nullable: true
+        venueAddress:
+          type: string
+          nullable: true
+        onlineUrl:
+          type: string
+          nullable: true
+        organizer:
+          type: string
+          nullable: true
+        coverImageUrl:
+          type: string
+          nullable: true
+        contactInfo:
+          type: string
+          nullable: true
+        registrationUrl:
+          type: string
+          nullable: true
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+        tagIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        status:
+          $ref: "#/components/schemas/EventStatus"
+        cancellationReason:
+          type: string
+          nullable: true
+    UpdateEventRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          x-go-type: jsonfield.NullableString
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: title,omitzero
+        slug:
+          type: string
+          x-go-type: jsonfield.NullableString
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: slug,omitzero
+        summary:
+          type: string
+          nullable: true
+          x-go-type: jsonfield.NullableString
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: summary,omitzero
+        description:
+          type: string
+          nullable: true
+          x-go-type: jsonfield.NullableString
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: description,omitzero
+        startsAt:
+          type: string
+          format: date-time
+          x-go-type: jsonfield.NullableString
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: startsAt,omitzero
+        endsAt:
+          type: string
+          format: date-time
+          nullable: true
+          x-go-type: jsonfield.NullableString
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: endsAt,omitzero
+        isAllDay:
+          type: boolean
+        timezone:
+          type: string
+          x-go-type: jsonfield.NullableString
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: timezone,omitzero
+        attendanceMode:
+          $ref: "#/components/schemas/EventAttendanceMode"
+        venueName:
+          type: string
+          nullable: true
+          x-go-type: jsonfield.NullableString
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: venueName,omitzero
+        venueAddress:
+          type: string
+          nullable: true
+          x-go-type: jsonfield.NullableString
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: venueAddress,omitzero
+        onlineUrl:
+          type: string
+          nullable: true
+          x-go-type: jsonfield.NullableString
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: onlineUrl,omitzero
+        organizer:
+          type: string
+          nullable: true
+          x-go-type: jsonfield.NullableString
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: organizer,omitzero
+        coverImageUrl:
+          type: string
+          nullable: true
+          x-go-type: jsonfield.NullableString
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: coverImageUrl,omitzero
+        contactInfo:
+          type: string
+          nullable: true
+          x-go-type: jsonfield.NullableString
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: contactInfo,omitzero
+        registrationUrl:
+          type: string
+          nullable: true
+          x-go-type: jsonfield.NullableString
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: registrationUrl,omitzero
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+          x-go-type: jsonfield.NullableString
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: categoryId,omitzero
+        tagIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        status:
+          $ref: "#/components/schemas/EventStatus"
+        cancellationReason:
+          type: string
+          nullable: true
+          x-go-type: jsonfield.NullableString
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: cancellationReason,omitzero
     HealthResponse:
       type: object
       required:

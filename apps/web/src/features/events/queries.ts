@@ -1,0 +1,192 @@
+import { mutationOptions, queryOptions } from '@tanstack/react-query';
+import { extractProblemMessage, type ProblemDetailsLike } from '@/features/auth';
+import { apiClient as defaultApiClient } from '@/lib/api/client';
+import type { components } from '@/lib/api/schema';
+
+export type PortalEvent = components['schemas']['Event'];
+export type EventListResponse = components['schemas']['EventListResponse'];
+export type EventStatus = components['schemas']['EventStatus'];
+export type EventAttendanceMode = components['schemas']['EventAttendanceMode'];
+export type EventTaxonomyRef = components['schemas']['EventTaxonomyRef'];
+export type CreateEventRequest = components['schemas']['CreateEventRequest'];
+export type UpdateEventRequest = components['schemas']['UpdateEventRequest'];
+
+export interface ListEventsParams {
+	search?: string;
+	status?: EventStatus;
+	categoryId?: string;
+	attendanceMode?: EventAttendanceMode;
+	archived?: boolean;
+	page?: number;
+	pageSize?: number;
+}
+
+export const eventKeys = {
+	all: ['events'] as const,
+	lists: () => [...eventKeys.all, 'list'] as const,
+	list: (params: ListEventsParams) => [...eventKeys.lists(), params] as const,
+	details: () => [...eventKeys.all, 'detail'] as const,
+	detail: (id: string) => [...eventKeys.details(), id] as const,
+	eventCategories: () => [...eventKeys.all, 'event-categories'] as const,
+	activeTags: () => [...eventKeys.all, 'active-tags'] as const
+};
+
+export class EventApiError extends Error {
+	status: number;
+	type?: string;
+	title?: string;
+
+	constructor(message: string, status: number, type?: string, title?: string) {
+		super(message);
+		this.name = 'EventApiError';
+		this.status = status;
+		this.type = type;
+		this.title = title;
+	}
+}
+
+async function sendRequest<T>(request: () => Promise<T>): Promise<T> {
+	try {
+		return await request();
+	} catch {
+		throw new EventApiError('Unable to reach the server. Please try again.', 0);
+	}
+}
+
+function toEventApiError(error: unknown, status: number, fallback: string): EventApiError {
+	const problem = error as (ProblemDetailsLike & { type?: string }) | undefined;
+	return new EventApiError(
+		extractProblemMessage(problem, fallback),
+		status,
+		problem?.type,
+		problem?.title
+	);
+}
+
+function unwrapEventResponse<T>(
+	result: { data?: T; error?: unknown; response: Response },
+	fallback: string
+): T {
+	if (result.error || !result.data) {
+		throw toEventApiError(result.error, result.response.status, fallback);
+	}
+	return result.data;
+}
+
+export function listEventsQueryOptions(
+	params: ListEventsParams,
+	client: typeof defaultApiClient = defaultApiClient
+) {
+	return queryOptions({
+		queryKey: eventKeys.list(params),
+		queryFn: async () => {
+			const res = await sendRequest(() =>
+				client.GET('/events', {
+					params: {
+						query: {
+							search: params.search || undefined,
+							status: params.status || undefined,
+							categoryId: params.categoryId || undefined,
+							attendanceMode: params.attendanceMode || undefined,
+							archived: params.archived ?? false,
+							page: params.page ?? 1,
+							pageSize: params.pageSize ?? 10
+						}
+					}
+				})
+			);
+			return unwrapEventResponse(res, 'Failed to load events.');
+		}
+	});
+}
+
+export function getEventQueryOptions(
+	id: string,
+	client: typeof defaultApiClient = defaultApiClient
+) {
+	return queryOptions({
+		queryKey: eventKeys.detail(id),
+		queryFn: async () => {
+			const res = await sendRequest(() =>
+				client.GET('/events/{id}', {
+					params: { path: { id } }
+				})
+			);
+			return unwrapEventResponse(res, 'Failed to load event.');
+		}
+	});
+}
+
+export function listActiveEventCategoriesQueryOptions(
+	client: typeof defaultApiClient = defaultApiClient
+) {
+	return queryOptions({
+		queryKey: eventKeys.eventCategories(),
+		queryFn: async () => {
+			const res = await sendRequest(() =>
+				client.GET('/categories', {
+					params: {
+						query: { contentType: 'event', status: 'active' }
+					}
+				})
+			);
+			return unwrapEventResponse(res, 'Failed to load event categories.');
+		}
+	});
+}
+
+export function listActiveTagsQueryOptions(client: typeof defaultApiClient = defaultApiClient) {
+	return queryOptions({
+		queryKey: eventKeys.activeTags(),
+		queryFn: async () => {
+			const res = await sendRequest(() =>
+				client.GET('/tags', {
+					params: { query: { status: 'active' } }
+				})
+			);
+			return unwrapEventResponse(res, 'Failed to load tags.');
+		}
+	});
+}
+
+export function createEventMutationOptions(client: typeof defaultApiClient = defaultApiClient) {
+	return mutationOptions({
+		mutationFn: async (body: CreateEventRequest) => {
+			const res = await sendRequest(() => client.POST('/events', { body }));
+			return unwrapEventResponse(res, 'Failed to create event.');
+		}
+	});
+}
+
+export function updateEventMutationOptions(client: typeof defaultApiClient = defaultApiClient) {
+	return mutationOptions({
+		mutationFn: async ({ id, body }: { id: string; body: UpdateEventRequest }) => {
+			const res = await sendRequest(() =>
+				client.PATCH('/events/{id}', { params: { path: { id } }, body })
+			);
+			return unwrapEventResponse(res, 'Failed to update event.');
+		}
+	});
+}
+
+export function archiveEventMutationOptions(client: typeof defaultApiClient = defaultApiClient) {
+	return mutationOptions({
+		mutationFn: async (id: string) => {
+			const res = await sendRequest(() =>
+				client.POST('/events/{id}/archive', { params: { path: { id } } })
+			);
+			return unwrapEventResponse(res, 'Failed to archive event.');
+		}
+	});
+}
+
+export function restoreEventMutationOptions(client: typeof defaultApiClient = defaultApiClient) {
+	return mutationOptions({
+		mutationFn: async (id: string) => {
+			const res = await sendRequest(() =>
+				client.POST('/events/{id}/restore', { params: { path: { id } } })
+			);
+			return unwrapEventResponse(res, 'Failed to restore event.');
+		}
+	});
+}

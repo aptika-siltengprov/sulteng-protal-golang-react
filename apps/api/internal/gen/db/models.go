@@ -19,6 +19,41 @@ type Category struct {
 	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
 }
 
+type Event struct {
+	ID                 pgtype.UUID        `json:"id"`
+	Title              string             `json:"title"`
+	Slug               string             `json:"slug"`
+	Summary            pgtype.Text        `json:"summary"`
+	Description        pgtype.Text        `json:"description"`
+	StartsAt           pgtype.Timestamptz `json:"starts_at"`
+	EndsAt             pgtype.Timestamptz `json:"ends_at"`
+	IsAllDay           bool               `json:"is_all_day"`
+	Timezone           string             `json:"timezone"`
+	AttendanceMode     string             `json:"attendance_mode"`
+	VenueName          pgtype.Text        `json:"venue_name"`
+	VenueAddress       pgtype.Text        `json:"venue_address"`
+	OnlineUrl          pgtype.Text        `json:"online_url"`
+	Organizer          pgtype.Text        `json:"organizer"`
+	CoverImageUrl      pgtype.Text        `json:"cover_image_url"`
+	ContactInfo        pgtype.Text        `json:"contact_info"`
+	RegistrationUrl    pgtype.Text        `json:"registration_url"`
+	CategoryID         pgtype.UUID        `json:"category_id"`
+	Status             string             `json:"status"`
+	PublishedAt        pgtype.Timestamptz `json:"published_at"`
+	CancelledAt        pgtype.Timestamptz `json:"cancelled_at"`
+	CancellationReason pgtype.Text        `json:"cancellation_reason"`
+	ArchivedAt         pgtype.Timestamptz `json:"archived_at"`
+	CreatedBy          pgtype.UUID        `json:"created_by"`
+	UpdatedBy          pgtype.UUID        `json:"updated_by"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
+}
+
+type EventTag struct {
+	EventID pgtype.UUID `json:"event_id"`
+	TagID   pgtype.UUID `json:"tag_id"`
+}
+
 type Role struct {
 	ID          pgtype.UUID `json:"id"`
 	Name        string      `json:"name"`
