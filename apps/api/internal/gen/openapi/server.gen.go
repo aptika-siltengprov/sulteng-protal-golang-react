@@ -18,6 +18,12 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for ArticleStatus.
+const (
+	ArticleStatusDraft     ArticleStatus = "draft"
+	ArticleStatusPublished ArticleStatus = "published"
+)
+
 // Defines values for CategoryStatus.
 const (
 	CategoryStatusActive   CategoryStatus = "active"
@@ -46,9 +52,9 @@ const (
 
 // Defines values for EventStatus.
 const (
-	Cancelled EventStatus = "cancelled"
-	Draft     EventStatus = "draft"
-	Published EventStatus = "published"
+	EventStatusCancelled EventStatus = "cancelled"
+	EventStatusDraft     EventStatus = "draft"
+	EventStatusPublished EventStatus = "published"
 )
 
 // Defines values for EventTimeframe.
@@ -97,6 +103,46 @@ const (
 	TagStatusFilterArchived TagStatusFilter = "archived"
 )
 
+// Article defines model for Article.
+type Article struct {
+	ArchivedAt    *time.Time           `json:"archivedAt"`
+	Body          *string              `json:"body"`
+	Category      *ArticleTaxonomyRef  `json:"category,omitempty"`
+	CategoryId    *openapi_types.UUID  `json:"categoryId"`
+	CoverImageUrl *string              `json:"coverImageUrl"`
+	CreatedAt     time.Time            `json:"createdAt"`
+	CreatedBy     *openapi_types.UUID  `json:"createdBy"`
+	Excerpt       *string              `json:"excerpt"`
+	Id            openapi_types.UUID   `json:"id"`
+	PublishedAt   *time.Time           `json:"publishedAt"`
+	Slug          string               `json:"slug"`
+	Status        ArticleStatus        `json:"status"`
+	Tags          []ArticleTaxonomyRef `json:"tags"`
+	Title         string               `json:"title"`
+	UpdatedAt     time.Time            `json:"updatedAt"`
+	UpdatedBy     *openapi_types.UUID  `json:"updatedBy"`
+}
+
+// ArticleListResponse defines model for ArticleListResponse.
+type ArticleListResponse struct {
+	Items      []Article `json:"items"`
+	Page       int32     `json:"page"`
+	PageSize   int32     `json:"pageSize"`
+	TotalItems int64     `json:"totalItems"`
+	TotalPages int32     `json:"totalPages"`
+}
+
+// ArticleStatus defines model for ArticleStatus.
+type ArticleStatus string
+
+// ArticleTaxonomyRef defines model for ArticleTaxonomyRef.
+type ArticleTaxonomyRef struct {
+	Id     openapi_types.UUID `json:"id"`
+	Name   string             `json:"name"`
+	Slug   string             `json:"slug"`
+	Status CategoryStatus     `json:"status"`
+}
+
 // Category defines model for Category.
 type Category struct {
 	ArchivedAt  *time.Time         `json:"archivedAt"`
@@ -130,6 +176,18 @@ type ChangePasswordRequest struct {
 
 // ContentType defines model for ContentType.
 type ContentType string
+
+// CreateArticleRequest defines model for CreateArticleRequest.
+type CreateArticleRequest struct {
+	Body          *string               `json:"body"`
+	CategoryId    *openapi_types.UUID   `json:"categoryId"`
+	CoverImageUrl *string               `json:"coverImageUrl"`
+	Excerpt       *string               `json:"excerpt"`
+	Slug          *string               `json:"slug"`
+	Status        *ArticleStatus        `json:"status,omitempty"`
+	TagIds        *[]openapi_types.UUID `json:"tagIds,omitempty"`
+	Title         string                `json:"title"`
+}
 
 // CreateCategoryRequest defines model for CreateCategoryRequest.
 type CreateCategoryRequest struct {
@@ -338,6 +396,18 @@ type TagStatus string
 // TagStatusFilter defines model for TagStatusFilter.
 type TagStatusFilter string
 
+// UpdateArticleRequest defines model for UpdateArticleRequest.
+type UpdateArticleRequest struct {
+	Body          jsonfield.NullableString `json:"body,omitzero"`
+	CategoryId    jsonfield.NullableString `json:"categoryId,omitzero"`
+	CoverImageUrl jsonfield.NullableString `json:"coverImageUrl,omitzero"`
+	Excerpt       jsonfield.NullableString `json:"excerpt,omitzero"`
+	Slug          jsonfield.NullableString `json:"slug,omitzero"`
+	Status        *ArticleStatus           `json:"status,omitempty"`
+	TagIds        *[]openapi_types.UUID    `json:"tagIds,omitempty"`
+	Title         jsonfield.NullableString `json:"title,omitzero"`
+}
+
 // UpdateCategoryRequest defines model for UpdateCategoryRequest.
 type UpdateCategoryRequest struct {
 	ContentType *ContentType             `json:"contentType,omitempty"`
@@ -384,6 +454,16 @@ type UpdateTagRequest struct {
 	Slug        jsonfield.NullableString `json:"slug,omitzero"`
 }
 
+// ListArticlesParams defines parameters for ListArticles.
+type ListArticlesParams struct {
+	Search     *string             `form:"search,omitempty" json:"search,omitempty"`
+	Status     *ArticleStatus      `form:"status,omitempty" json:"status,omitempty"`
+	CategoryId *openapi_types.UUID `form:"categoryId,omitempty" json:"categoryId,omitempty"`
+	Archived   *bool               `form:"archived,omitempty" json:"archived,omitempty"`
+	Page       *int32              `form:"page,omitempty" json:"page,omitempty"`
+	PageSize   *int32              `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+}
+
 // ListCategoriesParams defines parameters for ListCategories.
 type ListCategoriesParams struct {
 	ContentType *ContentType          `form:"contentType,omitempty" json:"contentType,omitempty"`
@@ -400,6 +480,15 @@ type ListEventsParams struct {
 	Archived       *bool                `form:"archived,omitempty" json:"archived,omitempty"`
 	Page           *int32               `form:"page,omitempty" json:"page,omitempty"`
 	PageSize       *int32               `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+}
+
+// ListPublicArticlesParams defines parameters for ListPublicArticles.
+type ListPublicArticlesParams struct {
+	Search       *string `form:"search,omitempty" json:"search,omitempty"`
+	CategorySlug *string `form:"categorySlug,omitempty" json:"categorySlug,omitempty"`
+	TagSlug      *string `form:"tagSlug,omitempty" json:"tagSlug,omitempty"`
+	Page         *int32  `form:"page,omitempty" json:"page,omitempty"`
+	PageSize     *int32  `form:"pageSize,omitempty" json:"pageSize,omitempty"`
 }
 
 // ListPublicCategoriesParams defines parameters for ListPublicCategories.
@@ -439,6 +528,12 @@ type ListTagsParams struct {
 	Search *string          `form:"search,omitempty" json:"search,omitempty"`
 }
 
+// CreateArticleJSONRequestBody defines body for CreateArticle for application/json ContentType.
+type CreateArticleJSONRequestBody = CreateArticleRequest
+
+// UpdateArticleJSONRequestBody defines body for UpdateArticle for application/json ContentType.
+type UpdateArticleJSONRequestBody = UpdateArticleRequest
+
 // PostAuthChangePasswordJSONRequestBody defines body for PostAuthChangePassword for application/json ContentType.
 type PostAuthChangePasswordJSONRequestBody = ChangePasswordRequest
 
@@ -474,6 +569,24 @@ type UpdateTagJSONRequestBody = UpdateTagRequest
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// List Articles (admin)
+	// (GET /articles)
+	ListArticles(w http.ResponseWriter, r *http.Request, params ListArticlesParams)
+	// Create an Article
+	// (POST /articles)
+	CreateArticle(w http.ResponseWriter, r *http.Request)
+	// Get an Article by ID (admin)
+	// (GET /articles/{id})
+	GetArticle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// Update an Article
+	// (PATCH /articles/{id})
+	UpdateArticle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// Archive an Article
+	// (POST /articles/{id}/archive)
+	ArchiveArticle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// Restore an Archived Article
+	// (POST /articles/{id}/restore)
+	RestoreArticle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// Change the current Staff Member password
 	// (POST /auth/change-password)
 	PostAuthChangePassword(w http.ResponseWriter, r *http.Request)
@@ -528,6 +641,12 @@ type ServerInterface interface {
 	// Service health check
 	// (GET /health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
+	// List public Articles
+	// (GET /public/articles)
+	ListPublicArticles(w http.ResponseWriter, r *http.Request, params ListPublicArticlesParams)
+	// Get public Article by slug
+	// (GET /public/articles/{slug})
+	GetPublicArticleBySlug(w http.ResponseWriter, r *http.Request, slug string)
 	// List active public Categories
 	// (GET /public/categories)
 	ListPublicCategories(w http.ResponseWriter, r *http.Request, params ListPublicCategoriesParams)
@@ -599,6 +718,42 @@ type ServerInterface interface {
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
 
 type Unimplemented struct{}
+
+// List Articles (admin)
+// (GET /articles)
+func (_ Unimplemented) ListArticles(w http.ResponseWriter, r *http.Request, params ListArticlesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Create an Article
+// (POST /articles)
+func (_ Unimplemented) CreateArticle(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Get an Article by ID (admin)
+// (GET /articles/{id})
+func (_ Unimplemented) GetArticle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Update an Article
+// (PATCH /articles/{id})
+func (_ Unimplemented) UpdateArticle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Archive an Article
+// (POST /articles/{id}/archive)
+func (_ Unimplemented) ArchiveArticle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Restore an Archived Article
+// (POST /articles/{id}/restore)
+func (_ Unimplemented) RestoreArticle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
 
 // Change the current Staff Member password
 // (POST /auth/change-password)
@@ -705,6 +860,18 @@ func (_ Unimplemented) RestoreEvent(w http.ResponseWriter, r *http.Request, id o
 // Service health check
 // (GET /health)
 func (_ Unimplemented) GetHealth(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// List public Articles
+// (GET /public/articles)
+func (_ Unimplemented) ListPublicArticles(w http.ResponseWriter, r *http.Request, params ListPublicArticlesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Get public Article by slug
+// (GET /public/articles/{slug})
+func (_ Unimplemented) GetPublicArticleBySlug(w http.ResponseWriter, r *http.Request, slug string) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -848,6 +1015,187 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// ListArticles operation middleware
+func (siw *ServerInterfaceWrapper) ListArticles(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListArticlesParams
+
+	// ------------- Optional query parameter "search" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "search", r.URL.Query(), &params.Search)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "search", Err: err})
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "status", r.URL.Query(), &params.Status)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		return
+	}
+
+	// ------------- Optional query parameter "categoryId" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "categoryId", r.URL.Query(), &params.CategoryId)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "categoryId", Err: err})
+		return
+	}
+
+	// ------------- Optional query parameter "archived" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "archived", r.URL.Query(), &params.Archived)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "archived", Err: err})
+		return
+	}
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "page", r.URL.Query(), &params.Page)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		return
+	}
+
+	// ------------- Optional query parameter "pageSize" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "pageSize", r.URL.Query(), &params.PageSize)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "pageSize", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListArticles(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateArticle operation middleware
+func (siw *ServerInterfaceWrapper) CreateArticle(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateArticle(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetArticle operation middleware
+func (siw *ServerInterfaceWrapper) GetArticle(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetArticle(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateArticle operation middleware
+func (siw *ServerInterfaceWrapper) UpdateArticle(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateArticle(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ArchiveArticle operation middleware
+func (siw *ServerInterfaceWrapper) ArchiveArticle(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ArchiveArticle(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreArticle operation middleware
+func (siw *ServerInterfaceWrapper) RestoreArticle(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreArticle(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // PostAuthChangePassword operation middleware
 func (siw *ServerInterfaceWrapper) PostAuthChangePassword(w http.ResponseWriter, r *http.Request) {
@@ -1281,6 +1629,90 @@ func (siw *ServerInterfaceWrapper) GetHealth(w http.ResponseWriter, r *http.Requ
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetHealth(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListPublicArticles operation middleware
+func (siw *ServerInterfaceWrapper) ListPublicArticles(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListPublicArticlesParams
+
+	// ------------- Optional query parameter "search" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "search", r.URL.Query(), &params.Search)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "search", Err: err})
+		return
+	}
+
+	// ------------- Optional query parameter "categorySlug" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "categorySlug", r.URL.Query(), &params.CategorySlug)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "categorySlug", Err: err})
+		return
+	}
+
+	// ------------- Optional query parameter "tagSlug" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "tagSlug", r.URL.Query(), &params.TagSlug)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tagSlug", Err: err})
+		return
+	}
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "page", r.URL.Query(), &params.Page)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		return
+	}
+
+	// ------------- Optional query parameter "pageSize" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "pageSize", r.URL.Query(), &params.PageSize)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "pageSize", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPublicArticles(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPublicArticleBySlug operation middleware
+func (siw *ServerInterfaceWrapper) GetPublicArticleBySlug(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "slug" -------------
+	var slug string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "slug", chi.URLParam(r, "slug"), &slug, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "slug", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPublicArticleBySlug(w, r, slug)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2047,6 +2479,24 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	}
 
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/articles", wrapper.ListArticles)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/articles", wrapper.CreateArticle)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/articles/{id}", wrapper.GetArticle)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/articles/{id}", wrapper.UpdateArticle)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/articles/{id}/archive", wrapper.ArchiveArticle)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/articles/{id}/restore", wrapper.RestoreArticle)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/auth/change-password", wrapper.PostAuthChangePassword)
 	})
 	r.Group(func(r chi.Router) {
@@ -2099,6 +2549,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/health", wrapper.GetHealth)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/public/articles", wrapper.ListPublicArticles)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/public/articles/{slug}", wrapper.GetPublicArticleBySlug)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/public/categories", wrapper.ListPublicCategories)
@@ -2168,6 +2624,298 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 
 	return r
+}
+
+type ListArticlesRequestObject struct {
+	Params ListArticlesParams
+}
+
+type ListArticlesResponseObject interface {
+	VisitListArticlesResponse(w http.ResponseWriter) error
+}
+
+type ListArticles200JSONResponse ArticleListResponse
+
+func (response ListArticles200JSONResponse) VisitListArticlesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListArticles401ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response ListArticles401ApplicationProblemPlusJSONResponse) VisitListArticlesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListArticles403ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response ListArticles403ApplicationProblemPlusJSONResponse) VisitListArticlesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListArticles422ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response ListArticles422ApplicationProblemPlusJSONResponse) VisitListArticlesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateArticleRequestObject struct {
+	Body *CreateArticleJSONRequestBody
+}
+
+type CreateArticleResponseObject interface {
+	VisitCreateArticleResponse(w http.ResponseWriter) error
+}
+
+type CreateArticle201JSONResponse Article
+
+func (response CreateArticle201JSONResponse) VisitCreateArticleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateArticle401ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response CreateArticle401ApplicationProblemPlusJSONResponse) VisitCreateArticleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateArticle403ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response CreateArticle403ApplicationProblemPlusJSONResponse) VisitCreateArticleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateArticle409ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response CreateArticle409ApplicationProblemPlusJSONResponse) VisitCreateArticleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateArticle422ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response CreateArticle422ApplicationProblemPlusJSONResponse) VisitCreateArticleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetArticleRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type GetArticleResponseObject interface {
+	VisitGetArticleResponse(w http.ResponseWriter) error
+}
+
+type GetArticle200JSONResponse Article
+
+func (response GetArticle200JSONResponse) VisitGetArticleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetArticle401ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response GetArticle401ApplicationProblemPlusJSONResponse) VisitGetArticleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetArticle403ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response GetArticle403ApplicationProblemPlusJSONResponse) VisitGetArticleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetArticle404ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response GetArticle404ApplicationProblemPlusJSONResponse) VisitGetArticleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateArticleRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *UpdateArticleJSONRequestBody
+}
+
+type UpdateArticleResponseObject interface {
+	VisitUpdateArticleResponse(w http.ResponseWriter) error
+}
+
+type UpdateArticle200JSONResponse Article
+
+func (response UpdateArticle200JSONResponse) VisitUpdateArticleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateArticle401ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response UpdateArticle401ApplicationProblemPlusJSONResponse) VisitUpdateArticleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateArticle403ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response UpdateArticle403ApplicationProblemPlusJSONResponse) VisitUpdateArticleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateArticle404ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response UpdateArticle404ApplicationProblemPlusJSONResponse) VisitUpdateArticleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateArticle409ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response UpdateArticle409ApplicationProblemPlusJSONResponse) VisitUpdateArticleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateArticle422ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response UpdateArticle422ApplicationProblemPlusJSONResponse) VisitUpdateArticleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ArchiveArticleRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type ArchiveArticleResponseObject interface {
+	VisitArchiveArticleResponse(w http.ResponseWriter) error
+}
+
+type ArchiveArticle200JSONResponse Article
+
+func (response ArchiveArticle200JSONResponse) VisitArchiveArticleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ArchiveArticle401ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response ArchiveArticle401ApplicationProblemPlusJSONResponse) VisitArchiveArticleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ArchiveArticle403ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response ArchiveArticle403ApplicationProblemPlusJSONResponse) VisitArchiveArticleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ArchiveArticle404ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response ArchiveArticle404ApplicationProblemPlusJSONResponse) VisitArchiveArticleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RestoreArticleRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type RestoreArticleResponseObject interface {
+	VisitRestoreArticleResponse(w http.ResponseWriter) error
+}
+
+type RestoreArticle200JSONResponse Article
+
+func (response RestoreArticle200JSONResponse) VisitRestoreArticleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RestoreArticle401ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response RestoreArticle401ApplicationProblemPlusJSONResponse) VisitRestoreArticleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RestoreArticle403ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response RestoreArticle403ApplicationProblemPlusJSONResponse) VisitRestoreArticleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RestoreArticle404ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response RestoreArticle404ApplicationProblemPlusJSONResponse) VisitRestoreArticleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
 }
 
 type PostAuthChangePasswordRequestObject struct {
@@ -2982,6 +3730,58 @@ type GetHealth503ApplicationProblemPlusJSONResponse ProblemDetails
 func (response GetHealth503ApplicationProblemPlusJSONResponse) VisitGetHealthResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(503)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListPublicArticlesRequestObject struct {
+	Params ListPublicArticlesParams
+}
+
+type ListPublicArticlesResponseObject interface {
+	VisitListPublicArticlesResponse(w http.ResponseWriter) error
+}
+
+type ListPublicArticles200JSONResponse ArticleListResponse
+
+func (response ListPublicArticles200JSONResponse) VisitListPublicArticlesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListPublicArticles422ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response ListPublicArticles422ApplicationProblemPlusJSONResponse) VisitListPublicArticlesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetPublicArticleBySlugRequestObject struct {
+	Slug string `json:"slug"`
+}
+
+type GetPublicArticleBySlugResponseObject interface {
+	VisitGetPublicArticleBySlugResponse(w http.ResponseWriter) error
+}
+
+type GetPublicArticleBySlug200JSONResponse Article
+
+func (response GetPublicArticleBySlug200JSONResponse) VisitGetPublicArticleBySlugResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetPublicArticleBySlug404ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response GetPublicArticleBySlug404ApplicationProblemPlusJSONResponse) VisitGetPublicArticleBySlugResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
 
 	return json.NewEncoder(w).Encode(response)
 }
@@ -4022,6 +4822,24 @@ func (response RestoreTag404ApplicationProblemPlusJSONResponse) VisitRestoreTagR
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// List Articles (admin)
+	// (GET /articles)
+	ListArticles(ctx context.Context, request ListArticlesRequestObject) (ListArticlesResponseObject, error)
+	// Create an Article
+	// (POST /articles)
+	CreateArticle(ctx context.Context, request CreateArticleRequestObject) (CreateArticleResponseObject, error)
+	// Get an Article by ID (admin)
+	// (GET /articles/{id})
+	GetArticle(ctx context.Context, request GetArticleRequestObject) (GetArticleResponseObject, error)
+	// Update an Article
+	// (PATCH /articles/{id})
+	UpdateArticle(ctx context.Context, request UpdateArticleRequestObject) (UpdateArticleResponseObject, error)
+	// Archive an Article
+	// (POST /articles/{id}/archive)
+	ArchiveArticle(ctx context.Context, request ArchiveArticleRequestObject) (ArchiveArticleResponseObject, error)
+	// Restore an Archived Article
+	// (POST /articles/{id}/restore)
+	RestoreArticle(ctx context.Context, request RestoreArticleRequestObject) (RestoreArticleResponseObject, error)
 	// Change the current Staff Member password
 	// (POST /auth/change-password)
 	PostAuthChangePassword(ctx context.Context, request PostAuthChangePasswordRequestObject) (PostAuthChangePasswordResponseObject, error)
@@ -4076,6 +4894,12 @@ type StrictServerInterface interface {
 	// Service health check
 	// (GET /health)
 	GetHealth(ctx context.Context, request GetHealthRequestObject) (GetHealthResponseObject, error)
+	// List public Articles
+	// (GET /public/articles)
+	ListPublicArticles(ctx context.Context, request ListPublicArticlesRequestObject) (ListPublicArticlesResponseObject, error)
+	// Get public Article by slug
+	// (GET /public/articles/{slug})
+	GetPublicArticleBySlug(ctx context.Context, request GetPublicArticleBySlugRequestObject) (GetPublicArticleBySlugResponseObject, error)
 	// List active public Categories
 	// (GET /public/categories)
 	ListPublicCategories(ctx context.Context, request ListPublicCategoriesRequestObject) (ListPublicCategoriesResponseObject, error)
@@ -4171,6 +4995,174 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// ListArticles operation middleware
+func (sh *strictHandler) ListArticles(w http.ResponseWriter, r *http.Request, params ListArticlesParams) {
+	var request ListArticlesRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListArticles(ctx, request.(ListArticlesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListArticles")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListArticlesResponseObject); ok {
+		if err := validResponse.VisitListArticlesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateArticle operation middleware
+func (sh *strictHandler) CreateArticle(w http.ResponseWriter, r *http.Request) {
+	var request CreateArticleRequestObject
+
+	var body CreateArticleJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateArticle(ctx, request.(CreateArticleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateArticle")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateArticleResponseObject); ok {
+		if err := validResponse.VisitCreateArticleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetArticle operation middleware
+func (sh *strictHandler) GetArticle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request GetArticleRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetArticle(ctx, request.(GetArticleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetArticle")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetArticleResponseObject); ok {
+		if err := validResponse.VisitGetArticleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateArticle operation middleware
+func (sh *strictHandler) UpdateArticle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request UpdateArticleRequestObject
+
+	request.Id = id
+
+	var body UpdateArticleJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateArticle(ctx, request.(UpdateArticleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateArticle")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateArticleResponseObject); ok {
+		if err := validResponse.VisitUpdateArticleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ArchiveArticle operation middleware
+func (sh *strictHandler) ArchiveArticle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request ArchiveArticleRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ArchiveArticle(ctx, request.(ArchiveArticleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ArchiveArticle")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ArchiveArticleResponseObject); ok {
+		if err := validResponse.VisitArchiveArticleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestoreArticle operation middleware
+func (sh *strictHandler) RestoreArticle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request RestoreArticleRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RestoreArticle(ctx, request.(RestoreArticleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestoreArticle")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestoreArticleResponseObject); ok {
+		if err := validResponse.VisitRestoreArticleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // PostAuthChangePassword operation middleware
@@ -4662,6 +5654,58 @@ func (sh *strictHandler) GetHealth(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetHealthResponseObject); ok {
 		if err := validResponse.VisitGetHealthResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListPublicArticles operation middleware
+func (sh *strictHandler) ListPublicArticles(w http.ResponseWriter, r *http.Request, params ListPublicArticlesParams) {
+	var request ListPublicArticlesRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListPublicArticles(ctx, request.(ListPublicArticlesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListPublicArticles")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListPublicArticlesResponseObject); ok {
+		if err := validResponse.VisitListPublicArticlesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPublicArticleBySlug operation middleware
+func (sh *strictHandler) GetPublicArticleBySlug(w http.ResponseWriter, r *http.Request, slug string) {
+	var request GetPublicArticleBySlugRequestObject
+
+	request.Slug = slug
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetPublicArticleBySlug(ctx, request.(GetPublicArticleBySlugRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPublicArticleBySlug")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPublicArticleBySlugResponseObject); ok {
+		if err := validResponse.VisitGetPublicArticleBySlugResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

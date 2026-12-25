@@ -7,6 +7,7 @@ import { HeaderActionsProvider } from '@/components/common/app-shell/header-acti
 import { createFileRoute, Outlet, redirect, useNavigate } from '@tanstack/react-router';
 import {
 	authKeys,
+	canManageArticles,
 	canManageEvents,
 	canManageTaxonomy,
 	isAdministrator,
@@ -62,6 +63,7 @@ function AdminLayout() {
 				<AppSidebar
 					isAdministrator={isAdministrator(staffMember.roles)}
 					canManageTaxonomy={canManageTaxonomy(staffMember.roles)}
+					canManageArticles={canManageArticles(staffMember.roles)}
 					canManageEvents={canManageEvents(staffMember.roles)}
 					user={{ name: staffMember.displayName, email: staffMember.email }}
 					client={apiClient}

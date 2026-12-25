@@ -205,6 +205,33 @@ func (healthHandler) GetHealth(context.Context, openapi.GetHealthRequestObject) 
 	return openapi.GetHealth200JSONResponse{}, nil
 }
 
+type articlesStubHandler struct{}
+
+func (articlesStubHandler) ListArticles(context.Context, openapi.ListArticlesRequestObject) (openapi.ListArticlesResponseObject, error) {
+	return openapi.ListArticles200JSONResponse{}, nil
+}
+func (articlesStubHandler) CreateArticle(context.Context, openapi.CreateArticleRequestObject) (openapi.CreateArticleResponseObject, error) {
+	return openapi.CreateArticle201JSONResponse{}, nil
+}
+func (articlesStubHandler) GetArticle(context.Context, openapi.GetArticleRequestObject) (openapi.GetArticleResponseObject, error) {
+	return openapi.GetArticle200JSONResponse{}, nil
+}
+func (articlesStubHandler) UpdateArticle(context.Context, openapi.UpdateArticleRequestObject) (openapi.UpdateArticleResponseObject, error) {
+	return openapi.UpdateArticle200JSONResponse{}, nil
+}
+func (articlesStubHandler) ArchiveArticle(context.Context, openapi.ArchiveArticleRequestObject) (openapi.ArchiveArticleResponseObject, error) {
+	return openapi.ArchiveArticle200JSONResponse{}, nil
+}
+func (articlesStubHandler) RestoreArticle(context.Context, openapi.RestoreArticleRequestObject) (openapi.RestoreArticleResponseObject, error) {
+	return openapi.RestoreArticle200JSONResponse{}, nil
+}
+func (articlesStubHandler) ListPublicArticles(context.Context, openapi.ListPublicArticlesRequestObject) (openapi.ListPublicArticlesResponseObject, error) {
+	return openapi.ListPublicArticles200JSONResponse{}, nil
+}
+func (articlesStubHandler) GetPublicArticleBySlug(context.Context, openapi.GetPublicArticleBySlugRequestObject) (openapi.GetPublicArticleBySlugResponseObject, error) {
+	return openapi.GetPublicArticleBySlug200JSONResponse{}, nil
+}
+
 type authHandler struct{ *auth.Handler }
 type staffHandler struct{ *staff.Handler }
 type taxonomyHandler struct{ *taxonomy.Handler }
@@ -248,6 +275,7 @@ func setupEventsTestServer(t *testing.T) testEnv {
 		staffHandler
 		taxonomyHandler
 		eventsHandler
+		articlesStubHandler
 	}{
 		authHandler:     authHandler{Handler: auth.NewHandler(authSvc, sm)},
 		staffHandler:    staffHandler{Handler: staff.NewHandler(staffSvc, sm)},
@@ -349,7 +377,7 @@ func TestEventsAuthAndRBAC(t *testing.T) {
 	require.NoError(t, json.Unmarshal(createRec.Body.Bytes(), &created))
 	assert.Equal(t, "Agency Townhall 2027", created.Title)
 	assert.Equal(t, "agency-townhall-2027", created.Slug)
-	assert.Equal(t, openapi.Draft, created.Status)
+	assert.Equal(t, openapi.EventStatusDraft, created.Status)
 	assert.Equal(t, openapi.InPerson, created.AttendanceMode)
 	assert.Equal(t, "Asia/Makassar", created.Timezone)
 	assert.False(t, created.IsAllDay)
@@ -475,7 +503,7 @@ func TestEventsLifecycleAndArchive(t *testing.T) {
 	require.Equal(t, http.StatusCreated, createRec.Code)
 	var ev openapi.Event
 	require.NoError(t, json.Unmarshal(createRec.Body.Bytes(), &ev))
-	assert.Equal(t, openapi.Draft, ev.Status)
+	assert.Equal(t, openapi.EventStatusDraft, ev.Status)
 	assert.Nil(t, ev.PublishedAt)
 
 	pubRec := doJSON(env.router, http.MethodPatch, "/api/v1/events/"+ev.Id.String(), map[string]any{
@@ -484,7 +512,7 @@ func TestEventsLifecycleAndArchive(t *testing.T) {
 	require.Equal(t, http.StatusOK, pubRec.Code)
 	var published openapi.Event
 	require.NoError(t, json.Unmarshal(pubRec.Body.Bytes(), &published))
-	assert.Equal(t, openapi.Published, published.Status)
+	assert.Equal(t, openapi.EventStatusPublished, published.Status)
 	require.NotNil(t, published.PublishedAt)
 	origPublishedAt := *published.PublishedAt
 
@@ -495,7 +523,7 @@ func TestEventsLifecycleAndArchive(t *testing.T) {
 	require.Equal(t, http.StatusOK, cancelRec.Code)
 	var cancelled openapi.Event
 	require.NoError(t, json.Unmarshal(cancelRec.Body.Bytes(), &cancelled))
-	assert.Equal(t, openapi.Cancelled, cancelled.Status)
+	assert.Equal(t, openapi.EventStatusCancelled, cancelled.Status)
 	require.NotNil(t, cancelled.PublishedAt)
 	assert.True(t, origPublishedAt.Equal(*cancelled.PublishedAt))
 	require.NotNil(t, cancelled.CancelledAt)
@@ -506,7 +534,7 @@ func TestEventsLifecycleAndArchive(t *testing.T) {
 	require.Equal(t, http.StatusOK, archRec.Code)
 	var archived openapi.Event
 	require.NoError(t, json.Unmarshal(archRec.Body.Bytes(), &archived))
-	assert.Equal(t, openapi.Cancelled, archived.Status)
+	assert.Equal(t, openapi.EventStatusCancelled, archived.Status)
 	assert.NotNil(t, archived.ArchivedAt)
 
 	archivedStatusRec := doJSON(env.router, http.MethodPatch, "/api/v1/events/"+ev.Id.String(), map[string]any{
@@ -530,7 +558,7 @@ func TestEventsLifecycleAndArchive(t *testing.T) {
 	require.Equal(t, http.StatusOK, restRec.Code)
 	var restored openapi.Event
 	require.NoError(t, json.Unmarshal(restRec.Body.Bytes(), &restored))
-	assert.Equal(t, openapi.Cancelled, restored.Status)
+	assert.Equal(t, openapi.EventStatusCancelled, restored.Status)
 	assert.Nil(t, restored.ArchivedAt)
 
 	repubRec := doJSON(env.router, http.MethodPatch, "/api/v1/events/"+ev.Id.String(), map[string]any{
@@ -539,7 +567,7 @@ func TestEventsLifecycleAndArchive(t *testing.T) {
 	require.Equal(t, http.StatusOK, repubRec.Code)
 	var repub openapi.Event
 	require.NoError(t, json.Unmarshal(repubRec.Body.Bytes(), &repub))
-	assert.Equal(t, openapi.Published, repub.Status)
+	assert.Equal(t, openapi.EventStatusPublished, repub.Status)
 	assert.Nil(t, repub.CancelledAt)
 	assert.Nil(t, repub.CancellationReason)
 	require.NotNil(t, repub.PublishedAt)
@@ -551,7 +579,7 @@ func TestEventsLifecycleAndArchive(t *testing.T) {
 	require.Equal(t, http.StatusOK, draftRec.Code)
 	var backToDraft openapi.Event
 	require.NoError(t, json.Unmarshal(draftRec.Body.Bytes(), &backToDraft))
-	assert.Equal(t, openapi.Draft, backToDraft.Status)
+	assert.Equal(t, openapi.EventStatusDraft, backToDraft.Status)
 	assert.Nil(t, backToDraft.CancelledAt)
 	assert.Nil(t, backToDraft.CancellationReason)
 }

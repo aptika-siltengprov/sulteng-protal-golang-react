@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"gov-portal/api/internal/modules/articles"
 	"gov-portal/api/internal/modules/auth"
 	"gov-portal/api/internal/modules/events"
 	"gov-portal/api/internal/modules/health"
@@ -30,6 +31,7 @@ type (
 	staffHandler    = staff.Handler
 	taxonomyHandler = taxonomy.Handler
 	eventsHandler   = events.Handler
+	articlesHandler = articles.Handler
 )
 
 // apiServer composes module handlers implementing openapi.StrictServerInterface.
@@ -39,6 +41,7 @@ type apiServer struct {
 	*staffHandler
 	*taxonomyHandler
 	*eventsHandler
+	*articlesHandler
 }
 
 type staffReaderAdapter struct {
@@ -219,6 +222,173 @@ func (a eventsTaxonomyAdapter) ListTagsByIDs(ctx context.Context, ids []string) 
 	return out, nil
 }
 
+type articlesStaffAuthAdapter struct {
+	repo *staff.Repository
+}
+
+func (a articlesStaffAuthAdapter) GetByID(ctx context.Context, id string) (articles.StaffIdentity, error) {
+	member, err := a.repo.GetByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, staff.ErrNotFound) {
+			return articles.StaffIdentity{}, articles.ErrNotFound
+		}
+		return articles.StaffIdentity{}, err
+	}
+	return articles.StaffIdentity{
+		ID:                    member.ID,
+		IsActive:              member.IsActive,
+		DeletedAt:             member.DeletedAt,
+		MustChangePassword:    member.MustChangePassword,
+		TempPasswordExpiresAt: member.TempPasswordExpiresAt,
+		SessionVersion:        member.SessionVersion,
+		Roles:                 member.Roles,
+	}, nil
+}
+
+type articlesTaxonomyAdapter struct {
+	repo *taxonomy.Repository
+}
+
+func (a articlesTaxonomyAdapter) GetCategoryByID(ctx context.Context, id string) (articles.CategoryInfo, error) {
+	cat, err := a.repo.GetByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, taxonomy.ErrNotFound) {
+			return articles.CategoryInfo{}, articles.ErrNotFound
+		}
+		return articles.CategoryInfo{}, err
+	}
+	return articles.CategoryInfo{
+		ID:          cat.ID,
+		ContentType: cat.ContentType,
+		Name:        cat.Name,
+		Slug:        cat.Slug,
+		ArchivedAt:  cat.ArchivedAt,
+	}, nil
+}
+
+func (a articlesTaxonomyAdapter) GetArticleCategoryBySlug(ctx context.Context, slug string) (articles.CategoryInfo, error) {
+	cat, err := a.repo.GetByContentTypeAndSlug(ctx, taxonomy.ContentTypeArticle, slug)
+	if err != nil {
+		if errors.Is(err, taxonomy.ErrNotFound) {
+			return articles.CategoryInfo{}, articles.ErrNotFound
+		}
+		return articles.CategoryInfo{}, err
+	}
+	return articles.CategoryInfo{
+		ID:          cat.ID,
+		ContentType: cat.ContentType,
+		Name:        cat.Name,
+		Slug:        cat.Slug,
+		ArchivedAt:  cat.ArchivedAt,
+	}, nil
+}
+
+func (a articlesTaxonomyAdapter) ListCategoriesByIDs(ctx context.Context, ids []string) ([]articles.TaxonomyRef, error) {
+	cats, err := a.repo.ListByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]articles.TaxonomyRef, 0, len(cats))
+	for _, c := range cats {
+		out = append(out, articles.TaxonomyRef{
+			ID:         c.ID,
+			Name:       c.Name,
+			Slug:       c.Slug,
+			ArchivedAt: c.ArchivedAt,
+		})
+	}
+	return out, nil
+}
+
+func (a articlesTaxonomyAdapter) GetTagBySlug(ctx context.Context, slug string) (articles.TaxonomyRef, error) {
+	tag, err := a.repo.GetTagBySlug(ctx, slug)
+	if err != nil {
+		if errors.Is(err, taxonomy.ErrTagNotFound) {
+			return articles.TaxonomyRef{}, articles.ErrNotFound
+		}
+		return articles.TaxonomyRef{}, err
+	}
+	return articles.TaxonomyRef{
+		ID:         tag.ID,
+		Name:       tag.Name,
+		Slug:       tag.Slug,
+		ArchivedAt: tag.ArchivedAt,
+	}, nil
+}
+
+func (a articlesTaxonomyAdapter) ListTagsByIDs(ctx context.Context, ids []string) ([]articles.TaxonomyRef, error) {
+	tags, err := a.repo.ListTagsByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]articles.TaxonomyRef, 0, len(tags))
+	for _, t := range tags {
+		out = append(out, articles.TaxonomyRef{
+			ID:         t.ID,
+			Name:       t.Name,
+			Slug:       t.Slug,
+			ArchivedAt: t.ArchivedAt,
+		})
+	}
+	return out, nil
+}
+
+type compositeUsageChecker struct {
+	checkers []taxonomy.UsageChecker
+}
+
+func (c compositeUsageChecker) CountByCategoryID(ctx context.Context, categoryID string) (int64, error) {
+	var total int64
+	for _, ch := range c.checkers {
+		n, err := ch.CountByCategoryID(ctx, categoryID)
+		if err != nil {
+			return 0, err
+		}
+		total += n
+	}
+	return total, nil
+}
+
+func (c compositeUsageChecker) CountByCategoryIDs(ctx context.Context, categoryIDs []string) (map[string]int64, error) {
+	total := make(map[string]int64, len(categoryIDs))
+	for _, ch := range c.checkers {
+		counts, err := ch.CountByCategoryIDs(ctx, categoryIDs)
+		if err != nil {
+			return nil, err
+		}
+		for id, n := range counts {
+			total[id] += n
+		}
+	}
+	return total, nil
+}
+
+func (c compositeUsageChecker) CountByTagID(ctx context.Context, tagID string) (int64, error) {
+	var total int64
+	for _, ch := range c.checkers {
+		n, err := ch.CountByTagID(ctx, tagID)
+		if err != nil {
+			return 0, err
+		}
+		total += n
+	}
+	return total, nil
+}
+
+func (c compositeUsageChecker) CountByTagIDs(ctx context.Context, tagIDs []string) (map[string]int64, error) {
+	total := make(map[string]int64, len(tagIDs))
+	for _, ch := range c.checkers {
+		counts, err := ch.CountByTagIDs(ctx, tagIDs)
+		if err != nil {
+			return nil, err
+		}
+		for id, n := range counts {
+			total[id] += n
+		}
+	}
+	return total, nil
+}
+
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -274,16 +444,22 @@ func run(ctx context.Context) error {
 
 	taxonomyRepo := taxonomy.NewRepository(pool)
 	eventsRepo := events.NewRepository(pool)
+	articlesRepo := articles.NewRepository(pool)
 	eventsSvc := events.NewService(
 		eventsRepo,
 		eventsStaffAuthAdapter{repo: staffRepo},
 		eventsTaxonomyAdapter{repo: taxonomyRepo},
 	)
+	articlesSvc := articles.NewService(
+		articlesRepo,
+		articlesStaffAuthAdapter{repo: staffRepo},
+		articlesTaxonomyAdapter{repo: taxonomyRepo},
+	)
 
 	taxonomySvc := taxonomy.NewService(
 		taxonomyRepo,
 		taxonomyStaffAuthAdapter{repo: staffRepo},
-		eventsRepo,
+		compositeUsageChecker{checkers: []taxonomy.UsageChecker{eventsRepo, articlesRepo}},
 	)
 
 	server := &apiServer{
@@ -297,6 +473,7 @@ func run(ctx context.Context) error {
 		staffHandler:    staff.NewHandler(staffSvc, sessionMgr),
 		taxonomyHandler: taxonomy.NewHandler(taxonomySvc, sessionMgr),
 		eventsHandler:   events.NewHandler(eventsSvc, sessionMgr),
+		articlesHandler: articles.NewHandler(articlesSvc, sessionMgr),
 	}
 
 	router := httpserver.NewRouter(httpserver.Options{

@@ -25,8 +25,7 @@ export const navGroups: NavGroup[] = [
 				title: 'Articles',
 				url: '/admin/articles',
 				icon: RiArticleLine,
-				badge: 'Soon',
-				disabled: true
+				articlesOnly: true
 			},
 			{
 				title: 'Events',

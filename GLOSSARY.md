@@ -8,6 +8,15 @@ The public portal and internal management system for the agency's articles, even
 An editorial post published by the portal, such as news, announcements, or public updates.
 _Avoid_: Post, blog, story
 
+**Draft Article**:
+An **Article** visible only to authorized **Staff Members** while being prepared for publication.
+
+**Published Article**:
+An **Article** visible to the public on the portal.
+
+**Archived Article**:
+An **Article** removed from active management and public visibility while remaining preserved for historical attribution and possible restoration.
+
 **Event**:
 A scheduled public activity, such as a briefing, workshop, or community session.
 _Avoid_: Program, activity, session

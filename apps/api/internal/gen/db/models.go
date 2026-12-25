@@ -8,6 +8,28 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Article struct {
+	ID            pgtype.UUID        `json:"id"`
+	Title         string             `json:"title"`
+	Slug          string             `json:"slug"`
+	Excerpt       pgtype.Text        `json:"excerpt"`
+	Body          pgtype.Text        `json:"body"`
+	CoverImageUrl pgtype.Text        `json:"cover_image_url"`
+	CategoryID    pgtype.UUID        `json:"category_id"`
+	Status        string             `json:"status"`
+	PublishedAt   pgtype.Timestamptz `json:"published_at"`
+	ArchivedAt    pgtype.Timestamptz `json:"archived_at"`
+	CreatedBy     pgtype.UUID        `json:"created_by"`
+	UpdatedBy     pgtype.UUID        `json:"updated_by"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
+}
+
+type ArticleTag struct {
+	ArticleID pgtype.UUID `json:"article_id"`
+	TagID     pgtype.UUID `json:"tag_id"`
+}
+
 type Category struct {
 	ID          pgtype.UUID        `json:"id"`
 	ContentType string             `json:"content_type"`

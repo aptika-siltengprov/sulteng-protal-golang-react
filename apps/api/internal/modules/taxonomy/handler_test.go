@@ -271,6 +271,30 @@ func (c *composedServer) ListPublicEvents(context.Context, openapi.ListPublicEve
 func (c *composedServer) GetPublicEventBySlug(context.Context, openapi.GetPublicEventBySlugRequestObject) (openapi.GetPublicEventBySlugResponseObject, error) {
 	return openapi.GetPublicEventBySlug200JSONResponse{}, nil
 }
+func (c *composedServer) ListArticles(context.Context, openapi.ListArticlesRequestObject) (openapi.ListArticlesResponseObject, error) {
+	return openapi.ListArticles200JSONResponse{}, nil
+}
+func (c *composedServer) CreateArticle(context.Context, openapi.CreateArticleRequestObject) (openapi.CreateArticleResponseObject, error) {
+	return openapi.CreateArticle201JSONResponse{}, nil
+}
+func (c *composedServer) GetArticle(context.Context, openapi.GetArticleRequestObject) (openapi.GetArticleResponseObject, error) {
+	return openapi.GetArticle200JSONResponse{}, nil
+}
+func (c *composedServer) UpdateArticle(context.Context, openapi.UpdateArticleRequestObject) (openapi.UpdateArticleResponseObject, error) {
+	return openapi.UpdateArticle200JSONResponse{}, nil
+}
+func (c *composedServer) ArchiveArticle(context.Context, openapi.ArchiveArticleRequestObject) (openapi.ArchiveArticleResponseObject, error) {
+	return openapi.ArchiveArticle200JSONResponse{}, nil
+}
+func (c *composedServer) RestoreArticle(context.Context, openapi.RestoreArticleRequestObject) (openapi.RestoreArticleResponseObject, error) {
+	return openapi.RestoreArticle200JSONResponse{}, nil
+}
+func (c *composedServer) ListPublicArticles(context.Context, openapi.ListPublicArticlesRequestObject) (openapi.ListPublicArticlesResponseObject, error) {
+	return openapi.ListPublicArticles200JSONResponse{}, nil
+}
+func (c *composedServer) GetPublicArticleBySlug(context.Context, openapi.GetPublicArticleBySlugRequestObject) (openapi.GetPublicArticleBySlugResponseObject, error) {
+	return openapi.GetPublicArticleBySlug200JSONResponse{}, nil
+}
 
 func setupTaxonomyTestServer(t *testing.T) (http.Handler, *stubUsageChecker, func(email, role string) *http.Cookie) {
 	t.Helper()

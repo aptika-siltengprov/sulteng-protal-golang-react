@@ -46,3 +46,7 @@ export function canManageTaxonomy(roles: readonly string[]): boolean {
 export function canManageEvents(roles: readonly string[]): boolean {
 	return roles.includes('administrator') || roles.includes('editor');
 }
+
+export function canManageArticles(roles: readonly string[]): boolean {
+	return roles.includes('administrator') || roles.includes('editor');
+}
