@@ -25,12 +25,16 @@ import (
 )
 
 type stubUsageChecker struct {
-	mu     sync.RWMutex
-	counts map[string]int64
+	mu        sync.RWMutex
+	counts    map[string]int64
+	tagCounts map[string]int64
 }
 
 func newStubUsageChecker() *stubUsageChecker {
-	return &stubUsageChecker{counts: make(map[string]int64)}
+	return &stubUsageChecker{
+		counts:    make(map[string]int64),
+		tagCounts: make(map[string]int64),
+	}
 }
 
 func (u *stubUsageChecker) SetCount(categoryID string, count int64) {
@@ -43,6 +47,18 @@ func (u *stubUsageChecker) CountByCategoryID(_ context.Context, categoryID strin
 	u.mu.RLock()
 	defer u.mu.RUnlock()
 	return u.counts[categoryID], nil
+}
+
+func (u *stubUsageChecker) SetTagCount(tagID string, count int64) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	u.tagCounts[tagID] = count
+}
+
+func (u *stubUsageChecker) TagUsageCount(_ context.Context, tagID string) (int64, error) {
+	u.mu.RLock()
+	defer u.mu.RUnlock()
+	return u.tagCounts[tagID], nil
 }
 
 type authStaffAdapter struct {
@@ -183,6 +199,33 @@ func (c *composedServer) ListPublicCategories(ctx context.Context, r openapi.Lis
 }
 func (c *composedServer) GetPublicCategoryBySlug(ctx context.Context, r openapi.GetPublicCategoryBySlugRequestObject) (openapi.GetPublicCategoryBySlugResponseObject, error) {
 	return c.taxonomyHandler.GetPublicCategoryBySlug(ctx, r)
+}
+func (c *composedServer) ListTags(ctx context.Context, r openapi.ListTagsRequestObject) (openapi.ListTagsResponseObject, error) {
+	return c.taxonomyHandler.ListTags(ctx, r)
+}
+func (c *composedServer) CreateTag(ctx context.Context, r openapi.CreateTagRequestObject) (openapi.CreateTagResponseObject, error) {
+	return c.taxonomyHandler.CreateTag(ctx, r)
+}
+func (c *composedServer) GetTag(ctx context.Context, r openapi.GetTagRequestObject) (openapi.GetTagResponseObject, error) {
+	return c.taxonomyHandler.GetTag(ctx, r)
+}
+func (c *composedServer) UpdateTag(ctx context.Context, r openapi.UpdateTagRequestObject) (openapi.UpdateTagResponseObject, error) {
+	return c.taxonomyHandler.UpdateTag(ctx, r)
+}
+func (c *composedServer) DeleteTag(ctx context.Context, r openapi.DeleteTagRequestObject) (openapi.DeleteTagResponseObject, error) {
+	return c.taxonomyHandler.DeleteTag(ctx, r)
+}
+func (c *composedServer) ArchiveTag(ctx context.Context, r openapi.ArchiveTagRequestObject) (openapi.ArchiveTagResponseObject, error) {
+	return c.taxonomyHandler.ArchiveTag(ctx, r)
+}
+func (c *composedServer) RestoreTag(ctx context.Context, r openapi.RestoreTagRequestObject) (openapi.RestoreTagResponseObject, error) {
+	return c.taxonomyHandler.RestoreTag(ctx, r)
+}
+func (c *composedServer) ListPublicTags(ctx context.Context, r openapi.ListPublicTagsRequestObject) (openapi.ListPublicTagsResponseObject, error) {
+	return c.taxonomyHandler.ListPublicTags(ctx, r)
+}
+func (c *composedServer) GetPublicTagBySlug(ctx context.Context, r openapi.GetPublicTagBySlugRequestObject) (openapi.GetPublicTagBySlugResponseObject, error) {
+	return c.taxonomyHandler.GetPublicTagBySlug(ctx, r)
 }
 
 func setupTaxonomyTestServer(t *testing.T) (http.Handler, *stubUsageChecker, func(email, role string) *http.Cookie) {

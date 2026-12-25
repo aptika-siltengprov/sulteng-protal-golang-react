@@ -64,3 +64,68 @@ RETURNING id, content_type, name, slug, description, archived_at, created_at, up
 -- name: DeleteCategory :execrows
 DELETE FROM categories
 WHERE id = sqlc.arg(id);
+
+-- name: CreateTag :one
+INSERT INTO tags (id, name, slug, description)
+VALUES (
+    sqlc.arg(id),
+    sqlc.arg(name),
+    sqlc.arg(slug),
+    sqlc.narg(description)
+)
+RETURNING id, name, slug, description, archived_at, created_at, updated_at;
+
+-- name: GetTagByID :one
+SELECT id, name, slug, description, archived_at, created_at, updated_at
+FROM tags
+WHERE id = sqlc.arg(id);
+
+-- name: GetTagBySlug :one
+SELECT id, name, slug, description, archived_at, created_at, updated_at
+FROM tags
+WHERE slug = sqlc.arg(slug);
+
+-- name: ListTags :many
+SELECT id, name, slug, description, archived_at, created_at, updated_at
+FROM tags
+WHERE (
+        sqlc.arg(status_filter)::text = 'all'
+        OR (sqlc.arg(status_filter)::text = 'active' AND archived_at IS NULL)
+        OR (sqlc.arg(status_filter)::text = 'archived' AND archived_at IS NOT NULL)
+    )
+    AND (
+        sqlc.arg(search)::text = ''
+        OR LOWER(name) LIKE '%' || LOWER(sqlc.arg(search)::text) || '%' ESCAPE '\'
+        OR LOWER(slug) LIKE '%' || LOWER(sqlc.arg(search)::text) || '%' ESCAPE '\'
+    )
+ORDER BY name ASC, id ASC;
+
+-- name: UpdateTag :one
+UPDATE tags
+SET
+    name = sqlc.arg(name),
+    slug = sqlc.arg(slug),
+    description = sqlc.narg(description),
+    updated_at = NOW()
+WHERE id = sqlc.arg(id)
+RETURNING id, name, slug, description, archived_at, created_at, updated_at;
+
+-- name: ArchiveTag :one
+UPDATE tags
+SET
+    archived_at = COALESCE(archived_at, NOW()),
+    updated_at = NOW()
+WHERE id = sqlc.arg(id)
+RETURNING id, name, slug, description, archived_at, created_at, updated_at;
+
+-- name: RestoreTag :one
+UPDATE tags
+SET
+    archived_at = NULL,
+    updated_at = NOW()
+WHERE id = sqlc.arg(id)
+RETURNING id, name, slug, description, archived_at, created_at, updated_at;
+
+-- name: DeleteTag :execrows
+DELETE FROM tags
+WHERE id = sqlc.arg(id);

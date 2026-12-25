@@ -358,7 +358,7 @@ func TestStaffAPI_SelfActionGuardsAndSessionInvalidation(t *testing.T) {
 	require.Equal(t, http.StatusOK, restoreRec.Code)
 	var restored openapi.StaffMemberDetail
 	require.NoError(t, json.Unmarshal(restoreRec.Body.Bytes(), &restored))
-	assert.Equal(t, openapi.Disabled, restored.Status)
+	assert.Equal(t, openapi.StaffStatusDisabled, restored.Status)
 	assert.True(t, restored.ResetRequiredBeforeEnable)
 	assert.Equal(t, []openapi.StaffRole{openapi.Operator}, restored.Roles)
 

@@ -104,11 +104,16 @@ type StaffAuthenticator interface {
 
 type UsageChecker interface {
 	CountByCategoryID(ctx context.Context, categoryID string) (int64, error)
+	TagUsageCount(ctx context.Context, tagID string) (int64, error)
 }
 
 type ZeroUsageChecker struct{}
 
 func (ZeroUsageChecker) CountByCategoryID(context.Context, string) (int64, error) {
+	return 0, nil
+}
+
+func (ZeroUsageChecker) TagUsageCount(context.Context, string) (int64, error) {
 	return 0, nil
 }
 
@@ -121,6 +126,15 @@ type Store interface {
 	Archive(ctx context.Context, id string) (Category, error)
 	Restore(ctx context.Context, id string) (Category, error)
 	Delete(ctx context.Context, id string) error
+
+	CreateTag(ctx context.Context, tag Tag) (Tag, error)
+	GetTagByID(ctx context.Context, id string) (Tag, error)
+	GetTagBySlug(ctx context.Context, slug string) (Tag, error)
+	ListTags(ctx context.Context, filter TagListFilter) ([]Tag, error)
+	UpdateTag(ctx context.Context, tag Tag) (Tag, error)
+	ArchiveTag(ctx context.Context, id string) (Tag, error)
+	RestoreTag(ctx context.Context, id string) (Tag, error)
+	DeleteTag(ctx context.Context, id string) error
 }
 
 var (

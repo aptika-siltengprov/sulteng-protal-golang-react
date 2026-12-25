@@ -13,6 +13,7 @@ import (
 type Querier interface {
 	AcquireStaffAdminLock(ctx context.Context) error
 	ArchiveCategory(ctx context.Context, id pgtype.UUID) (Category, error)
+	ArchiveTag(ctx context.Context, id pgtype.UUID) (Tag, error)
 	AssignStaffMemberRole(ctx context.Context, arg AssignStaffMemberRoleParams) error
 	ChangeStaffMemberPassword(ctx context.Context, arg ChangeStaffMemberPasswordParams) (ChangeStaffMemberPasswordRow, error)
 	ClearStaffMemberRoles(ctx context.Context, staffMemberID pgtype.UUID) error
@@ -20,7 +21,9 @@ type Querier interface {
 	CountStaffMembers(ctx context.Context, arg CountStaffMembersParams) (int64, error)
 	CreateCategory(ctx context.Context, arg CreateCategoryParams) (Category, error)
 	CreateStaffMember(ctx context.Context, arg CreateStaffMemberParams) (CreateStaffMemberRow, error)
+	CreateTag(ctx context.Context, arg CreateTagParams) (Tag, error)
 	DeleteCategory(ctx context.Context, id pgtype.UUID) (int64, error)
+	DeleteTag(ctx context.Context, id pgtype.UUID) (int64, error)
 	DisableStaffMember(ctx context.Context, id pgtype.UUID) (DisableStaffMemberRow, error)
 	EnableStaffMember(ctx context.Context, id pgtype.UUID) (EnableStaffMemberRow, error)
 	GetCategoryByContentTypeAndSlug(ctx context.Context, arg GetCategoryByContentTypeAndSlugParams) (Category, error)
@@ -29,19 +32,24 @@ type Querier interface {
 	GetStaffMemberByEmail(ctx context.Context, email string) (GetStaffMemberByEmailRow, error)
 	GetStaffMemberByID(ctx context.Context, id pgtype.UUID) (GetStaffMemberByIDRow, error)
 	GetStaffMemberByIDForUpdate(ctx context.Context, id pgtype.UUID) (GetStaffMemberByIDForUpdateRow, error)
+	GetTagByID(ctx context.Context, id pgtype.UUID) (Tag, error)
+	GetTagBySlug(ctx context.Context, slug string) (Tag, error)
 	InsertStaffAuditLog(ctx context.Context, arg InsertStaffAuditLogParams) (StaffAuditLog, error)
 	ListCategories(ctx context.Context, arg ListCategoriesParams) ([]Category, error)
 	ListRolesByStaffMemberID(ctx context.Context, staffMemberID pgtype.UUID) ([]Role, error)
 	ListStaffAuditLogsByTarget(ctx context.Context, targetStaffMemberID pgtype.UUID) ([]StaffAuditLog, error)
 	ListStaffMembers(ctx context.Context, arg ListStaffMembersParams) ([]ListStaffMembersRow, error)
+	ListTags(ctx context.Context, arg ListTagsParams) ([]Tag, error)
 	PingDB(ctx context.Context) (int32, error)
 	ResetStaffMemberPassword(ctx context.Context, arg ResetStaffMemberPasswordParams) (ResetStaffMemberPasswordRow, error)
 	RestoreCategory(ctx context.Context, id pgtype.UUID) (Category, error)
 	RestoreStaffMember(ctx context.Context, id pgtype.UUID) (RestoreStaffMemberRow, error)
+	RestoreTag(ctx context.Context, id pgtype.UUID) (Tag, error)
 	SoftDeleteStaffMember(ctx context.Context, id pgtype.UUID) (SoftDeleteStaffMemberRow, error)
 	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (Category, error)
 	UpdateStaffMemberDetails(ctx context.Context, arg UpdateStaffMemberDetailsParams) (UpdateStaffMemberDetailsRow, error)
 	UpdateStaffMemberLastLogin(ctx context.Context, arg UpdateStaffMemberLastLoginParams) error
+	UpdateTag(ctx context.Context, arg UpdateTagParams) (Tag, error)
 	UpsertStaffMember(ctx context.Context, arg UpsertStaffMemberParams) (UpsertStaffMemberRow, error)
 }
 

@@ -1,0 +1,175 @@
+package taxonomy
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+
+	gendb "gov-portal/api/internal/gen/db"
+)
+
+func (r *Repository) CreateTag(ctx context.Context, tag Tag) (Tag, error) {
+	id, err := newUUIDv4()
+	if err != nil {
+		return Tag{}, fmt.Errorf("generate tag id: %w", err)
+	}
+
+	var created Tag
+	err = r.withTx(ctx, func(q *gendb.Queries) error {
+		row, err := q.CreateTag(ctx, gendb.CreateTagParams{
+			ID:          id,
+			Name:        tag.Name,
+			Slug:        tag.Slug,
+			Description: toPgText(tag.Description),
+		})
+		if err != nil {
+			if isUniqueViolation(err) {
+				return ErrTagSlugTaken
+			}
+			return fmt.Errorf("create tag: %w", err)
+		}
+		created = toTag(row)
+		return nil
+	})
+	return created, err
+}
+
+func (r *Repository) GetTagByID(ctx context.Context, id string) (Tag, error) {
+	pgID, err := parseUUID(id)
+	if err != nil {
+		return Tag{}, ErrTagNotFound
+	}
+	row, err := r.queries.GetTagByID(ctx, pgID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Tag{}, ErrTagNotFound
+		}
+		return Tag{}, fmt.Errorf("get tag by id: %w", err)
+	}
+	return toTag(row), nil
+}
+
+func (r *Repository) GetTagBySlug(ctx context.Context, slug string) (Tag, error) {
+	row, err := r.queries.GetTagBySlug(ctx, slug)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Tag{}, ErrTagNotFound
+		}
+		return Tag{}, fmt.Errorf("get tag by slug: %w", err)
+	}
+	return toTag(row), nil
+}
+
+func (r *Repository) ListTags(ctx context.Context, filter TagListFilter) ([]Tag, error) {
+	statusFilter := strings.ToLower(strings.TrimSpace(filter.Status))
+	if statusFilter == "" {
+		statusFilter = StatusActive
+	}
+	rows, err := r.queries.ListTags(ctx, gendb.ListTagsParams{
+		StatusFilter: statusFilter,
+		Search:       escapeLikePattern(strings.TrimSpace(filter.Search)),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list tags: %w", err)
+	}
+
+	items := make([]Tag, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, toTag(row))
+	}
+	return items, nil
+}
+
+func (r *Repository) UpdateTag(ctx context.Context, tag Tag) (Tag, error) {
+	pgID, err := parseUUID(tag.ID)
+	if err != nil {
+		return Tag{}, ErrTagNotFound
+	}
+
+	var updated Tag
+	err = r.withTx(ctx, func(q *gendb.Queries) error {
+		row, err := q.UpdateTag(ctx, gendb.UpdateTagParams{
+			ID:          pgID,
+			Name:        tag.Name,
+			Slug:        tag.Slug,
+			Description: toPgText(tag.Description),
+		})
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrTagNotFound
+			}
+			if isUniqueViolation(err) {
+				return ErrTagSlugTaken
+			}
+			return fmt.Errorf("update tag: %w", err)
+		}
+		updated = toTag(row)
+		return nil
+	})
+	return updated, err
+}
+
+func (r *Repository) ArchiveTag(ctx context.Context, id string) (Tag, error) {
+	pgID, err := parseUUID(id)
+	if err != nil {
+		return Tag{}, ErrTagNotFound
+	}
+	row, err := r.queries.ArchiveTag(ctx, pgID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Tag{}, ErrTagNotFound
+		}
+		return Tag{}, fmt.Errorf("archive tag: %w", err)
+	}
+	return toTag(row), nil
+}
+
+func (r *Repository) RestoreTag(ctx context.Context, id string) (Tag, error) {
+	pgID, err := parseUUID(id)
+	if err != nil {
+		return Tag{}, ErrTagNotFound
+	}
+	row, err := r.queries.RestoreTag(ctx, pgID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Tag{}, ErrTagNotFound
+		}
+		return Tag{}, fmt.Errorf("restore tag: %w", err)
+	}
+	return toTag(row), nil
+}
+
+func (r *Repository) DeleteTag(ctx context.Context, id string) error {
+	pgID, err := parseUUID(id)
+	if err != nil {
+		return ErrTagNotFound
+	}
+	affected, err := r.queries.DeleteTag(ctx, pgID)
+	if err != nil {
+		return fmt.Errorf("delete tag: %w", err)
+	}
+	if affected == 0 {
+		return ErrTagNotFound
+	}
+	return nil
+}
+
+func toTag(row gendb.Tag) Tag {
+	var desc *string
+	if row.Description.Valid {
+		v := row.Description.String
+		desc = &v
+	}
+	return Tag{
+		ID:          row.ID.String(),
+		Name:        row.Name,
+		Slug:        row.Slug,
+		Description: desc,
+		ArchivedAt:  fromPgTimestamptz(row.ArchivedAt),
+		CreatedAt:   row.CreatedAt.Time.UTC(),
+		UpdatedAt:   row.UpdatedAt.Time.UTC(),
+	}
+}

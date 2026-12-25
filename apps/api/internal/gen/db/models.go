@@ -60,3 +60,13 @@ type StaffMemberRole struct {
 	StaffMemberID pgtype.UUID `json:"staff_member_id"`
 	RoleID        pgtype.UUID `json:"role_id"`
 }
+
+type Tag struct {
+	ID          pgtype.UUID        `json:"id"`
+	Name        string             `json:"name"`
+	Slug        string             `json:"slug"`
+	Description pgtype.Text        `json:"description"`
+	ArchivedAt  pgtype.Timestamptz `json:"archived_at"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+}

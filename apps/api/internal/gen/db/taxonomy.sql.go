@@ -36,6 +36,30 @@ func (q *Queries) ArchiveCategory(ctx context.Context, id pgtype.UUID) (Category
 	return i, err
 }
 
+const archiveTag = `-- name: ArchiveTag :one
+UPDATE tags
+SET
+    archived_at = COALESCE(archived_at, NOW()),
+    updated_at = NOW()
+WHERE id = $1
+RETURNING id, name, slug, description, archived_at, created_at, updated_at
+`
+
+func (q *Queries) ArchiveTag(ctx context.Context, id pgtype.UUID) (Tag, error) {
+	row := q.db.QueryRow(ctx, archiveTag, id)
+	var i Tag
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Slug,
+		&i.Description,
+		&i.ArchivedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const createCategory = `-- name: CreateCategory :one
 INSERT INTO categories (id, content_type, name, slug, description)
 VALUES (
@@ -78,6 +102,44 @@ func (q *Queries) CreateCategory(ctx context.Context, arg CreateCategoryParams) 
 	return i, err
 }
 
+const createTag = `-- name: CreateTag :one
+INSERT INTO tags (id, name, slug, description)
+VALUES (
+    $1,
+    $2,
+    $3,
+    $4
+)
+RETURNING id, name, slug, description, archived_at, created_at, updated_at
+`
+
+type CreateTagParams struct {
+	ID          pgtype.UUID `json:"id"`
+	Name        string      `json:"name"`
+	Slug        string      `json:"slug"`
+	Description pgtype.Text `json:"description"`
+}
+
+func (q *Queries) CreateTag(ctx context.Context, arg CreateTagParams) (Tag, error) {
+	row := q.db.QueryRow(ctx, createTag,
+		arg.ID,
+		arg.Name,
+		arg.Slug,
+		arg.Description,
+	)
+	var i Tag
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Slug,
+		&i.Description,
+		&i.ArchivedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const deleteCategory = `-- name: DeleteCategory :execrows
 DELETE FROM categories
 WHERE id = $1
@@ -85,6 +147,19 @@ WHERE id = $1
 
 func (q *Queries) DeleteCategory(ctx context.Context, id pgtype.UUID) (int64, error) {
 	result, err := q.db.Exec(ctx, deleteCategory, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteTag = `-- name: DeleteTag :execrows
+DELETE FROM tags
+WHERE id = $1
+`
+
+func (q *Queries) DeleteTag(ctx context.Context, id pgtype.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteTag, id)
 	if err != nil {
 		return 0, err
 	}
@@ -130,6 +205,48 @@ func (q *Queries) GetCategoryByID(ctx context.Context, id pgtype.UUID) (Category
 	err := row.Scan(
 		&i.ID,
 		&i.ContentType,
+		&i.Name,
+		&i.Slug,
+		&i.Description,
+		&i.ArchivedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getTagByID = `-- name: GetTagByID :one
+SELECT id, name, slug, description, archived_at, created_at, updated_at
+FROM tags
+WHERE id = $1
+`
+
+func (q *Queries) GetTagByID(ctx context.Context, id pgtype.UUID) (Tag, error) {
+	row := q.db.QueryRow(ctx, getTagByID, id)
+	var i Tag
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Slug,
+		&i.Description,
+		&i.ArchivedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getTagBySlug = `-- name: GetTagBySlug :one
+SELECT id, name, slug, description, archived_at, created_at, updated_at
+FROM tags
+WHERE slug = $1
+`
+
+func (q *Queries) GetTagBySlug(ctx context.Context, slug string) (Tag, error) {
+	row := q.db.QueryRow(ctx, getTagBySlug, slug)
+	var i Tag
+	err := row.Scan(
+		&i.ID,
 		&i.Name,
 		&i.Slug,
 		&i.Description,
@@ -192,6 +309,55 @@ func (q *Queries) ListCategories(ctx context.Context, arg ListCategoriesParams) 
 	return items, nil
 }
 
+const listTags = `-- name: ListTags :many
+SELECT id, name, slug, description, archived_at, created_at, updated_at
+FROM tags
+WHERE (
+        $1::text = 'all'
+        OR ($1::text = 'active' AND archived_at IS NULL)
+        OR ($1::text = 'archived' AND archived_at IS NOT NULL)
+    )
+    AND (
+        $2::text = ''
+        OR LOWER(name) LIKE '%' || LOWER($2::text) || '%' ESCAPE '\'
+        OR LOWER(slug) LIKE '%' || LOWER($2::text) || '%' ESCAPE '\'
+    )
+ORDER BY name ASC, id ASC
+`
+
+type ListTagsParams struct {
+	StatusFilter string `json:"status_filter"`
+	Search       string `json:"search"`
+}
+
+func (q *Queries) ListTags(ctx context.Context, arg ListTagsParams) ([]Tag, error) {
+	rows, err := q.db.Query(ctx, listTags, arg.StatusFilter, arg.Search)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Tag{}
+	for rows.Next() {
+		var i Tag
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Slug,
+			&i.Description,
+			&i.ArchivedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const restoreCategory = `-- name: RestoreCategory :one
 UPDATE categories
 SET
@@ -207,6 +373,30 @@ func (q *Queries) RestoreCategory(ctx context.Context, id pgtype.UUID) (Category
 	err := row.Scan(
 		&i.ID,
 		&i.ContentType,
+		&i.Name,
+		&i.Slug,
+		&i.Description,
+		&i.ArchivedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const restoreTag = `-- name: RestoreTag :one
+UPDATE tags
+SET
+    archived_at = NULL,
+    updated_at = NOW()
+WHERE id = $1
+RETURNING id, name, slug, description, archived_at, created_at, updated_at
+`
+
+func (q *Queries) RestoreTag(ctx context.Context, id pgtype.UUID) (Tag, error) {
+	row := q.db.QueryRow(ctx, restoreTag, id)
+	var i Tag
+	err := row.Scan(
+		&i.ID,
 		&i.Name,
 		&i.Slug,
 		&i.Description,
@@ -246,6 +436,44 @@ func (q *Queries) UpdateCategory(ctx context.Context, arg UpdateCategoryParams) 
 	err := row.Scan(
 		&i.ID,
 		&i.ContentType,
+		&i.Name,
+		&i.Slug,
+		&i.Description,
+		&i.ArchivedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const updateTag = `-- name: UpdateTag :one
+UPDATE tags
+SET
+    name = $1,
+    slug = $2,
+    description = $3,
+    updated_at = NOW()
+WHERE id = $4
+RETURNING id, name, slug, description, archived_at, created_at, updated_at
+`
+
+type UpdateTagParams struct {
+	Name        string      `json:"name"`
+	Slug        string      `json:"slug"`
+	Description pgtype.Text `json:"description"`
+	ID          pgtype.UUID `json:"id"`
+}
+
+func (q *Queries) UpdateTag(ctx context.Context, arg UpdateTagParams) (Tag, error) {
+	row := q.db.QueryRow(ctx, updateTag,
+		arg.Name,
+		arg.Slug,
+		arg.Description,
+		arg.ID,
+	)
+	var i Tag
+	err := row.Scan(
+		&i.ID,
 		&i.Name,
 		&i.Slug,
 		&i.Description,
