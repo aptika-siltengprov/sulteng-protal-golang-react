@@ -23,7 +23,7 @@ Use Conventional Commits: `<type>(<scope>): <imperative summary>` (omit `(<scope
 ## Reference docs
 
 - **Coding standards**: before writing or editing files in `apps/web/`, `apps/api/`, `api/openapi.yaml`, or `apps/api/db/`, read `docs/agents/coding-standards.md` (React/no-`useEffect`, Go modules/DI/errors, contract-first codegen).
-- **Admin UI** — Before editing admin pages or the shared app shell, read `docs/agents/ui-design.md` for layout, header metadata, and page actions.
+- **Admin UI** — Before editing admin pages, the shared app shell, or data tables (pagination, sub-toolbars, filters, empty states, row actions), read `docs/agents/ui-design.md`.
 - **Stack boundary**: before adding dependencies or infrastructure, read `docs/STACK.md` to keep Beta scope separate from deferred Production components.
 - **Domain docs**: before exploring or naming domain concepts, read `docs/agents/domain.md` (`GLOSSARY.md` + `docs/adr/`).
 - **Issue tracker**: before creating, updating, fetching, or triaging issues, read `docs/agents/issue-tracker.md` (MeeAtWork Tasks via `meeatwork` skill, triage role mappings; ask before falling back to `.scratch/<feature>/`).
