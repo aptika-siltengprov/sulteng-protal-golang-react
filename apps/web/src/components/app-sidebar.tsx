@@ -17,6 +17,7 @@ import { apiClient as defaultApiClient } from '@/lib/api/client';
 
 export interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
 	isAdministrator?: boolean;
+	canManageTaxonomy?: boolean;
 	isPending?: boolean;
 	user?: {
 		name: string;
@@ -29,6 +30,7 @@ export interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
 
 export function AppSidebar({
 	isAdministrator = false,
+	canManageTaxonomy = false,
 	isPending = false,
 	user,
 	client = defaultApiClient,
@@ -38,7 +40,9 @@ export function AppSidebar({
 	const filteredGroups = navGroups
 		.map((group) => ({
 			...group,
-			items: group.items.filter((item) => !item.adminOnly || isAdministrator)
+			items: group.items.filter(
+				(item) => (!item.adminOnly || isAdministrator) && (!item.taxonomyOnly || canManageTaxonomy)
+			)
 		}))
 		.filter((group) => group.items.length > 0);
 

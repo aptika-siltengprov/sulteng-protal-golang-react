@@ -6,6 +6,7 @@ import {
 	RiDashboardLine,
 	RiExternalLinkLine,
 	RiGroupLine,
+	RiPriceTag3Line,
 	RiUserLine
 } from '@remixicon/react';
 import type { NavGroup } from '@/components/sidebar-nav';
@@ -32,6 +33,19 @@ export const navGroups: NavGroup[] = [
 				icon: RiCalendarEventLine,
 				badge: 'Soon',
 				disabled: true
+			},
+			{
+				title: 'Taxonomy',
+				url: '/admin/taxonomy',
+				icon: RiPriceTag3Line,
+				taxonomyOnly: true,
+				items: [
+					{
+						title: 'Categories',
+						url: '/admin/taxonomy/categories',
+						icon: RiPriceTag3Line
+					}
+				]
 			}
 		]
 	},

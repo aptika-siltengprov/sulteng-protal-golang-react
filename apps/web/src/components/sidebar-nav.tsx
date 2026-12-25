@@ -26,6 +26,7 @@ export interface NavItem {
 	external?: boolean;
 	disabled?: boolean;
 	adminOnly?: boolean;
+	taxonomyOnly?: boolean;
 	isActive?: boolean;
 	items?: NavItem[];
 }
@@ -58,9 +59,7 @@ function NavItemRenderer({ item }: { item: NavItem }) {
 		return (
 			<Collapsible defaultOpen={isActive} className="group/collapsible">
 				<SidebarMenuItem>
-					<CollapsibleTrigger
-						render={<SidebarMenuButton tooltip={item.title} isActive={isActive} />}
-					>
+					<CollapsibleTrigger render={<SidebarMenuButton isActive={isActive} />}>
 						<item.icon className="size-4" />
 						<span>{item.title}</span>
 						<RiArrowRightSLine className="ml-auto size-4 transition-transform group-data-open/collapsible:rotate-90" />

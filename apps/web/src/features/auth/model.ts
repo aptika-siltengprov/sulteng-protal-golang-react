@@ -38,3 +38,7 @@ export function resolveSafeRedirect(raw?: string): string {
 export function isAdministrator(roles: readonly string[]): boolean {
 	return roles.includes('administrator');
 }
+
+export function canManageTaxonomy(roles: readonly string[]): boolean {
+	return roles.includes('administrator') || roles.includes('operator');
+}

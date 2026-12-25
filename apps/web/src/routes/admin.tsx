@@ -7,6 +7,7 @@ import { HeaderActionsProvider } from '@/components/common/app-shell/header-acti
 import { createFileRoute, Outlet, redirect, useNavigate } from '@tanstack/react-router';
 import {
 	authKeys,
+	canManageTaxonomy,
 	isAdministrator,
 	isTempPasswordExpiredError,
 	meQueryOptions,
@@ -59,6 +60,7 @@ function AdminLayout() {
 			<SidebarProvider>
 				<AppSidebar
 					isAdministrator={isAdministrator(staffMember.roles)}
+					canManageTaxonomy={canManageTaxonomy(staffMember.roles)}
 					user={{ name: staffMember.displayName, email: staffMember.email }}
 					client={apiClient}
 					onSignedOut={() => void navigate({ to: '/login' })}

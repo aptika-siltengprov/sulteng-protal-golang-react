@@ -5,6 +5,7 @@ export {
 } from './forced-password-change-form';
 export { LoginForm, type LoginFormProps } from './login-form';
 export {
+	canManageTaxonomy,
 	extractProblemMessage,
 	isAdministrator,
 	loginSchema,
