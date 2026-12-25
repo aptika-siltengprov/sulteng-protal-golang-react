@@ -133,6 +133,94 @@ func (a eventsStaffAuthAdapter) GetByID(ctx context.Context, id string) (events.
 	}, nil
 }
 
+type eventsTaxonomyAdapter struct {
+	repo *taxonomy.Repository
+}
+
+func (a eventsTaxonomyAdapter) GetCategoryByID(ctx context.Context, id string) (events.CategoryInfo, error) {
+	cat, err := a.repo.GetByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, taxonomy.ErrNotFound) {
+			return events.CategoryInfo{}, events.ErrNotFound
+		}
+		return events.CategoryInfo{}, err
+	}
+	return events.CategoryInfo{
+		ID:          cat.ID,
+		ContentType: cat.ContentType,
+		Name:        cat.Name,
+		Slug:        cat.Slug,
+		ArchivedAt:  cat.ArchivedAt,
+	}, nil
+}
+
+func (a eventsTaxonomyAdapter) GetEventCategoryBySlug(ctx context.Context, slug string) (events.CategoryInfo, error) {
+	cat, err := a.repo.GetByContentTypeAndSlug(ctx, taxonomy.ContentTypeEvent, slug)
+	if err != nil {
+		if errors.Is(err, taxonomy.ErrNotFound) {
+			return events.CategoryInfo{}, events.ErrNotFound
+		}
+		return events.CategoryInfo{}, err
+	}
+	return events.CategoryInfo{
+		ID:          cat.ID,
+		ContentType: cat.ContentType,
+		Name:        cat.Name,
+		Slug:        cat.Slug,
+		ArchivedAt:  cat.ArchivedAt,
+	}, nil
+}
+
+func (a eventsTaxonomyAdapter) ListCategoriesByIDs(ctx context.Context, ids []string) ([]events.TaxonomyRef, error) {
+	cats, err := a.repo.ListByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]events.TaxonomyRef, 0, len(cats))
+	for _, c := range cats {
+		out = append(out, events.TaxonomyRef{
+			ID:         c.ID,
+			Name:       c.Name,
+			Slug:       c.Slug,
+			ArchivedAt: c.ArchivedAt,
+		})
+	}
+	return out, nil
+}
+
+func (a eventsTaxonomyAdapter) GetTagBySlug(ctx context.Context, slug string) (events.TaxonomyRef, error) {
+	tag, err := a.repo.GetTagBySlug(ctx, slug)
+	if err != nil {
+		if errors.Is(err, taxonomy.ErrTagNotFound) {
+			return events.TaxonomyRef{}, events.ErrNotFound
+		}
+		return events.TaxonomyRef{}, err
+	}
+	return events.TaxonomyRef{
+		ID:         tag.ID,
+		Name:       tag.Name,
+		Slug:       tag.Slug,
+		ArchivedAt: tag.ArchivedAt,
+	}, nil
+}
+
+func (a eventsTaxonomyAdapter) ListTagsByIDs(ctx context.Context, ids []string) ([]events.TaxonomyRef, error) {
+	tags, err := a.repo.ListTagsByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]events.TaxonomyRef, 0, len(tags))
+	for _, t := range tags {
+		out = append(out, events.TaxonomyRef{
+			ID:         t.ID,
+			Name:       t.Name,
+			Slug:       t.Slug,
+			ArchivedAt: t.ArchivedAt,
+		})
+	}
+	return out, nil
+}
+
 func main() {
 	cfg, err := config.Load()
 	if err != nil {
@@ -177,10 +265,14 @@ func main() {
 		auth.WithPasswordChanger(staffAdapter),
 	)
 
-	eventsRepo := events.NewRepository(pool)
-	eventsSvc := events.NewService(eventsRepo, eventsStaffAuthAdapter{repo: staffRepo})
-
 	taxonomyRepo := taxonomy.NewRepository(pool)
+	eventsRepo := events.NewRepository(pool)
+	eventsSvc := events.NewService(
+		eventsRepo,
+		eventsStaffAuthAdapter{repo: staffRepo},
+		eventsTaxonomyAdapter{repo: taxonomyRepo},
+	)
+
 	taxonomySvc := taxonomy.NewService(
 		taxonomyRepo,
 		taxonomyStaffAuthAdapter{repo: staffRepo},

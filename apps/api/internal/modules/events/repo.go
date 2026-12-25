@@ -16,11 +16,30 @@ import (
 )
 
 type Repository struct {
-	q *db.Queries
+	conn db.DBTX
+	q    *db.Queries
 }
 
 func NewRepository(conn db.DBTX) *Repository {
-	return &Repository{q: db.New(conn)}
+	return &Repository{conn: conn, q: db.New(conn)}
+}
+
+func (r *Repository) withSavepoint(ctx context.Context, fn func(q *db.Queries) error) error {
+	if tx, ok := r.conn.(pgx.Tx); ok {
+		sp, err := tx.Begin(ctx)
+		if err != nil {
+			return fmt.Errorf("begin savepoint: %w", err)
+		}
+		defer func() { _ = sp.Rollback(ctx) }()
+		if err := fn(r.q.WithTx(sp)); err != nil {
+			return err
+		}
+		if err := sp.Commit(ctx); err != nil {
+			return fmt.Errorf("release savepoint: %w", err)
+		}
+		return nil
+	}
+	return fn(r.q)
 }
 
 func (r *Repository) CountByCategoryID(ctx context.Context, categoryID string) (int64, error) {
@@ -44,34 +63,42 @@ func (r *Repository) Create(ctx context.Context, event Event, tagIDs []string) (
 	if err != nil {
 		return Event{}, fmt.Errorf("generate event uuid: %w", err)
 	}
-	created, err := r.q.CreateEvent(ctx, db.CreateEventParams{
-		ID:                 pgUUID(id),
-		Title:              event.Title,
-		Slug:               event.Slug,
-		Summary:            toPGText(event.Summary),
-		Description:        toPGText(event.Description),
-		StartsAt:           toPGTimestamptz(event.StartsAt),
-		EndsAt:             toPGNullTimestamptz(event.EndsAt),
-		IsAllDay:           event.IsAllDay,
-		Timezone:           event.Timezone,
-		AttendanceMode:     event.AttendanceMode,
-		VenueName:          toPGText(event.VenueName),
-		VenueAddress:       toPGText(event.VenueAddress),
-		OnlineUrl:          toPGText(event.OnlineUrl),
-		Organizer:          toPGText(event.Organizer),
-		CoverImageUrl:      toPGText(event.CoverImageUrl),
-		ContactInfo:        toPGText(event.ContactInfo),
-		RegistrationUrl:    toPGText(event.RegistrationUrl),
-		CategoryID:         toPGNullUUID(event.CategoryID),
-		Status:             event.Status,
-		PublishedAt:        toPGNullTimestamptz(event.PublishedAt),
-		CancelledAt:        toPGNullTimestamptz(event.CancelledAt),
-		CancellationReason: toPGText(event.CancellationReason),
-		CreatedBy:          toPGNullUUID(event.CreatedBy),
-		UpdatedBy:          toPGNullUUID(event.UpdatedBy),
+	var created db.Event
+	err = r.withSavepoint(ctx, func(q *db.Queries) error {
+		var createErr error
+		created, createErr = q.CreateEvent(ctx, db.CreateEventParams{
+			ID:                 pgUUID(id),
+			Title:              event.Title,
+			Slug:               event.Slug,
+			Summary:            toPGText(event.Summary),
+			Description:        toPGText(event.Description),
+			StartsAt:           toPGTimestamptz(event.StartsAt),
+			EndsAt:             toPGNullTimestamptz(event.EndsAt),
+			IsAllDay:           event.IsAllDay,
+			Timezone:           event.Timezone,
+			AttendanceMode:     event.AttendanceMode,
+			VenueName:          toPGText(event.VenueName),
+			VenueAddress:       toPGText(event.VenueAddress),
+			OnlineUrl:          toPGText(event.OnlineUrl),
+			Organizer:          toPGText(event.Organizer),
+			CoverImageUrl:      toPGText(event.CoverImageUrl),
+			ContactInfo:        toPGText(event.ContactInfo),
+			RegistrationUrl:    toPGText(event.RegistrationUrl),
+			CategoryID:         toPGNullUUID(event.CategoryID),
+			Status:             event.Status,
+			PublishedAt:        toPGNullTimestamptz(event.PublishedAt),
+			CancelledAt:        toPGNullTimestamptz(event.CancelledAt),
+			CancellationReason: toPGText(event.CancellationReason),
+			CreatedBy:          toPGNullUUID(event.CreatedBy),
+			UpdatedBy:          toPGNullUUID(event.UpdatedBy),
+		})
+		if createErr != nil {
+			return mapPGError(createErr)
+		}
+		return nil
 	})
 	if err != nil {
-		return Event{}, mapPGError(err)
+		return Event{}, err
 	}
 	if err := r.replaceTags(ctx, created.ID, tagIDs); err != nil {
 		return Event{}, err
@@ -152,9 +179,11 @@ func (r *Repository) ListAdmin(ctx context.Context, filter AdminListFilter) ([]E
 
 func (r *Repository) ListPublic(ctx context.Context, filter PublicListFilter) ([]Event, int64, error) {
 	search := escapeLike(filter.Search)
+	catID := toPGNullUUID(filter.CategoryID)
+	tagID := toPGNullUUID(filter.TagID)
 	total, err := r.q.CountPublicEvents(ctx, db.CountPublicEventsParams{
-		CategorySlug:   filter.CategorySlug,
-		TagSlug:        filter.TagSlug,
+		CategoryID:     catID,
+		TagID:          tagID,
 		AttendanceMode: filter.AttendanceMode,
 		Timeframe:      filter.Timeframe,
 		Search:         search,
@@ -164,8 +193,8 @@ func (r *Repository) ListPublic(ctx context.Context, filter PublicListFilter) ([
 	}
 	offset := (filter.Page - 1) * filter.PageSize
 	rows, err := r.q.ListPublicEvents(ctx, db.ListPublicEventsParams{
-		CategorySlug:   filter.CategorySlug,
-		TagSlug:        filter.TagSlug,
+		CategoryID:     catID,
+		TagID:          tagID,
 		AttendanceMode: filter.AttendanceMode,
 		Timeframe:      filter.Timeframe,
 		Search:         search,
@@ -187,36 +216,44 @@ func (r *Repository) Update(ctx context.Context, event Event, replaceTags bool, 
 	if err != nil {
 		return Event{}, ErrNotFound
 	}
-	updated, err := r.q.UpdateEvent(ctx, db.UpdateEventParams{
-		ID:                 pgID,
-		Title:              event.Title,
-		Slug:               event.Slug,
-		Summary:            toPGText(event.Summary),
-		Description:        toPGText(event.Description),
-		StartsAt:           toPGTimestamptz(event.StartsAt),
-		EndsAt:             toPGNullTimestamptz(event.EndsAt),
-		IsAllDay:           event.IsAllDay,
-		Timezone:           event.Timezone,
-		AttendanceMode:     event.AttendanceMode,
-		VenueName:          toPGText(event.VenueName),
-		VenueAddress:       toPGText(event.VenueAddress),
-		OnlineUrl:          toPGText(event.OnlineUrl),
-		Organizer:          toPGText(event.Organizer),
-		CoverImageUrl:      toPGText(event.CoverImageUrl),
-		ContactInfo:        toPGText(event.ContactInfo),
-		RegistrationUrl:    toPGText(event.RegistrationUrl),
-		CategoryID:         toPGNullUUID(event.CategoryID),
-		Status:             event.Status,
-		PublishedAt:        toPGNullTimestamptz(event.PublishedAt),
-		CancelledAt:        toPGNullTimestamptz(event.CancelledAt),
-		CancellationReason: toPGText(event.CancellationReason),
-		UpdatedBy:          toPGNullUUID(event.UpdatedBy),
+	var updated db.Event
+	err = r.withSavepoint(ctx, func(q *db.Queries) error {
+		var updateErr error
+		updated, updateErr = q.UpdateEvent(ctx, db.UpdateEventParams{
+			ID:                 pgID,
+			Title:              event.Title,
+			Slug:               event.Slug,
+			Summary:            toPGText(event.Summary),
+			Description:        toPGText(event.Description),
+			StartsAt:           toPGTimestamptz(event.StartsAt),
+			EndsAt:             toPGNullTimestamptz(event.EndsAt),
+			IsAllDay:           event.IsAllDay,
+			Timezone:           event.Timezone,
+			AttendanceMode:     event.AttendanceMode,
+			VenueName:          toPGText(event.VenueName),
+			VenueAddress:       toPGText(event.VenueAddress),
+			OnlineUrl:          toPGText(event.OnlineUrl),
+			Organizer:          toPGText(event.Organizer),
+			CoverImageUrl:      toPGText(event.CoverImageUrl),
+			ContactInfo:        toPGText(event.ContactInfo),
+			RegistrationUrl:    toPGText(event.RegistrationUrl),
+			CategoryID:         toPGNullUUID(event.CategoryID),
+			Status:             event.Status,
+			PublishedAt:        toPGNullTimestamptz(event.PublishedAt),
+			CancelledAt:        toPGNullTimestamptz(event.CancelledAt),
+			CancellationReason: toPGText(event.CancellationReason),
+			UpdatedBy:          toPGNullUUID(event.UpdatedBy),
+		})
+		if updateErr != nil {
+			if errors.Is(updateErr, pgx.ErrNoRows) {
+				return ErrNotFound
+			}
+			return mapPGError(updateErr)
+		}
+		return nil
 	})
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return Event{}, ErrNotFound
-		}
-		return Event{}, mapPGError(err)
+		return Event{}, err
 	}
 	if replaceTags {
 		if err := r.replaceTags(ctx, updated.ID, tagIDs); err != nil {
@@ -276,55 +313,6 @@ func (r *Repository) Restore(ctx context.Context, id string, actorID string) (Ev
 	return items[0], nil
 }
 
-func (r *Repository) GetCategory(ctx context.Context, id string) (CategoryInfo, error) {
-	pgID, err := parseUUID(id)
-	if err != nil {
-		return CategoryInfo{}, ErrNotFound
-	}
-	row, err := r.q.GetEventCategoryByID(ctx, pgID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return CategoryInfo{}, ErrNotFound
-		}
-		return CategoryInfo{}, fmt.Errorf("get category: %w", err)
-	}
-	return CategoryInfo{
-		ID:          uuidString(row.ID),
-		ContentType: row.ContentType,
-		Name:        row.Name,
-		Slug:        row.Slug,
-		ArchivedAt:  fromPGNullTimestamptz(row.ArchivedAt),
-	}, nil
-}
-
-func (r *Repository) GetTags(ctx context.Context, ids []string) ([]TaxonomyRef, error) {
-	if len(ids) == 0 {
-		return nil, nil
-	}
-	pgIDs := make([]pgtype.UUID, 0, len(ids))
-	for _, raw := range ids {
-		id, err := parseUUID(raw)
-		if err != nil {
-			return nil, ValidationError{Detail: "One or more tag IDs are invalid."}
-		}
-		pgIDs = append(pgIDs, id)
-	}
-	rows, err := r.q.GetTagsByIDs(ctx, pgIDs)
-	if err != nil {
-		return nil, fmt.Errorf("get tags by ids: %w", err)
-	}
-	out := make([]TaxonomyRef, 0, len(rows))
-	for _, row := range rows {
-		out = append(out, TaxonomyRef{
-			ID:         uuidString(row.ID),
-			Name:       row.Name,
-			Slug:       row.Slug,
-			ArchivedAt: fromPGNullTimestamptz(row.ArchivedAt),
-		})
-	}
-	return out, nil
-}
-
 func (r *Repository) replaceTags(ctx context.Context, eventID pgtype.UUID, tagIDs []string) error {
 	if err := r.q.DeleteEventTags(ctx, eventID); err != nil {
 		return fmt.Errorf("clear event tags: %w", err)
@@ -349,48 +337,18 @@ func (r *Repository) hydrate(ctx context.Context, rows []db.Event) ([]Event, err
 		return []Event{}, nil
 	}
 	eventIDs := make([]pgtype.UUID, 0, len(rows))
-	categoryIDSet := make(map[string]pgtype.UUID)
 	for _, row := range rows {
 		eventIDs = append(eventIDs, row.ID)
-		if row.CategoryID.Valid {
-			categoryIDSet[uuidString(row.CategoryID)] = row.CategoryID
-		}
 	}
 
-	catMap := make(map[string]TaxonomyRef, len(categoryIDSet))
-	if len(categoryIDSet) > 0 {
-		catIDs := make([]pgtype.UUID, 0, len(categoryIDSet))
-		for _, id := range categoryIDSet {
-			catIDs = append(catIDs, id)
-		}
-		cats, err := r.q.ListCategoriesByIDs(ctx, catIDs)
-		if err != nil {
-			return nil, fmt.Errorf("list categories by ids: %w", err)
-		}
-		for _, c := range cats {
-			idStr := uuidString(c.ID)
-			catMap[idStr] = TaxonomyRef{
-				ID:         idStr,
-				Name:       c.Name,
-				Slug:       c.Slug,
-				ArchivedAt: fromPGNullTimestamptz(c.ArchivedAt),
-			}
-		}
-	}
-
-	tagMap := make(map[string][]TaxonomyRef, len(rows))
-	tagRows, err := r.q.ListEventTagsByEventIDs(ctx, eventIDs)
+	tagMap := make(map[string][]string, len(rows))
+	tagRows, err := r.q.ListEventTagIDsByEventIDs(ctx, eventIDs)
 	if err != nil {
-		return nil, fmt.Errorf("list event tags: %w", err)
+		return nil, fmt.Errorf("list event tag ids: %w", err)
 	}
 	for _, tr := range tagRows {
 		evID := uuidString(tr.EventID)
-		tagMap[evID] = append(tagMap[evID], TaxonomyRef{
-			ID:         uuidString(tr.ID),
-			Name:       tr.Name,
-			Slug:       tr.Slug,
-			ArchivedAt: fromPGNullTimestamptz(tr.ArchivedAt),
-		})
+		tagMap[evID] = append(tagMap[evID], uuidString(tr.TagID))
 	}
 
 	items := make([]Event, 0, len(rows))
@@ -415,7 +373,8 @@ func (r *Repository) hydrate(ctx context.Context, rows []db.Event) ([]Event, err
 			ContactInfo:        fromPGText(row.ContactInfo),
 			RegistrationUrl:    fromPGText(row.RegistrationUrl),
 			CategoryID:         fromPGNullUUID(row.CategoryID),
-			Tags:               tagMap[idStr],
+			TagIDs:             tagMap[idStr],
+			Tags:               []TaxonomyRef{},
 			Status:             row.Status,
 			PublishedAt:        fromPGNullTimestamptz(row.PublishedAt),
 			CancelledAt:        fromPGNullTimestamptz(row.CancelledAt),
@@ -426,14 +385,8 @@ func (r *Repository) hydrate(ctx context.Context, rows []db.Event) ([]Event, err
 			CreatedAt:          row.CreatedAt.Time.UTC(),
 			UpdatedAt:          row.UpdatedAt.Time.UTC(),
 		}
-		if ev.Tags == nil {
-			ev.Tags = []TaxonomyRef{}
-		}
-		if ev.CategoryID != nil {
-			if ref, ok := catMap[*ev.CategoryID]; ok {
-				refCopy := ref
-				ev.Category = &refCopy
-			}
+		if ev.TagIDs == nil {
+			ev.TagIDs = []string{}
 		}
 		items = append(items, ev)
 	}

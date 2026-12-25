@@ -82,11 +82,7 @@ export function getEventColumns(handlers: EventColumnHandlers): ColumnDef<Portal
 				return (
 					<div className="flex items-center gap-1.5">
 						<span>{category.name}</span>
-						{category.status === 'archived' ? (
-							<Badge variant="outline" className="text-[10px]">
-								Archived
-							</Badge>
-						) : null}
+						{category.status === 'archived' ? <Badge variant="outline">Archived</Badge> : null}
 					</div>
 				);
 			}

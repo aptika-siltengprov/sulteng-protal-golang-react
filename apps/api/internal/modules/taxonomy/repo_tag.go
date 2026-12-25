@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	gendb "gov-portal/api/internal/gen/db"
 )
@@ -61,6 +62,32 @@ func (r *Repository) GetTagBySlug(ctx context.Context, slug string) (Tag, error)
 		return Tag{}, fmt.Errorf("get tag by slug: %w", err)
 	}
 	return toTag(row), nil
+}
+
+func (r *Repository) ListTagsByIDs(ctx context.Context, ids []string) ([]Tag, error) {
+	if len(ids) == 0 {
+		return []Tag{}, nil
+	}
+	pgIDs := make([]pgtype.UUID, 0, len(ids))
+	for _, raw := range ids {
+		pgID, err := parseUUID(raw)
+		if err != nil {
+			continue
+		}
+		pgIDs = append(pgIDs, pgID)
+	}
+	if len(pgIDs) == 0 {
+		return []Tag{}, nil
+	}
+	rows, err := r.queries.ListTagsByIDs(ctx, pgIDs)
+	if err != nil {
+		return nil, fmt.Errorf("list tags by ids: %w", err)
+	}
+	items := make([]Tag, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, toTag(row))
+	}
+	return items, nil
 }
 
 func (r *Repository) ListTags(ctx context.Context, filter TagListFilter) ([]Tag, error) {

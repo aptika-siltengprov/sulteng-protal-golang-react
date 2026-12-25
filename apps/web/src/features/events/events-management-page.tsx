@@ -88,9 +88,20 @@ export function EventsManagementPage({
 		pageSize
 	};
 
+	const eventsBaseOptions = listEventsQueryOptions(params, client);
 	const eventsQuery = useQuery({
-		...listEventsQueryOptions(params, client),
-		enabled: allowed
+		...eventsBaseOptions,
+		enabled: allowed,
+		queryFn: async (ctx) => {
+			try {
+				return await eventsBaseOptions.queryFn!(ctx);
+			} catch (err) {
+				if (err instanceof EventApiError && err.status === 401) {
+					onSessionExpired?.();
+				}
+				throw err;
+			}
+		}
 	});
 
 	const categoriesQuery = useQuery({

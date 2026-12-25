@@ -1,6 +1,11 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { authKeys } from '@/features/auth';
-import { EventFormPage } from '@/features/events';
+import { authKeys, canManageEvents } from '@/features/auth';
+import {
+	EventFormPage,
+	getEventQueryOptions,
+	listActiveEventCategoriesQueryOptions,
+	listActiveTagsQueryOptions
+} from '@/features/events';
 
 export const Route = createFileRoute('/admin/events/$eventId')({
 	ssr: false,
@@ -8,6 +13,25 @@ export const Route = createFileRoute('/admin/events/$eventId')({
 		breadcrumb: 'Edit event',
 		title: 'Edit event',
 		description: 'Update event details, schedule, taxonomy, and publication status.'
+	},
+	loader: async ({ context, params }) => {
+		if (!canManageEvents(context.staffMember.roles)) {
+			return undefined;
+		}
+		try {
+			const [event] = await Promise.all([
+				context.queryClient.ensureQueryData(
+					getEventQueryOptions(params.eventId, context.apiClient)
+				),
+				context.queryClient.ensureQueryData(
+					listActiveEventCategoriesQueryOptions(context.apiClient)
+				),
+				context.queryClient.ensureQueryData(listActiveTagsQueryOptions(context.apiClient))
+			]);
+			return { breadcrumbLabel: event.title, headerTitle: event.title };
+		} catch {
+			return undefined;
+		}
 	},
 	component: EditEventRoute
 });

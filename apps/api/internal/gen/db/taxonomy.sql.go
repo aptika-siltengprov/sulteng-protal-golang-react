@@ -309,6 +309,41 @@ func (q *Queries) ListCategories(ctx context.Context, arg ListCategoriesParams) 
 	return items, nil
 }
 
+const listCategoriesByIDs = `-- name: ListCategoriesByIDs :many
+SELECT id, content_type, name, slug, description, archived_at, created_at, updated_at
+FROM categories
+WHERE id = ANY($1::uuid[])
+`
+
+func (q *Queries) ListCategoriesByIDs(ctx context.Context, ids []pgtype.UUID) ([]Category, error) {
+	rows, err := q.db.Query(ctx, listCategoriesByIDs, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Category{}
+	for rows.Next() {
+		var i Category
+		if err := rows.Scan(
+			&i.ID,
+			&i.ContentType,
+			&i.Name,
+			&i.Slug,
+			&i.Description,
+			&i.ArchivedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTags = `-- name: ListTags :many
 SELECT id, name, slug, description, archived_at, created_at, updated_at
 FROM tags
@@ -332,6 +367,41 @@ type ListTagsParams struct {
 
 func (q *Queries) ListTags(ctx context.Context, arg ListTagsParams) ([]Tag, error) {
 	rows, err := q.db.Query(ctx, listTags, arg.StatusFilter, arg.Search)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Tag{}
+	for rows.Next() {
+		var i Tag
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Slug,
+			&i.Description,
+			&i.ArchivedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTagsByIDs = `-- name: ListTagsByIDs :many
+SELECT id, name, slug, description, archived_at, created_at, updated_at
+FROM tags
+WHERE id = ANY($1::uuid[])
+ORDER BY name ASC, id ASC
+`
+
+func (q *Queries) ListTagsByIDs(ctx context.Context, ids []pgtype.UUID) ([]Tag, error) {
+	rows, err := q.db.Query(ctx, listTagsByIDs, ids)
 	if err != nil {
 		return nil, err
 	}

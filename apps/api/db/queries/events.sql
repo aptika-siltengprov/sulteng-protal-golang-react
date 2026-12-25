@@ -149,17 +149,15 @@ OFFSET sqlc.arg(offset_count)::int;
 -- name: CountPublicEvents :one
 SELECT COUNT(*)::bigint
 FROM events e
-LEFT JOIN categories c ON c.id = e.category_id
 WHERE e.archived_at IS NULL
     AND e.status IN ('published', 'cancelled')
-    AND (sqlc.arg(category_slug)::text = '' OR c.slug = sqlc.arg(category_slug)::text)
+    AND (sqlc.narg(category_id)::uuid IS NULL OR e.category_id = sqlc.narg(category_id)::uuid)
     AND (
-        sqlc.arg(tag_slug)::text = ''
+        sqlc.narg(tag_id)::uuid IS NULL
         OR EXISTS (
             SELECT 1
             FROM event_tags et
-            JOIN tags t ON t.id = et.tag_id
-            WHERE et.event_id = e.id AND t.slug = sqlc.arg(tag_slug)::text
+            WHERE et.event_id = e.id AND et.tag_id = sqlc.narg(tag_id)::uuid
         )
     )
     AND (sqlc.arg(attendance_mode)::text = '' OR e.attendance_mode = sqlc.arg(attendance_mode)::text)
@@ -183,17 +181,15 @@ SELECT e.id, e.title, e.slug, e.summary, e.description,
     e.category_id, e.status, e.published_at, e.cancelled_at, e.cancellation_reason,
     e.archived_at, e.created_by, e.updated_by, e.created_at, e.updated_at
 FROM events e
-LEFT JOIN categories c ON c.id = e.category_id
 WHERE e.archived_at IS NULL
     AND e.status IN ('published', 'cancelled')
-    AND (sqlc.arg(category_slug)::text = '' OR c.slug = sqlc.arg(category_slug)::text)
+    AND (sqlc.narg(category_id)::uuid IS NULL OR e.category_id = sqlc.narg(category_id)::uuid)
     AND (
-        sqlc.arg(tag_slug)::text = ''
+        sqlc.narg(tag_id)::uuid IS NULL
         OR EXISTS (
             SELECT 1
             FROM event_tags et
-            JOIN tags t ON t.id = et.tag_id
-            WHERE et.event_id = e.id AND t.slug = sqlc.arg(tag_slug)::text
+            WHERE et.event_id = e.id AND et.tag_id = sqlc.narg(tag_id)::uuid
         )
     )
     AND (sqlc.arg(attendance_mode)::text = '' OR e.attendance_mode = sqlc.arg(attendance_mode)::text)
@@ -224,17 +220,11 @@ INSERT INTO event_tags (event_id, tag_id)
 VALUES (sqlc.arg(event_id), sqlc.arg(tag_id))
 ON CONFLICT (event_id, tag_id) DO NOTHING;
 
--- name: ListEventTagsByEventIDs :many
-SELECT et.event_id, t.id, t.name, t.slug, t.archived_at
-FROM event_tags et
-JOIN tags t ON t.id = et.tag_id
-WHERE et.event_id = ANY(sqlc.arg(event_ids)::uuid[])
-ORDER BY t.name ASC, t.id ASC;
-
--- name: ListCategoriesByIDs :many
-SELECT id, content_type, name, slug, archived_at
-FROM categories
-WHERE id = ANY(sqlc.arg(ids)::uuid[]);
+-- name: ListEventTagIDsByEventIDs :many
+SELECT event_id, tag_id
+FROM event_tags
+WHERE event_id = ANY(sqlc.arg(event_ids)::uuid[])
+ORDER BY tag_id ASC;
 
 -- name: CountEventsByCategoryID :one
 SELECT COUNT(*)::bigint
@@ -245,13 +235,3 @@ WHERE category_id = sqlc.arg(category_id);
 SELECT COUNT(*)::bigint
 FROM event_tags
 WHERE tag_id = sqlc.arg(tag_id);
-
--- name: GetEventCategoryByID :one
-SELECT id, content_type, name, slug, archived_at
-FROM categories
-WHERE id = sqlc.arg(id);
-
--- name: GetTagsByIDs :many
-SELECT id, name, slug, archived_at
-FROM tags
-WHERE id = ANY(sqlc.arg(ids)::uuid[]);

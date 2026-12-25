@@ -115,12 +115,14 @@ function renderEventsApp(initialEntry: string, fetchMock: typeof globalThis.fetc
 	const newEventRoute = createRoute({
 		...NewEventRoute.options,
 		getParentRoute: () => adminParent,
-		path: '/events/new'
+		path: '/events/new',
+		loader: NewEventRoute.options.loader
 	});
 	const editEventRoute = createRoute({
 		...EditEventRoute.options,
 		getParentRoute: () => adminParent,
-		path: '/events/$eventId'
+		path: '/events/$eventId',
+		loader: EditEventRoute.options.loader
 	});
 
 	const queryClient = new QueryClient({
@@ -309,11 +311,129 @@ describe('Events management table and forms', () => {
 		expect(await screen.findByDisplayValue('Digital Public Briefing')).toBeInTheDocument();
 		expect(screen.getByText('Legacy Briefings (Archived)')).toBeInTheDocument();
 		expect(screen.getByText('Legacy Tag')).toBeInTheDocument();
+		expect(screen.getByText('Audit attribution')).toBeInTheDocument();
+		expect(screen.getAllByText(adminSession.id).length).toBeGreaterThanOrEqual(1);
+		expect(screen.getByRole('button', { name: /set draft/i })).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: /archive event/i })).toBeInTheDocument();
 
 		const slugInput = screen.getByLabelText(/slug/i);
 		await user.clear(slugInput);
 		await user.type(slugInput, 'new-public-slug');
 
 		expect(await screen.findByText(/changing slug breaks existing links/i)).toBeInTheDocument();
+	});
+
+	it('shows empty state on /admin/events when search returns no matches', async () => {
+		const fetchMock = withAuthSession(editorSession, (req, url) => {
+			if (url.pathname === '/api/v1/categories') {
+				return jsonResponse({ items: [] });
+			}
+			if (url.pathname === '/api/v1/events' && req.method === 'GET') {
+				return jsonResponse({
+					items: [],
+					page: 1,
+					pageSize: 10,
+					totalItems: 0,
+					totalPages: 0
+				});
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		renderEventsApp('/admin/events?search=nonexistent', fetchMock);
+		expect(await screen.findByText('No events match the current filters.')).toBeInTheDocument();
+	});
+
+	it('submits create form successfully and navigates to edit page', async () => {
+		const user = userEvent.setup();
+		let postBody: Record<string, unknown> | null = null;
+		const fetchMock = withAuthSession(adminSession, async (req, url) => {
+			if (url.pathname === '/api/v1/categories') {
+				return jsonResponse({ items: [] });
+			}
+			if (url.pathname === '/api/v1/tags') {
+				return jsonResponse({ items: [] });
+			}
+			if (url.pathname === '/api/v1/events' && req.method === 'POST') {
+				postBody = (await req.json()) as Record<string, unknown>;
+				return jsonResponse({ ...sampleEvent, id: 'created-event-id', title: 'New Briefing' }, 201);
+			}
+			if (url.pathname === '/api/v1/events/created-event-id' && req.method === 'GET') {
+				return jsonResponse({ ...sampleEvent, id: 'created-event-id', title: 'New Briefing' });
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		renderEventsApp('/admin/events/new', fetchMock);
+		await user.type(await screen.findByLabelText('Title'), 'New Briefing');
+		await user.type(screen.getByLabelText('Starts at'), '2027-06-01T09:00');
+		await user.click(screen.getByRole('button', { name: /create event/i }));
+
+		await waitFor(() => expect(postBody).not.toBeNull());
+		expect((postBody as Record<string, unknown> | null)?.title).toBe('New Briefing');
+		expect(await screen.findByDisplayValue('New Briefing')).toBeInTheDocument();
+	});
+
+	it('submits edit form and triggers explicit lifecycle action on edit page', async () => {
+		const user = userEvent.setup();
+		const patchBodies: Array<Record<string, unknown>> = [];
+		const fetchMock = withAuthSession(adminSession, async (req, url) => {
+			if (url.pathname === `/api/v1/events/${sampleEvent.id}` && req.method === 'GET') {
+				return jsonResponse(sampleEvent);
+			}
+			if (url.pathname === '/api/v1/categories') {
+				return jsonResponse({ items: [] });
+			}
+			if (url.pathname === '/api/v1/tags') {
+				return jsonResponse({ items: [] });
+			}
+			if (url.pathname === `/api/v1/events/${sampleEvent.id}` && req.method === 'PATCH') {
+				patchBodies.push((await req.json()) as Record<string, unknown>);
+				return jsonResponse({ ...sampleEvent, status: 'draft' });
+			}
+			if (url.pathname === '/api/v1/events' && req.method === 'GET') {
+				return jsonResponse({
+					items: [sampleEvent],
+					page: 1,
+					pageSize: 10,
+					totalItems: 1,
+					totalPages: 1
+				});
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		renderEventsApp(`/admin/events/${sampleEvent.id}`, fetchMock);
+		expect(await screen.findByDisplayValue('Digital Public Briefing')).toBeInTheDocument();
+
+		await user.click(screen.getByRole('button', { name: /set draft/i }));
+		await waitFor(() => expect(patchBodies.length).toBeGreaterThanOrEqual(1));
+		expect(patchBodies[0]?.status).toBe('draft');
+	});
+
+	it('disables status transition select when editing an archived event', async () => {
+		const archivedEvent: PortalEvent = {
+			...sampleEvent,
+			archivedAt: '2027-04-02T00:00:00Z'
+		};
+		const fetchMock = withAuthSession(adminSession, (req, url) => {
+			if (url.pathname === `/api/v1/events/${archivedEvent.id}` && req.method === 'GET') {
+				return jsonResponse(archivedEvent);
+			}
+			if (url.pathname === '/api/v1/categories') {
+				return jsonResponse({ items: [] });
+			}
+			if (url.pathname === '/api/v1/tags') {
+				return jsonResponse({ items: [] });
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		renderEventsApp(`/admin/events/${archivedEvent.id}`, fetchMock);
+		expect(
+			await screen.findByText(/restore this event before changing its status/i)
+		).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: /restore event/i })).toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: /set draft/i })).not.toBeInTheDocument();
 	});
 });

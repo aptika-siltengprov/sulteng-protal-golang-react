@@ -111,6 +111,94 @@ func (a eventsStaffAuthAdapter) GetByID(ctx context.Context, id string) (events.
 	}, nil
 }
 
+type eventsTaxonomyAdapter struct {
+	repo *taxonomy.Repository
+}
+
+func (a eventsTaxonomyAdapter) GetCategoryByID(ctx context.Context, id string) (events.CategoryInfo, error) {
+	cat, err := a.repo.GetByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, taxonomy.ErrNotFound) {
+			return events.CategoryInfo{}, events.ErrNotFound
+		}
+		return events.CategoryInfo{}, err
+	}
+	return events.CategoryInfo{
+		ID:          cat.ID,
+		ContentType: cat.ContentType,
+		Name:        cat.Name,
+		Slug:        cat.Slug,
+		ArchivedAt:  cat.ArchivedAt,
+	}, nil
+}
+
+func (a eventsTaxonomyAdapter) GetEventCategoryBySlug(ctx context.Context, slug string) (events.CategoryInfo, error) {
+	cat, err := a.repo.GetByContentTypeAndSlug(ctx, taxonomy.ContentTypeEvent, slug)
+	if err != nil {
+		if errors.Is(err, taxonomy.ErrNotFound) {
+			return events.CategoryInfo{}, events.ErrNotFound
+		}
+		return events.CategoryInfo{}, err
+	}
+	return events.CategoryInfo{
+		ID:          cat.ID,
+		ContentType: cat.ContentType,
+		Name:        cat.Name,
+		Slug:        cat.Slug,
+		ArchivedAt:  cat.ArchivedAt,
+	}, nil
+}
+
+func (a eventsTaxonomyAdapter) ListCategoriesByIDs(ctx context.Context, ids []string) ([]events.TaxonomyRef, error) {
+	cats, err := a.repo.ListByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]events.TaxonomyRef, 0, len(cats))
+	for _, c := range cats {
+		out = append(out, events.TaxonomyRef{
+			ID:         c.ID,
+			Name:       c.Name,
+			Slug:       c.Slug,
+			ArchivedAt: c.ArchivedAt,
+		})
+	}
+	return out, nil
+}
+
+func (a eventsTaxonomyAdapter) GetTagBySlug(ctx context.Context, slug string) (events.TaxonomyRef, error) {
+	tag, err := a.repo.GetTagBySlug(ctx, slug)
+	if err != nil {
+		if errors.Is(err, taxonomy.ErrTagNotFound) {
+			return events.TaxonomyRef{}, events.ErrNotFound
+		}
+		return events.TaxonomyRef{}, err
+	}
+	return events.TaxonomyRef{
+		ID:         tag.ID,
+		Name:       tag.Name,
+		Slug:       tag.Slug,
+		ArchivedAt: tag.ArchivedAt,
+	}, nil
+}
+
+func (a eventsTaxonomyAdapter) ListTagsByIDs(ctx context.Context, ids []string) ([]events.TaxonomyRef, error) {
+	tags, err := a.repo.ListTagsByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]events.TaxonomyRef, 0, len(tags))
+	for _, t := range tags {
+		out = append(out, events.TaxonomyRef{
+			ID:         t.ID,
+			Name:       t.Name,
+			Slug:       t.Slug,
+			ArchivedAt: t.ArchivedAt,
+		})
+	}
+	return out, nil
+}
+
 type healthHandler struct{}
 
 func (healthHandler) GetHealth(context.Context, openapi.GetHealthRequestObject) (openapi.GetHealthResponseObject, error) {
@@ -149,9 +237,9 @@ func setupEventsTestServer(t *testing.T) testEnv {
 	sm.Cookie.Path = "/"
 
 	authSvc := auth.NewService(authStaffAdapter{repo: staffRepo}, hasher)
-	eventsRepo := events.NewRepository(tx)
-	eventsSvc := events.NewService(eventsRepo, eventsStaffAuthAdapter{repo: staffRepo})
 	taxonomyRepo := taxonomy.NewRepository(tx)
+	eventsRepo := events.NewRepository(tx)
+	eventsSvc := events.NewService(eventsRepo, eventsStaffAuthAdapter{repo: staffRepo}, eventsTaxonomyAdapter{repo: taxonomyRepo})
 	taxonomySvc := taxonomy.NewService(taxonomyRepo, taxonomyStaffAuthAdapter{repo: staffRepo}, eventsRepo)
 
 	srv := struct {
@@ -289,7 +377,6 @@ func TestEventsValidationAndSlugUniqueness(t *testing.T) {
 	env := setupEventsTestServer(t)
 	adminCookie, _ := env.loginAsRole("admin-val@events.test", "administrator")
 
-	// Reject endsAt before startsAt
 	badDatesRec := doJSON(env.router, http.MethodPost, "/api/v1/events", map[string]any{
 		"title":    "Bad Dates",
 		"startsAt": "2027-02-10T10:00:00Z",
@@ -298,7 +385,6 @@ func TestEventsValidationAndSlugUniqueness(t *testing.T) {
 	assert.Equal(t, http.StatusUnprocessableEntity, badDatesRec.Code)
 	assert.Contains(t, badDatesRec.Header().Get("Content-Type"), httpserver.ProblemJSONContentType)
 
-	// Reject unsafe URL schemes
 	for _, field := range []string{"onlineUrl", "registrationUrl", "coverImageUrl"} {
 		badURLRec := doJSON(env.router, http.MethodPost, "/api/v1/events", map[string]any{
 			"title":    "Bad URL " + field,
@@ -308,7 +394,6 @@ func TestEventsValidationAndSlugUniqueness(t *testing.T) {
 		assert.Equal(t, http.StatusUnprocessableEntity, badURLRec.Code, field)
 	}
 
-	// Publish rules by attendanceMode
 	pubInPersonRec := doJSON(env.router, http.MethodPost, "/api/v1/events", map[string]any{
 		"title":          "In Person No Venue",
 		"startsAt":       "2027-02-10T10:00:00Z",
@@ -334,7 +419,6 @@ func TestEventsValidationAndSlugUniqueness(t *testing.T) {
 	}, adminCookie)
 	assert.Equal(t, http.StatusUnprocessableEntity, pubHybridOnlyVenueRec.Code)
 
-	// Custom slug & global uniqueness including archived events
 	createRec := doJSON(env.router, http.MethodPost, "/api/v1/events", map[string]any{
 		"title":    "First Event",
 		"slug":     "  Custom_Slug!  ",
@@ -354,6 +438,28 @@ func TestEventsValidationAndSlugUniqueness(t *testing.T) {
 		"startsAt": "2027-02-11T10:00:00Z",
 	}, adminCookie)
 	assert.Equal(t, http.StatusConflict, dupRec.Code)
+
+	activeCreateRec := doJSON(env.router, http.MethodPost, "/api/v1/events", map[string]any{
+		"title":    "Second Event",
+		"slug":     "second-event",
+		"startsAt": "2027-02-11T10:00:00Z",
+	}, adminCookie)
+	require.Equal(t, http.StatusCreated, activeCreateRec.Code)
+	var second openapi.Event
+	require.NoError(t, json.Unmarshal(activeCreateRec.Body.Bytes(), &second))
+
+	slugPatchRec := doJSON(env.router, http.MethodPatch, "/api/v1/events/"+second.Id.String(), map[string]any{
+		"slug": "updated-second-event",
+	}, adminCookie)
+	require.Equal(t, http.StatusOK, slugPatchRec.Code)
+	var patched openapi.Event
+	require.NoError(t, json.Unmarshal(slugPatchRec.Body.Bytes(), &patched))
+	assert.Equal(t, "updated-second-event", patched.Slug)
+
+	slugConflictPatchRec := doJSON(env.router, http.MethodPatch, "/api/v1/events/"+second.Id.String(), map[string]any{
+		"slug": "custom-slug",
+	}, adminCookie)
+	assert.Equal(t, http.StatusConflict, slugConflictPatchRec.Code)
 }
 
 func TestEventsLifecycleAndArchive(t *testing.T) {
@@ -372,7 +478,6 @@ func TestEventsLifecycleAndArchive(t *testing.T) {
 	assert.Equal(t, openapi.Draft, ev.Status)
 	assert.Nil(t, ev.PublishedAt)
 
-	// Publish -> records publishedAt
 	pubRec := doJSON(env.router, http.MethodPatch, "/api/v1/events/"+ev.Id.String(), map[string]any{
 		"status": "published",
 	}, adminCookie)
@@ -383,7 +488,6 @@ func TestEventsLifecycleAndArchive(t *testing.T) {
 	require.NotNil(t, published.PublishedAt)
 	origPublishedAt := *published.PublishedAt
 
-	// Cancel -> preserves publishedAt, sets cancelledAt + cancellationReason
 	cancelRec := doJSON(env.router, http.MethodPatch, "/api/v1/events/"+ev.Id.String(), map[string]any{
 		"status":             "cancelled",
 		"cancellationReason": "Weather advisory",
@@ -398,13 +502,17 @@ func TestEventsLifecycleAndArchive(t *testing.T) {
 	require.NotNil(t, cancelled.CancellationReason)
 	assert.Equal(t, "Weather advisory", *cancelled.CancellationReason)
 
-	// Archive preserves status; restore preserves status
 	archRec := doJSON(env.router, http.MethodPost, "/api/v1/events/"+ev.Id.String()+"/archive", nil, adminCookie)
 	require.Equal(t, http.StatusOK, archRec.Code)
 	var archived openapi.Event
 	require.NoError(t, json.Unmarshal(archRec.Body.Bytes(), &archived))
 	assert.Equal(t, openapi.Cancelled, archived.Status)
 	assert.NotNil(t, archived.ArchivedAt)
+
+	archivedStatusRec := doJSON(env.router, http.MethodPatch, "/api/v1/events/"+ev.Id.String(), map[string]any{
+		"status": "published",
+	}, adminCookie)
+	assert.Equal(t, http.StatusUnprocessableEntity, archivedStatusRec.Code)
 
 	defaultListRec := doJSON(env.router, http.MethodGet, "/api/v1/events", nil, adminCookie)
 	require.Equal(t, http.StatusOK, defaultListRec.Code)
@@ -425,7 +533,6 @@ func TestEventsLifecycleAndArchive(t *testing.T) {
 	assert.Equal(t, openapi.Cancelled, restored.Status)
 	assert.Nil(t, restored.ArchivedAt)
 
-	// Re-publish clears cancellation fields and keeps original publishedAt
 	repubRec := doJSON(env.router, http.MethodPatch, "/api/v1/events/"+ev.Id.String(), map[string]any{
 		"status": "published",
 	}, adminCookie)
@@ -437,6 +544,16 @@ func TestEventsLifecycleAndArchive(t *testing.T) {
 	assert.Nil(t, repub.CancellationReason)
 	require.NotNil(t, repub.PublishedAt)
 	assert.True(t, origPublishedAt.Equal(*repub.PublishedAt))
+
+	draftRec := doJSON(env.router, http.MethodPatch, "/api/v1/events/"+ev.Id.String(), map[string]any{
+		"status": "draft",
+	}, adminCookie)
+	require.Equal(t, http.StatusOK, draftRec.Code)
+	var backToDraft openapi.Event
+	require.NoError(t, json.Unmarshal(draftRec.Body.Bytes(), &backToDraft))
+	assert.Equal(t, openapi.Draft, backToDraft.Status)
+	assert.Nil(t, backToDraft.CancelledAt)
+	assert.Nil(t, backToDraft.CancellationReason)
 }
 
 func TestEventsTaxonomyRulesAndUsageCounts(t *testing.T) {
@@ -538,7 +655,6 @@ func TestPublicEventsEndpoints(t *testing.T) {
 	env := setupEventsTestServer(t)
 	adminCookie, _ := env.loginAsRole("admin-pub@events.test", "administrator")
 
-	// Seed category & tag
 	catRec := doJSON(env.router, http.MethodPost, "/api/v1/categories", map[string]any{
 		"contentType": "event",
 		"name":        "Briefings",
@@ -613,7 +729,6 @@ func TestPublicEventsEndpoints(t *testing.T) {
 		"cancellationReason": "Rescheduled",
 	}, adminCookie).Code)
 
-	// Default list (all, startsAt DESC): 3 items (later, soon, past)
 	allRec := doJSON(env.router, http.MethodGet, "/api/v1/public/events", nil, nil)
 	require.Equal(t, http.StatusOK, allRec.Code)
 	var allResp openapi.EventListResponse
@@ -623,7 +738,17 @@ func TestPublicEventsEndpoints(t *testing.T) {
 	assert.Equal(t, "upcoming-soon", allResp.Items[1].Slug)
 	assert.Equal(t, "past-briefing", allResp.Items[2].Slug)
 
-	// Upcoming ordered ASC
+	pagedRec := doJSON(env.router, http.MethodGet, "/api/v1/public/events?page=2&pageSize=2", nil, nil)
+	require.Equal(t, http.StatusOK, pagedRec.Code)
+	var pagedResp openapi.EventListResponse
+	require.NoError(t, json.Unmarshal(pagedRec.Body.Bytes(), &pagedResp))
+	assert.Equal(t, int32(2), pagedResp.Page)
+	assert.Equal(t, int32(2), pagedResp.PageSize)
+	assert.Equal(t, int32(2), pagedResp.TotalPages)
+	assert.Equal(t, int64(3), pagedResp.TotalItems)
+	require.Len(t, pagedResp.Items, 1)
+	assert.Equal(t, "past-briefing", pagedResp.Items[0].Slug)
+
 	upRec := doJSON(env.router, http.MethodGet, "/api/v1/public/events?timeframe=upcoming", nil, nil)
 	require.Equal(t, http.StatusOK, upRec.Code)
 	var upResp openapi.EventListResponse
@@ -632,7 +757,13 @@ func TestPublicEventsEndpoints(t *testing.T) {
 	assert.Equal(t, "upcoming-soon", upResp.Items[0].Slug)
 	assert.Equal(t, "upcoming-cancelled", upResp.Items[1].Slug)
 
-	// Filter by categorySlug + tagSlug
+	pastRec := doJSON(env.router, http.MethodGet, "/api/v1/public/events?timeframe=past", nil, nil)
+	require.Equal(t, http.StatusOK, pastRec.Code)
+	var pastResp openapi.EventListResponse
+	require.NoError(t, json.Unmarshal(pastRec.Body.Bytes(), &pastResp))
+	assert.Equal(t, int64(1), pastResp.TotalItems)
+	assert.Equal(t, "past-briefing", pastResp.Items[0].Slug)
+
 	filterRec := doJSON(env.router, http.MethodGet, "/api/v1/public/events?categorySlug=briefings&tagSlug=public-policy", nil, nil)
 	require.Equal(t, http.StatusOK, filterRec.Code)
 	var filterResp openapi.EventListResponse
@@ -640,7 +771,13 @@ func TestPublicEventsEndpoints(t *testing.T) {
 	assert.Equal(t, int64(1), filterResp.TotalItems)
 	assert.Equal(t, "past-briefing", filterResp.Items[0].Slug)
 
-	// Filter by attendanceMode + search
+	missingSlugFilterRec := doJSON(env.router, http.MethodGet, "/api/v1/public/events?categorySlug=does-not-exist", nil, nil)
+	require.Equal(t, http.StatusOK, missingSlugFilterRec.Code)
+	var missingSlugFilterResp openapi.EventListResponse
+	require.NoError(t, json.Unmarshal(missingSlugFilterRec.Body.Bytes(), &missingSlugFilterResp))
+	assert.Equal(t, int64(0), missingSlugFilterResp.TotalItems)
+	assert.Empty(t, missingSlugFilterResp.Items)
+
 	searchRec := doJSON(env.router, http.MethodGet, "/api/v1/public/events?attendanceMode=online&search=cancelled", nil, nil)
 	require.Equal(t, http.StatusOK, searchRec.Code)
 	var searchResp openapi.EventListResponse
@@ -648,7 +785,14 @@ func TestPublicEventsEndpoints(t *testing.T) {
 	assert.Equal(t, int64(1), searchResp.TotalItems)
 	assert.Equal(t, "upcoming-cancelled", searchResp.Items[0].Slug)
 
-	// Public detail by slug
+	adminFilterRec := doJSON(env.router, http.MethodGet, "/api/v1/events?status=published&attendanceMode=online&categoryId="+cat.Id.String()+"&search=upcoming&page=1&pageSize=1", nil, adminCookie)
+	require.Equal(t, http.StatusOK, adminFilterRec.Code)
+	var adminFilterResp openapi.EventListResponse
+	require.NoError(t, json.Unmarshal(adminFilterRec.Body.Bytes(), &adminFilterResp))
+	assert.Equal(t, int64(1), adminFilterResp.TotalItems)
+	require.Len(t, adminFilterResp.Items, 1)
+	assert.Equal(t, "upcoming-soon", adminFilterResp.Items[0].Slug)
+
 	detailRec := doJSON(env.router, http.MethodGet, "/api/v1/public/events/upcoming-soon", nil, nil)
 	require.Equal(t, http.StatusOK, detailRec.Code)
 	assert.Equal(t, http.StatusNotFound, doJSON(env.router, http.MethodGet, "/api/v1/public/events/secret-draft", nil, nil).Code)

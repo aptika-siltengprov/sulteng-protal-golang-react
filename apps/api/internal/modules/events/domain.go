@@ -13,7 +13,6 @@ import (
 
 const (
 	RoleAdministrator = "administrator"
-	RoleOperator      = "operator"
 	RoleEditor        = "editor"
 
 	StatusDraft     = "draft"
@@ -92,6 +91,7 @@ type Event struct {
 	RegistrationUrl    *string
 	CategoryID         *string
 	Category           *TaxonomyRef
+	TagIDs             []string
 	Tags               []TaxonomyRef
 	Status             string
 	PublishedAt        *time.Time
@@ -117,7 +117,9 @@ type AdminListFilter struct {
 type PublicListFilter struct {
 	Search         string
 	CategorySlug   string
+	CategoryID     *string
 	TagSlug        string
+	TagID          *string
 	AttendanceMode string
 	Timeframe      string
 	Page           int
@@ -214,6 +216,14 @@ type StaffAuthenticator interface {
 	GetByID(ctx context.Context, id string) (StaffIdentity, error)
 }
 
+type TaxonomyReader interface {
+	GetCategoryByID(ctx context.Context, id string) (CategoryInfo, error)
+	GetEventCategoryBySlug(ctx context.Context, slug string) (CategoryInfo, error)
+	ListCategoriesByIDs(ctx context.Context, ids []string) ([]TaxonomyRef, error)
+	GetTagBySlug(ctx context.Context, slug string) (TaxonomyRef, error)
+	ListTagsByIDs(ctx context.Context, ids []string) ([]TaxonomyRef, error)
+}
+
 type Store interface {
 	Create(ctx context.Context, event Event, tagIDs []string) (Event, error)
 	GetByID(ctx context.Context, id string) (Event, error)
@@ -223,8 +233,6 @@ type Store interface {
 	Update(ctx context.Context, event Event, replaceTags bool, tagIDs []string) (Event, error)
 	Archive(ctx context.Context, id string, actorID string) (Event, error)
 	Restore(ctx context.Context, id string, actorID string) (Event, error)
-	GetCategory(ctx context.Context, id string) (CategoryInfo, error)
-	GetTags(ctx context.Context, ids []string) ([]TaxonomyRef, error)
 }
 
 var (

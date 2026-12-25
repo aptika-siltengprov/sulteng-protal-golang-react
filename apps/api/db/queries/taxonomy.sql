@@ -19,6 +19,11 @@ SELECT id, content_type, name, slug, description, archived_at, created_at, updat
 FROM categories
 WHERE content_type = sqlc.arg(content_type) AND slug = sqlc.arg(slug);
 
+-- name: ListCategoriesByIDs :many
+SELECT id, content_type, name, slug, description, archived_at, created_at, updated_at
+FROM categories
+WHERE id = ANY(sqlc.arg(ids)::uuid[]);
+
 -- name: ListCategories :many
 SELECT id, content_type, name, slug, description, archived_at, created_at, updated_at
 FROM categories
@@ -91,6 +96,12 @@ WHERE id = sqlc.arg(id);
 SELECT id, name, slug, description, archived_at, created_at, updated_at
 FROM tags
 WHERE slug = sqlc.arg(slug);
+
+-- name: ListTagsByIDs :many
+SELECT id, name, slug, description, archived_at, created_at, updated_at
+FROM tags
+WHERE id = ANY(sqlc.arg(ids)::uuid[])
+ORDER BY name ASC, id ASC;
 
 -- name: ListTags :many
 SELECT id, name, slug, description, archived_at, created_at, updated_at

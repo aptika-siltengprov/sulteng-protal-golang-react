@@ -100,6 +100,32 @@ func (r *Repository) GetByContentTypeAndSlug(ctx context.Context, contentType, s
 	return toCategory(row), nil
 }
 
+func (r *Repository) ListByIDs(ctx context.Context, ids []string) ([]Category, error) {
+	if len(ids) == 0 {
+		return []Category{}, nil
+	}
+	pgIDs := make([]pgtype.UUID, 0, len(ids))
+	for _, raw := range ids {
+		pgID, err := parseUUID(raw)
+		if err != nil {
+			continue
+		}
+		pgIDs = append(pgIDs, pgID)
+	}
+	if len(pgIDs) == 0 {
+		return []Category{}, nil
+	}
+	rows, err := r.queries.ListCategoriesByIDs(ctx, pgIDs)
+	if err != nil {
+		return nil, fmt.Errorf("list categories by ids: %w", err)
+	}
+	items := make([]Category, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, toCategory(row))
+	}
+	return items, nil
+}
+
 func (r *Repository) List(ctx context.Context, filter ListFilter) ([]Category, error) {
 	statusFilter := strings.ToLower(strings.TrimSpace(filter.Status))
 	if statusFilter == "" {

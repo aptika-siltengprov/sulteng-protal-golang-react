@@ -9,16 +9,18 @@ import (
 )
 
 type Service struct {
-	store Store
-	staff StaffAuthenticator
-	now   func() time.Time
+	store    Store
+	staff    StaffAuthenticator
+	taxonomy TaxonomyReader
+	now      func() time.Time
 }
 
-func NewService(store Store, staff StaffAuthenticator) *Service {
+func NewService(store Store, staff StaffAuthenticator, taxonomy TaxonomyReader) *Service {
 	return &Service{
-		store: store,
-		staff: staff,
-		now:   func() time.Time { return time.Now().UTC() },
+		store:    store,
+		staff:    staff,
+		taxonomy: taxonomy,
+		now:      func() time.Time { return time.Now().UTC() },
 	}
 }
 
@@ -138,11 +140,19 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (Event, error) 
 		return Event{}, err
 	}
 
-	return s.store.Create(ctx, ev, tagIDs)
+	created, err := s.store.Create(ctx, ev, tagIDs)
+	if err != nil {
+		return Event{}, err
+	}
+	return s.hydrateOne(ctx, created)
 }
 
 func (s *Service) GetByID(ctx context.Context, id string) (Event, error) {
-	return s.store.GetByID(ctx, id)
+	ev, err := s.store.GetByID(ctx, id)
+	if err != nil {
+		return Event{}, err
+	}
+	return s.hydrateOne(ctx, ev)
 }
 
 func (s *Service) GetPublicBySlug(ctx context.Context, slug string) (Event, error) {
@@ -150,7 +160,11 @@ func (s *Service) GetPublicBySlug(ctx context.Context, slug string) (Event, erro
 	if normalized == "" {
 		return Event{}, ErrNotFound
 	}
-	return s.store.GetPublicBySlug(ctx, normalized)
+	ev, err := s.store.GetPublicBySlug(ctx, normalized)
+	if err != nil {
+		return Event{}, err
+	}
+	return s.hydrateOne(ctx, ev)
 }
 
 func (s *Service) ListAdmin(ctx context.Context, filter AdminListFilter) (ListResult, error) {
@@ -166,8 +180,12 @@ func (s *Service) ListAdmin(ctx context.Context, filter AdminListFilter) (ListRe
 	if err != nil {
 		return ListResult{}, err
 	}
+	hydrated, err := s.hydrateMany(ctx, items)
+	if err != nil {
+		return ListResult{}, err
+	}
 	return ListResult{
-		Items:      items,
+		Items:      hydrated,
 		Page:       filter.Page,
 		PageSize:   filter.PageSize,
 		TotalItems: total,
@@ -187,12 +205,37 @@ func (s *Service) ListPublic(ctx context.Context, filter PublicListFilter) (List
 	}
 	filter.Page, filter.PageSize = normalizePagination(filter.Page, filter.PageSize)
 
+	if slug := strings.TrimSpace(filter.CategorySlug); slug != "" {
+		cat, err := s.taxonomy.GetEventCategoryBySlug(ctx, slug)
+		if err != nil {
+			if errors.Is(err, ErrNotFound) {
+				return emptyListResult(filter.Page, filter.PageSize), nil
+			}
+			return ListResult{}, err
+		}
+		filter.CategoryID = &cat.ID
+	}
+	if slug := strings.TrimSpace(filter.TagSlug); slug != "" {
+		tag, err := s.taxonomy.GetTagBySlug(ctx, slug)
+		if err != nil {
+			if errors.Is(err, ErrNotFound) {
+				return emptyListResult(filter.Page, filter.PageSize), nil
+			}
+			return ListResult{}, err
+		}
+		filter.TagID = &tag.ID
+	}
+
 	items, total, err := s.store.ListPublic(ctx, filter)
 	if err != nil {
 		return ListResult{}, err
 	}
+	hydrated, err := s.hydrateMany(ctx, items)
+	if err != nil {
+		return ListResult{}, err
+	}
 	return ListResult{
-		Items:      items,
+		Items:      hydrated,
 		Page:       filter.Page,
 		PageSize:   filter.PageSize,
 		TotalItems: total,
@@ -206,10 +249,7 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) (Event, error) 
 		return Event{}, err
 	}
 	prevCategoryID := existing.CategoryID
-	prevTagIDs := make([]string, 0, len(existing.Tags))
-	for _, t := range existing.Tags {
-		prevTagIDs = append(prevTagIDs, t.ID)
-	}
+	prevTagIDs := slices.Clone(existing.TagIDs)
 	prevStatus := existing.Status
 
 	ev := existing
@@ -299,6 +339,9 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) (Event, error) 
 		if !IsValidStatus(*input.Status) {
 			return Event{}, ValidationError{Detail: "status must be draft, published, or cancelled."}
 		}
+		if *input.Status != prevStatus && existing.ArchivedAt != nil {
+			return Event{}, ValidationError{Detail: "Archived events must be restored before changing status."}
+		}
 		ev.Status = *input.Status
 	}
 
@@ -344,22 +387,34 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) (Event, error) 
 		}
 	}
 
-	return s.store.Update(ctx, ev, input.TagIDsSet, tagIDs)
+	updated, err := s.store.Update(ctx, ev, input.TagIDsSet, tagIDs)
+	if err != nil {
+		return Event{}, err
+	}
+	return s.hydrateOne(ctx, updated)
 }
 
 func (s *Service) Archive(ctx context.Context, id string, actorID string) (Event, error) {
-	return s.store.Archive(ctx, id, actorID)
+	ev, err := s.store.Archive(ctx, id, actorID)
+	if err != nil {
+		return Event{}, err
+	}
+	return s.hydrateOne(ctx, ev)
 }
 
 func (s *Service) Restore(ctx context.Context, id string, actorID string) (Event, error) {
-	return s.store.Restore(ctx, id, actorID)
+	ev, err := s.store.Restore(ctx, id, actorID)
+	if err != nil {
+		return Event{}, err
+	}
+	return s.hydrateOne(ctx, ev)
 }
 
 func (s *Service) validateCategory(ctx context.Context, categoryID *string, prevCategoryID *string) error {
 	if categoryID == nil {
 		return nil
 	}
-	cat, err := s.store.GetCategory(ctx, *categoryID)
+	cat, err := s.taxonomy.GetCategoryByID(ctx, *categoryID)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
 			return ValidationError{Detail: "Selected category does not exist."}
@@ -380,7 +435,7 @@ func (s *Service) validateTags(ctx context.Context, tagIDs []string, prevTagIDs 
 	if len(tagIDs) == 0 {
 		return nil
 	}
-	tags, err := s.store.GetTags(ctx, tagIDs)
+	tags, err := s.taxonomy.ListTagsByIDs(ctx, tagIDs)
 	if err != nil {
 		return err
 	}
@@ -393,6 +448,86 @@ func (s *Service) validateTags(ctx context.Context, tagIDs []string, prevTagIDs 
 		}
 	}
 	return nil
+}
+
+func (s *Service) hydrateOne(ctx context.Context, ev Event) (Event, error) {
+	items, err := s.hydrateMany(ctx, []Event{ev})
+	if err != nil {
+		return Event{}, err
+	}
+	return items[0], nil
+}
+
+func (s *Service) hydrateMany(ctx context.Context, items []Event) ([]Event, error) {
+	if len(items) == 0 {
+		return items, nil
+	}
+	catIDs := make([]string, 0)
+	tagIDs := make([]string, 0)
+	for _, ev := range items {
+		if ev.CategoryID != nil {
+			catIDs = append(catIDs, *ev.CategoryID)
+		}
+		tagIDs = append(tagIDs, ev.TagIDs...)
+	}
+	catIDs = dedupeStrings(catIDs)
+	tagIDs = dedupeStrings(tagIDs)
+
+	catMap := make(map[string]TaxonomyRef, len(catIDs))
+	if len(catIDs) > 0 {
+		cats, err := s.taxonomy.ListCategoriesByIDs(ctx, catIDs)
+		if err != nil {
+			return nil, err
+		}
+		for _, c := range cats {
+			catMap[c.ID] = c
+		}
+	}
+
+	tagMap := make(map[string]TaxonomyRef, len(tagIDs))
+	if len(tagIDs) > 0 {
+		tags, err := s.taxonomy.ListTagsByIDs(ctx, tagIDs)
+		if err != nil {
+			return nil, err
+		}
+		for _, t := range tags {
+			tagMap[t.ID] = t
+		}
+	}
+
+	out := make([]Event, len(items))
+	for i, ev := range items {
+		if ev.CategoryID != nil {
+			if ref, ok := catMap[*ev.CategoryID]; ok {
+				refCopy := ref
+				ev.Category = &refCopy
+			}
+		}
+		ev.Tags = make([]TaxonomyRef, 0, len(ev.TagIDs))
+		for _, tid := range ev.TagIDs {
+			if ref, ok := tagMap[tid]; ok {
+				ev.Tags = append(ev.Tags, ref)
+			}
+		}
+		slices.SortFunc(ev.Tags, func(a, b TaxonomyRef) int {
+			if cmp := strings.Compare(a.Name, b.Name); cmp != 0 {
+				return cmp
+			}
+			return strings.Compare(a.ID, b.ID)
+		})
+		out[i] = ev
+	}
+	return out, nil
+}
+
+func emptyListResult(page, pageSize int) ListResult {
+	return ListResult{
+		Items:      []Event{},
+		Page:       page,
+		PageSize:   pageSize,
+		TotalItems: 0,
+		TotalPages: 0,
+	}
 }
 
 func validateURLs(ev Event) error {

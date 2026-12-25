@@ -149,17 +149,15 @@ func (q *Queries) CountEventsByTagID(ctx context.Context, tagID pgtype.UUID) (in
 const countPublicEvents = `-- name: CountPublicEvents :one
 SELECT COUNT(*)::bigint
 FROM events e
-LEFT JOIN categories c ON c.id = e.category_id
 WHERE e.archived_at IS NULL
     AND e.status IN ('published', 'cancelled')
-    AND ($1::text = '' OR c.slug = $1::text)
+    AND ($1::uuid IS NULL OR e.category_id = $1::uuid)
     AND (
-        $2::text = ''
+        $2::uuid IS NULL
         OR EXISTS (
             SELECT 1
             FROM event_tags et
-            JOIN tags t ON t.id = et.tag_id
-            WHERE et.event_id = e.id AND t.slug = $2::text
+            WHERE et.event_id = e.id AND et.tag_id = $2::uuid
         )
     )
     AND ($3::text = '' OR e.attendance_mode = $3::text)
@@ -177,17 +175,17 @@ WHERE e.archived_at IS NULL
 `
 
 type CountPublicEventsParams struct {
-	CategorySlug   string `json:"category_slug"`
-	TagSlug        string `json:"tag_slug"`
-	AttendanceMode string `json:"attendance_mode"`
-	Timeframe      string `json:"timeframe"`
-	Search         string `json:"search"`
+	CategoryID     pgtype.UUID `json:"category_id"`
+	TagID          pgtype.UUID `json:"tag_id"`
+	AttendanceMode string      `json:"attendance_mode"`
+	Timeframe      string      `json:"timeframe"`
+	Search         string      `json:"search"`
 }
 
 func (q *Queries) CountPublicEvents(ctx context.Context, arg CountPublicEventsParams) (int64, error) {
 	row := q.db.QueryRow(ctx, countPublicEvents,
-		arg.CategorySlug,
-		arg.TagSlug,
+		arg.CategoryID,
+		arg.TagID,
 		arg.AttendanceMode,
 		arg.Timeframe,
 		arg.Search,
@@ -365,33 +363,6 @@ func (q *Queries) GetEventByID(ctx context.Context, id pgtype.UUID) (Event, erro
 	return i, err
 }
 
-const getEventCategoryByID = `-- name: GetEventCategoryByID :one
-SELECT id, content_type, name, slug, archived_at
-FROM categories
-WHERE id = $1
-`
-
-type GetEventCategoryByIDRow struct {
-	ID          pgtype.UUID        `json:"id"`
-	ContentType string             `json:"content_type"`
-	Name        string             `json:"name"`
-	Slug        string             `json:"slug"`
-	ArchivedAt  pgtype.Timestamptz `json:"archived_at"`
-}
-
-func (q *Queries) GetEventCategoryByID(ctx context.Context, id pgtype.UUID) (GetEventCategoryByIDRow, error) {
-	row := q.db.QueryRow(ctx, getEventCategoryByID, id)
-	var i GetEventCategoryByIDRow
-	err := row.Scan(
-		&i.ID,
-		&i.ContentType,
-		&i.Name,
-		&i.Slug,
-		&i.ArchivedAt,
-	)
-	return i, err
-}
-
 const getPublicEventBySlug = `-- name: GetPublicEventBySlug :one
 SELECT id, title, slug, summary, description,
     starts_at, ends_at, is_all_day, timezone,
@@ -438,44 +409,6 @@ func (q *Queries) GetPublicEventBySlug(ctx context.Context, slug string) (Event,
 		&i.UpdatedAt,
 	)
 	return i, err
-}
-
-const getTagsByIDs = `-- name: GetTagsByIDs :many
-SELECT id, name, slug, archived_at
-FROM tags
-WHERE id = ANY($1::uuid[])
-`
-
-type GetTagsByIDsRow struct {
-	ID         pgtype.UUID        `json:"id"`
-	Name       string             `json:"name"`
-	Slug       string             `json:"slug"`
-	ArchivedAt pgtype.Timestamptz `json:"archived_at"`
-}
-
-func (q *Queries) GetTagsByIDs(ctx context.Context, ids []pgtype.UUID) ([]GetTagsByIDsRow, error) {
-	rows, err := q.db.Query(ctx, getTagsByIDs, ids)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []GetTagsByIDsRow{}
-	for rows.Next() {
-		var i GetTagsByIDsRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.Name,
-			&i.Slug,
-			&i.ArchivedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const listAdminEvents = `-- name: ListAdminEvents :many
@@ -569,78 +502,23 @@ func (q *Queries) ListAdminEvents(ctx context.Context, arg ListAdminEventsParams
 	return items, nil
 }
 
-const listCategoriesByIDs = `-- name: ListCategoriesByIDs :many
-SELECT id, content_type, name, slug, archived_at
-FROM categories
-WHERE id = ANY($1::uuid[])
+const listEventTagIDsByEventIDs = `-- name: ListEventTagIDsByEventIDs :many
+SELECT event_id, tag_id
+FROM event_tags
+WHERE event_id = ANY($1::uuid[])
+ORDER BY tag_id ASC
 `
 
-type ListCategoriesByIDsRow struct {
-	ID          pgtype.UUID        `json:"id"`
-	ContentType string             `json:"content_type"`
-	Name        string             `json:"name"`
-	Slug        string             `json:"slug"`
-	ArchivedAt  pgtype.Timestamptz `json:"archived_at"`
-}
-
-func (q *Queries) ListCategoriesByIDs(ctx context.Context, ids []pgtype.UUID) ([]ListCategoriesByIDsRow, error) {
-	rows, err := q.db.Query(ctx, listCategoriesByIDs, ids)
+func (q *Queries) ListEventTagIDsByEventIDs(ctx context.Context, eventIds []pgtype.UUID) ([]EventTag, error) {
+	rows, err := q.db.Query(ctx, listEventTagIDsByEventIDs, eventIds)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ListCategoriesByIDsRow{}
+	items := []EventTag{}
 	for rows.Next() {
-		var i ListCategoriesByIDsRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.ContentType,
-			&i.Name,
-			&i.Slug,
-			&i.ArchivedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listEventTagsByEventIDs = `-- name: ListEventTagsByEventIDs :many
-SELECT et.event_id, t.id, t.name, t.slug, t.archived_at
-FROM event_tags et
-JOIN tags t ON t.id = et.tag_id
-WHERE et.event_id = ANY($1::uuid[])
-ORDER BY t.name ASC, t.id ASC
-`
-
-type ListEventTagsByEventIDsRow struct {
-	EventID    pgtype.UUID        `json:"event_id"`
-	ID         pgtype.UUID        `json:"id"`
-	Name       string             `json:"name"`
-	Slug       string             `json:"slug"`
-	ArchivedAt pgtype.Timestamptz `json:"archived_at"`
-}
-
-func (q *Queries) ListEventTagsByEventIDs(ctx context.Context, eventIds []pgtype.UUID) ([]ListEventTagsByEventIDsRow, error) {
-	rows, err := q.db.Query(ctx, listEventTagsByEventIDs, eventIds)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListEventTagsByEventIDsRow{}
-	for rows.Next() {
-		var i ListEventTagsByEventIDsRow
-		if err := rows.Scan(
-			&i.EventID,
-			&i.ID,
-			&i.Name,
-			&i.Slug,
-			&i.ArchivedAt,
-		); err != nil {
+		var i EventTag
+		if err := rows.Scan(&i.EventID, &i.TagID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -659,17 +537,15 @@ SELECT e.id, e.title, e.slug, e.summary, e.description,
     e.category_id, e.status, e.published_at, e.cancelled_at, e.cancellation_reason,
     e.archived_at, e.created_by, e.updated_by, e.created_at, e.updated_at
 FROM events e
-LEFT JOIN categories c ON c.id = e.category_id
 WHERE e.archived_at IS NULL
     AND e.status IN ('published', 'cancelled')
-    AND ($1::text = '' OR c.slug = $1::text)
+    AND ($1::uuid IS NULL OR e.category_id = $1::uuid)
     AND (
-        $2::text = ''
+        $2::uuid IS NULL
         OR EXISTS (
             SELECT 1
             FROM event_tags et
-            JOIN tags t ON t.id = et.tag_id
-            WHERE et.event_id = e.id AND t.slug = $2::text
+            WHERE et.event_id = e.id AND et.tag_id = $2::uuid
         )
     )
     AND ($3::text = '' OR e.attendance_mode = $3::text)
@@ -693,19 +569,19 @@ OFFSET $6::int
 `
 
 type ListPublicEventsParams struct {
-	CategorySlug   string `json:"category_slug"`
-	TagSlug        string `json:"tag_slug"`
-	AttendanceMode string `json:"attendance_mode"`
-	Timeframe      string `json:"timeframe"`
-	Search         string `json:"search"`
-	OffsetCount    int32  `json:"offset_count"`
-	LimitCount     int32  `json:"limit_count"`
+	CategoryID     pgtype.UUID `json:"category_id"`
+	TagID          pgtype.UUID `json:"tag_id"`
+	AttendanceMode string      `json:"attendance_mode"`
+	Timeframe      string      `json:"timeframe"`
+	Search         string      `json:"search"`
+	OffsetCount    int32       `json:"offset_count"`
+	LimitCount     int32       `json:"limit_count"`
 }
 
 func (q *Queries) ListPublicEvents(ctx context.Context, arg ListPublicEventsParams) ([]Event, error) {
 	rows, err := q.db.Query(ctx, listPublicEvents,
-		arg.CategorySlug,
-		arg.TagSlug,
+		arg.CategoryID,
+		arg.TagID,
 		arg.AttendanceMode,
 		arg.Timeframe,
 		arg.Search,

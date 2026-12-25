@@ -1,3 +1,4 @@
+import { format } from 'date-fns';
 import { z } from 'zod';
 
 export const DEFAULT_PAGE = 1;
@@ -126,8 +127,7 @@ export function toDateTimeLocalValue(iso?: string | null): string {
 	if (!iso) return '';
 	const date = new Date(iso);
 	if (Number.isNaN(date.getTime())) return '';
-	const pad = (n: number) => String(n).padStart(2, '0');
-	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+	return format(date, "yyyy-MM-dd'T'HH:mm");
 }
 
 export function fromDateTimeLocalValue(localValue: string): string {
