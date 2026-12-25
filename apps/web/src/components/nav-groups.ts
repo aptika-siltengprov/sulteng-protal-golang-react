@@ -6,6 +6,7 @@ import {
 	RiDashboardLine,
 	RiExternalLinkLine,
 	RiGroupLine,
+	RiHashtag,
 	RiPriceTag3Line,
 	RiUserLine
 } from '@remixicon/react';
@@ -48,7 +49,7 @@ export const navGroups: NavGroup[] = [
 					{
 						title: 'Tags',
 						url: '/admin/taxonomy/tags',
-						icon: RiPriceTag3Line
+						icon: RiHashtag
 					}
 				]
 			}

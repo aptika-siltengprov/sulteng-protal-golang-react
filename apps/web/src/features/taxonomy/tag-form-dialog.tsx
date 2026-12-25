@@ -33,7 +33,6 @@ export interface TagFormDialogProps {
 
 interface FieldErrors {
 	name?: string;
-	slug?: string;
 }
 
 export function TagFormDialog({
@@ -67,8 +66,6 @@ export function TagFormDialog({
 				const key = issue.path[0];
 				if (key === 'name' && !nextErrors.name) {
 					nextErrors.name = issue.message;
-				} else if (key === 'slug' && !nextErrors.slug) {
-					nextErrors.slug = issue.message;
 				}
 			}
 			setFieldErrors(nextErrors);
@@ -173,22 +170,13 @@ export function TagFormDialog({
 							value={slug}
 							disabled={isPending}
 							placeholder={isEdit ? undefined : 'Generated from name if left blank'}
-							aria-invalid={Boolean(fieldErrors.slug)}
-							onChange={(event) => {
-								setSlug(event.target.value);
-								if (fieldErrors.slug) {
-									setFieldErrors((current) => ({ ...current, slug: undefined }));
-								}
-							}}
+							onChange={(event) => setSlug(event.target.value)}
 						/>
 						<p className="text-muted-foreground text-xs">
 							{isEdit
 								? 'Keep the current slug to preserve existing URLs.'
 								: 'Leave blank to generate a normalized slug from the name.'}
 						</p>
-						{fieldErrors.slug ? (
-							<p className="text-destructive text-xs">{fieldErrors.slug}</p>
-						) : null}
 					</div>
 
 					<div className="flex flex-col gap-1.5">

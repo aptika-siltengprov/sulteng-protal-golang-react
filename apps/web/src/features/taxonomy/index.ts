@@ -15,7 +15,7 @@ export {
 	type CategoryStatusFilterValue,
 	type ContentTypeValue,
 	type TagDirectorySearch,
-	type TagFormValues,
+	type TagFormInput,
 	type TagStatusFilterValue,
 	type TaxonomyActionKind
 } from './model';
