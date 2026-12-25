@@ -25,3 +25,14 @@ A **Staff Member** removed from the current staff directory whose identity and e
 **Role**:
 A named set of permissions assigned to a **Staff Member** under RBAC (for example, administrator, operator, editor).
 _Avoid_: Group, tier, level
+
+**Category**:
+A single, flat classification assigned to an **Article** or **Event**, scoped to one content type (for example, news or announcement for **Articles**; workshop or briefing for **Events**).
+_Avoid_: Group, folder, section, support data
+
+**Tag**:
+A reusable, cross-cutting label shared across **Articles** and **Events** to connect related content across types.
+_Avoid_: Keyword, hashtag, label, metadata
+
+**Archived Category / Archived Tag**:
+A **Category** or **Tag** removed from selection for new or edited content while remaining attached to historical **Articles** or **Events** that already use it.
