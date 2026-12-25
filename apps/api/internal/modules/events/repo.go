@@ -5,14 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"gov-portal/api/internal/gen/db"
+	platformdb "gov-portal/api/internal/platform/db"
 )
 
 type Repository struct {
@@ -47,9 +46,9 @@ func (r *Repository) withTx(ctx context.Context, fn func(q *db.Queries) error) e
 }
 
 func (r *Repository) CountByCategoryID(ctx context.Context, categoryID string) (int64, error) {
-	id, err := parseUUID(categoryID)
+	id, err := platformdb.ParseUUID(categoryID)
 	if err != nil {
-		return 0, nil
+		return 0, fmt.Errorf("parse category id: %w", err)
 	}
 	return r.q.CountEventsByCategoryID(ctx, id)
 }
@@ -58,7 +57,7 @@ func (r *Repository) CountByCategoryIDs(ctx context.Context, categoryIDs []strin
 	out := make(map[string]int64, len(categoryIDs))
 	pgIDs := make([]pgtype.UUID, 0, len(categoryIDs))
 	for _, raw := range categoryIDs {
-		id, err := parseUUID(raw)
+		id, err := platformdb.ParseUUID(raw)
 		if err != nil {
 			continue
 		}
@@ -73,16 +72,16 @@ func (r *Repository) CountByCategoryIDs(ctx context.Context, categoryIDs []strin
 	}
 	for _, row := range rows {
 		if row.CategoryID.Valid {
-			out[uuidString(row.CategoryID)] = row.Count
+			out[platformdb.UUIDString(row.CategoryID)] = row.Count
 		}
 	}
 	return out, nil
 }
 
 func (r *Repository) CountByTagID(ctx context.Context, tagID string) (int64, error) {
-	id, err := parseUUID(tagID)
+	id, err := platformdb.ParseUUID(tagID)
 	if err != nil {
-		return 0, nil
+		return 0, fmt.Errorf("parse tag id: %w", err)
 	}
 	return r.q.CountEventsByTagID(ctx, id)
 }
@@ -91,7 +90,7 @@ func (r *Repository) CountByTagIDs(ctx context.Context, tagIDs []string) (map[st
 	out := make(map[string]int64, len(tagIDs))
 	pgIDs := make([]pgtype.UUID, 0, len(tagIDs))
 	for _, raw := range tagIDs {
-		id, err := parseUUID(raw)
+		id, err := platformdb.ParseUUID(raw)
 		if err != nil {
 			continue
 		}
@@ -105,44 +104,56 @@ func (r *Repository) CountByTagIDs(ctx context.Context, tagIDs []string) (map[st
 		return nil, fmt.Errorf("count events by tag ids: %w", err)
 	}
 	for _, row := range rows {
-		out[uuidString(row.TagID)] = row.Count
+		out[platformdb.UUIDString(row.TagID)] = row.Count
 	}
 	return out, nil
 }
 
 func (r *Repository) Create(ctx context.Context, event Event, tagIDs []string) (Event, error) {
-	id, err := uuid.NewV7()
+	id, err := platformdb.NewUUIDv7()
 	if err != nil {
 		return Event{}, fmt.Errorf("generate event uuid: %w", err)
+	}
+	catID, err := platformdb.ToNullUUID(event.CategoryID)
+	if err != nil {
+		return Event{}, fmt.Errorf("parse category id: %w", err)
+	}
+	createdBy, err := platformdb.ToNullUUID(event.CreatedBy)
+	if err != nil {
+		return Event{}, fmt.Errorf("parse created_by id: %w", err)
+	}
+	updatedBy, err := platformdb.ToNullUUID(event.UpdatedBy)
+	if err != nil {
+		return Event{}, fmt.Errorf("parse updated_by id: %w", err)
 	}
 	var created db.Event
 	err = r.withTx(ctx, func(q *db.Queries) error {
 		var createErr error
 		created, createErr = q.CreateEvent(ctx, db.CreateEventParams{
-			ID:                 pgUUID(id),
+			ID:                 id,
 			Title:              event.Title,
 			Slug:               event.Slug,
-			Summary:            toPGText(event.Summary),
-			Description:        toPGText(event.Description),
-			StartsAt:           toPGTimestamptz(event.StartsAt),
-			EndsAt:             toPGNullTimestamptz(event.EndsAt),
+			Summary:            platformdb.ToPgText(event.Summary),
+			Description:        platformdb.ToPgText(event.Description),
+			StartsAt:           platformdb.ToPgTimestamptz(event.StartsAt),
+			EndsAt:             platformdb.ToNullTimestamptz(event.EndsAt),
 			IsAllDay:           event.IsAllDay,
 			Timezone:           event.Timezone,
 			AttendanceMode:     event.AttendanceMode,
-			VenueName:          toPGText(event.VenueName),
-			VenueAddress:       toPGText(event.VenueAddress),
-			OnlineUrl:          toPGText(event.OnlineUrl),
-			Organizer:          toPGText(event.Organizer),
-			CoverImageUrl:      toPGText(event.CoverImageUrl),
-			ContactInfo:        toPGText(event.ContactInfo),
-			RegistrationUrl:    toPGText(event.RegistrationUrl),
-			CategoryID:         toPGNullUUID(event.CategoryID),
+			VenueName:          platformdb.ToPgText(event.VenueName),
+			VenueAddress:       platformdb.ToPgText(event.VenueAddress),
+			OnlineUrl:          platformdb.ToPgText(event.OnlineUrl),
+			Organizer:          platformdb.ToPgText(event.Organizer),
+			CoverImageUrl:      platformdb.ToPgText(event.CoverImageUrl),
+			ContactInfo:        platformdb.ToPgText(event.ContactInfo),
+			RegistrationUrl:    platformdb.ToPgText(event.RegistrationUrl),
+			CategoryID:         catID,
 			Status:             event.Status,
-			PublishedAt:        toPGNullTimestamptz(event.PublishedAt),
-			CancelledAt:        toPGNullTimestamptz(event.CancelledAt),
-			CancellationReason: toPGText(event.CancellationReason),
-			CreatedBy:          toPGNullUUID(event.CreatedBy),
-			UpdatedBy:          toPGNullUUID(event.UpdatedBy),
+			PublishedAt:        platformdb.ToNullTimestamptz(event.PublishedAt),
+			CancelledAt:        platformdb.ToNullTimestamptz(event.CancelledAt),
+			CancellationReason: platformdb.ToPgText(event.CancellationReason),
+			CreatedBy:          createdBy,
+			UpdatedBy:          updatedBy,
 		})
 		if createErr != nil {
 			return mapPGError(createErr)
@@ -160,7 +171,7 @@ func (r *Repository) Create(ctx context.Context, event Event, tagIDs []string) (
 }
 
 func (r *Repository) GetByID(ctx context.Context, id string) (Event, error) {
-	pgID, err := parseUUID(id)
+	pgID, err := platformdb.ParseUUID(id)
 	if err != nil {
 		return Event{}, ErrNotFound
 	}
@@ -194,8 +205,11 @@ func (r *Repository) GetPublicBySlug(ctx context.Context, slug string) (Event, e
 }
 
 func (r *Repository) ListAdmin(ctx context.Context, filter AdminListFilter) ([]Event, int64, error) {
-	search := escapeLike(filter.Search)
-	catID := toPGNullUUID(filter.CategoryID)
+	search := platformdb.EscapeLikePattern(strings.TrimSpace(filter.Search))
+	catID, err := platformdb.ToNullUUID(filter.CategoryID)
+	if err != nil {
+		return nil, 0, fmt.Errorf("parse category id filter: %w", err)
+	}
 	total, err := r.q.CountAdminEvents(ctx, db.CountAdminEventsParams{
 		Archived:       filter.Archived,
 		StatusFilter:   filter.Status,
@@ -227,9 +241,15 @@ func (r *Repository) ListAdmin(ctx context.Context, filter AdminListFilter) ([]E
 }
 
 func (r *Repository) ListPublic(ctx context.Context, filter PublicListFilter) ([]Event, int64, error) {
-	search := escapeLike(filter.Search)
-	catID := toPGNullUUID(filter.CategoryID)
-	tagID := toPGNullUUID(filter.TagID)
+	search := platformdb.EscapeLikePattern(strings.TrimSpace(filter.Search))
+	catID, err := platformdb.ToNullUUID(filter.CategoryID)
+	if err != nil {
+		return nil, 0, fmt.Errorf("parse category id filter: %w", err)
+	}
+	tagID, err := platformdb.ToNullUUID(filter.TagID)
+	if err != nil {
+		return nil, 0, fmt.Errorf("parse tag id filter: %w", err)
+	}
 	total, err := r.q.CountPublicEvents(ctx, db.CountPublicEventsParams{
 		CategoryID:     catID,
 		TagID:          tagID,
@@ -261,48 +281,56 @@ func (r *Repository) ListPublic(ctx context.Context, filter PublicListFilter) ([
 }
 
 func (r *Repository) Update(ctx context.Context, patch UpdatePatch, replaceTags bool, tagIDs []string) (Event, error) {
-	pgID, err := parseUUID(patch.ID)
+	pgID, err := platformdb.ParseUUID(patch.ID)
 	if err != nil {
 		return Event{}, ErrNotFound
+	}
+	catID, err := platformdb.ToNullUUID(patch.CategoryID.Value)
+	if err != nil {
+		return Event{}, fmt.Errorf("parse category id: %w", err)
+	}
+	updatedBy, err := platformdb.ToNullUUID(patch.UpdatedBy)
+	if err != nil {
+		return Event{}, fmt.Errorf("parse updated_by id: %w", err)
 	}
 	params := db.UpdateEventParams{
 		ID:                    pgID,
 		SetTitle:              patch.Title.Set && patch.Title.Value != nil,
 		SetSlug:               patch.Slug.Set && patch.Slug.Value != nil,
 		SetSummary:            patch.Summary.Set,
-		Summary:               toPGText(patch.Summary.Value),
+		Summary:               platformdb.ToPgText(patch.Summary.Value),
 		SetDescription:        patch.Description.Set,
-		Description:           toPGText(patch.Description.Value),
+		Description:           platformdb.ToPgText(patch.Description.Value),
 		SetStartsAt:           patch.StartsAt.Set && patch.StartsAt.Value != nil,
 		SetEndsAt:             patch.EndsAt.Set,
-		EndsAt:                toPGNullTimestamptz(patch.EndsAt.Value),
+		EndsAt:                platformdb.ToNullTimestamptz(patch.EndsAt.Value),
 		SetIsAllDay:           patch.IsAllDay != nil,
 		SetTimezone:           patch.Timezone.Set && patch.Timezone.Value != nil,
 		SetAttendanceMode:     patch.AttendanceMode != nil,
 		SetVenueName:          patch.VenueName.Set,
-		VenueName:             toPGText(patch.VenueName.Value),
+		VenueName:             platformdb.ToPgText(patch.VenueName.Value),
 		SetVenueAddress:       patch.VenueAddress.Set,
-		VenueAddress:          toPGText(patch.VenueAddress.Value),
+		VenueAddress:          platformdb.ToPgText(patch.VenueAddress.Value),
 		SetOnlineUrl:          patch.OnlineUrl.Set,
-		OnlineUrl:             toPGText(patch.OnlineUrl.Value),
+		OnlineUrl:             platformdb.ToPgText(patch.OnlineUrl.Value),
 		SetOrganizer:          patch.Organizer.Set,
-		Organizer:             toPGText(patch.Organizer.Value),
+		Organizer:             platformdb.ToPgText(patch.Organizer.Value),
 		SetCoverImageUrl:      patch.CoverImageUrl.Set,
-		CoverImageUrl:         toPGText(patch.CoverImageUrl.Value),
+		CoverImageUrl:         platformdb.ToPgText(patch.CoverImageUrl.Value),
 		SetContactInfo:        patch.ContactInfo.Set,
-		ContactInfo:           toPGText(patch.ContactInfo.Value),
+		ContactInfo:           platformdb.ToPgText(patch.ContactInfo.Value),
 		SetRegistrationUrl:    patch.RegistrationUrl.Set,
-		RegistrationUrl:       toPGText(patch.RegistrationUrl.Value),
+		RegistrationUrl:       platformdb.ToPgText(patch.RegistrationUrl.Value),
 		SetCategoryID:         patch.CategoryID.Set,
-		CategoryID:            toPGNullUUID(patch.CategoryID.Value),
+		CategoryID:            catID,
 		SetStatus:             patch.Status != nil,
 		SetPublishedAt:        patch.PublishedAt.Set,
-		PublishedAt:           toPGNullTimestamptz(patch.PublishedAt.Value),
+		PublishedAt:           platformdb.ToNullTimestamptz(patch.PublishedAt.Value),
 		SetCancelledAt:        patch.CancelledAt.Set,
-		CancelledAt:           toPGNullTimestamptz(patch.CancelledAt.Value),
+		CancelledAt:           platformdb.ToNullTimestamptz(patch.CancelledAt.Value),
 		SetCancellationReason: patch.CancellationReason.Set,
-		CancellationReason:    toPGText(patch.CancellationReason.Value),
-		UpdatedBy:             toPGNullUUID(patch.UpdatedBy),
+		CancellationReason:    platformdb.ToPgText(patch.CancellationReason.Value),
+		UpdatedBy:             updatedBy,
 	}
 	if params.SetTitle {
 		params.Title = *patch.Title.Value
@@ -311,7 +339,7 @@ func (r *Repository) Update(ctx context.Context, patch UpdatePatch, replaceTags 
 		params.Slug = *patch.Slug.Value
 	}
 	if params.SetStartsAt {
-		params.StartsAt = toPGTimestamptz(*patch.StartsAt.Value)
+		params.StartsAt = platformdb.ToPgTimestamptz(*patch.StartsAt.Value)
 	}
 	if params.SetIsAllDay {
 		params.IsAllDay = *patch.IsAllDay
@@ -354,11 +382,14 @@ func (r *Repository) Update(ctx context.Context, patch UpdatePatch, replaceTags 
 }
 
 func (r *Repository) Archive(ctx context.Context, id string, actorID string) (Event, error) {
-	pgID, err := parseUUID(id)
+	pgID, err := platformdb.ParseUUID(id)
 	if err != nil {
 		return Event{}, ErrNotFound
 	}
-	actor := toPGNullUUID(&actorID)
+	actor, err := platformdb.ToNullUUID(&actorID)
+	if err != nil {
+		return Event{}, fmt.Errorf("parse actor id: %w", err)
+	}
 	row, err := r.q.ArchiveEvent(ctx, db.ArchiveEventParams{
 		ID:        pgID,
 		UpdatedBy: actor,
@@ -377,11 +408,14 @@ func (r *Repository) Archive(ctx context.Context, id string, actorID string) (Ev
 }
 
 func (r *Repository) Restore(ctx context.Context, id string, actorID string) (Event, error) {
-	pgID, err := parseUUID(id)
+	pgID, err := platformdb.ParseUUID(id)
 	if err != nil {
 		return Event{}, ErrNotFound
 	}
-	actor := toPGNullUUID(&actorID)
+	actor, err := platformdb.ToNullUUID(&actorID)
+	if err != nil {
+		return Event{}, fmt.Errorf("parse actor id: %w", err)
+	}
 	row, err := r.q.RestoreEvent(ctx, db.RestoreEventParams{
 		ID:        pgID,
 		UpdatedBy: actor,
@@ -404,7 +438,7 @@ func (r *Repository) replaceTags(ctx context.Context, q *db.Queries, eventID pgt
 		return fmt.Errorf("clear event tags: %w", err)
 	}
 	for _, raw := range tagIDs {
-		tagID, err := parseUUID(raw)
+		tagID, err := platformdb.ParseUUID(raw)
 		if err != nil {
 			return ValidationError{Detail: "One or more tag IDs are invalid."}
 		}
@@ -433,41 +467,41 @@ func (r *Repository) hydrate(ctx context.Context, rows []db.Event) ([]Event, err
 		return nil, fmt.Errorf("list event tag ids: %w", err)
 	}
 	for _, tr := range tagRows {
-		evID := uuidString(tr.EventID)
-		tagMap[evID] = append(tagMap[evID], uuidString(tr.TagID))
+		evID := platformdb.UUIDString(tr.EventID)
+		tagMap[evID] = append(tagMap[evID], platformdb.UUIDString(tr.TagID))
 	}
 
 	items := make([]Event, 0, len(rows))
 	for _, row := range rows {
-		idStr := uuidString(row.ID)
+		idStr := platformdb.UUIDString(row.ID)
 		ev := Event{
 			ID:                 idStr,
 			Title:              row.Title,
 			Slug:               row.Slug,
-			Summary:            fromPGText(row.Summary),
-			Description:        fromPGText(row.Description),
+			Summary:            platformdb.FromPgText(row.Summary),
+			Description:        platformdb.FromPgText(row.Description),
 			StartsAt:           row.StartsAt.Time.UTC(),
-			EndsAt:             fromPGNullTimestamptz(row.EndsAt),
+			EndsAt:             platformdb.FromPgTimestamptz(row.EndsAt),
 			IsAllDay:           row.IsAllDay,
 			Timezone:           row.Timezone,
 			AttendanceMode:     row.AttendanceMode,
-			VenueName:          fromPGText(row.VenueName),
-			VenueAddress:       fromPGText(row.VenueAddress),
-			OnlineUrl:          fromPGText(row.OnlineUrl),
-			Organizer:          fromPGText(row.Organizer),
-			CoverImageUrl:      fromPGText(row.CoverImageUrl),
-			ContactInfo:        fromPGText(row.ContactInfo),
-			RegistrationUrl:    fromPGText(row.RegistrationUrl),
-			CategoryID:         fromPGNullUUID(row.CategoryID),
+			VenueName:          platformdb.FromPgText(row.VenueName),
+			VenueAddress:       platformdb.FromPgText(row.VenueAddress),
+			OnlineUrl:          platformdb.FromPgText(row.OnlineUrl),
+			Organizer:          platformdb.FromPgText(row.Organizer),
+			CoverImageUrl:      platformdb.FromPgText(row.CoverImageUrl),
+			ContactInfo:        platformdb.FromPgText(row.ContactInfo),
+			RegistrationUrl:    platformdb.FromPgText(row.RegistrationUrl),
+			CategoryID:         platformdb.FromNullUUID(row.CategoryID),
 			TagIDs:             tagMap[idStr],
 			Tags:               []TaxonomyRef{},
 			Status:             row.Status,
-			PublishedAt:        fromPGNullTimestamptz(row.PublishedAt),
-			CancelledAt:        fromPGNullTimestamptz(row.CancelledAt),
-			CancellationReason: fromPGText(row.CancellationReason),
-			ArchivedAt:         fromPGNullTimestamptz(row.ArchivedAt),
-			CreatedBy:          fromPGNullUUID(row.CreatedBy),
-			UpdatedBy:          fromPGNullUUID(row.UpdatedBy),
+			PublishedAt:        platformdb.FromPgTimestamptz(row.PublishedAt),
+			CancelledAt:        platformdb.FromPgTimestamptz(row.CancelledAt),
+			CancellationReason: platformdb.FromPgText(row.CancellationReason),
+			ArchivedAt:         platformdb.FromPgTimestamptz(row.ArchivedAt),
+			CreatedBy:          platformdb.FromNullUUID(row.CreatedBy),
+			UpdatedBy:          platformdb.FromNullUUID(row.UpdatedBy),
 			CreatedAt:          row.CreatedAt.Time.UTC(),
 			UpdatedAt:          row.UpdatedAt.Time.UTC(),
 		}
@@ -494,82 +528,4 @@ func mapPGError(err error) error {
 		}
 	}
 	return err
-}
-
-func parseUUID(raw string) (pgtype.UUID, error) {
-	parsed, err := uuid.Parse(strings.TrimSpace(raw))
-	if err != nil {
-		return pgtype.UUID{}, err
-	}
-	return pgUUID(parsed), nil
-}
-
-func pgUUID(id uuid.UUID) pgtype.UUID {
-	return pgtype.UUID{Bytes: id, Valid: true}
-}
-
-func uuidString(id pgtype.UUID) string {
-	return uuid.UUID(id.Bytes).String()
-}
-
-func toPGNullUUID(raw *string) pgtype.UUID {
-	if raw == nil || strings.TrimSpace(*raw) == "" {
-		return pgtype.UUID{}
-	}
-	id, err := parseUUID(*raw)
-	if err != nil {
-		return pgtype.UUID{}
-	}
-	return id
-}
-
-func fromPGNullUUID(id pgtype.UUID) *string {
-	if !id.Valid {
-		return nil
-	}
-	s := uuidString(id)
-	return &s
-}
-
-func toPGText(raw *string) pgtype.Text {
-	if raw == nil {
-		return pgtype.Text{}
-	}
-	return pgtype.Text{String: *raw, Valid: true}
-}
-
-func fromPGText(t pgtype.Text) *string {
-	if !t.Valid {
-		return nil
-	}
-	s := t.String
-	return &s
-}
-
-func toPGTimestamptz(t time.Time) pgtype.Timestamptz {
-	return pgtype.Timestamptz{Time: t.UTC(), Valid: true}
-}
-
-func toPGNullTimestamptz(t *time.Time) pgtype.Timestamptz {
-	if t == nil {
-		return pgtype.Timestamptz{}
-	}
-	return pgtype.Timestamptz{Time: t.UTC(), Valid: true}
-}
-
-func fromPGNullTimestamptz(t pgtype.Timestamptz) *time.Time {
-	if !t.Valid {
-		return nil
-	}
-	v := t.Time.UTC()
-	return &v
-}
-
-func escapeLike(s string) string {
-	s = strings.TrimSpace(s)
-	if s == "" {
-		return ""
-	}
-	r := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
-	return r.Replace(s)
 }

@@ -10,10 +10,11 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	gendb "gov-portal/api/internal/gen/db"
+	platformdb "gov-portal/api/internal/platform/db"
 )
 
 func (r *Repository) CreateTag(ctx context.Context, tag Tag) (Tag, error) {
-	id, err := newUUIDv4()
+	id, err := platformdb.NewUUIDv7()
 	if err != nil {
 		return Tag{}, fmt.Errorf("generate tag id: %w", err)
 	}
@@ -24,10 +25,10 @@ func (r *Repository) CreateTag(ctx context.Context, tag Tag) (Tag, error) {
 			ID:          id,
 			Name:        tag.Name,
 			Slug:        tag.Slug,
-			Description: toPgText(tag.Description),
+			Description: platformdb.ToPgText(tag.Description),
 		})
 		if err != nil {
-			if isUniqueViolation(err) {
+			if platformdb.IsUniqueViolation(err) {
 				return ErrTagSlugTaken
 			}
 			return fmt.Errorf("create tag: %w", err)
@@ -39,7 +40,7 @@ func (r *Repository) CreateTag(ctx context.Context, tag Tag) (Tag, error) {
 }
 
 func (r *Repository) GetTagByID(ctx context.Context, id string) (Tag, error) {
-	pgID, err := parseUUID(id)
+	pgID, err := platformdb.ParseUUID(id)
 	if err != nil {
 		return Tag{}, ErrTagNotFound
 	}
@@ -70,7 +71,7 @@ func (r *Repository) ListTagsByIDs(ctx context.Context, ids []string) ([]Tag, er
 	}
 	pgIDs := make([]pgtype.UUID, 0, len(ids))
 	for _, raw := range ids {
-		pgID, err := parseUUID(raw)
+		pgID, err := platformdb.ParseUUID(raw)
 		if err != nil {
 			continue
 		}
@@ -97,7 +98,7 @@ func (r *Repository) ListTags(ctx context.Context, filter TagListFilter) ([]Tag,
 	}
 	rows, err := r.queries.ListTags(ctx, gendb.ListTagsParams{
 		StatusFilter: statusFilter,
-		Search:       escapeLikePattern(strings.TrimSpace(filter.Search)),
+		Search:       platformdb.EscapeLikePattern(strings.TrimSpace(filter.Search)),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list tags: %w", err)
@@ -111,7 +112,7 @@ func (r *Repository) ListTags(ctx context.Context, filter TagListFilter) ([]Tag,
 }
 
 func (r *Repository) UpdateTag(ctx context.Context, input UpdateTagInput) (Tag, error) {
-	pgID, err := parseUUID(input.ID)
+	pgID, err := platformdb.ParseUUID(input.ID)
 	if err != nil {
 		return Tag{}, ErrTagNotFound
 	}
@@ -129,7 +130,7 @@ func (r *Repository) UpdateTag(ctx context.Context, input UpdateTagInput) (Tag, 
 		params.Slug = *input.Slug
 	}
 	if input.HasDesc {
-		params.Description = toPgText(input.Description)
+		params.Description = platformdb.ToPgText(input.Description)
 	}
 
 	var updated Tag
@@ -139,7 +140,7 @@ func (r *Repository) UpdateTag(ctx context.Context, input UpdateTagInput) (Tag, 
 			if errors.Is(err, pgx.ErrNoRows) {
 				return ErrTagNotFound
 			}
-			if isUniqueViolation(err) {
+			if platformdb.IsUniqueViolation(err) {
 				return ErrTagSlugTaken
 			}
 			return fmt.Errorf("update tag: %w", err)
@@ -151,7 +152,7 @@ func (r *Repository) UpdateTag(ctx context.Context, input UpdateTagInput) (Tag, 
 }
 
 func (r *Repository) ArchiveTag(ctx context.Context, id string) (Tag, error) {
-	pgID, err := parseUUID(id)
+	pgID, err := platformdb.ParseUUID(id)
 	if err != nil {
 		return Tag{}, ErrTagNotFound
 	}
@@ -166,7 +167,7 @@ func (r *Repository) ArchiveTag(ctx context.Context, id string) (Tag, error) {
 }
 
 func (r *Repository) RestoreTag(ctx context.Context, id string) (Tag, error) {
-	pgID, err := parseUUID(id)
+	pgID, err := platformdb.ParseUUID(id)
 	if err != nil {
 		return Tag{}, ErrTagNotFound
 	}
@@ -181,7 +182,7 @@ func (r *Repository) RestoreTag(ctx context.Context, id string) (Tag, error) {
 }
 
 func (r *Repository) DeleteTag(ctx context.Context, id string) error {
-	pgID, err := parseUUID(id)
+	pgID, err := platformdb.ParseUUID(id)
 	if err != nil {
 		return ErrTagNotFound
 	}
@@ -190,7 +191,7 @@ func (r *Repository) DeleteTag(ctx context.Context, id string) error {
 		var delErr error
 		affected, delErr = q.DeleteTag(ctx, pgID)
 		if delErr != nil {
-			if isForeignKeyViolation(delErr) {
+			if platformdb.IsForeignKeyViolation(delErr) {
 				return ErrTagInUse
 			}
 			return fmt.Errorf("delete tag: %w", delErr)
@@ -217,7 +218,7 @@ func toTag(row gendb.Tag) Tag {
 		Name:        row.Name,
 		Slug:        row.Slug,
 		Description: desc,
-		ArchivedAt:  fromPgTimestamptz(row.ArchivedAt),
+		ArchivedAt:  platformdb.FromPgTimestamptz(row.ArchivedAt),
 		CreatedAt:   row.CreatedAt.Time.UTC(),
 		UpdatedAt:   row.UpdatedAt.Time.UTC(),
 	}

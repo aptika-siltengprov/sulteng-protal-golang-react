@@ -2,8 +2,6 @@ package staff
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -11,10 +9,10 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	gendb "gov-portal/api/internal/gen/db"
+	platformdb "gov-portal/api/internal/platform/db"
 )
 
 type txBeginner interface {
@@ -63,7 +61,7 @@ func (r *Repository) GetByEmail(ctx context.Context, email string) (StaffMember,
 }
 
 func (r *Repository) GetByID(ctx context.Context, id string) (StaffMember, error) {
-	pgID, err := parseUUID(id)
+	pgID, err := platformdb.ParseUUID(id)
 	if err != nil {
 		return StaffMember{}, ErrNotFound
 	}
@@ -78,7 +76,7 @@ func (r *Repository) GetByID(ctx context.Context, id string) (StaffMember, error
 }
 
 func (r *Repository) UpdateLastLogin(ctx context.Context, id string, at time.Time) error {
-	pgID, err := parseUUID(id)
+	pgID, err := platformdb.ParseUUID(id)
 	if err != nil {
 		return ErrNotFound
 	}
@@ -101,7 +99,7 @@ func (r *Repository) List(ctx context.Context, filter ListFilter) (ListResult, e
 		pageSize = MaxPageSize
 	}
 	offset := int32((page - 1) * pageSize)
-	search := escapeLikePattern(strings.TrimSpace(filter.Search))
+	search := platformdb.EscapeLikePattern(strings.TrimSpace(filter.Search))
 	roleFilter := strings.ToLower(strings.TrimSpace(filter.Role))
 	statusFilter := strings.ToLower(strings.TrimSpace(filter.Status))
 
@@ -163,7 +161,7 @@ func (r *Repository) UpsertWithRole(ctx context.Context, input UpsertInput) (Sta
 			return fmt.Errorf("get role %q: %w", input.RoleName, err)
 		}
 
-		newID, err := newUUIDv4()
+		newID, err := platformdb.NewUUIDv7()
 		if err != nil {
 			return fmt.Errorf("generate staff member id: %w", err)
 		}
@@ -172,7 +170,7 @@ func (r *Repository) UpsertWithRole(ctx context.Context, input UpsertInput) (Sta
 			ID:           newID,
 			Email:        NormalizeEmail(input.Email),
 			DisplayName:  input.DisplayName,
-			PasswordHash: toPgText(input.PasswordHash),
+			PasswordHash: platformdb.ToPgText(input.PasswordHash),
 			IsActive:     input.IsActive,
 		})
 		if err != nil {
@@ -202,7 +200,7 @@ func (r *Repository) Create(ctx context.Context, input CreateInput) (StaffMember
 
 	var member StaffMember
 	err = r.withTx(ctx, func(q *gendb.Queries) error {
-		newID, err := newUUIDv4()
+		newID, err := platformdb.NewUUIDv7()
 		if err != nil {
 			return fmt.Errorf("generate staff member id: %w", err)
 		}
@@ -211,14 +209,14 @@ func (r *Repository) Create(ctx context.Context, input CreateInput) (StaffMember
 			ID:                        newID,
 			Email:                     email,
 			DisplayName:               displayName,
-			PasswordHash:              toPgText(input.PasswordHash),
+			PasswordHash:              platformdb.ToPgText(input.PasswordHash),
 			IsActive:                  true,
 			MustChangePassword:        input.MustChangePassword,
-			TempPasswordExpiresAt:     toPgTimestamptz(input.TempPasswordExpiresAt),
+			TempPasswordExpiresAt:     platformdb.ToNullTimestamptz(input.TempPasswordExpiresAt),
 			ResetRequiredBeforeEnable: input.ResetRequiredBeforeEnable,
 		})
 		if err != nil {
-			if isUniqueViolation(err) {
+			if platformdb.IsUniqueViolation(err) {
 				return ErrEmailTaken
 			}
 			return fmt.Errorf("create staff member: %w", err)
@@ -248,7 +246,7 @@ func (r *Repository) Create(ctx context.Context, input CreateInput) (StaffMember
 }
 
 func (r *Repository) Update(ctx context.Context, input UpdateInput) (StaffMember, error) {
-	pgID, err := parseUUID(input.ID)
+	pgID, err := platformdb.ParseUUID(input.ID)
 	if err != nil {
 		return StaffMember{}, ErrNotFound
 	}
@@ -324,7 +322,7 @@ func (r *Repository) Update(ctx context.Context, input UpdateInput) (StaffMember
 			if errors.Is(err, pgx.ErrNoRows) {
 				return resolveNonDeletedRejection(ctx, q, pgID)
 			}
-			if isUniqueViolation(err) {
+			if platformdb.IsUniqueViolation(err) {
 				return ErrEmailTaken
 			}
 			return fmt.Errorf("update staff member: %w", err)
@@ -376,7 +374,7 @@ func (r *Repository) Disable(ctx context.Context, actorID, id string) (StaffMemb
 	if isSelfAction(actorID, id) {
 		return StaffMember{}, ErrSelfDisable
 	}
-	pgID, err := parseUUID(id)
+	pgID, err := platformdb.ParseUUID(id)
 	if err != nil {
 		return StaffMember{}, ErrNotFound
 	}
@@ -421,7 +419,7 @@ func (r *Repository) Disable(ctx context.Context, actorID, id string) (StaffMemb
 }
 
 func (r *Repository) Enable(ctx context.Context, actorID, id string) (StaffMember, error) {
-	pgID, err := parseUUID(id)
+	pgID, err := platformdb.ParseUUID(id)
 	if err != nil {
 		return StaffMember{}, ErrNotFound
 	}
@@ -467,7 +465,7 @@ func (r *Repository) SoftDelete(ctx context.Context, actorID, id string) (StaffM
 	if isSelfAction(actorID, id) {
 		return StaffMember{}, ErrSelfDelete
 	}
-	pgID, err := parseUUID(id)
+	pgID, err := platformdb.ParseUUID(id)
 	if err != nil {
 		return StaffMember{}, ErrNotFound
 	}
@@ -512,7 +510,7 @@ func (r *Repository) SoftDelete(ctx context.Context, actorID, id string) (StaffM
 }
 
 func (r *Repository) Restore(ctx context.Context, actorID, id string) (StaffMember, error) {
-	pgID, err := parseUUID(id)
+	pgID, err := platformdb.ParseUUID(id)
 	if err != nil {
 		return StaffMember{}, ErrNotFound
 	}
@@ -554,7 +552,7 @@ func (r *Repository) ResetPassword(ctx context.Context, actorID, id, passwordHas
 	if isSelfAction(actorID, id) {
 		return StaffMember{}, ErrSelfPasswordReset
 	}
-	pgID, err := parseUUID(id)
+	pgID, err := platformdb.ParseUUID(id)
 	if err != nil {
 		return StaffMember{}, ErrNotFound
 	}
@@ -568,7 +566,7 @@ func (r *Repository) ResetPassword(ctx context.Context, actorID, id, passwordHas
 
 		row, err := q.ResetStaffMemberPassword(ctx, gendb.ResetStaffMemberPasswordParams{
 			ID:                    pgID,
-			PasswordHash:          toPgText(&passwordHash),
+			PasswordHash:          platformdb.ToPgText(&passwordHash),
 			TempPasswordExpiresAt: pgtype.Timestamptz{Time: expiresAt.UTC(), Valid: true},
 		})
 		if err != nil {
@@ -595,14 +593,14 @@ func (r *Repository) ResetPassword(ctx context.Context, actorID, id, passwordHas
 }
 
 func (r *Repository) ChangePassword(ctx context.Context, id string, expectedSessionVersion int, passwordHash string) (StaffMember, error) {
-	pgID, err := parseUUID(id)
+	pgID, err := platformdb.ParseUUID(id)
 	if err != nil {
 		return StaffMember{}, ErrNotFound
 	}
 
 	row, err := r.queries.ChangeStaffMemberPassword(ctx, gendb.ChangeStaffMemberPasswordParams{
 		ID:                     pgID,
-		PasswordHash:           toPgText(&passwordHash),
+		PasswordHash:           platformdb.ToPgText(&passwordHash),
 		ExpectedSessionVersion: int32(expectedSessionVersion),
 	})
 	if err != nil {
@@ -612,44 +610,6 @@ func (r *Repository) ChangePassword(ctx context.Context, id string, expectedSess
 		return StaffMember{}, fmt.Errorf("change staff member password: %w", err)
 	}
 	return hydrateFromRow(ctx, r.queries, staffRow(row))
-}
-
-func (r *Repository) RecordAudit(ctx context.Context, entry AuditEntry) (AuditEntry, error) {
-	return insertAuditTx(ctx, r.queries, entry)
-}
-
-func (r *Repository) ListAuditByTarget(ctx context.Context, targetID string) ([]AuditEntry, error) {
-	pgTarget, err := parseUUID(targetID)
-	if err != nil {
-		return nil, ErrNotFound
-	}
-	rows, err := r.queries.ListStaffAuditLogsByTarget(ctx, pgTarget)
-	if err != nil {
-		return nil, fmt.Errorf("list staff audit logs: %w", err)
-	}
-	out := make([]AuditEntry, 0, len(rows))
-	for _, row := range rows {
-		var actorID *string
-		if row.ActorID.Valid {
-			s := row.ActorID.String()
-			actorID = &s
-		}
-		meta := map[string]any{}
-		if len(row.Metadata) > 0 {
-			if err := json.Unmarshal(row.Metadata, &meta); err != nil {
-				return nil, fmt.Errorf("decode audit metadata: %w", err)
-			}
-		}
-		out = append(out, AuditEntry{
-			ID:                  row.ID.String(),
-			ActorID:             actorID,
-			TargetStaffMemberID: row.TargetStaffMemberID.String(),
-			Action:              row.Action,
-			Metadata:            meta,
-			CreatedAt:           row.CreatedAt.Time,
-		})
-	}
-	return out, nil
 }
 
 type staffRow = gendb.GetStaffMemberByIDRow
@@ -772,10 +732,10 @@ func staffMemberFromRow(row staffRow, roles []string) StaffMember {
 		DisplayName:               row.DisplayName,
 		PasswordHash:              passwordHash,
 		IsActive:                  row.IsActive,
-		DeletedAt:                 fromPgTimestamptz(row.DeletedAt),
-		LastLoginAt:               fromPgTimestamptz(row.LastLoginAt),
+		DeletedAt:                 platformdb.FromPgTimestamptz(row.DeletedAt),
+		LastLoginAt:               platformdb.FromPgTimestamptz(row.LastLoginAt),
 		MustChangePassword:        row.MustChangePassword,
-		TempPasswordExpiresAt:     fromPgTimestamptz(row.TempPasswordExpiresAt),
+		TempPasswordExpiresAt:     platformdb.FromPgTimestamptz(row.TempPasswordExpiresAt),
 		ResetRequiredBeforeEnable: row.ResetRequiredBeforeEnable,
 		SessionVersion:            int(row.SessionVersion),
 		Roles:                     roles,
@@ -806,146 +766,10 @@ func replaceRoles(ctx context.Context, q *gendb.Queries, staffID pgtype.UUID, ro
 	return nil
 }
 
-func insertAuditTx(ctx context.Context, q *gendb.Queries, entry AuditEntry) (AuditEntry, error) {
-	id, err := newUUIDv4()
-	if err != nil {
-		return AuditEntry{}, fmt.Errorf("generate audit log id: %w", err)
-	}
-
-	var pgActor pgtype.UUID
-	if entry.ActorID != nil && strings.TrimSpace(*entry.ActorID) != "" {
-		pgActor, err = parseUUID(*entry.ActorID)
-		if err != nil {
-			return AuditEntry{}, fmt.Errorf("parse audit actor id: %w", err)
-		}
-	}
-	pgTarget, err := parseUUID(entry.TargetStaffMemberID)
-	if err != nil {
-		return AuditEntry{}, fmt.Errorf("parse audit target id: %w", err)
-	}
-
-	sanitized := sanitizeAuditMetadata(entry.Metadata)
-	metaBytes, err := json.Marshal(sanitized)
-	if err != nil {
-		return AuditEntry{}, fmt.Errorf("encode audit metadata: %w", err)
-	}
-
-	row, err := q.InsertStaffAuditLog(ctx, gendb.InsertStaffAuditLogParams{
-		ID:                  id,
-		ActorID:             pgActor,
-		TargetStaffMemberID: pgTarget,
-		Action:              entry.Action,
-		Metadata:            metaBytes,
-	})
-	if err != nil {
-		return AuditEntry{}, fmt.Errorf("insert audit log: %w", err)
-	}
-
-	var outActor *string
-	if row.ActorID.Valid {
-		s := row.ActorID.String()
-		outActor = &s
-	}
-
-	return AuditEntry{
-		ID:                  row.ID.String(),
-		ActorID:             outActor,
-		TargetStaffMemberID: row.TargetStaffMemberID.String(),
-		Action:              row.Action,
-		Metadata:            sanitized,
-		CreatedAt:           row.CreatedAt.Time,
-	}, nil
-}
-
-func sanitizeAuditMetadata(meta map[string]any) map[string]any {
-	out := make(map[string]any, len(meta))
-	for k, v := range meta {
-		if isSensitiveAuditKey(k) {
-			continue
-		}
-		out[k] = sanitizeAuditValue(v)
-	}
-	return out
-}
-
-func sanitizeAuditValue(v any) any {
-	switch val := v.(type) {
-	case map[string]any:
-		return sanitizeAuditMetadata(val)
-	case []any:
-		out := make([]any, len(val))
-		for i, item := range val {
-			out[i] = sanitizeAuditValue(item)
-		}
-		return out
-	default:
-		return v
-	}
-}
-
-func isSensitiveAuditKey(k string) bool {
-	lower := strings.ToLower(k)
-	return strings.Contains(lower, "password") ||
-		strings.Contains(lower, "secret") ||
-		strings.Contains(lower, "token") ||
-		strings.Contains(lower, "hash")
-}
-
-var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
-
-func escapeLikePattern(s string) string {
-	return likeEscaper.Replace(s)
-}
-
-func isUniqueViolation(err error) bool {
-	var pgErr *pgconn.PgError
-	return errors.As(err, &pgErr) && pgErr.Code == "23505"
-}
-
-func parseUUID(id string) (pgtype.UUID, error) {
-	var pgID pgtype.UUID
-	if err := pgID.Scan(id); err != nil {
-		return pgtype.UUID{}, err
-	}
-	return pgID, nil
-}
-
-func toPgText(v *string) pgtype.Text {
-	if v == nil {
-		return pgtype.Text{}
-	}
-	return pgtype.Text{String: *v, Valid: true}
-}
-
-func toPgTimestamptz(v *time.Time) pgtype.Timestamptz {
-	if v == nil {
-		return pgtype.Timestamptz{}
-	}
-	return pgtype.Timestamptz{Time: v.UTC(), Valid: true}
-}
-
-func fromPgTimestamptz(v pgtype.Timestamptz) *time.Time {
-	if !v.Valid {
-		return nil
-	}
-	t := v.Time.UTC()
-	return &t
-}
-
 func optionalStringPtr(s string) *string {
 	trimmed := strings.TrimSpace(s)
 	if trimmed == "" {
 		return nil
 	}
 	return &trimmed
-}
-
-func newUUIDv4() (pgtype.UUID, error) {
-	var b [16]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		return pgtype.UUID{}, err
-	}
-	b[6] = (b[6] & 0x0f) | 0x40
-	b[8] = (b[8] & 0x3f) | 0x80
-	return pgtype.UUID{Bytes: b, Valid: true}, nil
 }

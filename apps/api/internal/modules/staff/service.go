@@ -60,17 +60,19 @@ func (s *Service) AuthenticateAdmin(ctx context.Context, staffID string, session
 		return StaffMember{}, err
 	}
 
-	if !member.IsActive || member.DeletedAt != nil {
-		return StaffMember{}, ErrUnauthorized
-	}
-	if member.SessionVersion > 0 && sessionVersion != member.SessionVersion {
-		return StaffMember{}, ErrUnauthorized
-	}
-	if member.MustChangePassword {
-		if platformauth.IsTempPasswordExpired(member.MustChangePassword, member.TempPasswordExpiresAt, s.now().UTC()) {
-			return StaffMember{}, ErrUnauthorized
+	if err := platformauth.ValidateSessionIdentity(platformauth.StaffIdentity{
+		ID:                    member.ID,
+		IsActive:              member.IsActive,
+		DeletedAt:             member.DeletedAt,
+		MustChangePassword:    member.MustChangePassword,
+		TempPasswordExpiresAt: member.TempPasswordExpiresAt,
+		SessionVersion:        member.SessionVersion,
+		Roles:                 member.Roles,
+	}, sessionVersion, s.now()); err != nil {
+		if errors.Is(err, platformauth.ErrPasswordChangeRequired) {
+			return StaffMember{}, ErrPasswordChangeRequired
 		}
-		return StaffMember{}, ErrPasswordChangeRequired
+		return StaffMember{}, ErrUnauthorized
 	}
 	if !member.HasRole(RoleAdministrator) {
 		return StaffMember{}, ErrForbidden

@@ -2,17 +2,15 @@ package taxonomy
 
 import (
 	"context"
-	"crypto/rand"
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	gendb "gov-portal/api/internal/gen/db"
+	platformdb "gov-portal/api/internal/platform/db"
 )
 
 type Repository struct {
@@ -45,7 +43,7 @@ func (r *Repository) withSavepoint(ctx context.Context, fn func(q *gendb.Queries
 }
 
 func (r *Repository) Create(ctx context.Context, category Category) (Category, error) {
-	id, err := newUUIDv4()
+	id, err := platformdb.NewUUIDv7()
 	if err != nil {
 		return Category{}, fmt.Errorf("generate category id: %w", err)
 	}
@@ -57,10 +55,10 @@ func (r *Repository) Create(ctx context.Context, category Category) (Category, e
 			ContentType: category.ContentType,
 			Name:        category.Name,
 			Slug:        category.Slug,
-			Description: toPgText(category.Description),
+			Description: platformdb.ToPgText(category.Description),
 		})
 		if err != nil {
-			if isUniqueViolation(err) {
+			if platformdb.IsUniqueViolation(err) {
 				return ErrSlugTaken
 			}
 			return fmt.Errorf("create category: %w", err)
@@ -72,7 +70,7 @@ func (r *Repository) Create(ctx context.Context, category Category) (Category, e
 }
 
 func (r *Repository) GetByID(ctx context.Context, id string) (Category, error) {
-	pgID, err := parseUUID(id)
+	pgID, err := platformdb.ParseUUID(id)
 	if err != nil {
 		return Category{}, ErrNotFound
 	}
@@ -106,7 +104,7 @@ func (r *Repository) ListByIDs(ctx context.Context, ids []string) ([]Category, e
 	}
 	pgIDs := make([]pgtype.UUID, 0, len(ids))
 	for _, raw := range ids {
-		pgID, err := parseUUID(raw)
+		pgID, err := platformdb.ParseUUID(raw)
 		if err != nil {
 			continue
 		}
@@ -134,7 +132,7 @@ func (r *Repository) List(ctx context.Context, filter ListFilter) ([]Category, e
 	rows, err := r.queries.ListCategories(ctx, gendb.ListCategoriesParams{
 		ContentType:  strings.ToLower(strings.TrimSpace(filter.ContentType)),
 		StatusFilter: statusFilter,
-		Search:       escapeLikePattern(strings.TrimSpace(filter.Search)),
+		Search:       platformdb.EscapeLikePattern(strings.TrimSpace(filter.Search)),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list categories: %w", err)
@@ -148,7 +146,7 @@ func (r *Repository) List(ctx context.Context, filter ListFilter) ([]Category, e
 }
 
 func (r *Repository) Update(ctx context.Context, input UpdateInput) (Category, error) {
-	pgID, err := parseUUID(input.ID)
+	pgID, err := platformdb.ParseUUID(input.ID)
 	if err != nil {
 		return Category{}, ErrNotFound
 	}
@@ -167,7 +165,7 @@ func (r *Repository) Update(ctx context.Context, input UpdateInput) (Category, e
 		params.Slug = *input.Slug
 	}
 	if input.HasDesc {
-		params.Description = toPgText(input.Description)
+		params.Description = platformdb.ToPgText(input.Description)
 	}
 	if input.ContentType != nil {
 		params.ContentType = *input.ContentType
@@ -187,7 +185,7 @@ func (r *Repository) Update(ctx context.Context, input UpdateInput) (Category, e
 				}
 				return ErrNotFound
 			}
-			if isUniqueViolation(err) {
+			if platformdb.IsUniqueViolation(err) {
 				return ErrSlugTaken
 			}
 			return fmt.Errorf("update category: %w", err)
@@ -199,7 +197,7 @@ func (r *Repository) Update(ctx context.Context, input UpdateInput) (Category, e
 }
 
 func (r *Repository) Archive(ctx context.Context, id string) (Category, error) {
-	pgID, err := parseUUID(id)
+	pgID, err := platformdb.ParseUUID(id)
 	if err != nil {
 		return Category{}, ErrNotFound
 	}
@@ -214,7 +212,7 @@ func (r *Repository) Archive(ctx context.Context, id string) (Category, error) {
 }
 
 func (r *Repository) Restore(ctx context.Context, id string) (Category, error) {
-	pgID, err := parseUUID(id)
+	pgID, err := platformdb.ParseUUID(id)
 	if err != nil {
 		return Category{}, ErrNotFound
 	}
@@ -229,7 +227,7 @@ func (r *Repository) Restore(ctx context.Context, id string) (Category, error) {
 }
 
 func (r *Repository) Delete(ctx context.Context, id string) error {
-	pgID, err := parseUUID(id)
+	pgID, err := platformdb.ParseUUID(id)
 	if err != nil {
 		return ErrNotFound
 	}
@@ -238,7 +236,7 @@ func (r *Repository) Delete(ctx context.Context, id string) error {
 		var delErr error
 		affected, delErr = q.DeleteCategory(ctx, pgID)
 		if delErr != nil {
-			if isForeignKeyViolation(delErr) {
+			if platformdb.IsForeignKeyViolation(delErr) {
 				return ErrCategoryInUse
 			}
 			return fmt.Errorf("delete category: %w", delErr)
@@ -266,57 +264,8 @@ func toCategory(row gendb.Category) Category {
 		Name:        row.Name,
 		Slug:        row.Slug,
 		Description: desc,
-		ArchivedAt:  fromPgTimestamptz(row.ArchivedAt),
+		ArchivedAt:  platformdb.FromPgTimestamptz(row.ArchivedAt),
 		CreatedAt:   row.CreatedAt.Time.UTC(),
 		UpdatedAt:   row.UpdatedAt.Time.UTC(),
 	}
-}
-
-func isUniqueViolation(err error) bool {
-	var pgErr *pgconn.PgError
-	return errors.As(err, &pgErr) && pgErr.Code == "23505"
-}
-
-func isForeignKeyViolation(err error) bool {
-	var pgErr *pgconn.PgError
-	return errors.As(err, &pgErr) && pgErr.Code == "23503"
-}
-
-func parseUUID(id string) (pgtype.UUID, error) {
-	var pgID pgtype.UUID
-	if err := pgID.Scan(id); err != nil {
-		return pgtype.UUID{}, err
-	}
-	return pgID, nil
-}
-
-func toPgText(v *string) pgtype.Text {
-	if v == nil {
-		return pgtype.Text{}
-	}
-	return pgtype.Text{String: *v, Valid: true}
-}
-
-func fromPgTimestamptz(v pgtype.Timestamptz) *time.Time {
-	if !v.Valid {
-		return nil
-	}
-	t := v.Time.UTC()
-	return &t
-}
-
-func newUUIDv4() (pgtype.UUID, error) {
-	var b [16]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		return pgtype.UUID{}, err
-	}
-	b[6] = (b[6] & 0x0f) | 0x40
-	b[8] = (b[8] & 0x3f) | 0x80
-	return pgtype.UUID{Bytes: b, Valid: true}, nil
-}
-
-var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
-
-func escapeLikePattern(s string) string {
-	return likeEscaper.Replace(s)
 }

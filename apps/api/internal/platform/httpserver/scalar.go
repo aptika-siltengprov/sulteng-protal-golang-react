@@ -31,10 +31,10 @@ func ScalarDocsHandler() http.HandlerFunc {
 	}
 }
 
-// OpenAPISpecHandler serves the raw OpenAPI YAML document from disk.
+// OpenAPISpecHandler reads the OpenAPI YAML document once and serves the cached bytes.
 func OpenAPISpecHandler(specPath string) http.HandlerFunc {
+	data, err := os.ReadFile(specPath)
 	return func(w http.ResponseWriter, r *http.Request) {
-		data, err := os.ReadFile(specPath)
 		if err != nil {
 			WriteProblem(w, ProblemDetails{
 				Type:     "https://gov-portal.local/problems/spec-not-found",

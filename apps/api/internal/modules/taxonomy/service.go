@@ -42,17 +42,19 @@ func (s *Service) Authenticate(ctx context.Context, staffID string, sessionVersi
 		return StaffIdentity{}, err
 	}
 
-	if !identity.IsActive || identity.DeletedAt != nil {
-		return StaffIdentity{}, ErrUnauthorized
-	}
-	if identity.SessionVersion > 0 && sessionVersion != identity.SessionVersion {
-		return StaffIdentity{}, ErrUnauthorized
-	}
-	if identity.MustChangePassword {
-		if platformauth.IsTempPasswordExpired(identity.MustChangePassword, identity.TempPasswordExpiresAt, s.now().UTC()) {
-			return StaffIdentity{}, ErrUnauthorized
+	if err := platformauth.ValidateSessionIdentity(platformauth.StaffIdentity{
+		ID:                    identity.ID,
+		IsActive:              identity.IsActive,
+		DeletedAt:             identity.DeletedAt,
+		MustChangePassword:    identity.MustChangePassword,
+		TempPasswordExpiresAt: identity.TempPasswordExpiresAt,
+		SessionVersion:        identity.SessionVersion,
+		Roles:                 identity.Roles,
+	}, sessionVersion, s.now()); err != nil {
+		if errors.Is(err, platformauth.ErrPasswordChangeRequired) {
+			return StaffIdentity{}, ErrPasswordChangeRequired
 		}
-		return StaffIdentity{}, ErrPasswordChangeRequired
+		return StaffIdentity{}, ErrUnauthorized
 	}
 	return identity, nil
 }

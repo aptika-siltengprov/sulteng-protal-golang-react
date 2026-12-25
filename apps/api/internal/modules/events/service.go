@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	platformauth "gov-portal/api/internal/platform/auth"
 )
 
 type Service struct {
@@ -25,7 +27,7 @@ func NewService(store Store, staff StaffAuthenticator, taxonomy TaxonomyReader) 
 }
 
 func (s *Service) Authenticate(ctx context.Context, staffID string, sessionVersion int) (StaffIdentity, error) {
-	if staffID == "" {
+	if strings.TrimSpace(staffID) == "" {
 		return StaffIdentity{}, ErrUnauthorized
 	}
 	identity, err := s.staff.GetByID(ctx, staffID)
@@ -35,14 +37,19 @@ func (s *Service) Authenticate(ctx context.Context, staffID string, sessionVersi
 		}
 		return StaffIdentity{}, err
 	}
-	if !identity.IsActive || identity.DeletedAt != nil || identity.SessionVersion != sessionVersion {
-		return StaffIdentity{}, ErrUnauthorized
-	}
-	if identity.MustChangePassword {
-		if identity.TempPasswordExpiresAt != nil && s.now().After(*identity.TempPasswordExpiresAt) {
-			return StaffIdentity{}, ErrUnauthorized
+	if err := platformauth.ValidateSessionIdentity(platformauth.StaffIdentity{
+		ID:                    identity.ID,
+		IsActive:              identity.IsActive,
+		DeletedAt:             identity.DeletedAt,
+		MustChangePassword:    identity.MustChangePassword,
+		TempPasswordExpiresAt: identity.TempPasswordExpiresAt,
+		SessionVersion:        identity.SessionVersion,
+		Roles:                 identity.Roles,
+	}, sessionVersion, s.now()); err != nil {
+		if errors.Is(err, platformauth.ErrPasswordChangeRequired) {
+			return StaffIdentity{}, ErrPasswordChangeRequired
 		}
-		return StaffIdentity{}, ErrPasswordChangeRequired
+		return StaffIdentity{}, ErrUnauthorized
 	}
 	return identity, nil
 }

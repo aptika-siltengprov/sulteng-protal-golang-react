@@ -11,6 +11,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"gov-portal/api/internal/gen/openapi"
+	platformauth "gov-portal/api/internal/platform/auth"
+	"gov-portal/api/internal/platform/httpserver"
 	"gov-portal/api/internal/platform/jsonfield"
 	platformsession "gov-portal/api/internal/platform/session"
 )
@@ -30,28 +32,15 @@ func NewHandler(service *Service, sessionMgr *scs.SessionManager) *Handler {
 }
 
 func (h *Handler) requireEditor(ctx context.Context) (StaffIdentity, *openapi.ProblemDetails, error) {
-	rawID := h.sessionMgr.GetString(ctx, platformsession.StaffMemberIDKey)
-	if rawID == "" {
-		p := unauthorizedProblem()
-		return StaffIdentity{}, &p, nil
-	}
-	if h.sessionMgr.Exists(ctx, platformsession.ExpiresAtKey) {
-		expiresAt := h.sessionMgr.GetInt64(ctx, platformsession.ExpiresAtKey)
-		if h.now().UTC().Unix() > expiresAt {
-			if err := h.sessionMgr.Destroy(ctx); err != nil {
-				return StaffIdentity{}, nil, fmt.Errorf("destroy session: %w", err)
-			}
-			p := unauthorizedProblem()
-			return StaffIdentity{}, &p, nil
+	identity, ok, err := platformsession.Authenticate(ctx, h.sessionMgr, h.now(), func(ctx context.Context, staffID string, sessionVersion int) (StaffIdentity, error) {
+		id, authErr := h.service.Authenticate(ctx, staffID, sessionVersion)
+		if errors.Is(authErr, ErrUnauthorized) {
+			return StaffIdentity{}, platformauth.ErrUnauthorized
 		}
-	}
-	sessionVersion := h.sessionMgr.GetInt(ctx, platformsession.VersionKey)
-	identity, err := h.service.Authenticate(ctx, rawID, sessionVersion)
+		return id, authErr
+	})
 	if err != nil {
-		if errors.Is(err, ErrUnauthorized) {
-			if destroyErr := h.sessionMgr.Destroy(ctx); destroyErr != nil {
-				return StaffIdentity{}, nil, fmt.Errorf("destroy session: %w", destroyErr)
-			}
+		if errors.Is(err, platformauth.ErrUnauthorized) {
 			p := unauthorizedProblem()
 			return StaffIdentity{}, &p, nil
 		}
@@ -60,6 +49,10 @@ func (h *Handler) requireEditor(ctx context.Context) (StaffIdentity, *openapi.Pr
 			return StaffIdentity{}, &p, nil
 		}
 		return StaffIdentity{}, nil, err
+	}
+	if !ok {
+		p := unauthorizedProblem()
+		return StaffIdentity{}, &p, nil
 	}
 	if !identity.CanManageEvents() {
 		p := forbiddenProblem("Administrator or editor access required.")
@@ -584,61 +577,25 @@ func toTaxonomyRefDTO(ref TaxonomyRef) (openapi.EventTaxonomyRef, error) {
 }
 
 func unauthorizedProblem() openapi.ProblemDetails {
-	detail := "Authentication required."
-	return openapi.ProblemDetails{
-		Type:   "https://gov-portal.local/problems/unauthorized",
-		Title:  "Unauthorized",
-		Status: 401,
-		Detail: &detail,
-	}
+	return httpserver.UnauthorizedProblem()
 }
 
 func forbiddenProblem(detail string) openapi.ProblemDetails {
-	return openapi.ProblemDetails{
-		Type:   "https://gov-portal.local/problems/forbidden",
-		Title:  "Forbidden",
-		Status: 403,
-		Detail: &detail,
-	}
+	return httpserver.ForbiddenProblem(detail)
 }
 
 func passwordChangeRequiredProblem() openapi.ProblemDetails {
-	detail := "Password change is required before accessing this resource."
-	return openapi.ProblemDetails{
-		Type:   "https://gov-portal.local/problems/password-change-required",
-		Title:  "Forbidden",
-		Status: 403,
-		Detail: &detail,
-	}
+	return httpserver.PasswordChangeRequiredProblem()
 }
 
 func notFoundProblem(instance string) openapi.ProblemDetails {
-	detail := "Event not found."
-	return openapi.ProblemDetails{
-		Type:     "https://gov-portal.local/problems/not-found",
-		Title:    "Not Found",
-		Status:   404,
-		Detail:   &detail,
-		Instance: &instance,
-	}
+	return httpserver.NotFoundProblem("Event not found.", instance)
 }
 
 func conflictProblem(detail, instance string) openapi.ProblemDetails {
-	return openapi.ProblemDetails{
-		Type:     "https://gov-portal.local/problems/conflict",
-		Title:    "Conflict",
-		Status:   409,
-		Detail:   &detail,
-		Instance: &instance,
-	}
+	return httpserver.ConflictProblem(detail, instance)
 }
 
 func validationProblem(detail, instance string) openapi.ProblemDetails {
-	return openapi.ProblemDetails{
-		Type:     "https://gov-portal.local/problems/validation-error",
-		Title:    "Unprocessable Entity",
-		Status:   422,
-		Detail:   &detail,
-		Instance: &instance,
-	}
+	return httpserver.ValidationProblem(detail, instance)
 }

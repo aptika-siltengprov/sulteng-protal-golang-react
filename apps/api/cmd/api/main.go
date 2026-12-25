@@ -303,6 +303,7 @@ func run(ctx context.Context) error {
 		Logger:          log,
 		SessionManager:  sessionMgr,
 		OpenAPISpecPath: cfg.OpenAPISpecPath,
+		EnableDocs:      !cfg.IsProduction(),
 		StrictServer:    server,
 	})
 

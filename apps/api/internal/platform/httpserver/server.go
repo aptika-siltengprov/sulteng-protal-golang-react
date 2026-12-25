@@ -19,6 +19,7 @@ type Options struct {
 	Logger          *slog.Logger
 	SessionManager  *scs.SessionManager
 	OpenAPISpecPath string
+	EnableDocs      bool
 	StrictServer    openapi.StrictServerInterface
 }
 
@@ -69,8 +70,10 @@ func NewRouter(opts Options) http.Handler {
 		r.Use(opts.SessionManager.LoadAndSave)
 	}
 
-	r.Get("/api/openapi.yaml", OpenAPISpecHandler(opts.OpenAPISpecPath))
-	r.Get("/api/docs", ScalarDocsHandler())
+	if opts.EnableDocs {
+		r.Get("/api/openapi.yaml", OpenAPISpecHandler(opts.OpenAPISpecPath))
+		r.Get("/api/docs", ScalarDocsHandler())
+	}
 
 	badRequestHandler := func(w http.ResponseWriter, r *http.Request, err error) {
 		var maxBytesErr *http.MaxBytesError

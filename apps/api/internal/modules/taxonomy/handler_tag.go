@@ -8,6 +8,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"gov-portal/api/internal/gen/openapi"
+	"gov-portal/api/internal/platform/httpserver"
 )
 
 func (h *Handler) ListTags(ctx context.Context, request openapi.ListTagsRequestObject) (openapi.ListTagsResponseObject, error) {
@@ -340,5 +341,5 @@ func toTagDTO(t Tag) (openapi.Tag, error) {
 }
 
 func tagNotFoundProblem(instance string) openapi.ProblemDetails {
-	return newProblem(404, "https://gov-portal.local/problems/not-found", "Not Found", "Tag not found.", instance)
+	return httpserver.NotFoundProblem("Tag not found.", instance)
 }

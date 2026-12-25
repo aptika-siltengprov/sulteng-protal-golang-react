@@ -3,6 +3,8 @@ package httpserver
 import (
 	"encoding/json"
 	"net/http"
+
+	"gov-portal/api/internal/gen/openapi"
 )
 
 const ProblemJSONContentType = "application/problem+json"
@@ -27,4 +29,42 @@ func WriteProblem(w http.ResponseWriter, p ProblemDetails) {
 	w.Header().Set("Content-Type", ProblemJSONContentType)
 	w.WriteHeader(p.Status)
 	_ = json.NewEncoder(w).Encode(p)
+}
+
+func NewProblem(status int32, problemType, title, detail, instance string) openapi.ProblemDetails {
+	var inst *string
+	if instance != "" {
+		inst = &instance
+	}
+	return openapi.ProblemDetails{
+		Type:     problemType,
+		Title:    title,
+		Status:   status,
+		Detail:   &detail,
+		Instance: inst,
+	}
+}
+
+func UnauthorizedProblem() openapi.ProblemDetails {
+	return NewProblem(http.StatusUnauthorized, "https://gov-portal.local/problems/unauthorized", "Unauthorized", "Authentication required.", "")
+}
+
+func ForbiddenProblem(detail string) openapi.ProblemDetails {
+	return NewProblem(http.StatusForbidden, "https://gov-portal.local/problems/forbidden", "Forbidden", detail, "")
+}
+
+func PasswordChangeRequiredProblem() openapi.ProblemDetails {
+	return NewProblem(http.StatusForbidden, "https://gov-portal.local/problems/password-change-required", "Password Change Required", "Password change required before accessing this resource.", "")
+}
+
+func NotFoundProblem(detail, instance string) openapi.ProblemDetails {
+	return NewProblem(http.StatusNotFound, "https://gov-portal.local/problems/not-found", "Not Found", detail, instance)
+}
+
+func ConflictProblem(detail, instance string) openapi.ProblemDetails {
+	return NewProblem(http.StatusConflict, "https://gov-portal.local/problems/conflict", "Conflict", detail, instance)
+}
+
+func ValidationProblem(detail, instance string) openapi.ProblemDetails {
+	return NewProblem(http.StatusUnprocessableEntity, "https://gov-portal.local/problems/validation-error", "Unprocessable Entity", detail, instance)
 }

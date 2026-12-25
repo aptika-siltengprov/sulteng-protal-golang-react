@@ -10,6 +10,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"gov-portal/api/internal/gen/openapi"
+	platformauth "gov-portal/api/internal/platform/auth"
+	"gov-portal/api/internal/platform/httpserver"
 	platformsession "gov-portal/api/internal/platform/session"
 )
 
@@ -42,30 +44,15 @@ func NewHandler(service *Service, sessionMgr *scs.SessionManager, opts ...Handle
 }
 
 func (h *Handler) requireAdmin(ctx context.Context) (StaffMember, *openapi.ProblemDetails, error) {
-	rawID := h.sessionMgr.GetString(ctx, platformsession.StaffMemberIDKey)
-	if rawID == "" {
-		p := unauthorizedProblem()
-		return StaffMember{}, &p, nil
-	}
-
-	if h.sessionMgr.Exists(ctx, platformsession.ExpiresAtKey) {
-		expiresAt := h.sessionMgr.GetInt64(ctx, platformsession.ExpiresAtKey)
-		if h.now().UTC().Unix() > expiresAt {
-			if err := h.sessionMgr.Destroy(ctx); err != nil {
-				return StaffMember{}, nil, fmt.Errorf("destroy session: %w", err)
-			}
-			p := unauthorizedProblem()
-			return StaffMember{}, &p, nil
+	actor, ok, err := platformsession.Authenticate(ctx, h.sessionMgr, h.now(), func(ctx context.Context, staffID string, sessionVersion int) (StaffMember, error) {
+		m, authErr := h.service.AuthenticateAdmin(ctx, staffID, sessionVersion)
+		if errors.Is(authErr, ErrUnauthorized) {
+			return StaffMember{}, platformauth.ErrUnauthorized
 		}
-	}
-
-	sessionVersion := h.sessionMgr.GetInt(ctx, platformsession.VersionKey)
-	actor, err := h.service.AuthenticateAdmin(ctx, rawID, sessionVersion)
+		return m, authErr
+	})
 	if err != nil {
-		if errors.Is(err, ErrUnauthorized) {
-			if destroyErr := h.sessionMgr.Destroy(ctx); destroyErr != nil {
-				return StaffMember{}, nil, fmt.Errorf("destroy session: %w", destroyErr)
-			}
+		if errors.Is(err, platformauth.ErrUnauthorized) {
 			p := unauthorizedProblem()
 			return StaffMember{}, &p, nil
 		}
@@ -79,7 +66,10 @@ func (h *Handler) requireAdmin(ctx context.Context) (StaffMember, *openapi.Probl
 		}
 		return StaffMember{}, nil, err
 	}
-
+	if !ok {
+		p := unauthorizedProblem()
+		return StaffMember{}, &p, nil
+	}
 	return actor, nil, nil
 }
 
@@ -517,39 +507,25 @@ func isConflictError(err error) bool {
 }
 
 func unauthorizedProblem() openapi.ProblemDetails {
-	return newProblem(401, "https://gov-portal.local/problems/unauthorized", "Unauthorized", "Authentication required.", "")
+	return httpserver.UnauthorizedProblem()
 }
 
 func forbiddenProblem() openapi.ProblemDetails {
-	return newProblem(403, "https://gov-portal.local/problems/forbidden", "Forbidden", "Administrator access required.", "")
+	return httpserver.ForbiddenProblem("Administrator access required.")
 }
 
 func passwordChangeRequiredProblem() openapi.ProblemDetails {
-	return newProblem(403, "https://gov-portal.local/problems/password-change-required", "Password Change Required", "Password change required before accessing this resource.", "")
+	return httpserver.PasswordChangeRequiredProblem()
 }
 
 func validationProblem(detail, instance string) openapi.ProblemDetails {
-	return newProblem(422, "https://gov-portal.local/problems/validation-error", "Unprocessable Entity", detail, instance)
+	return httpserver.ValidationProblem(detail, instance)
 }
 
 func notFoundProblem(instance string) openapi.ProblemDetails {
-	return newProblem(404, "https://gov-portal.local/problems/not-found", "Not Found", "Staff Member not found.", instance)
+	return httpserver.NotFoundProblem("Staff Member not found.", instance)
 }
 
 func conflictProblem(detail, instance string) openapi.ProblemDetails {
-	return newProblem(409, "https://gov-portal.local/problems/conflict", "Conflict", detail, instance)
-}
-
-func newProblem(status int32, problemType, title, detail, instance string) openapi.ProblemDetails {
-	var inst *string
-	if instance != "" {
-		inst = &instance
-	}
-	return openapi.ProblemDetails{
-		Type:     problemType,
-		Title:    title,
-		Status:   status,
-		Detail:   &detail,
-		Instance: inst,
-	}
+	return httpserver.ConflictProblem(detail, instance)
 }
