@@ -423,6 +423,32 @@ func TestTaxonomyAPI_UpdateSlugStabilityImmutableContentTypeAndDeleteProtection(
 	assert.Equal(t, "agency-updates", updated.Slug)
 	assert.Nil(t, updated.Description)
 
+	setDescRec := doJSON(router, http.MethodPatch, "/api/v1/categories/"+first.Id.String(), map[string]any{
+		"description": "Restored description",
+	}, adminCookie)
+	require.Equal(t, http.StatusOK, setDescRec.Code)
+	var withDesc openapi.Category
+	require.NoError(t, json.Unmarshal(setDescRec.Body.Bytes(), &withDesc))
+	require.NotNil(t, withDesc.Description)
+	assert.Equal(t, "Restored description", *withDesc.Description)
+
+	omitDescRec := doJSON(router, http.MethodPatch, "/api/v1/categories/"+first.Id.String(), map[string]any{
+		"name": "Renamed With Description",
+	}, adminCookie)
+	require.Equal(t, http.StatusOK, omitDescRec.Code)
+	var omitted openapi.Category
+	require.NoError(t, json.Unmarshal(omitDescRec.Body.Bytes(), &omitted))
+	require.NotNil(t, omitted.Description)
+	assert.Equal(t, "Restored description", *omitted.Description)
+
+	nullDescRec := doJSON(router, http.MethodPatch, "/api/v1/categories/"+first.Id.String(), map[string]any{
+		"description": nil,
+	}, adminCookie)
+	require.Equal(t, http.StatusOK, nullDescRec.Code)
+	var cleared openapi.Category
+	require.NoError(t, json.Unmarshal(nullDescRec.Body.Bytes(), &cleared))
+	assert.Nil(t, cleared.Description)
+
 	usage.SetCount(first.Id.String(), 3)
 	inUseDelRec := doJSON(router, http.MethodDelete, "/api/v1/categories/"+first.Id.String(), nil, adminCookie)
 	assert.Equal(t, http.StatusConflict, inUseDelRec.Code)
@@ -555,4 +581,119 @@ func TestTaxonomyAPI_ArchiveRestoreFilteringRBACAndPublicEndpoints(t *testing.T)
 	var pubAfterRestore openapi.CategoryListResponse
 	require.NoError(t, json.Unmarshal(pubListAfterRestoreRec.Body.Bytes(), &pubAfterRestore))
 	assert.Len(t, pubAfterRestore.Items, 2)
+}
+
+func assertBadRequestProblem(t *testing.T, rec *httptest.ResponseRecorder, expectedPath string) {
+	t.Helper()
+	assert.Equal(t, http.StatusBadRequest, rec.Code)
+	assert.Contains(t, rec.Header().Get("Content-Type"), httpserver.ProblemJSONContentType)
+	var prob openapi.ProblemDetails
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &prob))
+	assert.Equal(t, int32(http.StatusBadRequest), prob.Status)
+	assert.Equal(t, "Bad Request", prob.Title)
+	assert.NotEmpty(t, prob.Type)
+	require.NotNil(t, prob.Detail)
+	assert.NotEmpty(t, *prob.Detail)
+	require.NotNil(t, prob.Instance)
+	assert.Equal(t, expectedPath, *prob.Instance)
+}
+
+func TestTaxonomyAPI_InvalidUUIDReturnsProblemJSON(t *testing.T) {
+	router, _, seedAndLogin := setupTaxonomyTestServer(t)
+	adminCookie := seedAndLogin("tax-admin-uuid@gov.local", staff.RoleAdministrator)
+
+	assertBadRequestProblem(t, doJSON(router, http.MethodGet, "/api/v1/categories/not-a-uuid", nil, adminCookie), "/api/v1/categories/not-a-uuid")
+	assertBadRequestProblem(t, doJSON(router, http.MethodPatch, "/api/v1/categories/not-a-uuid", map[string]any{"name": "X"}, adminCookie), "/api/v1/categories/not-a-uuid")
+	assertBadRequestProblem(t, doJSON(router, http.MethodDelete, "/api/v1/categories/not-a-uuid", nil, adminCookie), "/api/v1/categories/not-a-uuid")
+}
+
+func TestTaxonomyAPI_UnicodeWhitespaceNormalizedInSlug(t *testing.T) {
+	router, _, seedAndLogin := setupTaxonomyTestServer(t)
+	operatorCookie := seedAndLogin("tax-op-unicode@gov.local", staff.RoleOperator)
+
+	nbspRec := doJSON(router, http.MethodPost, "/api/v1/categories", map[string]any{
+		"contentType": "article",
+		"name":        "Public\u00A0Health",
+	}, operatorCookie)
+	require.Equal(t, http.StatusCreated, nbspRec.Code)
+	var created openapi.Category
+	require.NoError(t, json.Unmarshal(nbspRec.Body.Bytes(), &created))
+	assert.Equal(t, "public-health", created.Slug)
+
+	dupRec := doJSON(router, http.MethodPost, "/api/v1/categories", map[string]any{
+		"contentType": "article",
+		"name":        "Public Health",
+	}, operatorCookie)
+	assert.Equal(t, http.StatusConflict, dupRec.Code)
+}
+
+func TestTaxonomyAPI_ConcurrentPatchPreservesOmittedFields(t *testing.T) {
+	pool := dbtest.OpenPool(t)
+	ctx := context.Background()
+	repo := taxonomy.NewRepository(pool)
+	svc := taxonomy.NewService(repo, nil, nil)
+
+	created, err := svc.Create(ctx, taxonomy.CreateInput{
+		ContentType: taxonomy.ContentTypeArticle,
+		Name:        "Initial Category",
+		Description: ptr("Initial description"),
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), "DELETE FROM categories WHERE id = $1", created.ID)
+	})
+
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	errs := make(chan error, 2)
+
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		<-start
+		_, updateErr := svc.Update(ctx, taxonomy.UpdateInput{
+			ID:   created.ID,
+			Slug: ptr("updated-slug-" + created.ID[:8]),
+		})
+		errs <- updateErr
+	}()
+	go func() {
+		defer wg.Done()
+		<-start
+		_, updateErr := svc.Update(ctx, taxonomy.UpdateInput{
+			ID:   created.ID,
+			Name: ptr("Renamed Category"),
+		})
+		errs <- updateErr
+	}()
+	close(start)
+	wg.Wait()
+	close(errs)
+	for updateErr := range errs {
+		require.NoError(t, updateErr)
+	}
+
+	got, err := svc.GetByID(ctx, created.ID)
+	require.NoError(t, err)
+	assert.Equal(t, "Renamed Category", got.Name)
+	assert.Equal(t, "updated-slug-"+created.ID[:8], got.Slug)
+	require.NotNil(t, got.Description)
+	assert.Equal(t, "Initial description", *got.Description)
+
+	_, err = svc.Update(ctx, taxonomy.UpdateInput{
+		ID:          created.ID,
+		ContentType: ptr(taxonomy.ContentTypeEvent),
+	})
+	var valErr taxonomy.ValidationError
+	assert.ErrorAs(t, err, &valErr)
+
+	_, err = svc.Update(ctx, taxonomy.UpdateInput{
+		ID:          "00000000-0000-0000-0000-000000000000",
+		ContentType: ptr(taxonomy.ContentTypeEvent),
+	})
+	assert.ErrorIs(t, err, taxonomy.ErrNotFound)
+}
+
+func ptr(s string) *string {
+	return &s
 }

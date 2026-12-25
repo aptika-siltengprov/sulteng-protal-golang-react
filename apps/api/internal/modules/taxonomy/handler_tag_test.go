@@ -1,8 +1,10 @@
 package taxonomy_test
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -10,6 +12,8 @@ import (
 
 	"gov-portal/api/internal/gen/openapi"
 	"gov-portal/api/internal/modules/staff"
+	"gov-portal/api/internal/modules/taxonomy"
+	"gov-portal/api/internal/platform/db/dbtest"
 	"gov-portal/api/internal/platform/httpserver"
 )
 
@@ -122,6 +126,32 @@ func TestTagAPI_UpdateSlugStabilityConflictAndDeleteProtection(t *testing.T) {
 	assert.Equal(t, "health-updates", updated.Slug)
 	assert.Nil(t, updated.Description)
 
+	setDescRec := doJSON(router, http.MethodPatch, "/api/v1/tags/"+first.Id.String(), map[string]any{
+		"description": "Restored tag description",
+	}, adminCookie)
+	require.Equal(t, http.StatusOK, setDescRec.Code)
+	var withDesc openapi.Tag
+	require.NoError(t, json.Unmarshal(setDescRec.Body.Bytes(), &withDesc))
+	require.NotNil(t, withDesc.Description)
+	assert.Equal(t, "Restored tag description", *withDesc.Description)
+
+	omitDescRec := doJSON(router, http.MethodPatch, "/api/v1/tags/"+first.Id.String(), map[string]any{
+		"name": "Renamed With Description",
+	}, adminCookie)
+	require.Equal(t, http.StatusOK, omitDescRec.Code)
+	var omitted openapi.Tag
+	require.NoError(t, json.Unmarshal(omitDescRec.Body.Bytes(), &omitted))
+	require.NotNil(t, omitted.Description)
+	assert.Equal(t, "Restored tag description", *omitted.Description)
+
+	nullDescRec := doJSON(router, http.MethodPatch, "/api/v1/tags/"+first.Id.String(), map[string]any{
+		"description": nil,
+	}, adminCookie)
+	require.Equal(t, http.StatusOK, nullDescRec.Code)
+	var cleared openapi.Tag
+	require.NoError(t, json.Unmarshal(nullDescRec.Body.Bytes(), &cleared))
+	assert.Nil(t, cleared.Description)
+
 	usage.SetTagCount(first.Id.String(), 3)
 	inUseDelRec := doJSON(router, http.MethodDelete, "/api/v1/tags/"+first.Id.String(), nil, adminCookie)
 	assert.Equal(t, http.StatusConflict, inUseDelRec.Code)
@@ -231,4 +261,84 @@ func TestTagAPI_ArchiveRestoreFilteringRBACAndPublicEndpoints(t *testing.T) {
 	var pubAfterRestore openapi.TagListResponse
 	require.NoError(t, json.Unmarshal(pubListAfterRestoreRec.Body.Bytes(), &pubAfterRestore))
 	assert.Len(t, pubAfterRestore.Items, 2)
+}
+
+func TestTagAPI_InvalidUUIDReturnsProblemJSON(t *testing.T) {
+	router, _, seedAndLogin := setupTaxonomyTestServer(t)
+	adminCookie := seedAndLogin("tag-admin-uuid@gov.local", staff.RoleAdministrator)
+
+	assertBadRequestProblem(t, doJSON(router, http.MethodGet, "/api/v1/tags/not-a-uuid", nil, adminCookie), "/api/v1/tags/not-a-uuid")
+	assertBadRequestProblem(t, doJSON(router, http.MethodPatch, "/api/v1/tags/not-a-uuid", map[string]any{"name": "X"}, adminCookie), "/api/v1/tags/not-a-uuid")
+	assertBadRequestProblem(t, doJSON(router, http.MethodDelete, "/api/v1/tags/not-a-uuid", nil, adminCookie), "/api/v1/tags/not-a-uuid")
+}
+
+func TestTagAPI_UnicodeWhitespaceNormalizedInSlug(t *testing.T) {
+	router, _, seedAndLogin := setupTaxonomyTestServer(t)
+	operatorCookie := seedAndLogin("tag-op-unicode@gov.local", staff.RoleOperator)
+
+	nbspRec := doJSON(router, http.MethodPost, "/api/v1/tags", map[string]any{
+		"name": "Disaster\u00A0Relief",
+	}, operatorCookie)
+	require.Equal(t, http.StatusCreated, nbspRec.Code)
+	var created openapi.Tag
+	require.NoError(t, json.Unmarshal(nbspRec.Body.Bytes(), &created))
+	assert.Equal(t, "disaster-relief", created.Slug)
+
+	dupRec := doJSON(router, http.MethodPost, "/api/v1/tags", map[string]any{
+		"name": "Disaster Relief",
+	}, operatorCookie)
+	assert.Equal(t, http.StatusConflict, dupRec.Code)
+}
+
+func TestTagAPI_ConcurrentPatchPreservesOmittedFields(t *testing.T) {
+	pool := dbtest.OpenPool(t)
+	ctx := context.Background()
+	repo := taxonomy.NewRepository(pool)
+	svc := taxonomy.NewService(repo, nil, nil)
+
+	created, err := svc.CreateTag(ctx, taxonomy.CreateTagInput{
+		Name:        "Initial Tag",
+		Description: ptr("Initial tag description"),
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), "DELETE FROM tags WHERE id = $1", created.ID)
+	})
+
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	errs := make(chan error, 2)
+
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		<-start
+		_, updateErr := svc.UpdateTag(ctx, taxonomy.UpdateTagInput{
+			ID:   created.ID,
+			Slug: ptr("updated-tag-slug-" + created.ID[:8]),
+		})
+		errs <- updateErr
+	}()
+	go func() {
+		defer wg.Done()
+		<-start
+		_, updateErr := svc.UpdateTag(ctx, taxonomy.UpdateTagInput{
+			ID:   created.ID,
+			Name: ptr("Renamed Tag"),
+		})
+		errs <- updateErr
+	}()
+	close(start)
+	wg.Wait()
+	close(errs)
+	for updateErr := range errs {
+		require.NoError(t, updateErr)
+	}
+
+	got, err := svc.GetTagByID(ctx, created.ID)
+	require.NoError(t, err)
+	assert.Equal(t, "Renamed Tag", got.Name)
+	assert.Equal(t, "updated-tag-slug-"+created.ID[:8], got.Slug)
+	require.NotNil(t, got.Description)
+	assert.Equal(t, "Initial tag description", *got.Description)
 }

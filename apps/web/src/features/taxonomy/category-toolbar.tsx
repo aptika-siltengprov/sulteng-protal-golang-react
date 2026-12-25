@@ -3,7 +3,6 @@ import { DataTableSubToolbar } from '@/components/common/data-table-sub-toolbar'
 import { FacetedFilterPill, type FacetedOption } from '@/components/common/filters/filter-pill';
 import {
 	CATEGORY_STATUS_FILTER_LABELS,
-	CATEGORY_STATUS_FILTERS,
 	CONTENT_TYPE_LABELS,
 	CONTENT_TYPES,
 	type CategoryDirectorySearch,
@@ -26,7 +25,7 @@ const CONTENT_TYPE_OPTIONS: FacetedOption[] = CONTENT_TYPES.map((contentType) =>
 	value: contentType
 }));
 
-const STATUS_OPTIONS: FacetedOption[] = CATEGORY_STATUS_FILTERS.map((status) => ({
+const STATUS_OPTIONS: FacetedOption[] = (['active', 'archived'] as const).map((status) => ({
 	label: CATEGORY_STATUS_FILTER_LABELS[status],
 	value: status
 }));
@@ -37,6 +36,7 @@ export function CategoryToolbar({
 	setFilter,
 	clearAllFilters
 }: CategoryToolbarProps) {
+	const activeStatus = search.status && search.status !== 'all' ? search.status : undefined;
 	return (
 		<DataTableSubToolbar
 			activeCount={activeFilterCount}
@@ -54,7 +54,7 @@ export function CategoryToolbar({
 			/>
 			<FacetedFilterPill
 				label="Status"
-				value={search.status}
+				value={activeStatus}
 				placeholder="All statuses"
 				options={STATUS_OPTIONS}
 				onSelect={(val) => setFilter('status', val as CategoryStatusFilterValue | undefined)}

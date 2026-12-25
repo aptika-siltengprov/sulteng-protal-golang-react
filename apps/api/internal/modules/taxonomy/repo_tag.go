@@ -18,7 +18,7 @@ func (r *Repository) CreateTag(ctx context.Context, tag Tag) (Tag, error) {
 	}
 
 	var created Tag
-	err = r.withTx(ctx, func(q *gendb.Queries) error {
+	err = r.withSavepoint(ctx, func(q *gendb.Queries) error {
 		row, err := q.CreateTag(ctx, gendb.CreateTagParams{
 			ID:          id,
 			Name:        tag.Name,
@@ -83,20 +83,31 @@ func (r *Repository) ListTags(ctx context.Context, filter TagListFilter) ([]Tag,
 	return items, nil
 }
 
-func (r *Repository) UpdateTag(ctx context.Context, tag Tag) (Tag, error) {
-	pgID, err := parseUUID(tag.ID)
+func (r *Repository) UpdateTag(ctx context.Context, input UpdateTagInput) (Tag, error) {
+	pgID, err := parseUUID(input.ID)
 	if err != nil {
 		return Tag{}, ErrTagNotFound
 	}
 
+	params := gendb.UpdateTagParams{
+		ID:             pgID,
+		SetName:        input.Name != nil,
+		SetSlug:        input.Slug != nil,
+		SetDescription: input.HasDesc,
+	}
+	if input.Name != nil {
+		params.Name = *input.Name
+	}
+	if input.Slug != nil {
+		params.Slug = *input.Slug
+	}
+	if input.HasDesc {
+		params.Description = toPgText(input.Description)
+	}
+
 	var updated Tag
-	err = r.withTx(ctx, func(q *gendb.Queries) error {
-		row, err := q.UpdateTag(ctx, gendb.UpdateTagParams{
-			ID:          pgID,
-			Name:        tag.Name,
-			Slug:        tag.Slug,
-			Description: toPgText(tag.Description),
-		})
+	err = r.withSavepoint(ctx, func(q *gendb.Queries) error {
+		row, err := q.UpdateTag(ctx, params)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return ErrTagNotFound

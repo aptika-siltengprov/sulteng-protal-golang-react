@@ -63,18 +63,18 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (Category, erro
 		return Category{}, ValidationError{Detail: "Content type must be article or event."}
 	}
 
-	name := strings.TrimSpace(input.Name)
-	if name == "" {
-		return Category{}, ValidationError{Detail: "Name is required."}
+	name, err := normalizeRequiredName(input.Name)
+	if err != nil {
+		return Category{}, err
 	}
 
 	slugSource := name
 	if input.Slug != nil {
 		slugSource = *input.Slug
 	}
-	slug := NormalizeSlug(slugSource)
-	if slug == "" {
-		return Category{}, ValidationError{Detail: "Slug must contain at least one letter or digit."}
+	slug, err := normalizeRequiredSlug(slugSource)
+	if err != nil {
+		return Category{}, err
 	}
 
 	created, err := s.store.Create(ctx, Category{
@@ -98,48 +98,16 @@ func (s *Service) GetByID(ctx context.Context, id string) (Category, error) {
 }
 
 func (s *Service) Update(ctx context.Context, input UpdateInput) (Category, error) {
-	current, err := s.store.GetByID(ctx, strings.TrimSpace(input.ID))
+	patch, err := normalizeUpdatePatch(input.ID, input.Name, input.Slug, input.Description, input.HasDesc)
 	if err != nil {
 		return Category{}, err
 	}
-
 	if input.ContentType != nil {
 		requested := strings.ToLower(strings.TrimSpace(*input.ContentType))
-		if requested != current.ContentType {
-			return Category{}, ValidationError{Detail: "Content type cannot be changed after creation."}
-		}
+		patch.ContentType = &requested
 	}
 
-	nextName := current.Name
-	if input.Name != nil {
-		trimmed := strings.TrimSpace(*input.Name)
-		if trimmed == "" {
-			return Category{}, ValidationError{Detail: "Name is required."}
-		}
-		nextName = trimmed
-	}
-
-	nextSlug := current.Slug
-	if input.Slug != nil {
-		normalized := NormalizeSlug(*input.Slug)
-		if normalized == "" {
-			return Category{}, ValidationError{Detail: "Slug must contain at least one letter or digit."}
-		}
-		nextSlug = normalized
-	}
-
-	nextDesc := current.Description
-	if input.HasDesc {
-		nextDesc = normalizeOptionalDescription(input.Description)
-	}
-
-	updated, err := s.store.Update(ctx, Category{
-		ID:          current.ID,
-		ContentType: current.ContentType,
-		Name:        nextName,
-		Slug:        nextSlug,
-		Description: nextDesc,
-	})
+	updated, err := s.store.Update(ctx, patch)
 	if err != nil {
 		return Category{}, err
 	}
@@ -169,12 +137,9 @@ func (s *Service) List(ctx context.Context, filter ListFilter) ([]Category, erro
 		return nil, ValidationError{Detail: "Content type filter must be article or event."}
 	}
 
-	status := strings.ToLower(strings.TrimSpace(filter.Status))
-	if status == "" {
-		status = StatusActive
-	}
-	if status != StatusActive && status != StatusArchived && status != StatusAll {
-		return nil, ValidationError{Detail: "Status filter must be active, archived, or all."}
+	status, err := normalizeStatusFilter(filter.Status)
+	if err != nil {
+		return nil, err
 	}
 
 	categories, err := s.store.List(ctx, ListFilter{
@@ -202,9 +167,9 @@ func (s *Service) GetByContentTypeAndSlug(ctx context.Context, contentType, slug
 	if !IsValidContentType(ct) {
 		return Category{}, ValidationError{Detail: "Content type must be article or event."}
 	}
-	normalizedSlug := NormalizeSlug(slug)
-	if normalizedSlug == "" {
-		return Category{}, ValidationError{Detail: "Slug must contain at least one letter or digit."}
+	normalizedSlug, err := normalizeRequiredSlug(slug)
+	if err != nil {
+		return Category{}, err
 	}
 	category, err := s.store.GetByContentTypeAndSlug(ctx, ct, normalizedSlug)
 	if err != nil {
@@ -236,6 +201,58 @@ func (s *Service) withUsageCount(ctx context.Context, category Category) (Catego
 	}
 	category.UsageCount = count
 	return category, nil
+}
+
+func normalizeRequiredName(raw string) (string, error) {
+	name := strings.TrimSpace(raw)
+	if name == "" {
+		return "", ValidationError{Detail: "Name is required."}
+	}
+	return name, nil
+}
+
+func normalizeRequiredSlug(raw string) (string, error) {
+	slug := NormalizeSlug(raw)
+	if slug == "" {
+		return "", ValidationError{Detail: "Slug must contain at least one letter or digit."}
+	}
+	return slug, nil
+}
+
+func normalizeStatusFilter(raw string) (string, error) {
+	status := strings.ToLower(strings.TrimSpace(raw))
+	if status == "" {
+		status = StatusActive
+	}
+	if status != StatusActive && status != StatusArchived && status != StatusAll {
+		return "", ValidationError{Detail: "Status filter must be active, archived, or all."}
+	}
+	return status, nil
+}
+
+func normalizeUpdatePatch(id string, name, slug, desc *string, hasDesc bool) (UpdateInput, error) {
+	patch := UpdateInput{
+		ID:      strings.TrimSpace(id),
+		HasDesc: hasDesc,
+	}
+	if name != nil {
+		trimmed, err := normalizeRequiredName(*name)
+		if err != nil {
+			return UpdateInput{}, err
+		}
+		patch.Name = &trimmed
+	}
+	if slug != nil {
+		normalized, err := normalizeRequiredSlug(*slug)
+		if err != nil {
+			return UpdateInput{}, err
+		}
+		patch.Slug = &normalized
+	}
+	if hasDesc {
+		patch.Description = normalizeOptionalDescription(desc)
+	}
+	return patch, nil
 }
 
 func normalizeOptionalDescription(desc *string) *string {

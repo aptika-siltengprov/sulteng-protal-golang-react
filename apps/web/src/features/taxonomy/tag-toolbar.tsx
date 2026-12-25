@@ -3,7 +3,6 @@ import { DataTableSubToolbar } from '@/components/common/data-table-sub-toolbar'
 import { FacetedFilterPill, type FacetedOption } from '@/components/common/filters/filter-pill';
 import {
 	TAG_STATUS_FILTER_LABELS,
-	TAG_STATUS_FILTERS,
 	type TagDirectorySearch,
 	type TagStatusFilterValue
 } from './model';
@@ -15,7 +14,7 @@ export interface TagToolbarProps {
 	clearAllFilters: () => void;
 }
 
-const STATUS_OPTIONS: FacetedOption[] = TAG_STATUS_FILTERS.map((status) => ({
+const STATUS_OPTIONS: FacetedOption[] = (['active', 'archived'] as const).map((status) => ({
 	label: TAG_STATUS_FILTER_LABELS[status],
 	value: status
 }));
@@ -26,6 +25,7 @@ export function TagToolbar({
 	setFilter,
 	clearAllFilters
 }: TagToolbarProps) {
+	const activeStatus = search.status && search.status !== 'all' ? search.status : undefined;
 	return (
 		<DataTableSubToolbar
 			activeCount={activeFilterCount}
@@ -34,7 +34,7 @@ export function TagToolbar({
 		>
 			<FacetedFilterPill
 				label="Status"
-				value={search.status}
+				value={activeStatus}
 				placeholder="All statuses"
 				options={STATUS_OPTIONS}
 				onSelect={(val) => setFilter('status', val as TagStatusFilterValue | undefined)}

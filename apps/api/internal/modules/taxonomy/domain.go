@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 )
 
 const (
@@ -122,7 +123,7 @@ type Store interface {
 	GetByID(ctx context.Context, id string) (Category, error)
 	GetByContentTypeAndSlug(ctx context.Context, contentType, slug string) (Category, error)
 	List(ctx context.Context, filter ListFilter) ([]Category, error)
-	Update(ctx context.Context, category Category) (Category, error)
+	Update(ctx context.Context, input UpdateInput) (Category, error)
 	Archive(ctx context.Context, id string) (Category, error)
 	Restore(ctx context.Context, id string) (Category, error)
 	Delete(ctx context.Context, id string) error
@@ -131,20 +132,25 @@ type Store interface {
 	GetTagByID(ctx context.Context, id string) (Tag, error)
 	GetTagBySlug(ctx context.Context, slug string) (Tag, error)
 	ListTags(ctx context.Context, filter TagListFilter) ([]Tag, error)
-	UpdateTag(ctx context.Context, tag Tag) (Tag, error)
+	UpdateTag(ctx context.Context, input UpdateTagInput) (Tag, error)
 	ArchiveTag(ctx context.Context, id string) (Tag, error)
 	RestoreTag(ctx context.Context, id string) (Tag, error)
 	DeleteTag(ctx context.Context, id string) error
 }
 
 var (
-	slugSeparatorRe = regexp.MustCompile(`[\s_\-]+`)
+	slugSeparatorRe = regexp.MustCompile(`[_\-]+`)
 	slugInvalidRe   = regexp.MustCompile(`[^a-z0-9\-]+`)
 	multiHyphenRe   = regexp.MustCompile(`-+`)
 )
 
 func NormalizeSlug(raw string) string {
-	s := strings.ToLower(strings.TrimSpace(raw))
+	s := strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) || unicode.Is(unicode.Z, r) {
+			return '-'
+		}
+		return r
+	}, strings.ToLower(strings.TrimSpace(raw)))
 	s = slugSeparatorRe.ReplaceAllString(s, "-")
 	s = slugInvalidRe.ReplaceAllString(s, "")
 	s = multiHyphenRe.ReplaceAllString(s, "-")

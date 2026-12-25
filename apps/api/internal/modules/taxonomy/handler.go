@@ -224,8 +224,8 @@ func (h *Handler) UpdateCategory(ctx context.Context, request openapi.UpdateCate
 		ID:          id,
 		Name:        request.Body.Name,
 		Slug:        request.Body.Slug,
-		Description: request.Body.Description,
-		HasDesc:     request.Body.Description != nil,
+		Description: request.Body.Description.Pointer(),
+		HasDesc:     request.Body.Description.Set,
 	}
 	if request.Body.ContentType != nil {
 		ct := string(*request.Body.ContentType)

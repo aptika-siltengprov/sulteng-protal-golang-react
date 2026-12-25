@@ -2,6 +2,7 @@ import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import { extractProblemMessage, type ProblemDetailsLike } from '@/features/auth';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
+import type { TaxonomyActionKind } from './model';
 
 export type Category = components['schemas']['Category'];
 export type CategoryListResponse = components['schemas']['CategoryListResponse'];
@@ -78,6 +79,40 @@ function unwrapTaxonomyResponse<T>(
 		throw toTaxonomyApiError(result.error, result.response.status, fallback);
 	}
 	return result.data;
+}
+
+export function withSessionExpiry<T>(
+	queryFn: () => T | Promise<T>,
+	onSessionExpired?: () => void
+): () => Promise<T> {
+	return async () => {
+		try {
+			return await queryFn();
+		} catch (err) {
+			if (err instanceof TaxonomyApiError && err.status === 401) {
+				onSessionExpired?.();
+			}
+			throw err;
+		}
+	};
+}
+
+export async function executeTaxonomyAction(
+	kind: TaxonomyActionKind,
+	id: string,
+	mutations: {
+		archive: (id: string) => Promise<unknown>;
+		restore: (id: string) => Promise<unknown>;
+		remove: (id: string) => Promise<unknown>;
+	}
+): Promise<void> {
+	if (kind === 'archive') {
+		await mutations.archive(id);
+	} else if (kind === 'restore') {
+		await mutations.restore(id);
+	} else {
+		await mutations.remove(id);
+	}
 }
 
 export function listCategoriesQueryOptions(

@@ -38,11 +38,18 @@ ORDER BY content_type ASC, name ASC, id ASC;
 -- name: UpdateCategory :one
 UPDATE categories
 SET
-    name = sqlc.arg(name),
-    slug = sqlc.arg(slug),
-    description = sqlc.narg(description),
-    updated_at = NOW()
+    name = CASE WHEN sqlc.arg(set_name)::boolean THEN sqlc.arg(name) ELSE name END,
+    slug = CASE WHEN sqlc.arg(set_slug)::boolean THEN sqlc.arg(slug) ELSE slug END,
+    description = CASE WHEN sqlc.arg(set_description)::boolean THEN sqlc.narg(description) ELSE description END,
+    updated_at = CASE
+        WHEN sqlc.arg(set_name)::boolean
+            OR sqlc.arg(set_slug)::boolean
+            OR sqlc.arg(set_description)::boolean
+        THEN NOW()
+        ELSE updated_at
+    END
 WHERE id = sqlc.arg(id)
+    AND (NOT sqlc.arg(has_content_type)::boolean OR content_type = sqlc.arg(content_type)::text)
 RETURNING id, content_type, name, slug, description, archived_at, created_at, updated_at;
 
 -- name: ArchiveCategory :one
@@ -103,10 +110,16 @@ ORDER BY name ASC, id ASC;
 -- name: UpdateTag :one
 UPDATE tags
 SET
-    name = sqlc.arg(name),
-    slug = sqlc.arg(slug),
-    description = sqlc.narg(description),
-    updated_at = NOW()
+    name = CASE WHEN sqlc.arg(set_name)::boolean THEN sqlc.arg(name) ELSE name END,
+    slug = CASE WHEN sqlc.arg(set_slug)::boolean THEN sqlc.arg(slug) ELSE slug END,
+    description = CASE WHEN sqlc.arg(set_description)::boolean THEN sqlc.narg(description) ELSE description END,
+    updated_at = CASE
+        WHEN sqlc.arg(set_name)::boolean
+            OR sqlc.arg(set_slug)::boolean
+            OR sqlc.arg(set_description)::boolean
+        THEN NOW()
+        ELSE updated_at
+    END
 WHERE id = sqlc.arg(id)
 RETURNING id, name, slug, description, archived_at, created_at, updated_at;
 

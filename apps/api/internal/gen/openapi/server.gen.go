@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"time"
 
+	"gov-portal/api/internal/platform/jsonfield"
+
 	"github.com/go-chi/chi/v5"
 	"github.com/oapi-codegen/runtime"
 	strictnethttp "github.com/oapi-codegen/runtime/strictmiddleware/nethttp"
@@ -234,10 +236,10 @@ type TagStatusFilter string
 
 // UpdateCategoryRequest defines model for UpdateCategoryRequest.
 type UpdateCategoryRequest struct {
-	ContentType *ContentType `json:"contentType,omitempty"`
-	Description *string      `json:"description"`
-	Name        *string      `json:"name,omitempty"`
-	Slug        *string      `json:"slug,omitempty"`
+	ContentType *ContentType             `json:"contentType,omitempty"`
+	Description jsonfield.NullableString `json:"description,omitzero"`
+	Name        *string                  `json:"name,omitempty"`
+	Slug        *string                  `json:"slug,omitempty"`
 }
 
 // UpdateStaffMemberRequest defines model for UpdateStaffMemberRequest.
@@ -249,9 +251,9 @@ type UpdateStaffMemberRequest struct {
 
 // UpdateTagRequest defines model for UpdateTagRequest.
 type UpdateTagRequest struct {
-	Description *string `json:"description"`
-	Name        *string `json:"name,omitempty"`
-	Slug        *string `json:"slug,omitempty"`
+	Description jsonfield.NullableString `json:"description,omitzero"`
+	Name        *string                  `json:"name,omitempty"`
+	Slug        *string                  `json:"slug,omitempty"`
 }
 
 // ListCategoriesParams defines parameters for ListCategories.

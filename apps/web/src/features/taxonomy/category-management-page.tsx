@@ -19,9 +19,11 @@ import {
 	TaxonomyApiError,
 	archiveCategoryMutationOptions,
 	deleteCategoryMutationOptions,
+	executeTaxonomyAction,
 	listCategoriesQueryOptions,
 	restoreCategoryMutationOptions,
 	taxonomyKeys,
+	withSessionExpiry,
 	type Category,
 	type ListCategoriesParams
 } from './queries';
@@ -83,16 +85,7 @@ export function CategoryManagementPage({
 	const categoriesQuery = useQuery({
 		...baseOptions,
 		enabled: allowed,
-		queryFn: async (ctx) => {
-			try {
-				return await baseOptions.queryFn!(ctx);
-			} catch (err) {
-				if (err instanceof TaxonomyApiError && err.status === 401) {
-					onSessionExpired?.();
-				}
-				throw err;
-			}
-		}
+		queryFn: (ctx) => withSessionExpiry(() => baseOptions.queryFn!(ctx), onSessionExpired)()
 	});
 
 	const columns = useMemo(
@@ -119,17 +112,20 @@ export function CategoryManagementPage({
 	const items = categoriesQuery.data?.items ?? [];
 	const error = categoriesQuery.error instanceof TaxonomyApiError ? categoriesQuery.error : null;
 
-	const activeFilterCount = (searchState.contentType ? 1 : 0) + (searchState.status ? 1 : 0);
+	const activeStatus =
+		searchState.status && searchState.status !== 'all' ? searchState.status : undefined;
+	const activeFilterCount = (searchState.contentType ? 1 : 0) + (activeStatus ? 1 : 0);
 	const hasActiveFilters = Boolean(searchState.search?.trim()) || activeFilterCount > 0;
 
 	const setFilter = <K extends keyof CategoryDirectorySearch>(
 		key: K,
 		value: CategoryDirectorySearch[K]
 	) => {
+		const normalized = key === 'status' && value === 'all' ? undefined : value || undefined;
 		navigateSearch({
 			search: (prev) => ({
 				...prev,
-				[key]: value || undefined
+				[key]: normalized
 			})
 		});
 	};
@@ -269,16 +265,13 @@ export function CategoryManagementPage({
 					kind={confirmAction.kind}
 					entityLabel="Category"
 					name={confirmAction.category.name}
-					onConfirm={async () => {
-						const { kind, category } = confirmAction;
-						if (kind === 'archive') {
-							await archiveMutation.mutateAsync(category.id);
-						} else if (kind === 'restore') {
-							await restoreMutation.mutateAsync(category.id);
-						} else {
-							await deleteMutation.mutateAsync(category.id);
-						}
-					}}
+					onConfirm={() =>
+						executeTaxonomyAction(confirmAction.kind, confirmAction.category.id, {
+							archive: archiveMutation.mutateAsync,
+							restore: restoreMutation.mutateAsync,
+							remove: deleteMutation.mutateAsync
+						})
+					}
 					onOpenChange={(open) => {
 						if (!open) {
 							setConfirmAction(null);

@@ -7,18 +7,18 @@ import (
 )
 
 func (s *Service) CreateTag(ctx context.Context, input CreateTagInput) (Tag, error) {
-	name := strings.TrimSpace(input.Name)
-	if name == "" {
-		return Tag{}, ValidationError{Detail: "Name is required."}
+	name, err := normalizeRequiredName(input.Name)
+	if err != nil {
+		return Tag{}, err
 	}
 
 	slugSource := name
 	if input.Slug != nil {
 		slugSource = *input.Slug
 	}
-	slug := NormalizeSlug(slugSource)
-	if slug == "" {
-		return Tag{}, ValidationError{Detail: "Slug must contain at least one letter or digit."}
+	slug, err := normalizeRequiredSlug(slugSource)
+	if err != nil {
+		return Tag{}, err
 	}
 
 	created, err := s.store.CreateTag(ctx, Tag{
@@ -41,39 +41,17 @@ func (s *Service) GetTagByID(ctx context.Context, id string) (Tag, error) {
 }
 
 func (s *Service) UpdateTag(ctx context.Context, input UpdateTagInput) (Tag, error) {
-	current, err := s.store.GetTagByID(ctx, strings.TrimSpace(input.ID))
+	patch, err := normalizeUpdatePatch(input.ID, input.Name, input.Slug, input.Description, input.HasDesc)
 	if err != nil {
 		return Tag{}, err
 	}
 
-	nextName := current.Name
-	if input.Name != nil {
-		trimmed := strings.TrimSpace(*input.Name)
-		if trimmed == "" {
-			return Tag{}, ValidationError{Detail: "Name is required."}
-		}
-		nextName = trimmed
-	}
-
-	nextSlug := current.Slug
-	if input.Slug != nil {
-		normalized := NormalizeSlug(*input.Slug)
-		if normalized == "" {
-			return Tag{}, ValidationError{Detail: "Slug must contain at least one letter or digit."}
-		}
-		nextSlug = normalized
-	}
-
-	nextDesc := current.Description
-	if input.HasDesc {
-		nextDesc = normalizeOptionalDescription(input.Description)
-	}
-
-	updated, err := s.store.UpdateTag(ctx, Tag{
-		ID:          current.ID,
-		Name:        nextName,
-		Slug:        nextSlug,
-		Description: nextDesc,
+	updated, err := s.store.UpdateTag(ctx, UpdateTagInput{
+		ID:          patch.ID,
+		Name:        patch.Name,
+		Slug:        patch.Slug,
+		Description: patch.Description,
+		HasDesc:     patch.HasDesc,
 	})
 	if err != nil {
 		return Tag{}, err
@@ -99,12 +77,9 @@ func (s *Service) DeleteTag(ctx context.Context, id string) error {
 }
 
 func (s *Service) ListTags(ctx context.Context, filter TagListFilter) ([]Tag, error) {
-	status := strings.ToLower(strings.TrimSpace(filter.Status))
-	if status == "" {
-		status = StatusActive
-	}
-	if status != StatusActive && status != StatusArchived && status != StatusAll {
-		return nil, ValidationError{Detail: "Status filter must be active, archived, or all."}
+	status, err := normalizeStatusFilter(filter.Status)
+	if err != nil {
+		return nil, err
 	}
 
 	tags, err := s.store.ListTags(ctx, TagListFilter{
@@ -127,9 +102,9 @@ func (s *Service) ListTags(ctx context.Context, filter TagListFilter) ([]Tag, er
 }
 
 func (s *Service) GetTagBySlug(ctx context.Context, slug string) (Tag, error) {
-	normalizedSlug := NormalizeSlug(slug)
-	if normalizedSlug == "" {
-		return Tag{}, ValidationError{Detail: "Slug must contain at least one letter or digit."}
+	normalizedSlug, err := normalizeRequiredSlug(slug)
+	if err != nil {
+		return Tag{}, err
 	}
 	tag, err := s.store.GetTagBySlug(ctx, normalizedSlug)
 	if err != nil {

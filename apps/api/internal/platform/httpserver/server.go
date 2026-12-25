@@ -38,19 +38,21 @@ func NewRouter(opts Options) http.Handler {
 	r.Get("/api/openapi.yaml", OpenAPISpecHandler(opts.OpenAPISpecPath))
 	r.Get("/api/docs", ScalarDocsHandler())
 
+	badRequestHandler := func(w http.ResponseWriter, r *http.Request, err error) {
+		WriteProblem(w, ProblemDetails{
+			Type:     "https://gov-portal.local/problems/bad-request",
+			Title:    "Bad Request",
+			Status:   http.StatusBadRequest,
+			Detail:   err.Error(),
+			Instance: r.URL.Path,
+		})
+	}
+
 	apiHandler := openapi.NewStrictHandlerWithOptions(
 		opts.StrictServer,
 		nil,
 		openapi.StrictHTTPServerOptions{
-			RequestErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
-				WriteProblem(w, ProblemDetails{
-					Type:     "https://gov-portal.local/problems/bad-request",
-					Title:    "Bad Request",
-					Status:   http.StatusBadRequest,
-					Detail:   err.Error(),
-					Instance: r.URL.Path,
-				})
-			},
+			RequestErrorHandlerFunc: badRequestHandler,
 			ResponseErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
 				if opts.Logger != nil {
 					opts.Logger.Error("unhandled api error",
@@ -71,7 +73,10 @@ func NewRouter(opts Options) http.Handler {
 	)
 
 	r.Route("/api/v1", func(v1 chi.Router) {
-		openapi.HandlerFromMux(apiHandler, v1)
+		openapi.HandlerWithOptions(apiHandler, openapi.ChiServerOptions{
+			BaseRouter:       v1,
+			ErrorHandlerFunc: badRequestHandler,
+		})
 	})
 
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) {

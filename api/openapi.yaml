@@ -1570,6 +1570,12 @@ components:
         description:
           type: string
           nullable: true
+          x-go-type: jsonfield.NullableString
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: description,omitzero
     TagStatus:
       type: string
       enum:
@@ -1649,6 +1655,12 @@ components:
         description:
           type: string
           nullable: true
+          x-go-type: jsonfield.NullableString
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: description,omitzero
     HealthResponse:
       type: object
       required:

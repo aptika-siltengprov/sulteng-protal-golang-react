@@ -410,27 +410,44 @@ func (q *Queries) RestoreTag(ctx context.Context, id pgtype.UUID) (Tag, error) {
 const updateCategory = `-- name: UpdateCategory :one
 UPDATE categories
 SET
-    name = $1,
-    slug = $2,
-    description = $3,
-    updated_at = NOW()
-WHERE id = $4
+    name = CASE WHEN $1::boolean THEN $2 ELSE name END,
+    slug = CASE WHEN $3::boolean THEN $4 ELSE slug END,
+    description = CASE WHEN $5::boolean THEN $6 ELSE description END,
+    updated_at = CASE
+        WHEN $1::boolean
+            OR $3::boolean
+            OR $5::boolean
+        THEN NOW()
+        ELSE updated_at
+    END
+WHERE id = $7
+    AND (NOT $8::boolean OR content_type = $9::text)
 RETURNING id, content_type, name, slug, description, archived_at, created_at, updated_at
 `
 
 type UpdateCategoryParams struct {
-	Name        string      `json:"name"`
-	Slug        string      `json:"slug"`
-	Description pgtype.Text `json:"description"`
-	ID          pgtype.UUID `json:"id"`
+	SetName        bool        `json:"set_name"`
+	Name           string      `json:"name"`
+	SetSlug        bool        `json:"set_slug"`
+	Slug           string      `json:"slug"`
+	SetDescription bool        `json:"set_description"`
+	Description    pgtype.Text `json:"description"`
+	ID             pgtype.UUID `json:"id"`
+	HasContentType bool        `json:"has_content_type"`
+	ContentType    string      `json:"content_type"`
 }
 
 func (q *Queries) UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (Category, error) {
 	row := q.db.QueryRow(ctx, updateCategory,
+		arg.SetName,
 		arg.Name,
+		arg.SetSlug,
 		arg.Slug,
+		arg.SetDescription,
 		arg.Description,
 		arg.ID,
+		arg.HasContentType,
+		arg.ContentType,
 	)
 	var i Category
 	err := row.Scan(
@@ -449,25 +466,37 @@ func (q *Queries) UpdateCategory(ctx context.Context, arg UpdateCategoryParams) 
 const updateTag = `-- name: UpdateTag :one
 UPDATE tags
 SET
-    name = $1,
-    slug = $2,
-    description = $3,
-    updated_at = NOW()
-WHERE id = $4
+    name = CASE WHEN $1::boolean THEN $2 ELSE name END,
+    slug = CASE WHEN $3::boolean THEN $4 ELSE slug END,
+    description = CASE WHEN $5::boolean THEN $6 ELSE description END,
+    updated_at = CASE
+        WHEN $1::boolean
+            OR $3::boolean
+            OR $5::boolean
+        THEN NOW()
+        ELSE updated_at
+    END
+WHERE id = $7
 RETURNING id, name, slug, description, archived_at, created_at, updated_at
 `
 
 type UpdateTagParams struct {
-	Name        string      `json:"name"`
-	Slug        string      `json:"slug"`
-	Description pgtype.Text `json:"description"`
-	ID          pgtype.UUID `json:"id"`
+	SetName        bool        `json:"set_name"`
+	Name           string      `json:"name"`
+	SetSlug        bool        `json:"set_slug"`
+	Slug           string      `json:"slug"`
+	SetDescription bool        `json:"set_description"`
+	Description    pgtype.Text `json:"description"`
+	ID             pgtype.UUID `json:"id"`
 }
 
 func (q *Queries) UpdateTag(ctx context.Context, arg UpdateTagParams) (Tag, error) {
 	row := q.db.QueryRow(ctx, updateTag,
+		arg.SetName,
 		arg.Name,
+		arg.SetSlug,
 		arg.Slug,
+		arg.SetDescription,
 		arg.Description,
 		arg.ID,
 	)

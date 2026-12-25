@@ -1,94 +1,15 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-	createMemoryHistory,
-	createRootRoute,
-	createRoute,
-	createRouter,
-	Outlet,
-	RouterProvider
-} from '@tanstack/react-router';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AppSidebar } from '@/components/app-sidebar';
-import { AppHeader } from '@/components/common/app-shell/app-header';
-import { HeaderActionsProvider } from '@/components/common/app-shell/header-actions-context';
-import { PageContent } from '@/components/common/app-shell/page-content';
-import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { canManageTaxonomy, isAdministrator, type StaffMember } from '@/features/auth';
-import { CategoryManagementPage, type Category } from '@/features/taxonomy';
-import { createApiClient } from '@/lib/api/client';
-import { routeTree } from '@/routeTree.gen';
-
-const adminSession: StaffMember = {
-	id: '11111111-1111-1111-1111-111111111111',
-	email: 'admin@gov.local',
-	displayName: 'Grace Hopper',
-	roles: ['administrator'],
-	mustChangePassword: false,
-	tempPasswordExpiresAt: null
-};
-
-const operatorSession: StaffMember = {
-	id: '22222222-2222-2222-2222-222222222222',
-	email: 'operator@gov.local',
-	displayName: 'Ada Lovelace',
-	roles: ['operator'],
-	mustChangePassword: false,
-	tempPasswordExpiresAt: null
-};
-
-const editorSession: StaffMember = {
-	id: '33333333-3333-3333-3333-333333333333',
-	email: 'editor@gov.local',
-	displayName: 'Margaret Hamilton',
-	roles: ['editor'],
-	mustChangePassword: false,
-	tempPasswordExpiresAt: null
-};
-
-function jsonResponse(body: unknown, status = 200) {
-	return new Response(JSON.stringify(body), {
-		status,
-		headers: {
-			'Content-Type': status >= 400 ? 'application/problem+json' : 'application/json'
-		}
-	});
-}
-
-function stubMatchMedia() {
-	vi.stubGlobal('matchMedia', () => ({
-		matches: false,
-		addEventListener: vi.fn(),
-		removeEventListener: vi.fn()
-	}));
-}
-
-function renderApp(initialEntry: string, fetchMock: typeof globalThis.fetch) {
-	stubMatchMedia();
-	const queryClient = new QueryClient({
-		defaultOptions: {
-			queries: { retry: false },
-			mutations: { retry: false }
-		}
-	});
-	const apiClient = createApiClient({ baseUrl: 'http://localhost', fetch: fetchMock });
-
-	const router = createRouter({
-		routeTree,
-		context: { queryClient, apiClient },
-		history: createMemoryHistory({ initialEntries: [initialEntry] })
-	});
-
-	render(
-		<QueryClientProvider client={queryClient}>
-			<RouterProvider router={router} />
-		</QueryClientProvider>
-	);
-
-	return { router, queryClient };
-}
+import type { Category } from '@/features/taxonomy';
+import {
+	adminSession,
+	editorSession,
+	jsonResponse,
+	operatorSession,
+	renderTaxonomyApp,
+	withAuthSession
+} from './-taxonomy-test-utils';
 
 const sampleCategories: Category[] = [
 	{
@@ -117,69 +38,6 @@ const sampleCategories: Category[] = [
 	}
 ];
 
-function renderCategoriesShell(staffMember: StaffMember, fetchMock: typeof globalThis.fetch) {
-	stubMatchMedia();
-	const queryClient = new QueryClient({
-		defaultOptions: {
-			queries: { retry: false },
-			mutations: { retry: false }
-		}
-	});
-	const apiClient = createApiClient({ baseUrl: 'http://localhost', fetch: fetchMock });
-	const onSessionExpired = vi.fn();
-
-	const rootRoute = createRootRoute({
-		component: () => (
-			<TooltipProvider>
-				<SidebarProvider>
-					<AppSidebar
-						isAdministrator={isAdministrator(staffMember.roles)}
-						canManageTaxonomy={canManageTaxonomy(staffMember.roles)}
-					/>
-					<SidebarInset className="min-w-0">
-						<HeaderActionsProvider>
-							<AppHeader />
-							<PageContent>
-								<Outlet />
-							</PageContent>
-						</HeaderActionsProvider>
-					</SidebarInset>
-				</SidebarProvider>
-			</TooltipProvider>
-		)
-	});
-
-	const categoriesRoute = createRoute({
-		getParentRoute: () => rootRoute,
-		path: '/admin/taxonomy/categories',
-		staticData: {
-			breadcrumb: 'Categories',
-			title: 'Categories',
-			description: 'Manage Article and Event Categories, slugs, and archive status.'
-		},
-		component: () => (
-			<CategoryManagementPage
-				currentStaff={staffMember}
-				client={apiClient}
-				onSessionExpired={onSessionExpired}
-			/>
-		)
-	});
-
-	const router = createRouter({
-		routeTree: rootRoute.addChildren([categoriesRoute]),
-		history: createMemoryHistory({ initialEntries: ['/admin/taxonomy/categories'] })
-	});
-
-	render(
-		<QueryClientProvider client={queryClient}>
-			<RouterProvider router={router} />
-		</QueryClientProvider>
-	);
-
-	return { router, queryClient, onSessionExpired };
-}
-
 describe('Taxonomy navigation and access control', () => {
 	afterEach(() => {
 		cleanup();
@@ -187,16 +45,9 @@ describe('Taxonomy navigation and access control', () => {
 	});
 
 	it('hides Taxonomy navigation and blocks editor-only Staff Members on /admin/taxonomy/categories', async () => {
-		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-			const req = input as Request;
-			const url = new URL(req.url);
-			if (url.pathname === '/api/v1/auth/me') {
-				return jsonResponse(editorSession, 200);
-			}
-			return new Response(null, { status: 404 });
-		});
+		const fetchMock = withAuthSession(editorSession, () => new Response(null, { status: 404 }));
 
-		const { router } = renderApp('/admin/taxonomy/categories', fetchMock);
+		const { router } = renderTaxonomyApp('/admin/taxonomy/categories', fetchMock);
 		await router.load();
 
 		expect(
@@ -217,19 +68,14 @@ describe('Taxonomy navigation and access control', () => {
 		'shows collapsible Taxonomy -> Categories link in sidebar for %s Role',
 		async (_label, session) => {
 			const user = userEvent.setup();
-			const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-				const req = input as Request;
-				const url = new URL(req.url);
-				if (url.pathname === '/api/v1/auth/me') {
-					return jsonResponse(session, 200);
-				}
+			const fetchMock = withAuthSession(session, (_req, url) => {
 				if (url.pathname === '/api/v1/health') {
 					return jsonResponse({ status: 'ok', database: 'up' }, 200);
 				}
 				return new Response(null, { status: 404 });
 			});
 
-			renderApp('/admin', fetchMock);
+			renderTaxonomyApp('/admin', fetchMock);
 
 			const taxonomyTrigger = await screen.findByRole('button', { name: 'Taxonomy' });
 			await user.click(taxonomyTrigger);
@@ -244,13 +90,11 @@ describe('Category list, filters, search, and error states', () => {
 		vi.unstubAllGlobals();
 	});
 
-	it('renders Category rows with name, slug, content type, status, usageCount and supports filtering and search', async () => {
+	it('renders Category rows with name, slug, content type, status, usageCount and supports filtering and search via route search params', async () => {
 		const user = userEvent.setup();
 		const requests: URL[] = [];
 
-		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-			const req = input as Request;
-			const url = new URL(req.url);
+		const fetchMock = withAuthSession(operatorSession, (req, url) => {
 			if (url.pathname === '/api/v1/categories' && req.method === 'GET') {
 				requests.push(url);
 				const contentType = url.searchParams.get('contentType');
@@ -273,7 +117,7 @@ describe('Category list, filters, search, and error states', () => {
 			return new Response(null, { status: 404 });
 		});
 
-		const { router } = renderCategoriesShell(operatorSession, fetchMock);
+		const { router } = renderTaxonomyApp('/admin/taxonomy/categories', fetchMock);
 		await router.load();
 
 		const table = await screen.findByRole('table');
@@ -292,6 +136,7 @@ describe('Category list, filters, search, and error states', () => {
 		await user.click(screen.getByRole('button', { name: 'Filter by Content type' }));
 		await user.click(await screen.findByRole('menuitem', { name: 'Event' }));
 		await waitFor(() => {
+			expect(router.state.location.search).toMatchObject({ contentType: 'event' });
 			expect(requests.some((u) => u.searchParams.get('contentType') === 'event')).toBe(true);
 		});
 		expect(screen.queryByText('Announcements')).not.toBeInTheDocument();
@@ -300,6 +145,10 @@ describe('Category list, filters, search, and error states', () => {
 		await user.click(screen.getByRole('button', { name: 'Filter by Status' }));
 		await user.click(await screen.findByRole('menuitem', { name: 'Active' }));
 		await waitFor(() => {
+			expect(router.state.location.search).toMatchObject({
+				contentType: 'event',
+				status: 'active'
+			});
 			expect(requests.some((u) => u.searchParams.get('status') === 'active')).toBe(true);
 		});
 		expect(
@@ -312,19 +161,37 @@ describe('Category list, filters, search, and error states', () => {
 		await user.click(screen.getByRole('button', { name: 'Search' }));
 		await user.type(await screen.findByPlaceholderText(/search by name or slug/i), 'work');
 		await waitFor(() => {
+			expect(router.state.location.search).toMatchObject({ search: 'work' });
 			expect(requests.some((u) => u.searchParams.get('search') === 'work')).toBe(true);
 		});
 		expect(await screen.findByText('Workshops')).toBeInTheDocument();
 		expect(screen.queryByText('Announcements')).not.toBeInTheDocument();
 	});
 
-	it('redirects to /login?redirect=/admin/taxonomy/categories when list returns 401', async () => {
-		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-			const req = input as Request;
-			const url = new URL(req.url);
-			if (url.pathname === '/api/v1/auth/me') {
-				return jsonResponse(operatorSession, 200);
+	it('treats explicit status=all as inactive filter for empty state and drops invalid search params', async () => {
+		const fetchMock = withAuthSession(operatorSession, (req, url) => {
+			if (url.pathname === '/api/v1/categories' && req.method === 'GET') {
+				return jsonResponse({ items: [] });
 			}
+			return new Response(null, { status: 404 });
+		});
+
+		const { router } = renderTaxonomyApp(
+			'/admin/taxonomy/categories?status=all&contentType=invalid',
+			fetchMock
+		);
+		await router.load();
+
+		expect(await screen.findByText('No Categories found.')).toBeInTheDocument();
+		expect(
+			screen.queryByText(/no categories match the current search and filters/i)
+		).not.toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: /reset/i })).not.toBeInTheDocument();
+		expect(router.state.location.search).toEqual({ status: 'all' });
+	});
+
+	it('redirects to /login?redirect=/admin/taxonomy/categories when list returns 401', async () => {
+		const fetchMock = withAuthSession(operatorSession, (_req, url) => {
 			if (url.pathname === '/api/v1/categories') {
 				return jsonResponse(
 					{ title: 'Unauthorized', status: 401, detail: 'Session expired.' },
@@ -334,7 +201,7 @@ describe('Category list, filters, search, and error states', () => {
 			return new Response(null, { status: 404 });
 		});
 
-		const { router } = renderApp('/admin/taxonomy/categories', fetchMock);
+		const { router } = renderTaxonomyApp('/admin/taxonomy/categories', fetchMock);
 		await router.load();
 
 		await waitFor(() => {
@@ -346,9 +213,7 @@ describe('Category list, filters, search, and error states', () => {
 	it('shows error alert on failure and recovers on Retry click', async () => {
 		const user = userEvent.setup();
 		let shouldFail = true;
-		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-			const req = input as Request;
-			const url = new URL(req.url);
+		const fetchMock = withAuthSession(adminSession, (_req, url) => {
 			if (url.pathname === '/api/v1/categories') {
 				if (shouldFail) {
 					return jsonResponse(
@@ -361,7 +226,7 @@ describe('Category list, filters, search, and error states', () => {
 			return new Response(null, { status: 404 });
 		});
 
-		const { router } = renderCategoriesShell(adminSession, fetchMock);
+		const { router } = renderTaxonomyApp('/admin/taxonomy/categories', fetchMock);
 		await router.load();
 
 		expect(await screen.findByText('Taxonomy service unavailable.')).toBeInTheDocument();
@@ -384,9 +249,7 @@ describe('Category create dialog', () => {
 		let conflictRejected = false;
 		const postBodies: Array<Record<string, unknown>> = [];
 
-		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-			const req = input as Request;
-			const url = new URL(req.url);
+		const fetchMock = withAuthSession(adminSession, async (req, url) => {
 			if (url.pathname === '/api/v1/categories' && req.method === 'GET') {
 				return jsonResponse({ items: list });
 			}
@@ -422,7 +285,7 @@ describe('Category create dialog', () => {
 			return new Response(null, { status: 404 });
 		});
 
-		const { router } = renderCategoriesShell(adminSession, fetchMock);
+		const { router } = renderTaxonomyApp('/admin/taxonomy/categories', fetchMock);
 		await router.load();
 		expect(await screen.findByText('Announcements')).toBeInTheDocument();
 
@@ -470,9 +333,7 @@ describe('Category edit dialog', () => {
 		const list = sampleCategories.map((item) => ({ ...item }));
 		const patchBodies: Array<Record<string, unknown>> = [];
 
-		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-			const req = input as Request;
-			const url = new URL(req.url);
+		const fetchMock = withAuthSession(operatorSession, async (req, url) => {
 			if (url.pathname === '/api/v1/categories' && req.method === 'GET') {
 				return jsonResponse({ items: list });
 			}
@@ -493,7 +354,7 @@ describe('Category edit dialog', () => {
 			return new Response(null, { status: 404 });
 		});
 
-		const { router } = renderCategoriesShell(operatorSession, fetchMock);
+		const { router } = renderTaxonomyApp('/admin/taxonomy/categories', fetchMock);
 		await router.load();
 		const announcementsRow = (await screen.findByText('Announcements')).closest('tr')!;
 		await user.click(within(announcementsRow).getByRole('button', { name: 'Edit' }));
@@ -540,9 +401,7 @@ describe('Category archive, restore, and delete actions', () => {
 		const archivedIds: string[] = [];
 		const restoredIds: string[] = [];
 
-		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-			const req = input as Request;
-			const url = new URL(req.url);
+		const fetchMock = withAuthSession(adminSession, (req, url) => {
 			if (url.pathname === '/api/v1/categories' && req.method === 'GET') {
 				return jsonResponse({ items: list });
 			}
@@ -565,7 +424,7 @@ describe('Category archive, restore, and delete actions', () => {
 			return new Response(null, { status: 404 });
 		});
 
-		const { router } = renderCategoriesShell(adminSession, fetchMock);
+		const { router } = renderTaxonomyApp('/admin/taxonomy/categories', fetchMock);
 		await router.load();
 
 		const announcementsRow = (await screen.findByText('Announcements')).closest('tr')!;
@@ -599,9 +458,7 @@ describe('Category archive, restore, and delete actions', () => {
 		const user = userEvent.setup();
 		let list = sampleCategories.map((item) => ({ ...item }));
 
-		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-			const req = input as Request;
-			const url = new URL(req.url);
+		const fetchMock = withAuthSession(adminSession, (req, url) => {
 			if (url.pathname === '/api/v1/categories' && req.method === 'GET') {
 				return jsonResponse({ items: list });
 			}
@@ -628,7 +485,7 @@ describe('Category archive, restore, and delete actions', () => {
 			return new Response(null, { status: 404 });
 		});
 
-		const { router } = renderCategoriesShell(adminSession, fetchMock);
+		const { router } = renderTaxonomyApp('/admin/taxonomy/categories', fetchMock);
 		await router.load();
 
 		const announcementsRow = (await screen.findByText('Announcements')).closest('tr')!;

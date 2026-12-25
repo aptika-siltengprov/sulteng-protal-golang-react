@@ -1,94 +1,15 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-	createMemoryHistory,
-	createRootRoute,
-	createRoute,
-	createRouter,
-	Outlet,
-	RouterProvider
-} from '@tanstack/react-router';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AppSidebar } from '@/components/app-sidebar';
-import { AppHeader } from '@/components/common/app-shell/app-header';
-import { HeaderActionsProvider } from '@/components/common/app-shell/header-actions-context';
-import { PageContent } from '@/components/common/app-shell/page-content';
-import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { canManageTaxonomy, isAdministrator, type StaffMember } from '@/features/auth';
-import { TagManagementPage, type Tag } from '@/features/taxonomy';
-import { createApiClient } from '@/lib/api/client';
-import { routeTree } from '@/routeTree.gen';
-
-const adminSession: StaffMember = {
-	id: '11111111-1111-1111-1111-111111111111',
-	email: 'admin@gov.local',
-	displayName: 'Grace Hopper',
-	roles: ['administrator'],
-	mustChangePassword: false,
-	tempPasswordExpiresAt: null
-};
-
-const operatorSession: StaffMember = {
-	id: '22222222-2222-2222-2222-222222222222',
-	email: 'operator@gov.local',
-	displayName: 'Ada Lovelace',
-	roles: ['operator'],
-	mustChangePassword: false,
-	tempPasswordExpiresAt: null
-};
-
-const editorSession: StaffMember = {
-	id: '33333333-3333-3333-3333-333333333333',
-	email: 'editor@gov.local',
-	displayName: 'Margaret Hamilton',
-	roles: ['editor'],
-	mustChangePassword: false,
-	tempPasswordExpiresAt: null
-};
-
-function jsonResponse(body: unknown, status = 200) {
-	return new Response(JSON.stringify(body), {
-		status,
-		headers: {
-			'Content-Type': status >= 400 ? 'application/problem+json' : 'application/json'
-		}
-	});
-}
-
-function stubMatchMedia() {
-	vi.stubGlobal('matchMedia', () => ({
-		matches: false,
-		addEventListener: vi.fn(),
-		removeEventListener: vi.fn()
-	}));
-}
-
-function renderApp(initialEntry: string, fetchMock: typeof globalThis.fetch) {
-	stubMatchMedia();
-	const queryClient = new QueryClient({
-		defaultOptions: {
-			queries: { retry: false },
-			mutations: { retry: false }
-		}
-	});
-	const apiClient = createApiClient({ baseUrl: 'http://localhost', fetch: fetchMock });
-
-	const router = createRouter({
-		routeTree,
-		context: { queryClient, apiClient },
-		history: createMemoryHistory({ initialEntries: [initialEntry] })
-	});
-
-	render(
-		<QueryClientProvider client={queryClient}>
-			<RouterProvider router={router} />
-		</QueryClientProvider>
-	);
-
-	return { router, queryClient };
-}
+import type { Tag } from '@/features/taxonomy';
+import {
+	adminSession,
+	editorSession,
+	jsonResponse,
+	operatorSession,
+	renderTaxonomyApp,
+	withAuthSession
+} from './-taxonomy-test-utils';
 
 const sampleTags: Tag[] = [
 	{
@@ -115,69 +36,6 @@ const sampleTags: Tag[] = [
 	}
 ];
 
-function renderTagsShell(staffMember: StaffMember, fetchMock: typeof globalThis.fetch) {
-	stubMatchMedia();
-	const queryClient = new QueryClient({
-		defaultOptions: {
-			queries: { retry: false },
-			mutations: { retry: false }
-		}
-	});
-	const apiClient = createApiClient({ baseUrl: 'http://localhost', fetch: fetchMock });
-	const onSessionExpired = vi.fn();
-
-	const rootRoute = createRootRoute({
-		component: () => (
-			<TooltipProvider>
-				<SidebarProvider>
-					<AppSidebar
-						isAdministrator={isAdministrator(staffMember.roles)}
-						canManageTaxonomy={canManageTaxonomy(staffMember.roles)}
-					/>
-					<SidebarInset className="min-w-0">
-						<HeaderActionsProvider>
-							<AppHeader />
-							<PageContent>
-								<Outlet />
-							</PageContent>
-						</HeaderActionsProvider>
-					</SidebarInset>
-				</SidebarProvider>
-			</TooltipProvider>
-		)
-	});
-
-	const tagsRoute = createRoute({
-		getParentRoute: () => rootRoute,
-		path: '/admin/taxonomy/tags',
-		staticData: {
-			breadcrumb: 'Tags',
-			title: 'Tags',
-			description: 'Manage cross-cutting Tags, slugs, and archive status.'
-		},
-		component: () => (
-			<TagManagementPage
-				currentStaff={staffMember}
-				client={apiClient}
-				onSessionExpired={onSessionExpired}
-			/>
-		)
-	});
-
-	const router = createRouter({
-		routeTree: rootRoute.addChildren([tagsRoute]),
-		history: createMemoryHistory({ initialEntries: ['/admin/taxonomy/tags'] })
-	});
-
-	render(
-		<QueryClientProvider client={queryClient}>
-			<RouterProvider router={router} />
-		</QueryClientProvider>
-	);
-
-	return { router, queryClient, onSessionExpired };
-}
-
 describe('Tag taxonomy navigation and access control', () => {
 	afterEach(() => {
 		cleanup();
@@ -185,16 +43,9 @@ describe('Tag taxonomy navigation and access control', () => {
 	});
 
 	it('hides Taxonomy navigation and blocks editor-only Staff Members on /admin/taxonomy/tags', async () => {
-		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-			const req = input as Request;
-			const url = new URL(req.url);
-			if (url.pathname === '/api/v1/auth/me') {
-				return jsonResponse(editorSession, 200);
-			}
-			return new Response(null, { status: 404 });
-		});
+		const fetchMock = withAuthSession(editorSession, () => new Response(null, { status: 404 }));
 
-		const { router } = renderApp('/admin/taxonomy/tags', fetchMock);
+		const { router } = renderTaxonomyApp('/admin/taxonomy/tags', fetchMock);
 		await router.load();
 
 		expect(
@@ -213,19 +64,14 @@ describe('Tag taxonomy navigation and access control', () => {
 		['operator', operatorSession]
 	])('shows collapsible Taxonomy -> Tags link in sidebar for %s Role', async (_label, session) => {
 		const user = userEvent.setup();
-		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-			const req = input as Request;
-			const url = new URL(req.url);
-			if (url.pathname === '/api/v1/auth/me') {
-				return jsonResponse(session, 200);
-			}
+		const fetchMock = withAuthSession(session, (_req, url) => {
 			if (url.pathname === '/api/v1/health') {
 				return jsonResponse({ status: 'ok', database: 'up' }, 200);
 			}
 			return new Response(null, { status: 404 });
 		});
 
-		renderApp('/admin', fetchMock);
+		renderTaxonomyApp('/admin', fetchMock);
 
 		const taxonomyTrigger = await screen.findByRole('button', { name: 'Taxonomy' });
 		await user.click(taxonomyTrigger);
@@ -239,13 +85,11 @@ describe('Tag list, filters, search, and error states', () => {
 		vi.unstubAllGlobals();
 	});
 
-	it('renders Tag rows with name, description, slug, status, usageCount and supports status filtering and search', async () => {
+	it('renders Tag rows with name, description, slug, status, usageCount and supports status filtering and search via route search params', async () => {
 		const user = userEvent.setup();
 		const requests: URL[] = [];
 
-		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-			const req = input as Request;
-			const url = new URL(req.url);
+		const fetchMock = withAuthSession(operatorSession, (req, url) => {
 			if (url.pathname === '/api/v1/tags' && req.method === 'GET') {
 				requests.push(url);
 				const status = url.searchParams.get('status');
@@ -266,7 +110,7 @@ describe('Tag list, filters, search, and error states', () => {
 			return new Response(null, { status: 404 });
 		});
 
-		const { router } = renderTagsShell(operatorSession, fetchMock);
+		const { router } = renderTaxonomyApp('/admin/taxonomy/tags', fetchMock);
 		await router.load();
 
 		const table = await screen.findByRole('table');
@@ -284,6 +128,7 @@ describe('Tag list, filters, search, and error states', () => {
 		await user.click(screen.getByRole('button', { name: 'Filter by Status' }));
 		await user.click(await screen.findByRole('menuitem', { name: 'Archived' }));
 		await waitFor(() => {
+			expect(router.state.location.search).toMatchObject({ status: 'archived' });
 			expect(requests.some((u) => u.searchParams.get('status') === 'archived')).toBe(true);
 		});
 		expect(screen.queryByText('Public Health')).not.toBeInTheDocument();
@@ -295,19 +140,34 @@ describe('Tag list, filters, search, and error states', () => {
 		await user.click(screen.getByRole('button', { name: 'Search' }));
 		await user.type(await screen.findByPlaceholderText(/search by name or slug/i), 'legacy');
 		await waitFor(() => {
+			expect(router.state.location.search).toMatchObject({ search: 'legacy' });
 			expect(requests.some((u) => u.searchParams.get('search') === 'legacy')).toBe(true);
 		});
 		expect(await screen.findByText('Legacy Notice')).toBeInTheDocument();
 		expect(screen.queryByText('Public Health')).not.toBeInTheDocument();
 	});
 
-	it('redirects to /login?redirect=/admin/taxonomy/tags when list returns 401', async () => {
-		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-			const req = input as Request;
-			const url = new URL(req.url);
-			if (url.pathname === '/api/v1/auth/me') {
-				return jsonResponse(operatorSession, 200);
+	it('treats explicit status=all as inactive filter for empty state and drops invalid search params', async () => {
+		const fetchMock = withAuthSession(operatorSession, (req, url) => {
+			if (url.pathname === '/api/v1/tags' && req.method === 'GET') {
+				return jsonResponse({ items: [] });
 			}
+			return new Response(null, { status: 404 });
+		});
+
+		const { router } = renderTaxonomyApp('/admin/taxonomy/tags?status=all&pageSize=999', fetchMock);
+		await router.load();
+
+		expect(await screen.findByText('No Tags found.')).toBeInTheDocument();
+		expect(
+			screen.queryByText(/no tags match the current search and filters/i)
+		).not.toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: /reset/i })).not.toBeInTheDocument();
+		expect(router.state.location.search).toEqual({ status: 'all' });
+	});
+
+	it('redirects to /login?redirect=/admin/taxonomy/tags when list returns 401', async () => {
+		const fetchMock = withAuthSession(operatorSession, (_req, url) => {
 			if (url.pathname === '/api/v1/tags') {
 				return jsonResponse(
 					{ title: 'Unauthorized', status: 401, detail: 'Session expired.' },
@@ -317,7 +177,7 @@ describe('Tag list, filters, search, and error states', () => {
 			return new Response(null, { status: 404 });
 		});
 
-		const { router } = renderApp('/admin/taxonomy/tags', fetchMock);
+		const { router } = renderTaxonomyApp('/admin/taxonomy/tags', fetchMock);
 		await router.load();
 
 		await waitFor(() => {
@@ -329,9 +189,7 @@ describe('Tag list, filters, search, and error states', () => {
 	it('shows error alert on failure and recovers on Retry click', async () => {
 		const user = userEvent.setup();
 		let shouldFail = true;
-		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-			const req = input as Request;
-			const url = new URL(req.url);
+		const fetchMock = withAuthSession(adminSession, (_req, url) => {
 			if (url.pathname === '/api/v1/tags') {
 				if (shouldFail) {
 					return jsonResponse(
@@ -344,7 +202,7 @@ describe('Tag list, filters, search, and error states', () => {
 			return new Response(null, { status: 404 });
 		});
 
-		const { router } = renderTagsShell(adminSession, fetchMock);
+		const { router } = renderTaxonomyApp('/admin/taxonomy/tags', fetchMock);
 		await router.load();
 
 		expect(await screen.findByText('Tag service unavailable.')).toBeInTheDocument();
@@ -367,9 +225,7 @@ describe('Tag create dialog', () => {
 		let conflictRejected = false;
 		const postBodies: Array<Record<string, unknown>> = [];
 
-		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-			const req = input as Request;
-			const url = new URL(req.url);
+		const fetchMock = withAuthSession(adminSession, async (req, url) => {
 			if (url.pathname === '/api/v1/tags' && req.method === 'GET') {
 				return jsonResponse({ items: list });
 			}
@@ -404,7 +260,7 @@ describe('Tag create dialog', () => {
 			return new Response(null, { status: 404 });
 		});
 
-		const { router } = renderTagsShell(adminSession, fetchMock);
+		const { router } = renderTaxonomyApp('/admin/taxonomy/tags', fetchMock);
 		await router.load();
 		expect(await screen.findByText('Public Health')).toBeInTheDocument();
 
@@ -449,9 +305,7 @@ describe('Tag edit dialog', () => {
 		const list = sampleTags.map((item) => ({ ...item }));
 		const patchBodies: Array<Record<string, unknown>> = [];
 
-		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-			const req = input as Request;
-			const url = new URL(req.url);
+		const fetchMock = withAuthSession(operatorSession, async (req, url) => {
 			if (url.pathname === '/api/v1/tags' && req.method === 'GET') {
 				return jsonResponse({ items: list });
 			}
@@ -469,7 +323,7 @@ describe('Tag edit dialog', () => {
 			return new Response(null, { status: 404 });
 		});
 
-		const { router } = renderTagsShell(operatorSession, fetchMock);
+		const { router } = renderTaxonomyApp('/admin/taxonomy/tags', fetchMock);
 		await router.load();
 		const healthRow = (await screen.findByText('Public Health')).closest('tr')!;
 		await user.click(within(healthRow).getByRole('button', { name: 'Edit' }));
@@ -514,9 +368,7 @@ describe('Tag archive, restore, and delete actions', () => {
 		const archivedIds: string[] = [];
 		const restoredIds: string[] = [];
 
-		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-			const req = input as Request;
-			const url = new URL(req.url);
+		const fetchMock = withAuthSession(adminSession, (req, url) => {
 			if (url.pathname === '/api/v1/tags' && req.method === 'GET') {
 				return jsonResponse({ items: list });
 			}
@@ -533,7 +385,7 @@ describe('Tag archive, restore, and delete actions', () => {
 			return new Response(null, { status: 404 });
 		});
 
-		const { router } = renderTagsShell(adminSession, fetchMock);
+		const { router } = renderTaxonomyApp('/admin/taxonomy/tags', fetchMock);
 		await router.load();
 
 		const healthRow = (await screen.findByText('Public Health')).closest('tr')!;
@@ -567,9 +419,7 @@ describe('Tag archive, restore, and delete actions', () => {
 		const user = userEvent.setup();
 		let list = sampleTags.map((item) => ({ ...item }));
 
-		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-			const req = input as Request;
-			const url = new URL(req.url);
+		const fetchMock = withAuthSession(adminSession, (req, url) => {
 			if (url.pathname === '/api/v1/tags' && req.method === 'GET') {
 				return jsonResponse({ items: list });
 			}
@@ -590,7 +440,7 @@ describe('Tag archive, restore, and delete actions', () => {
 			return new Response(null, { status: 404 });
 		});
 
-		const { router } = renderTagsShell(adminSession, fetchMock);
+		const { router } = renderTaxonomyApp('/admin/taxonomy/tags', fetchMock);
 		await router.load();
 
 		const healthRow = (await screen.findByText('Public Health')).closest('tr')!;

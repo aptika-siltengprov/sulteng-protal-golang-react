@@ -15,10 +15,6 @@ import (
 	gendb "gov-portal/api/internal/gen/db"
 )
 
-type txBeginner interface {
-	Begin(ctx context.Context) (pgx.Tx, error)
-}
-
 type Repository struct {
 	dbtx    gendb.DBTX
 	queries *gendb.Queries
@@ -28,18 +24,20 @@ func NewRepository(dbtx gendb.DBTX) *Repository {
 	return &Repository{dbtx: dbtx, queries: gendb.New(dbtx)}
 }
 
-func (r *Repository) withTx(ctx context.Context, fn func(q *gendb.Queries) error) error {
-	if b, ok := r.dbtx.(txBeginner); ok {
-		tx, err := b.Begin(ctx)
+// Wrap in a savepoint only when the caller already passed a pgx.Tx so a
+// constraint violation (e.g. 23505) does not abort the outer transaction.
+func (r *Repository) withSavepoint(ctx context.Context, fn func(q *gendb.Queries) error) error {
+	if tx, ok := r.dbtx.(pgx.Tx); ok {
+		sp, err := tx.Begin(ctx)
 		if err != nil {
-			return fmt.Errorf("begin transaction: %w", err)
+			return fmt.Errorf("begin savepoint: %w", err)
 		}
-		defer func() { _ = tx.Rollback(ctx) }()
-		if err := fn(r.queries.WithTx(tx)); err != nil {
+		defer func() { _ = sp.Rollback(ctx) }()
+		if err := fn(r.queries.WithTx(sp)); err != nil {
 			return err
 		}
-		if err := tx.Commit(ctx); err != nil {
-			return fmt.Errorf("commit transaction: %w", err)
+		if err := sp.Commit(ctx); err != nil {
+			return fmt.Errorf("release savepoint: %w", err)
 		}
 		return nil
 	}
@@ -53,7 +51,7 @@ func (r *Repository) Create(ctx context.Context, category Category) (Category, e
 	}
 
 	var created Category
-	err = r.withTx(ctx, func(q *gendb.Queries) error {
+	err = r.withSavepoint(ctx, func(q *gendb.Queries) error {
 		row, err := q.CreateCategory(ctx, gendb.CreateCategoryParams{
 			ID:          id,
 			ContentType: category.ContentType,
@@ -123,22 +121,44 @@ func (r *Repository) List(ctx context.Context, filter ListFilter) ([]Category, e
 	return items, nil
 }
 
-func (r *Repository) Update(ctx context.Context, category Category) (Category, error) {
-	pgID, err := parseUUID(category.ID)
+func (r *Repository) Update(ctx context.Context, input UpdateInput) (Category, error) {
+	pgID, err := parseUUID(input.ID)
 	if err != nil {
 		return Category{}, ErrNotFound
 	}
 
+	params := gendb.UpdateCategoryParams{
+		ID:             pgID,
+		SetName:        input.Name != nil,
+		SetSlug:        input.Slug != nil,
+		SetDescription: input.HasDesc,
+		HasContentType: input.ContentType != nil,
+	}
+	if input.Name != nil {
+		params.Name = *input.Name
+	}
+	if input.Slug != nil {
+		params.Slug = *input.Slug
+	}
+	if input.HasDesc {
+		params.Description = toPgText(input.Description)
+	}
+	if input.ContentType != nil {
+		params.ContentType = *input.ContentType
+	}
+
 	var updated Category
-	err = r.withTx(ctx, func(q *gendb.Queries) error {
-		row, err := q.UpdateCategory(ctx, gendb.UpdateCategoryParams{
-			ID:          pgID,
-			Name:        category.Name,
-			Slug:        category.Slug,
-			Description: toPgText(category.Description),
-		})
+	err = r.withSavepoint(ctx, func(q *gendb.Queries) error {
+		row, err := q.UpdateCategory(ctx, params)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
+				if input.ContentType != nil {
+					if _, lookupErr := q.GetCategoryByID(ctx, pgID); lookupErr == nil {
+						return ValidationError{Detail: "Content type cannot be changed after creation."}
+					} else if !errors.Is(lookupErr, pgx.ErrNoRows) {
+						return fmt.Errorf("get category by id: %w", lookupErr)
+					}
+				}
 				return ErrNotFound
 			}
 			if isUniqueViolation(err) {

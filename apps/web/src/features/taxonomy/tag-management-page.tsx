@@ -16,9 +16,11 @@ import {
 	TaxonomyApiError,
 	archiveTagMutationOptions,
 	deleteTagMutationOptions,
+	executeTaxonomyAction,
 	listTagsQueryOptions,
 	restoreTagMutationOptions,
 	taxonomyKeys,
+	withSessionExpiry,
 	type ListTagsParams,
 	type Tag
 } from './queries';
@@ -80,16 +82,7 @@ export function TagManagementPage({
 	const tagsQuery = useQuery({
 		...baseOptions,
 		enabled: allowed,
-		queryFn: async (ctx) => {
-			try {
-				return await baseOptions.queryFn!(ctx);
-			} catch (err) {
-				if (err instanceof TaxonomyApiError && err.status === 401) {
-					onSessionExpired?.();
-				}
-				throw err;
-			}
-		}
+		queryFn: (ctx) => withSessionExpiry(() => baseOptions.queryFn!(ctx), onSessionExpired)()
 	});
 
 	const columns = useMemo(
@@ -116,14 +109,17 @@ export function TagManagementPage({
 	const items = tagsQuery.data?.items ?? [];
 	const error = tagsQuery.error instanceof TaxonomyApiError ? tagsQuery.error : null;
 
-	const activeFilterCount = searchState.status ? 1 : 0;
+	const activeStatus =
+		searchState.status && searchState.status !== 'all' ? searchState.status : undefined;
+	const activeFilterCount = activeStatus ? 1 : 0;
 	const hasActiveFilters = Boolean(searchState.search?.trim()) || activeFilterCount > 0;
 
 	const setFilter = <K extends keyof TagDirectorySearch>(key: K, value: TagDirectorySearch[K]) => {
+		const normalized = key === 'status' && value === 'all' ? undefined : value || undefined;
 		navigateSearch({
 			search: (prev) => ({
 				...prev,
-				[key]: value || undefined
+				[key]: normalized
 			})
 		});
 	};
@@ -262,16 +258,13 @@ export function TagManagementPage({
 					kind={confirmAction.kind}
 					entityLabel="Tag"
 					name={confirmAction.tag.name}
-					onConfirm={async () => {
-						const { kind, tag } = confirmAction;
-						if (kind === 'archive') {
-							await archiveMutation.mutateAsync(tag.id);
-						} else if (kind === 'restore') {
-							await restoreMutation.mutateAsync(tag.id);
-						} else {
-							await deleteMutation.mutateAsync(tag.id);
-						}
-					}}
+					onConfirm={() =>
+						executeTaxonomyAction(confirmAction.kind, confirmAction.tag.id, {
+							archive: archiveMutation.mutateAsync,
+							restore: restoreMutation.mutateAsync,
+							remove: deleteMutation.mutateAsync
+						})
+					}
 					onOpenChange={(open) => {
 						if (!open) {
 							setConfirmAction(null);

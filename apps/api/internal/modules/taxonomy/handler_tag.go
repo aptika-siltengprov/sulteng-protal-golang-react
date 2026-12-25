@@ -154,8 +154,8 @@ func (h *Handler) UpdateTag(ctx context.Context, request openapi.UpdateTagReques
 		ID:          id,
 		Name:        request.Body.Name,
 		Slug:        request.Body.Slug,
-		Description: request.Body.Description,
-		HasDesc:     request.Body.Description != nil,
+		Description: request.Body.Description.Pointer(),
+		HasDesc:     request.Body.Description.Set,
 	})
 	if err != nil {
 		var valErr ValidationError
