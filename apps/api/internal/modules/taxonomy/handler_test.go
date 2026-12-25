@@ -433,6 +433,13 @@ func TestTaxonomyAPI_ArchiveRestoreFilteringRBACAndPublicEndpoints(t *testing.T)
 	assert.NotNil(t, archived.ArchivedAt)
 	assert.Equal(t, int64(7), archived.UsageCount)
 
+	assert.Equal(t, http.StatusUnauthorized, doJSON(router, http.MethodPatch, "/api/v1/categories/"+activeArticle.Id.String(), map[string]any{
+		"name": "Blocked",
+	}).Code)
+	assert.Equal(t, http.StatusUnauthorized, doJSON(router, http.MethodDelete, "/api/v1/categories/"+activeEvent.Id.String(), nil).Code)
+	assert.Equal(t, http.StatusUnauthorized, doJSON(router, http.MethodPost, "/api/v1/categories/"+activeArticle.Id.String()+"/archive", nil).Code)
+	assert.Equal(t, http.StatusUnauthorized, doJSON(router, http.MethodPost, "/api/v1/categories/"+archivedArticle.Id.String()+"/restore", nil).Code)
+
 	assert.Equal(t, http.StatusForbidden, doJSON(router, http.MethodPost, "/api/v1/categories", map[string]any{
 		"contentType": "article",
 		"name":        "Blocked",
@@ -446,6 +453,13 @@ func TestTaxonomyAPI_ArchiveRestoreFilteringRBACAndPublicEndpoints(t *testing.T)
 	assert.Equal(t, http.StatusForbidden, doJSON(router, http.MethodGet, "/api/v1/categories?status=archived", nil, editorCookie).Code)
 	assert.Equal(t, http.StatusForbidden, doJSON(router, http.MethodGet, "/api/v1/categories?status=all", nil, editorCookie).Code)
 	assert.Equal(t, http.StatusForbidden, doJSON(router, http.MethodGet, "/api/v1/categories/"+archivedArticle.Id.String(), nil, editorCookie).Code)
+
+	editorGetActiveRec := doJSON(router, http.MethodGet, "/api/v1/categories/"+activeArticle.Id.String(), nil, editorCookie)
+	require.Equal(t, http.StatusOK, editorGetActiveRec.Code)
+	var editorActive openapi.Category
+	require.NoError(t, json.Unmarshal(editorGetActiveRec.Body.Bytes(), &editorActive))
+	assert.Equal(t, activeArticle.Id, editorActive.Id)
+	assert.Equal(t, openapi.CategoryStatusActive, editorActive.Status)
 
 	editorListRec := doJSON(router, http.MethodGet, "/api/v1/categories?contentType=article", nil, editorCookie)
 	require.Equal(t, http.StatusOK, editorListRec.Code)

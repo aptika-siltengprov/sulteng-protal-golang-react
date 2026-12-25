@@ -42,43 +42,24 @@ func (s *stubStaffReader) GetByID(_ context.Context, id string) (auth.StaffRecor
 }
 
 type testStrictServer struct {
-	*auth.Handler
+	openapi.StrictServerInterface
+	handler *auth.Handler
 }
 
-func (testStrictServer) ListCategories(context.Context, openapi.ListCategoriesRequestObject) (openapi.ListCategoriesResponseObject, error) {
-	return openapi.ListCategories200JSONResponse{}, nil
+func (s *testStrictServer) PostAuthLogin(ctx context.Context, r openapi.PostAuthLoginRequestObject) (openapi.PostAuthLoginResponseObject, error) {
+	return s.handler.PostAuthLogin(ctx, r)
 }
 
-func (testStrictServer) CreateCategory(context.Context, openapi.CreateCategoryRequestObject) (openapi.CreateCategoryResponseObject, error) {
-	return openapi.CreateCategory201JSONResponse{}, nil
+func (s *testStrictServer) GetAuthMe(ctx context.Context, r openapi.GetAuthMeRequestObject) (openapi.GetAuthMeResponseObject, error) {
+	return s.handler.GetAuthMe(ctx, r)
 }
 
-func (testStrictServer) GetCategory(context.Context, openapi.GetCategoryRequestObject) (openapi.GetCategoryResponseObject, error) {
-	return openapi.GetCategory200JSONResponse{}, nil
+func (s *testStrictServer) PostAuthLogout(ctx context.Context, r openapi.PostAuthLogoutRequestObject) (openapi.PostAuthLogoutResponseObject, error) {
+	return s.handler.PostAuthLogout(ctx, r)
 }
 
-func (testStrictServer) UpdateCategory(context.Context, openapi.UpdateCategoryRequestObject) (openapi.UpdateCategoryResponseObject, error) {
-	return openapi.UpdateCategory200JSONResponse{}, nil
-}
-
-func (testStrictServer) DeleteCategory(context.Context, openapi.DeleteCategoryRequestObject) (openapi.DeleteCategoryResponseObject, error) {
-	return openapi.DeleteCategory204Response{}, nil
-}
-
-func (testStrictServer) ArchiveCategory(context.Context, openapi.ArchiveCategoryRequestObject) (openapi.ArchiveCategoryResponseObject, error) {
-	return openapi.ArchiveCategory200JSONResponse{}, nil
-}
-
-func (testStrictServer) RestoreCategory(context.Context, openapi.RestoreCategoryRequestObject) (openapi.RestoreCategoryResponseObject, error) {
-	return openapi.RestoreCategory200JSONResponse{}, nil
-}
-
-func (testStrictServer) ListPublicCategories(context.Context, openapi.ListPublicCategoriesRequestObject) (openapi.ListPublicCategoriesResponseObject, error) {
-	return openapi.ListPublicCategories200JSONResponse{}, nil
-}
-
-func (testStrictServer) GetPublicCategoryBySlug(context.Context, openapi.GetPublicCategoryBySlugRequestObject) (openapi.GetPublicCategoryBySlugResponseObject, error) {
-	return openapi.GetPublicCategoryBySlug200JSONResponse{}, nil
+func (s *testStrictServer) PostAuthChangePassword(ctx context.Context, r openapi.PostAuthChangePasswordRequestObject) (openapi.PostAuthChangePasswordResponseObject, error) {
+	return s.handler.PostAuthChangePassword(ctx, r)
 }
 
 func (testStrictServer) GetHealth(context.Context, openapi.GetHealthRequestObject) (openapi.GetHealthResponseObject, error) {
@@ -145,7 +126,7 @@ func newTestRouterWithClock(t *testing.T, now func() time.Time, records ...auth.
 
 	router := httpserver.NewRouter(httpserver.Options{
 		SessionManager: sm,
-		StrictServer:   &testStrictServer{Handler: handler},
+		StrictServer:   &testStrictServer{handler: handler},
 	})
 	return router, sm, store
 }
@@ -596,7 +577,7 @@ func TestPostAuthChangePassword_RejectsConcurrentSessionVersionBump(t *testing.T
 	handler := auth.NewHandler(svc, sm, auth.WithSessionLifetime(24*time.Hour))
 	router := httpserver.NewRouter(httpserver.Options{
 		SessionManager: sm,
-		StrictServer:   &testStrictServer{Handler: handler},
+		StrictServer:   &testStrictServer{handler: handler},
 	})
 
 	loginRec := postLogin(router, map[string]any{

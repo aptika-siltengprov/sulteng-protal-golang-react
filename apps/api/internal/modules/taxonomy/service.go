@@ -10,16 +10,6 @@ import (
 	platformauth "gov-portal/api/internal/platform/auth"
 )
 
-type ServiceOption func(*Service)
-
-func WithServiceClock(now func() time.Time) ServiceOption {
-	return func(s *Service) {
-		if now != nil {
-			s.now = now
-		}
-	}
-}
-
 type Service struct {
 	store Store
 	auth  StaffAuthenticator
@@ -27,20 +17,16 @@ type Service struct {
 	now   func() time.Time
 }
 
-func NewService(store Store, auth StaffAuthenticator, usage UsageChecker, opts ...ServiceOption) *Service {
+func NewService(store Store, auth StaffAuthenticator, usage UsageChecker) *Service {
 	if usage == nil {
 		usage = ZeroUsageChecker{}
 	}
-	s := &Service{
+	return &Service{
 		store: store,
 		auth:  auth,
 		usage: usage,
 		now:   time.Now,
 	}
-	for _, opt := range opts {
-		opt(s)
-	}
-	return s
 }
 
 func (s *Service) Authenticate(ctx context.Context, staffID string, sessionVersion int) (StaffIdentity, error) {

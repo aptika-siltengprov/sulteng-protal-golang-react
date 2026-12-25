@@ -13,32 +13,18 @@ import (
 	platformsession "gov-portal/api/internal/platform/session"
 )
 
-type HandlerOption func(*Handler)
-
-func WithClock(now func() time.Time) HandlerOption {
-	return func(h *Handler) {
-		if now != nil {
-			h.now = now
-		}
-	}
-}
-
 type Handler struct {
 	service    *Service
 	sessionMgr *scs.SessionManager
 	now        func() time.Time
 }
 
-func NewHandler(service *Service, sessionMgr *scs.SessionManager, opts ...HandlerOption) *Handler {
-	h := &Handler{
+func NewHandler(service *Service, sessionMgr *scs.SessionManager) *Handler {
+	return &Handler{
 		service:    service,
 		sessionMgr: sessionMgr,
 		now:        time.Now,
 	}
-	for _, opt := range opts {
-		opt(h)
-	}
-	return h
 }
 
 func (h *Handler) authenticate(ctx context.Context) (StaffIdentity, *openapi.ProblemDetails, error) {
