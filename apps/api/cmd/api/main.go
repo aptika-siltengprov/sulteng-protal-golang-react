@@ -15,6 +15,7 @@ import (
 	"gov-portal/api/internal/modules/auth"
 	"gov-portal/api/internal/modules/health"
 	"gov-portal/api/internal/modules/staff"
+	"gov-portal/api/internal/modules/taxonomy"
 	platformauth "gov-portal/api/internal/platform/auth"
 	"gov-portal/api/internal/platform/config"
 	"gov-portal/api/internal/platform/db"
@@ -25,9 +26,10 @@ import (
 )
 
 type (
-	healthHandler = health.Handler
-	authHandler   = auth.Handler
-	staffHandler  = staff.Handler
+	healthHandler   = health.Handler
+	authHandler     = auth.Handler
+	staffHandler    = staff.Handler
+	taxonomyHandler = taxonomy.Handler
 )
 
 // apiServer composes module handlers implementing openapi.StrictServerInterface.
@@ -35,6 +37,7 @@ type apiServer struct {
 	*healthHandler
 	*authHandler
 	*staffHandler
+	*taxonomyHandler
 }
 
 type staffReaderAdapter struct {
@@ -81,6 +84,29 @@ func (a staffReaderAdapter) UpdateLastLogin(ctx context.Context, id string, at t
 	return a.repo.UpdateLastLogin(ctx, id, at)
 }
 
+type taxonomyStaffAuthAdapter struct {
+	repo *staff.Repository
+}
+
+func (a taxonomyStaffAuthAdapter) GetByID(ctx context.Context, id string) (taxonomy.StaffIdentity, error) {
+	member, err := a.repo.GetByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, staff.ErrNotFound) {
+			return taxonomy.StaffIdentity{}, taxonomy.ErrNotFound
+		}
+		return taxonomy.StaffIdentity{}, err
+	}
+	return taxonomy.StaffIdentity{
+		ID:                    member.ID,
+		IsActive:              member.IsActive,
+		DeletedAt:             member.DeletedAt,
+		MustChangePassword:    member.MustChangePassword,
+		TempPasswordExpiresAt: member.TempPasswordExpiresAt,
+		SessionVersion:        member.SessionVersion,
+		Roles:                 member.Roles,
+	}, nil
+}
+
 func main() {
 	cfg, err := config.Load()
 	if err != nil {
@@ -125,6 +151,13 @@ func main() {
 		auth.WithPasswordChanger(staffAdapter),
 	)
 
+	taxonomyRepo := taxonomy.NewRepository(pool)
+	taxonomySvc := taxonomy.NewService(
+		taxonomyRepo,
+		taxonomyStaffAuthAdapter{repo: staffRepo},
+		taxonomy.ZeroUsageChecker{},
+	)
+
 	server := &apiServer{
 		healthHandler: health.NewHandler(pool, cfg.AppVersion),
 		authHandler: auth.NewHandler(
@@ -133,7 +166,8 @@ func main() {
 			auth.WithSessionLifetime(cfg.SessionLifetime()),
 			auth.WithLoginRecorder(staffAdapter),
 		),
-		staffHandler: staff.NewHandler(staffSvc, sessionMgr),
+		staffHandler:    staff.NewHandler(staffSvc, sessionMgr),
+		taxonomyHandler: taxonomy.NewHandler(taxonomySvc, sessionMgr),
 	}
 
 	router := httpserver.NewRouter(httpserver.Options{

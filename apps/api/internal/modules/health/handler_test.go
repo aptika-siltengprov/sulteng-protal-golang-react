@@ -28,6 +28,42 @@ type testStrictServer struct {
 	*health.Handler
 }
 
+func (testStrictServer) ListCategories(context.Context, openapi.ListCategoriesRequestObject) (openapi.ListCategoriesResponseObject, error) {
+	return nil, errors.New("not implemented in health test")
+}
+
+func (testStrictServer) CreateCategory(context.Context, openapi.CreateCategoryRequestObject) (openapi.CreateCategoryResponseObject, error) {
+	return nil, errors.New("not implemented in health test")
+}
+
+func (testStrictServer) GetCategory(context.Context, openapi.GetCategoryRequestObject) (openapi.GetCategoryResponseObject, error) {
+	return nil, errors.New("not implemented in health test")
+}
+
+func (testStrictServer) UpdateCategory(context.Context, openapi.UpdateCategoryRequestObject) (openapi.UpdateCategoryResponseObject, error) {
+	return nil, errors.New("not implemented in health test")
+}
+
+func (testStrictServer) DeleteCategory(context.Context, openapi.DeleteCategoryRequestObject) (openapi.DeleteCategoryResponseObject, error) {
+	return nil, errors.New("not implemented in health test")
+}
+
+func (testStrictServer) ArchiveCategory(context.Context, openapi.ArchiveCategoryRequestObject) (openapi.ArchiveCategoryResponseObject, error) {
+	return nil, errors.New("not implemented in health test")
+}
+
+func (testStrictServer) RestoreCategory(context.Context, openapi.RestoreCategoryRequestObject) (openapi.RestoreCategoryResponseObject, error) {
+	return nil, errors.New("not implemented in health test")
+}
+
+func (testStrictServer) ListPublicCategories(context.Context, openapi.ListPublicCategoriesRequestObject) (openapi.ListPublicCategoriesResponseObject, error) {
+	return nil, errors.New("not implemented in health test")
+}
+
+func (testStrictServer) GetPublicCategoryBySlug(context.Context, openapi.GetPublicCategoryBySlugRequestObject) (openapi.GetPublicCategoryBySlugResponseObject, error) {
+	return nil, errors.New("not implemented in health test")
+}
+
 func (testStrictServer) PostAuthLogin(context.Context, openapi.PostAuthLoginRequestObject) (openapi.PostAuthLoginResponseObject, error) {
 	return nil, errors.New("not implemented in health test")
 }

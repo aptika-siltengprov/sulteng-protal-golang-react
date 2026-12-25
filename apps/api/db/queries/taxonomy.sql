@@ -1,0 +1,66 @@
+-- name: CreateCategory :one
+INSERT INTO categories (id, content_type, name, slug, description)
+VALUES (
+    sqlc.arg(id),
+    sqlc.arg(content_type),
+    sqlc.arg(name),
+    sqlc.arg(slug),
+    sqlc.narg(description)
+)
+RETURNING id, content_type, name, slug, description, archived_at, created_at, updated_at;
+
+-- name: GetCategoryByID :one
+SELECT id, content_type, name, slug, description, archived_at, created_at, updated_at
+FROM categories
+WHERE id = sqlc.arg(id);
+
+-- name: GetCategoryByContentTypeAndSlug :one
+SELECT id, content_type, name, slug, description, archived_at, created_at, updated_at
+FROM categories
+WHERE content_type = sqlc.arg(content_type) AND slug = sqlc.arg(slug);
+
+-- name: ListCategories :many
+SELECT id, content_type, name, slug, description, archived_at, created_at, updated_at
+FROM categories
+WHERE (sqlc.arg(content_type)::text = '' OR content_type = sqlc.arg(content_type)::text)
+    AND (
+        sqlc.arg(status_filter)::text = 'all'
+        OR (sqlc.arg(status_filter)::text = 'active' AND archived_at IS NULL)
+        OR (sqlc.arg(status_filter)::text = 'archived' AND archived_at IS NOT NULL)
+    )
+    AND (
+        sqlc.arg(search)::text = ''
+        OR LOWER(name) LIKE '%' || LOWER(sqlc.arg(search)::text) || '%' ESCAPE '\'
+        OR LOWER(slug) LIKE '%' || LOWER(sqlc.arg(search)::text) || '%' ESCAPE '\'
+    )
+ORDER BY content_type ASC, name ASC, id ASC;
+
+-- name: UpdateCategory :one
+UPDATE categories
+SET
+    name = sqlc.arg(name),
+    slug = sqlc.arg(slug),
+    description = sqlc.narg(description),
+    updated_at = NOW()
+WHERE id = sqlc.arg(id)
+RETURNING id, content_type, name, slug, description, archived_at, created_at, updated_at;
+
+-- name: ArchiveCategory :one
+UPDATE categories
+SET
+    archived_at = COALESCE(archived_at, NOW()),
+    updated_at = NOW()
+WHERE id = sqlc.arg(id)
+RETURNING id, content_type, name, slug, description, archived_at, created_at, updated_at;
+
+-- name: RestoreCategory :one
+UPDATE categories
+SET
+    archived_at = NULL,
+    updated_at = NOW()
+WHERE id = sqlc.arg(id)
+RETURNING id, content_type, name, slug, description, archived_at, created_at, updated_at;
+
+-- name: DeleteCategory :execrows
+DELETE FROM categories
+WHERE id = sqlc.arg(id);

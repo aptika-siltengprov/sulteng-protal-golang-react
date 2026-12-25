@@ -14,7 +14,9 @@ import (
 	"gov-portal/api/internal/platform/httpserver"
 )
 
-type stubStrictServer struct{}
+type stubStrictServer struct {
+	openapi.StrictServerInterface
+}
 
 func (stubStrictServer) GetHealth(context.Context, openapi.GetHealthRequestObject) (openapi.GetHealthResponseObject, error) {
 	return openapi.GetHealth200JSONResponse{}, nil

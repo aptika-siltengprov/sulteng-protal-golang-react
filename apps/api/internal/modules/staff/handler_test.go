@@ -137,6 +137,7 @@ func setupStaffTestServer(t *testing.T) (http.Handler, pgx.Tx, func(email, role 
 }
 
 type composedServer struct {
+	openapi.StrictServerInterface
 	authHandler  *auth.Handler
 	staffHandler *staff.Handler
 }

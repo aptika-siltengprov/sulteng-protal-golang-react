@@ -45,6 +45,42 @@ type testStrictServer struct {
 	*auth.Handler
 }
 
+func (testStrictServer) ListCategories(context.Context, openapi.ListCategoriesRequestObject) (openapi.ListCategoriesResponseObject, error) {
+	return openapi.ListCategories200JSONResponse{}, nil
+}
+
+func (testStrictServer) CreateCategory(context.Context, openapi.CreateCategoryRequestObject) (openapi.CreateCategoryResponseObject, error) {
+	return openapi.CreateCategory201JSONResponse{}, nil
+}
+
+func (testStrictServer) GetCategory(context.Context, openapi.GetCategoryRequestObject) (openapi.GetCategoryResponseObject, error) {
+	return openapi.GetCategory200JSONResponse{}, nil
+}
+
+func (testStrictServer) UpdateCategory(context.Context, openapi.UpdateCategoryRequestObject) (openapi.UpdateCategoryResponseObject, error) {
+	return openapi.UpdateCategory200JSONResponse{}, nil
+}
+
+func (testStrictServer) DeleteCategory(context.Context, openapi.DeleteCategoryRequestObject) (openapi.DeleteCategoryResponseObject, error) {
+	return openapi.DeleteCategory204Response{}, nil
+}
+
+func (testStrictServer) ArchiveCategory(context.Context, openapi.ArchiveCategoryRequestObject) (openapi.ArchiveCategoryResponseObject, error) {
+	return openapi.ArchiveCategory200JSONResponse{}, nil
+}
+
+func (testStrictServer) RestoreCategory(context.Context, openapi.RestoreCategoryRequestObject) (openapi.RestoreCategoryResponseObject, error) {
+	return openapi.RestoreCategory200JSONResponse{}, nil
+}
+
+func (testStrictServer) ListPublicCategories(context.Context, openapi.ListPublicCategoriesRequestObject) (openapi.ListPublicCategoriesResponseObject, error) {
+	return openapi.ListPublicCategories200JSONResponse{}, nil
+}
+
+func (testStrictServer) GetPublicCategoryBySlug(context.Context, openapi.GetPublicCategoryBySlugRequestObject) (openapi.GetPublicCategoryBySlugResponseObject, error) {
+	return openapi.GetPublicCategoryBySlug200JSONResponse{}, nil
+}
+
 func (testStrictServer) GetHealth(context.Context, openapi.GetHealthRequestObject) (openapi.GetHealthResponseObject, error) {
 	return openapi.GetHealth200JSONResponse{}, nil
 }
