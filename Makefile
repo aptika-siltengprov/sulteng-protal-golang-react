@@ -18,7 +18,7 @@ include $(ROOT_DIR)/.env
 export
 endif
 
-DATABASE_URL ?= postgres://museum:museum@localhost:5432/museum_portal?sslmode=disable
+DATABASE_URL ?= postgres://gov:gov@localhost:5432/gov_portal?sslmode=disable
 
 # Pinned Beta dev tool versions
 SQLC_VERSION          ?= v1.29.0
@@ -82,9 +82,9 @@ migrate-status: ## Show Goose migration status
 	$(GOOSE) -dir $(API_DIR)/db/migrations postgres "$(DATABASE_URL)" status
 
 seed: ## Seed one Staff Member per role (uses SEED_STAFF_PASSWORD)
-	cd $(API_DIR) && DATABASE_URL="$(DATABASE_URL)" go run ./cmd/seed -email super@mee.local -display-name "Museum Administrator" -role administrator
-	cd $(API_DIR) && DATABASE_URL="$(DATABASE_URL)" go run ./cmd/seed -email staff@mee.local -display-name "Museum Editor" -role editor
-	cd $(API_DIR) && DATABASE_URL="$(DATABASE_URL)" go run ./cmd/seed -email curator@mee.local -display-name "Museum Curator" -role curator
+	cd $(API_DIR) && DATABASE_URL="$(DATABASE_URL)" go run ./cmd/seed -email super@mee.local -display-name "Portal Administrator" -role administrator
+	cd $(API_DIR) && DATABASE_URL="$(DATABASE_URL)" go run ./cmd/seed -email staff@mee.local -display-name "Portal Editor" -role editor
+	cd $(API_DIR) && DATABASE_URL="$(DATABASE_URL)" go run ./cmd/seed -email operator@mee.local -display-name "Portal Operator" -role operator
 
 dev-api: ## Run backend API with Air hot reload
 	cd $(API_DIR) && $(AIR) -c .air.toml

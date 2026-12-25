@@ -18,8 +18,8 @@ CREATE TABLE IF NOT EXISTS roles (
 );
 
 INSERT INTO roles (id, name, description) VALUES
-    (gen_random_uuid(), 'administrator', 'Full administrative access to the museum portal'),
-    (gen_random_uuid(), 'curator', 'Manages collections, artifacts, and exhibitions'),
+    (gen_random_uuid(), 'administrator', 'Full administrative access to the government portal'),
+    (gen_random_uuid(), 'operator', 'Manages operational records and portal services'),
     (gen_random_uuid(), 'editor', 'Manages editorial articles and events')
 ON CONFLICT (name) DO NOTHING;
 

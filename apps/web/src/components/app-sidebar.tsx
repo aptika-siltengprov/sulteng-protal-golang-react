@@ -43,7 +43,7 @@ export function AppSidebar({
 		.filter((group) => group.items.length > 0);
 
 	const displayUser = {
-		name: user?.name ?? 'Museum Portal',
+		name: user?.name ?? 'Government Portal',
 		email: user?.email ?? '',
 		avatar: user?.avatar
 	};

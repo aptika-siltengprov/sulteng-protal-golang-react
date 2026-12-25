@@ -13,9 +13,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"museum-portal/api/internal/modules/staff"
-	platformauth "museum-portal/api/internal/platform/auth"
-	"museum-portal/api/internal/platform/db/dbtest"
+	"gov-portal/api/internal/modules/staff"
+	platformauth "gov-portal/api/internal/platform/auth"
+	"gov-portal/api/internal/platform/db/dbtest"
 )
 
 func TestRepository_UpsertAndRetrieveCaseInsensitive(t *testing.T) {
@@ -30,17 +30,17 @@ func TestRepository_UpsertAndRetrieveCaseInsensitive(t *testing.T) {
 	hash, err := hasher.Hash("InitialPassword123!")
 	require.NoError(t, err)
 
-	email := "seed-test-staff@museum.org"
+	email := "seed-test-staff@gov.local"
 	created, err := repo.UpsertWithRole(ctx, staff.UpsertInput{
-		Email:        "  SEED-TEST-STAFF@museum.org  ",
-		DisplayName:  "Seed Test Curator",
+		Email:        "  SEED-TEST-STAFF@gov.local  ",
+		DisplayName:  "Seed Test Operator",
 		PasswordHash: &hash,
 		IsActive:     true,
 		RoleName:     "administrator",
 	})
 	require.NoError(t, err)
 	assert.Equal(t, email, created.Email)
-	assert.Equal(t, "Seed Test Curator", created.DisplayName)
+	assert.Equal(t, "Seed Test Operator", created.DisplayName)
 	assert.Contains(t, created.Roles, "administrator")
 
 	updated, err := repo.UpsertWithRole(ctx, staff.UpsertInput{
@@ -48,14 +48,14 @@ func TestRepository_UpsertAndRetrieveCaseInsensitive(t *testing.T) {
 		DisplayName:  "Seed Test Admin",
 		PasswordHash: &hash,
 		IsActive:     true,
-		RoleName:     "curator",
+		RoleName:     "operator",
 	})
 	require.NoError(t, err)
 	assert.Equal(t, created.ID, updated.ID)
 	assert.Equal(t, "Seed Test Admin", updated.DisplayName)
-	assert.Equal(t, []string{"administrator", "curator"}, updated.Roles)
+	assert.Equal(t, []string{"administrator", "operator"}, updated.Roles)
 
-	fetched, err := repo.GetByEmail(ctx, "SEED-TEST-STAFF@MUSEUM.ORG")
+	fetched, err := repo.GetByEmail(ctx, "SEED-TEST-STAFF@GOV.LOCAL")
 	require.NoError(t, err)
 	assert.Equal(t, updated.ID, fetched.ID)
 	require.NotNil(t, fetched.PasswordHash)
@@ -64,7 +64,7 @@ func TestRepository_UpsertAndRetrieveCaseInsensitive(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, ok)
 
-	for _, roleName := range []string{"administrator", "curator", "editor"} {
+	for _, roleName := range []string{"administrator", "operator", "editor"} {
 		var exists bool
 		err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM roles WHERE name = $1)", roleName).Scan(&exists)
 		require.NoError(t, err)
@@ -81,7 +81,7 @@ func TestRepository_CreateEmailUniquenessAcrossAllStates(t *testing.T) {
 
 	repo := staff.NewRepository(tx)
 	admin, err := repo.UpsertWithRole(ctx, staff.UpsertInput{
-		Email:       "repo-admin-uniq@museum.org",
+		Email:       "repo-admin-uniq@gov.local",
 		DisplayName: "Admin Actor",
 		IsActive:    true,
 		RoleName:    staff.RoleAdministrator,
@@ -91,23 +91,23 @@ func TestRepository_CreateEmailUniquenessAcrossAllStates(t *testing.T) {
 	created, err := repo.Create(ctx, staff.CreateInput{
 		ActorID:            admin.ID,
 		DisplayName:        "Grace Hopper",
-		Email:              "  Grace.Hopper@Museum.org ",
-		Roles:              []string{staff.RoleCurator, staff.RoleEditor},
+		Email:              "  Grace.Hopper@Gov.local ",
+		Roles:              []string{staff.RoleOperator, staff.RoleEditor},
 		MustChangePassword: true,
 	})
 	require.NoError(t, err)
-	assert.Equal(t, "grace.hopper@museum.org", created.Email)
+	assert.Equal(t, "grace.hopper@gov.local", created.Email)
 	assert.True(t, created.IsActive)
 	assert.Equal(t, staff.StatusActive, created.Status())
 	assert.True(t, created.MustChangePassword)
 	assert.Nil(t, created.PasswordHash)
 	assert.Nil(t, created.LastLoginAt)
-	assert.Equal(t, []string{staff.RoleCurator, staff.RoleEditor}, created.Roles)
+	assert.Equal(t, []string{staff.RoleOperator, staff.RoleEditor}, created.Roles)
 
 	_, err = repo.Create(ctx, staff.CreateInput{
 		ActorID:     admin.ID,
 		DisplayName: "Duplicate Active",
-		Email:       "GRACE.HOPPER@MUSEUM.ORG",
+		Email:       "GRACE.HOPPER@GOV.LOCAL",
 		Roles:       []string{staff.RoleEditor},
 	})
 	assert.ErrorIs(t, err, staff.ErrEmailTaken)
@@ -121,7 +121,7 @@ func TestRepository_CreateEmailUniquenessAcrossAllStates(t *testing.T) {
 	_, err = repo.Create(ctx, staff.CreateInput{
 		ActorID:     admin.ID,
 		DisplayName: "Duplicate Disabled",
-		Email:       "grace.hopper@museum.org",
+		Email:       "grace.hopper@gov.local",
 		Roles:       []string{staff.RoleEditor},
 	})
 	assert.ErrorIs(t, err, staff.ErrEmailTaken)
@@ -132,12 +132,12 @@ func TestRepository_CreateEmailUniquenessAcrossAllStates(t *testing.T) {
 	assert.NotNil(t, deleted.DeletedAt)
 	assert.False(t, deleted.IsActive)
 	assert.True(t, deleted.ResetRequiredBeforeEnable)
-	assert.Equal(t, []string{staff.RoleCurator, staff.RoleEditor}, deleted.Roles)
+	assert.Equal(t, []string{staff.RoleOperator, staff.RoleEditor}, deleted.Roles)
 
 	_, err = repo.Create(ctx, staff.CreateInput{
 		ActorID:     admin.ID,
 		DisplayName: "Duplicate Deleted",
-		Email:       "Grace.Hopper@museum.org",
+		Email:       "Grace.Hopper@gov.local",
 		Roles:       []string{staff.RoleEditor},
 	})
 	assert.ErrorIs(t, err, staff.ErrEmailTaken)
@@ -148,7 +148,7 @@ func TestRepository_CreateEmailUniquenessAcrossAllStates(t *testing.T) {
 	assert.Nil(t, restored.DeletedAt)
 	assert.False(t, restored.IsActive)
 	assert.True(t, restored.ResetRequiredBeforeEnable)
-	assert.Equal(t, []string{staff.RoleCurator, staff.RoleEditor}, restored.Roles)
+	assert.Equal(t, []string{staff.RoleOperator, staff.RoleEditor}, restored.Roles)
 
 	_, err = repo.Enable(ctx, admin.ID, created.ID)
 	assert.ErrorIs(t, err, staff.ErrResetRequiredToEnable)
@@ -179,7 +179,7 @@ func TestRepository_UpdateSessionVersionAndAuditWithoutSecrets(t *testing.T) {
 
 	repo := staff.NewRepository(tx)
 	admin, err := repo.UpsertWithRole(ctx, staff.UpsertInput{
-		Email:       "repo-admin-upd@museum.org",
+		Email:       "repo-admin-upd@gov.local",
 		DisplayName: "Admin Updater",
 		IsActive:    true,
 		RoleName:    staff.RoleAdministrator,
@@ -189,7 +189,7 @@ func TestRepository_UpdateSessionVersionAndAuditWithoutSecrets(t *testing.T) {
 	member, err := repo.Create(ctx, staff.CreateInput{
 		ActorID:            admin.ID,
 		DisplayName:        "Original Name",
-		Email:              "orig-upd@museum.org",
+		Email:              "orig-upd@gov.local",
 		Roles:              []string{staff.RoleEditor},
 		MustChangePassword: true,
 	})
@@ -206,23 +206,23 @@ func TestRepository_UpdateSessionVersionAndAuditWithoutSecrets(t *testing.T) {
 	assert.Equal(t, "Updated Name", nameUpdated.DisplayName)
 	assert.Equal(t, initialVersion, nameUpdated.SessionVersion)
 
-	newEmail := "new-upd@museum.org"
+	newEmail := "new-upd@gov.local"
 	emailUpdated, err := repo.Update(ctx, staff.UpdateInput{
 		ActorID: admin.ID,
 		ID:      member.ID,
 		Email:   &newEmail,
 	})
 	require.NoError(t, err)
-	assert.Equal(t, "new-upd@museum.org", emailUpdated.Email)
+	assert.Equal(t, "new-upd@gov.local", emailUpdated.Email)
 	assert.Equal(t, initialVersion+1, emailUpdated.SessionVersion)
 
 	roleUpdated, err := repo.Update(ctx, staff.UpdateInput{
 		ActorID: admin.ID,
 		ID:      member.ID,
-		Roles:   []string{staff.RoleCurator, staff.RoleEditor},
+		Roles:   []string{staff.RoleOperator, staff.RoleEditor},
 	})
 	require.NoError(t, err)
-	assert.Equal(t, []string{staff.RoleCurator, staff.RoleEditor}, roleUpdated.Roles)
+	assert.Equal(t, []string{staff.RoleOperator, staff.RoleEditor}, roleUpdated.Roles)
 	assert.Equal(t, initialVersion+2, roleUpdated.SessionVersion)
 
 	auditEntry, err := repo.RecordAudit(ctx, staff.AuditEntry{
@@ -284,7 +284,7 @@ func TestRepository_NoOpMutationsSkipAuditAndSessionBump(t *testing.T) {
 
 	repo := staff.NewRepository(tx)
 	admin, err := repo.UpsertWithRole(ctx, staff.UpsertInput{
-		Email:       "repo-admin-noop@museum.org",
+		Email:       "repo-admin-noop@gov.local",
 		DisplayName: "Admin NoOp",
 		IsActive:    true,
 		RoleName:    staff.RoleAdministrator,
@@ -294,7 +294,7 @@ func TestRepository_NoOpMutationsSkipAuditAndSessionBump(t *testing.T) {
 	member, err := repo.Create(ctx, staff.CreateInput{
 		ActorID:            admin.ID,
 		DisplayName:        "NoOp User",
-		Email:              "noop@museum.org",
+		Email:              "noop@gov.local",
 		Roles:              []string{staff.RoleEditor},
 		MustChangePassword: true,
 	})
@@ -308,7 +308,7 @@ func TestRepository_NoOpMutationsSkipAuditAndSessionBump(t *testing.T) {
 	assert.Len(t, audits, 1)
 
 	sameName := "  NoOp User  "
-	sameEmail := "NOOP@MUSEUM.ORG"
+	sameEmail := "NOOP@GOV.LOCAL"
 	updatedAgain, err := repo.Update(ctx, staff.UpdateInput{
 		ActorID:     admin.ID,
 		ID:          member.ID,
@@ -347,18 +347,18 @@ func TestRepository_ListSearchFilterAndSeparateDeleted(t *testing.T) {
 	repo := staff.NewRepository(tx)
 	tag := fmt.Sprintf("list-%d", time.Now().UnixNano())
 	admin, err := repo.UpsertWithRole(ctx, staff.UpsertInput{
-		Email:       tag + "-admin@museum.org",
+		Email:       tag + "-admin@gov.local",
 		DisplayName: "Admin " + tag,
 		IsActive:    true,
 		RoleName:    staff.RoleAdministrator,
 	})
 	require.NoError(t, err)
 
-	activeCurator, err := repo.Create(ctx, staff.CreateInput{
+	activeOperator, err := repo.Create(ctx, staff.CreateInput{
 		ActorID:            admin.ID,
-		DisplayName:        "Active Curator " + tag,
-		Email:              tag + "-curator@museum.org",
-		Roles:              []string{staff.RoleCurator},
+		DisplayName:        "Active Operator " + tag,
+		Email:              tag + "-operator@gov.local",
+		Roles:              []string{staff.RoleOperator},
 		MustChangePassword: true,
 	})
 	require.NoError(t, err)
@@ -366,7 +366,7 @@ func TestRepository_ListSearchFilterAndSeparateDeleted(t *testing.T) {
 	disabledEditor, err := repo.Create(ctx, staff.CreateInput{
 		ActorID:            admin.ID,
 		DisplayName:        "Disabled Editor " + tag,
-		Email:              tag + "-editor@museum.org",
+		Email:              tag + "-editor@gov.local",
 		Roles:              []string{staff.RoleEditor},
 		MustChangePassword: true,
 	})
@@ -374,15 +374,15 @@ func TestRepository_ListSearchFilterAndSeparateDeleted(t *testing.T) {
 	_, err = repo.Disable(ctx, admin.ID, disabledEditor.ID)
 	require.NoError(t, err)
 
-	deletedCurator, err := repo.Create(ctx, staff.CreateInput{
+	deletedOperator, err := repo.Create(ctx, staff.CreateInput{
 		ActorID:            admin.ID,
-		DisplayName:        "Deleted Curator " + tag,
-		Email:              tag + "-deleted@museum.org",
-		Roles:              []string{staff.RoleCurator},
+		DisplayName:        "Deleted Operator " + tag,
+		Email:              tag + "-deleted@gov.local",
+		Roles:              []string{staff.RoleOperator},
 		MustChangePassword: true,
 	})
 	require.NoError(t, err)
-	_, err = repo.SoftDelete(ctx, admin.ID, deletedCurator.ID)
+	_, err = repo.SoftDelete(ctx, admin.ID, deletedOperator.ID)
 	require.NoError(t, err)
 
 	usersPage, err := repo.List(ctx, staff.ListFilter{Search: tag})
@@ -394,21 +394,21 @@ func TestRepository_ListSearchFilterAndSeparateDeleted(t *testing.T) {
 	deletedPage, err := repo.List(ctx, staff.ListFilter{Search: tag, Status: staff.StatusDeleted})
 	require.NoError(t, err)
 	require.Equal(t, int64(1), deletedPage.TotalItems)
-	assert.Equal(t, deletedCurator.ID, deletedPage.Items[0].ID)
+	assert.Equal(t, deletedOperator.ID, deletedPage.Items[0].ID)
 
-	curatorActive, err := repo.List(ctx, staff.ListFilter{
+	operatorActive, err := repo.List(ctx, staff.ListFilter{
 		Search: tag,
-		Role:   staff.RoleCurator,
+		Role:   staff.RoleOperator,
 		Status: staff.StatusActive,
 	})
 	require.NoError(t, err)
-	require.Equal(t, int64(1), curatorActive.TotalItems)
-	assert.Equal(t, activeCurator.ID, curatorActive.Items[0].ID)
+	require.Equal(t, int64(1), operatorActive.TotalItems)
+	assert.Equal(t, activeOperator.ID, operatorActive.Items[0].ID)
 
 	percentUser, err := repo.Create(ctx, staff.CreateInput{
 		ActorID:            admin.ID,
 		DisplayName:        "100% Real " + tag,
-		Email:              tag + "-pct_literal@museum.org",
+		Email:              tag + "-pct_literal@gov.local",
 		Roles:              []string{staff.RoleEditor},
 		MustChangePassword: true,
 	})
@@ -474,7 +474,7 @@ func TestRepository_ConcurrentLastActiveAdminProtection(t *testing.T) {
 		})
 
 		a1, err := repo.UpsertWithRole(ctx, staff.UpsertInput{
-			Email:       tag + "-a1@museum.org",
+			Email:       tag + "-a1@gov.local",
 			DisplayName: "Admin 1",
 			IsActive:    true,
 			RoleName:    staff.RoleAdministrator,
@@ -483,7 +483,7 @@ func TestRepository_ConcurrentLastActiveAdminProtection(t *testing.T) {
 		admin1ID = a1.ID
 
 		a2, err := repo.UpsertWithRole(ctx, staff.UpsertInput{
-			Email:       tag + "-a2@museum.org",
+			Email:       tag + "-a2@gov.local",
 			DisplayName: "Admin 2",
 			IsActive:    true,
 			RoleName:    staff.RoleAdministrator,
@@ -540,7 +540,7 @@ func TestRepository_ConcurrentLastActiveAdminProtection(t *testing.T) {
 				_, err := repo.Update(context.Background(), staff.UpdateInput{
 					ActorID: a2.ID,
 					ID:      a1.ID,
-					Roles:   []string{staff.RoleCurator},
+					Roles:   []string{staff.RoleOperator},
 				})
 				return err
 			},
@@ -571,7 +571,7 @@ func TestRepository_ResetPasswordAfterRestoreAuditAndSessionRevocation(t *testin
 	repo := staff.NewRepository(tx)
 	hasher := platformauth.NewArgon2idHasher()
 	admin, err := repo.UpsertWithRole(ctx, staff.UpsertInput{
-		Email:       "repo-reset-admin@museum.org",
+		Email:       "repo-reset-admin@gov.local",
 		DisplayName: "Admin Actor",
 		IsActive:    true,
 		RoleName:    staff.RoleAdministrator,
@@ -584,8 +584,8 @@ func TestRepository_ResetPasswordAfterRestoreAuditAndSessionRevocation(t *testin
 	target, err := repo.Create(ctx, staff.CreateInput{
 		ActorID:               admin.ID,
 		DisplayName:           "Returned Staff",
-		Email:                 "repo-reset-target@museum.org",
-		Roles:                 []string{staff.RoleCurator},
+		Email:                 "repo-reset-target@gov.local",
+		Roles:                 []string{staff.RoleOperator},
 		PasswordHash:          &initialHash,
 		MustChangePassword:    true,
 		TempPasswordExpiresAt: &expires,
@@ -684,7 +684,7 @@ func setupConcurrentStaffFixture(t *testing.T, prefix string) (*pgxpool.Pool, *s
 	tag := fmt.Sprintf("%s-%d", prefix, time.Now().UnixNano())
 
 	admin, err := repo.UpsertWithRole(ctx, staff.UpsertInput{
-		Email:       tag + "-admin@museum.org",
+		Email:       tag + "-admin@gov.local",
 		DisplayName: "Admin " + tag,
 		IsActive:    true,
 		RoleName:    staff.RoleAdministrator,
@@ -694,7 +694,7 @@ func setupConcurrentStaffFixture(t *testing.T, prefix string) (*pgxpool.Pool, *s
 	target, err := repo.Create(ctx, staff.CreateInput{
 		ActorID:            admin.ID,
 		DisplayName:        "Target " + tag,
-		Email:              tag + "-target@museum.org",
+		Email:              tag + "-target@gov.local",
 		Roles:              []string{staff.RoleEditor},
 		MustChangePassword: false,
 	})

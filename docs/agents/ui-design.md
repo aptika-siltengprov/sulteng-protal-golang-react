@@ -11,7 +11,7 @@ import { HeaderActions } from '@/components/common/app-shell/header-actions-cont
 import { Button } from '@/components/ui/button';
 
 <HeaderActions>
-	<Button onClick={onCreate}>Create exhibition</Button>
+	<Button onClick={onCreate}>Create article</Button>
 </HeaderActions>
 ```
 

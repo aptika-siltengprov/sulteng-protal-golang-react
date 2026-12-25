@@ -27,7 +27,7 @@ export function HomePage() {
 				<CardHeader>
 					<div className="flex items-center gap-2">
 						<RiBankLine className="text-foreground size-5 shrink-0" />
-						<CardTitle className="text-lg">Museum Portal</CardTitle>
+						<CardTitle className="text-lg">Government Portal</CardTitle>
 					</div>
 					<CardDescription>
 						Monorepo scaffold running TanStack Start (React 19 + SSR), Go (Chi + OpenAPI), and

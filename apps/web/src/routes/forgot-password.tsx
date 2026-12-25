@@ -17,7 +17,7 @@ function ForgotPasswordPage() {
 					</div>
 					<h1 className="text-xl font-semibold tracking-tight">Forgot password?</h1>
 					<p className="text-muted-foreground text-xs">
-						Self-service password resets are not enabled during Beta. Please contact a museum
+						Self-service password resets are not enabled during Beta. Please contact a portal
 						administrator to reset your staff credentials.
 					</p>
 				</div>

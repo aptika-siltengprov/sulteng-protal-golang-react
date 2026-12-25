@@ -21,7 +21,7 @@ describe('HomePage', () => {
 			</QueryClientProvider>
 		);
 
-		expect(screen.getByText('Museum Portal')).toBeInTheDocument();
+		expect(screen.getByText('Government Portal')).toBeInTheDocument();
 		expect(screen.getByText('Connected (DB: up)')).toBeInTheDocument();
 		expect(screen.getByText('0.1.0')).toBeInTheDocument();
 	});

@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"museum-portal/api/internal/gen/openapi"
+	"gov-portal/api/internal/gen/openapi"
 )
 
 // Pinger checks database reachability.
@@ -37,7 +37,7 @@ func (h *Handler) GetHealth(ctx context.Context, _ openapi.GetHealthRequestObjec
 		detail := "Database ping failed"
 		instance := "/api/v1/health"
 		return openapi.GetHealth503ApplicationProblemPlusJSONResponse{
-			Type:     "https://museum-portal.local/problems/service-unavailable",
+			Type:     "https://gov-portal.local/problems/service-unavailable",
 			Title:    "Service Unavailable",
 			Status:   503,
 			Detail:   &detail,

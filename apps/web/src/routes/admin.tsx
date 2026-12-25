@@ -15,7 +15,7 @@ import {
 
 export const Route = createFileRoute('/admin')({
 	ssr: false,
-	staticData: { breadcrumb: 'Museum Portal' },
+	staticData: { breadcrumb: 'Government Portal' },
 	beforeLoad: async ({ context, location }) => {
 		let staffMember: StaffMember | null;
 		try {

@@ -4,7 +4,7 @@ export { isAdministrator } from '@/features/auth';
 
 export const DEFAULT_PAGE_SIZE = 10;
 
-export const STAFF_ROLES = ['administrator', 'curator', 'editor'] as const;
+export const STAFF_ROLES = ['administrator', 'operator', 'editor'] as const;
 export type StaffRoleValue = (typeof STAFF_ROLES)[number];
 
 export const STAFF_STATUSES = ['active', 'disabled', 'deleted'] as const;
@@ -22,7 +22,7 @@ export type StaffActionKind = 'disable' | 'enable' | 'delete' | 'restore';
 
 export const ROLE_LABELS: Record<StaffRoleValue, string> = {
 	administrator: 'Administrator',
-	curator: 'Curator',
+	operator: 'Operator',
 	editor: 'Editor'
 };
 

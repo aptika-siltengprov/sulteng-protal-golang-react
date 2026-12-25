@@ -31,8 +31,8 @@ const (
 // Defines values for StaffRole.
 const (
 	Administrator StaffRole = "administrator"
-	Curator       StaffRole = "curator"
 	Editor        StaffRole = "editor"
+	Operator      StaffRole = "operator"
 )
 
 // Defines values for StaffStatus.

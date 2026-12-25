@@ -8,9 +8,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"museum-portal/api/internal/modules/staff"
-	platformauth "museum-portal/api/internal/platform/auth"
-	"museum-portal/api/internal/platform/db/dbtest"
+	"gov-portal/api/internal/modules/staff"
+	platformauth "gov-portal/api/internal/platform/auth"
+	"gov-portal/api/internal/platform/db/dbtest"
 )
 
 func mapGetenv(values map[string]string) func(string) string {
@@ -21,41 +21,41 @@ func mapGetenv(values map[string]string) func(string) string {
 
 func TestParseConfig_DefaultsFromEnv(t *testing.T) {
 	cfg, err := parseConfig(nil, mapGetenv(map[string]string{
-		"DATABASE_URL":        "postgres://localhost/museum",
-		"SEED_STAFF_EMAIL":    "  ADMIN@Museum.org  ",
+		"DATABASE_URL":        "postgres://localhost/gov",
+		"SEED_STAFF_EMAIL":    "  ADMIN@Gov.local  ",
 		"SEED_STAFF_PASSWORD": "secret",
 	}))
 	require.NoError(t, err)
 	assert.Equal(t, seedConfig{
-		databaseURL: "postgres://localhost/museum",
-		email:       "admin@museum.org",
+		databaseURL: "postgres://localhost/gov",
+		email:       "admin@gov.local",
 		password:    "secret",
-		displayName: "Museum Administrator",
+		displayName: "Portal Administrator",
 		role:        "administrator",
 	}, cfg)
 }
 
 func TestParseConfig_FlagsOverrideEnvAndNormalize(t *testing.T) {
 	cfg, err := parseConfig([]string{
-		"-database-url", "postgres://override/museum",
-		"-email", "  Curator@Museum.org ",
+		"-database-url", "postgres://override/gov",
+		"-email", "  Operator@Gov.local ",
 		"-password", "override-pass",
 		"-display-name", "  Ada Lovelace  ",
-		"-role", "  CURATOR ",
+		"-role", "  OPERATOR ",
 	}, mapGetenv(map[string]string{
-		"DATABASE_URL":            "postgres://env/museum",
-		"SEED_STAFF_EMAIL":        "env@museum.org",
+		"DATABASE_URL":            "postgres://env/gov",
+		"SEED_STAFF_EMAIL":        "env@gov.local",
 		"SEED_STAFF_PASSWORD":     "env-pass",
 		"SEED_STAFF_DISPLAY_NAME": "Env Admin",
 		"SEED_STAFF_ROLE":         "editor",
 	}))
 	require.NoError(t, err)
 	assert.Equal(t, seedConfig{
-		databaseURL: "postgres://override/museum",
-		email:       "curator@museum.org",
+		databaseURL: "postgres://override/gov",
+		email:       "operator@gov.local",
 		password:    "override-pass",
 		displayName: "Ada Lovelace",
-		role:        "curator",
+		role:        "operator",
 	}, cfg)
 }
 
@@ -66,10 +66,10 @@ func TestParseConfig_UnknownFlagError(t *testing.T) {
 
 func TestValidate(t *testing.T) {
 	valid := seedConfig{
-		databaseURL: "postgres://localhost/museum",
-		email:       "admin@museum.org",
+		databaseURL: "postgres://localhost/gov",
+		email:       "admin@gov.local",
 		password:    "secret",
-		displayName: "Museum Administrator",
+		displayName: "Portal Administrator",
 		role:        "administrator",
 	}
 	assert.NoError(t, validate(valid))
@@ -108,7 +108,7 @@ func TestSeedStaff_CreatesAndIsIdempotent(t *testing.T) {
 	repo := staff.NewRepository(tx)
 	cfg := seedConfig{
 		databaseURL: os.Getenv("DATABASE_URL"),
-		email:       "cli-seed-test@museum.org",
+		email:       "cli-seed-test@gov.local",
 		password:    "SeedPassword123!",
 		displayName: "Seed CLI Admin",
 		role:        "administrator",

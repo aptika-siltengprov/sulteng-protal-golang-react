@@ -17,9 +17,9 @@ function okStaffResponse() {
 	return new Response(
 		JSON.stringify({
 			id: '11111111-1111-1111-1111-111111111111',
-			email: 'curator@museum.org',
+			email: 'operator@gov.local',
 			displayName: 'Ada Lovelace',
-			roles: ['curator']
+			roles: ['operator']
 		}),
 		{ status: 200, headers: { 'Content-Type': 'application/json' } }
 	);
@@ -128,7 +128,7 @@ describe('LoginForm', () => {
 		const fetchMock = vi.fn<typeof globalThis.fetch>().mockResolvedValue(okStaffResponse());
 		const { router } = renderWithRouter(fetchMock);
 
-		await user.type(await screen.findByLabelText('Email'), '  curator@museum.org  ');
+		await user.type(await screen.findByLabelText('Email'), '  operator@gov.local  ');
 		await user.type(screen.getByLabelText('Password'), 'SecretPass123!');
 		await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
@@ -145,7 +145,7 @@ describe('LoginForm', () => {
 			stayLoggedIn: boolean;
 		};
 		expect(sentBody).toEqual({
-			email: 'curator@museum.org',
+			email: 'operator@gov.local',
 			password: 'SecretPass123!',
 			stayLoggedIn: false
 		});
@@ -156,7 +156,7 @@ describe('LoginForm', () => {
 		const fetchMock = vi.fn<typeof globalThis.fetch>().mockResolvedValue(
 			new Response(
 				JSON.stringify({
-					type: 'https://museum-portal.local/problems/unauthorized',
+					type: 'https://gov-portal.local/problems/unauthorized',
 					title: 'Unauthorized',
 					status: 401,
 					detail: 'Invalid email or password.'
@@ -166,7 +166,7 @@ describe('LoginForm', () => {
 		);
 		const { router } = renderWithRouter(fetchMock);
 
-		await user.type(await screen.findByLabelText('Email'), 'curator@museum.org');
+		await user.type(await screen.findByLabelText('Email'), 'operator@gov.local');
 		await user.type(screen.getByLabelText('Password'), 'wrong');
 		await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
@@ -188,7 +188,7 @@ describe('LoginForm', () => {
 		);
 		renderWithRouter(fetchMock);
 
-		await user.type(await screen.findByLabelText('Email'), 'curator@museum.org');
+		await user.type(await screen.findByLabelText('Email'), 'operator@gov.local');
 		await user.type(screen.getByLabelText('Password'), 'SecretPass123!');
 		await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
@@ -205,7 +205,7 @@ describe('LoginForm', () => {
 		const fetchMock = vi.fn<typeof globalThis.fetch>().mockResolvedValue(okStaffResponse());
 		renderWithRouter(fetchMock);
 
-		await user.type(await screen.findByLabelText('Email'), 'curator@museum.org');
+		await user.type(await screen.findByLabelText('Email'), 'operator@gov.local');
 		await user.type(screen.getByLabelText('Password'), 'SecretPass123!');
 
 		const stayLoggedInSwitch = screen.getByRole('switch', { name: 'Stay logged in' });
@@ -223,7 +223,7 @@ describe('LoginForm', () => {
 			stayLoggedIn: boolean;
 		};
 		expect(sentBody).toEqual({
-			email: 'curator@museum.org',
+			email: 'operator@gov.local',
 			password: 'SecretPass123!',
 			stayLoggedIn: true
 		});

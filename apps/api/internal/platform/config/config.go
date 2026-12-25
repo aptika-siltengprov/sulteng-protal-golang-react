@@ -21,7 +21,7 @@ type Config struct {
 	StorageLocalDir      string `envconfig:"STORAGE_LOCAL_DIR" default:"./uploads"`
 	StoragePublicBaseURL string `envconfig:"STORAGE_PUBLIC_BASE_URL" default:"/uploads"`
 
-	SessionCookieName            string `envconfig:"SESSION_COOKIE_NAME" default:"museum_session"`
+	SessionCookieName            string `envconfig:"SESSION_COOKIE_NAME" default:"gov_session"`
 	SessionLifetimeHours         int    `envconfig:"SESSION_LIFETIME_HOURS" default:"24"`
 	SessionRememberLifetimeHours int    `envconfig:"SESSION_REMEMBER_LIFETIME_HOURS" default:"720"`
 	SessionCookieSecure          bool   `envconfig:"SESSION_COOKIE_SECURE" default:"false"`

@@ -238,7 +238,7 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         LoginRequest: {
-            /** @example curator@museum.org */
+            /** @example operator@gov.local */
             email: string;
             /** Format: password */
             password: string;
@@ -272,7 +272,7 @@ export interface components {
             temporaryPassword: string;
         };
         /** @enum {string} */
-        StaffRole: "administrator" | "curator" | "editor";
+        StaffRole: "administrator" | "operator" | "editor";
         /** @enum {string} */
         StaffStatus: "active" | "disabled" | "deleted";
         StaffMemberDetail: {
@@ -342,7 +342,7 @@ export interface components {
         ProblemDetails: {
             /**
              * Format: uri
-             * @example https://museum-portal.local/problems/service-unavailable
+             * @example https://gov-portal.local/problems/service-unavailable
              */
             type: string;
             /** @example Service Unavailable */

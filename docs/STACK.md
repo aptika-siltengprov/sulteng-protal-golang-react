@@ -1,4 +1,4 @@
-# Museum Portal — Technology Stack (Beta vs Production)
+# Government Portal — Technology Stack (Beta vs Production)
 
 This document records the active **Beta** stack scaffolded in this repository and the **Production** components intentionally deferred until operational needs justify them. See [0001-modular-monolith-and-contract-first-api.md](adr/0001-modular-monolith-and-contract-first-api.md) and [0002-beta-auth-and-storage-seams.md](adr/0002-beta-auth-and-storage-seams.md) for rationale.
 
@@ -8,7 +8,7 @@ This document records the active **Beta** stack scaffolded in this repository an
 | --- | --- | --- |
 | Architecture | Modular Monolith (`apps/api`, `apps/web`) | Monorepo managed with `pnpm` workspaces and root `Makefile` |
 | API Contract | OpenAPI 3.0.3 (`api/openapi.yaml`) | Single source of truth for backend stubs and frontend types |
-| Backend Language | Go (`museum-portal/api`) | Manual constructor DI in `cmd/api/main.go` |
+| Backend Language | Go (`gov-portal/api`) | Manual constructor DI in `cmd/api/main.go` |
 | HTTP Server / Router | `net/http` + Chi | Request ID, security headers, RFC 9457 Problem Details |
 | API Codegen (BE) | `oapi-codegen` v2 | Generates Chi server interfaces and models |
 | API Docs | Scalar | Served at `/api/docs` |
@@ -34,11 +34,11 @@ This document records the active **Beta** stack scaffolded in this repository an
 | --- | --- | --- |
 | Identity Provider | Keycloak / OIDC (`coreos/go-oidc`, `golang.org/x/oauth2`) | When moving **Staff Member** login from local credentials to SSO |
 | Object Storage | S3-compatible storage (MinIO / R2 / S3) | Swap behind the `Storage` interface before production deploy |
-| Image Processing | `imgproxy` or `libvips` | When serving optimized **Artifact** and **Exhibition** media |
+| Image Processing | `imgproxy` or `libvips` | When serving optimized **Article** and **Event** media |
 | Background Jobs | River | When introducing async jobs or scheduled publishing |
 | Distributed Cache | Redis / Valkey + SSR response caching | When traffic justifies shared caching |
 | Search Engine | PostgreSQL FTS + `pg_trgm` (later Meilisearch if needed) | First search feature slice |
-| Rich Text & Forms | `@tiptap/react`, `react-hook-form` + `@hookform/resolvers`, `@tanstack/react-table`, `bluemonday` | First Admin CMS slice (**Article** / **Exhibition** editing) |
+| Rich Text & Forms | `@tiptap/react`, `react-hook-form` + `@hookform/resolvers`, `@tanstack/react-table`, `bluemonday` | First Admin CMS slice (**Article** / **Event** editing) |
 | i18n | Paraglide JS | When multi-language support is required (Beta is single-language) |
 | Observability | Sentry, OpenTelemetry, Pino, Prometheus/Grafana/Loki/Tempo | Production hardening |
 | Extended Testing | Testcontainers, Mockery, Go Fuzzing, Playwright, MSW, k6, Lighthouse CI, axe-core | As feature slices and CI mature |

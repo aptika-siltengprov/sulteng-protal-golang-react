@@ -1,13 +1,10 @@
 import {
-	RiAncientGateLine,
 	RiArticleLine,
 	RiBookOpenLine,
 	RiCalendarEventLine,
 	RiCodeSSlashLine,
 	RiDashboardLine,
 	RiExternalLinkLine,
-	RiFolderImageLine,
-	RiGalleryLine,
 	RiGroupLine,
 	RiUserLine
 } from '@remixicon/react';
@@ -21,27 +18,6 @@ export const navGroups: NavGroup[] = [
 				title: 'Dashboard',
 				url: '/admin',
 				icon: RiDashboardLine
-			},
-			{
-				title: 'Collections',
-				url: '/admin/collections',
-				icon: RiFolderImageLine,
-				badge: 'Soon',
-				disabled: true
-			},
-			{
-				title: 'Artifacts',
-				url: '/admin/artifacts',
-				icon: RiAncientGateLine,
-				badge: 'Soon',
-				disabled: true
-			},
-			{
-				title: 'Exhibitions',
-				url: '/admin/exhibitions',
-				icon: RiGalleryLine,
-				badge: 'Soon',
-				disabled: true
 			},
 			{
 				title: 'Articles',

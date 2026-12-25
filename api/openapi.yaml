@@ -1,9 +1,9 @@
 openapi: 3.0.3
 info:
-  title: Museum Portal API
+  title: Government Portal API
   version: 0.1.0
   description: >-
-    Contract-first REST API for the Museum Portal (Beta foundation).
+    Contract-first REST API for the Government Portal (Beta foundation).
     Errors follow RFC 9457 Problem Details (application/problem+json).
 servers:
   - url: /api/v1
@@ -576,7 +576,7 @@ components:
       properties:
         email:
           type: string
-          example: curator@museum.org
+          example: operator@gov.local
         password:
           type: string
           format: password
@@ -635,7 +635,7 @@ components:
       type: string
       enum:
         - administrator
-        - curator
+        - operator
         - editor
     StaffStatus:
       type: string
@@ -791,7 +791,7 @@ components:
         type:
           type: string
           format: uri
-          example: https://museum-portal.local/problems/service-unavailable
+          example: https://gov-portal.local/problems/service-unavailable
         title:
           type: string
           example: Service Unavailable

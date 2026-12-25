@@ -1,6 +1,6 @@
 # Flat-file domain module architecture
 
-We organize both backend (`apps/api`) and frontend (`apps/web`) around the domain concepts defined in `GLOSSARY.md` (`collections`, `artifacts`, `exhibitions`, `articles`, `events`, `staff`), using a flat-file layout inside each domain module rather than deeply nested layer subpackages.
+We organize both backend (`apps/api`) and frontend (`apps/web`) around the domain concepts defined in `GLOSSARY.md` (`articles`, `events`, `staff`), using a flat-file layout inside each domain module rather than deeply nested layer subpackages.
 
 ## Context
 
@@ -16,7 +16,7 @@ Both stacks organize feature code by domain concept with flat role-named files r
 ## Considered Options
 
 - **Subpackages per layer (`domain/`, `app/`, `adapter/`)**: Stronger compiler separation per module, but adds package-naming boilerplate and extra mapping packages for a Beta-sized team.
-- **Domain logic inside `src/routes/`**: Simpler for single-page features, but breaks down once a domain (such as **Exhibition** or **Artifact**) is shared across public pages and Admin CMS routes.
+- **Domain logic inside `src/routes/`**: Simpler for single-page features, but breaks down once a domain (such as **Article** or **Event**) is shared across public pages and Admin CMS routes.
 
 ## Consequences
 

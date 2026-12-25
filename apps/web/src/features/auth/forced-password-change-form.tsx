@@ -106,7 +106,7 @@ export function ForcedPasswordChangeForm({
 				</h1>
 				<p className="text-muted-foreground text-sm">
 					{isExpired
-						? 'Your temporary password has expired. Please contact a museum administrator to issue a replacement password before signing in again.'
+						? 'Your temporary password has expired. Please contact a portal administrator to issue a replacement password before signing in again.'
 						: 'Replace your temporary password before accessing the staff workspace.'}
 				</p>
 			</div>

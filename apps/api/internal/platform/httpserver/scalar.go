@@ -10,7 +10,7 @@ const scalarHTML = `<!doctype html>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Museum Portal API Docs</title>
+    <title>Government Portal API Docs</title>
   </head>
   <body>
     <script
@@ -37,7 +37,7 @@ func OpenAPISpecHandler(specPath string) http.HandlerFunc {
 		data, err := os.ReadFile(specPath)
 		if err != nil {
 			WriteProblem(w, ProblemDetails{
-				Type:     "https://museum-portal.local/problems/spec-not-found",
+				Type:     "https://gov-portal.local/problems/spec-not-found",
 				Title:    "OpenAPI Specification Unavailable",
 				Status:   http.StatusNotFound,
 				Detail:   "Could not read OpenAPI specification file.",

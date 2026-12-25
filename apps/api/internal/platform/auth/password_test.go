@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"museum-portal/api/internal/platform/auth"
+	"gov-portal/api/internal/platform/auth"
 )
 
 func TestArgon2id_HashAndVerify(t *testing.T) {

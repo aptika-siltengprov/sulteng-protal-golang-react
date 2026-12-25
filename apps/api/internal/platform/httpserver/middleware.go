@@ -12,7 +12,7 @@ func crossOriginProtection() *http.CrossOriginProtection {
 	cop := http.NewCrossOriginProtection()
 	cop.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		WriteProblem(w, ProblemDetails{
-			Type:     "https://museum-portal.local/problems/forbidden",
+			Type:     "https://gov-portal.local/problems/forbidden",
 			Title:    "Forbidden",
 			Status:   http.StatusForbidden,
 			Detail:   "Cross-origin request blocked.",

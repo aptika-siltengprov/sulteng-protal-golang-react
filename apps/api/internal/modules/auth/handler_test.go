@@ -14,10 +14,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"museum-portal/api/internal/gen/openapi"
-	"museum-portal/api/internal/modules/auth"
-	platformauth "museum-portal/api/internal/platform/auth"
-	"museum-portal/api/internal/platform/httpserver"
+	"gov-portal/api/internal/gen/openapi"
+	"gov-portal/api/internal/modules/auth"
+	platformauth "gov-portal/api/internal/platform/auth"
+	"gov-portal/api/internal/platform/httpserver"
 )
 
 type stubStaffReader struct {
@@ -97,7 +97,7 @@ func newTestRouterWithClock(t *testing.T, now func() time.Time, records ...auth.
 
 	sm := scs.New()
 	sm.Lifetime = 720 * time.Hour
-	sm.Cookie.Name = "museum_session"
+	sm.Cookie.Name = "gov_session"
 	sm.Cookie.HttpOnly = true
 	sm.Cookie.SameSite = http.SameSiteLaxMode
 	sm.Cookie.Persist = false
@@ -156,10 +156,10 @@ func postLogin(router http.Handler, body map[string]any, cookies ...*http.Cookie
 }
 
 func TestPostAuthLogin_Success(t *testing.T) {
-	router, _ := newTestRouter(t, newActiveCuratorRecord(t, "SecretPass123!"))
+	router, _ := newTestRouter(t, newActiveOperatorRecord(t, "SecretPass123!"))
 
 	rec := postLogin(router, map[string]any{
-		"email":    "  CURATOR@museum.org  ",
+		"email":    "  OPERATOR@gov.local  ",
 		"password": "SecretPass123!",
 	})
 
@@ -171,21 +171,21 @@ func TestPostAuthLogin_Success(t *testing.T) {
 	assert.Equal(t, "11111111-1111-1111-1111-111111111111", body.Id.String())
 	assert.Equal(t, openapi.StaffMember{
 		Id:          body.Id,
-		Email:       "curator@museum.org",
+		Email:       "operator@gov.local",
 		DisplayName: "Ada Lovelace",
-		Roles:       []string{"curator"},
+		Roles:       []string{"operator"},
 	}, body)
 
 	cookies := rec.Result().Cookies()
 	require.NotEmpty(t, cookies)
 	sessionCookie := cookies[0]
-	assert.Equal(t, "museum_session", sessionCookie.Name)
+	assert.Equal(t, "gov_session", sessionCookie.Name)
 	assert.True(t, sessionCookie.HttpOnly)
 	assert.Equal(t, http.SameSiteLaxMode, sessionCookie.SameSite)
 }
 
 func TestPostAuthLogin_RenewsSessionToken(t *testing.T) {
-	router, sm := newTestRouter(t, newActiveCuratorRecord(t, "SecretPass123!"))
+	router, sm := newTestRouter(t, newActiveOperatorRecord(t, "SecretPass123!"))
 
 	seedHandler := sm.LoadAndSave(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		sm.Put(r.Context(), "preexisting", "value")
@@ -197,7 +197,7 @@ func TestPostAuthLogin_RenewsSessionToken(t *testing.T) {
 	oldCookie := seedRec.Result().Cookies()[0]
 
 	rec := postLogin(router, map[string]any{
-		"email":    "curator@museum.org",
+		"email":    "operator@gov.local",
 		"password": "SecretPass123!",
 	}, oldCookie)
 
@@ -215,7 +215,7 @@ func TestPostAuthLogin_InvalidCredentialsIdentical401(t *testing.T) {
 	router, _ := newTestRouter(t,
 		auth.StaffRecord{
 			ID:           "11111111-1111-1111-1111-111111111111",
-			Email:        "active@museum.org",
+			Email:        "active@gov.local",
 			DisplayName:  "Active Staff",
 			PasswordHash: &hash,
 			IsActive:     true,
@@ -223,7 +223,7 @@ func TestPostAuthLogin_InvalidCredentialsIdentical401(t *testing.T) {
 		},
 		auth.StaffRecord{
 			ID:           "22222222-2222-2222-2222-222222222222",
-			Email:        "inactive@museum.org",
+			Email:        "inactive@gov.local",
 			DisplayName:  "Inactive Staff",
 			PasswordHash: &hash,
 			IsActive:     false,
@@ -236,9 +236,9 @@ func TestPostAuthLogin_InvalidCredentialsIdentical401(t *testing.T) {
 		email    string
 		password string
 	}{
-		{name: "unknown email", email: "nobody@museum.org", password: "SecretPass123!"},
-		{name: "wrong password", email: "active@museum.org", password: "wrong"},
-		{name: "inactive staff member", email: "inactive@museum.org", password: "SecretPass123!"},
+		{name: "unknown email", email: "nobody@gov.local", password: "SecretPass123!"},
+		{name: "wrong password", email: "active@gov.local", password: "wrong"},
+		{name: "inactive staff member", email: "inactive@gov.local", password: "SecretPass123!"},
 	}
 
 	var firstProblem openapi.ProblemDetails
@@ -275,8 +275,8 @@ func TestPostAuthLogin_ValidationError422(t *testing.T) {
 	}{
 		{name: "empty email", body: map[string]any{"email": "   ", "password": "secret"}},
 		{name: "malformed email", body: map[string]any{"email": "not-an-email", "password": "secret"}},
-		{name: "display name email", body: map[string]any{"email": "Alice <alice@museum.org>", "password": "secret"}},
-		{name: "empty password", body: map[string]any{"email": "staff@museum.org", "password": ""}},
+		{name: "display name email", body: map[string]any{"email": "Alice <alice@gov.local>", "password": "secret"}},
+		{name: "empty password", body: map[string]any{"email": "staff@gov.local", "password": ""}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := postLogin(router, tc.body)
@@ -309,15 +309,15 @@ func TestGetAuthMe_ActiveSignedInStaffMember200(t *testing.T) {
 
 	router, _ := newTestRouter(t, auth.StaffRecord{
 		ID:           "11111111-1111-1111-1111-111111111111",
-		Email:        "curator@museum.org",
+		Email:        "operator@gov.local",
 		DisplayName:  "Ada Lovelace",
 		PasswordHash: &hash,
 		IsActive:     true,
-		Roles:        []string{"curator", "editor"},
+		Roles:        []string{"operator", "editor"},
 	})
 
 	loginRec := postLogin(router, map[string]any{
-		"email":    "curator@museum.org",
+		"email":    "operator@gov.local",
 		"password": "SecretPass123!",
 	})
 	require.Equal(t, http.StatusOK, loginRec.Code)
@@ -331,18 +331,18 @@ func TestGetAuthMe_ActiveSignedInStaffMember200(t *testing.T) {
 	var body openapi.StaffMember
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 	assert.Equal(t, "11111111-1111-1111-1111-111111111111", body.Id.String())
-	assert.Equal(t, openapi_types.Email("curator@museum.org"), body.Email)
+	assert.Equal(t, openapi_types.Email("operator@gov.local"), body.Email)
 	assert.Equal(t, "Ada Lovelace", body.DisplayName)
-	assert.Equal(t, []string{"curator", "editor"}, body.Roles)
+	assert.Equal(t, []string{"operator", "editor"}, body.Roles)
 }
 
 func TestGetAuthMe_DeactivatedAfterLoginDestroysSession(t *testing.T) {
-	staffRecord := newActiveCuratorRecord(t, "SecretPass123!")
+	staffRecord := newActiveOperatorRecord(t, "SecretPass123!")
 	staffID := staffRecord.ID
 	router, _, store := newTestRouterWithStore(t, staffRecord)
 
 	loginRec := postLogin(router, map[string]any{
-		"email":    "curator@museum.org",
+		"email":    "operator@gov.local",
 		"password": "SecretPass123!",
 	})
 	require.Equal(t, http.StatusOK, loginRec.Code)
@@ -364,12 +364,12 @@ func TestGetAuthMe_DeactivatedAfterLoginDestroysSession(t *testing.T) {
 }
 
 func TestGetAuthMe_DeletedAfterLoginDestroysSession(t *testing.T) {
-	staffRecord := newActiveCuratorRecord(t, "SecretPass123!")
+	staffRecord := newActiveOperatorRecord(t, "SecretPass123!")
 	staffID := staffRecord.ID
 	router, _, store := newTestRouterWithStore(t, staffRecord)
 
 	loginRec := postLogin(router, map[string]any{
-		"email":    "curator@museum.org",
+		"email":    "operator@gov.local",
 		"password": "SecretPass123!",
 	})
 	require.Equal(t, http.StatusOK, loginRec.Code)
@@ -388,10 +388,10 @@ func TestGetAuthMe_DeletedAfterLoginDestroysSession(t *testing.T) {
 }
 
 func TestPostAuthLogout_DestroysSession204(t *testing.T) {
-	router, _ := newTestRouter(t, newActiveCuratorRecord(t, "SecretPass123!"))
+	router, _ := newTestRouter(t, newActiveOperatorRecord(t, "SecretPass123!"))
 
 	loginRec := postLogin(router, map[string]any{
-		"email":    "curator@museum.org",
+		"email":    "operator@gov.local",
 		"password": "SecretPass123!",
 	})
 	require.Equal(t, http.StatusOK, loginRec.Code)
@@ -404,26 +404,26 @@ func TestPostAuthLogout_DestroysSession204(t *testing.T) {
 	require.Equal(t, http.StatusUnauthorized, meRec.Code)
 }
 
-func newActiveCuratorRecord(t *testing.T, password string) auth.StaffRecord {
+func newActiveOperatorRecord(t *testing.T, password string) auth.StaffRecord {
 	t.Helper()
 	hasher := platformauth.NewArgon2idHasher()
 	hash, err := hasher.Hash(password)
 	require.NoError(t, err)
 	return auth.StaffRecord{
 		ID:           "11111111-1111-1111-1111-111111111111",
-		Email:        "curator@museum.org",
+		Email:        "operator@gov.local",
 		DisplayName:  "Ada Lovelace",
 		PasswordHash: &hash,
 		IsActive:     true,
-		Roles:        []string{"curator"},
+		Roles:        []string{"operator"},
 	}
 }
 
 func TestPostAuthLogin_StayLoggedInFalseIssuesSessionCookie(t *testing.T) {
-	router, _ := newTestRouter(t, newActiveCuratorRecord(t, "SecretPass123!"))
+	router, _ := newTestRouter(t, newActiveOperatorRecord(t, "SecretPass123!"))
 
 	rec := postLogin(router, map[string]any{
-		"email":        "curator@museum.org",
+		"email":        "operator@gov.local",
 		"password":     "SecretPass123!",
 		"stayLoggedIn": false,
 	})
@@ -432,7 +432,7 @@ func TestPostAuthLogin_StayLoggedInFalseIssuesSessionCookie(t *testing.T) {
 	cookies := rec.Result().Cookies()
 	require.NotEmpty(t, cookies)
 	sessionCookie := cookies[0]
-	assert.Equal(t, "museum_session", sessionCookie.Name)
+	assert.Equal(t, "gov_session", sessionCookie.Name)
 	assert.True(t, sessionCookie.HttpOnly)
 	assert.Equal(t, http.SameSiteLaxMode, sessionCookie.SameSite)
 	assert.Equal(t, 0, sessionCookie.MaxAge)
@@ -442,10 +442,10 @@ func TestPostAuthLogin_StayLoggedInFalseIssuesSessionCookie(t *testing.T) {
 }
 
 func TestPostAuthLogin_StayLoggedInTrueIssuesPersistentCookie(t *testing.T) {
-	router, _ := newTestRouter(t, newActiveCuratorRecord(t, "SecretPass123!"))
+	router, _ := newTestRouter(t, newActiveOperatorRecord(t, "SecretPass123!"))
 
 	rec := postLogin(router, map[string]any{
-		"email":        "curator@museum.org",
+		"email":        "operator@gov.local",
 		"password":     "SecretPass123!",
 		"stayLoggedIn": true,
 	})
@@ -454,7 +454,7 @@ func TestPostAuthLogin_StayLoggedInTrueIssuesPersistentCookie(t *testing.T) {
 	cookies := rec.Result().Cookies()
 	require.NotEmpty(t, cookies)
 	sessionCookie := cookies[0]
-	assert.Equal(t, "museum_session", sessionCookie.Name)
+	assert.Equal(t, "gov_session", sessionCookie.Name)
 	assert.True(t, sessionCookie.HttpOnly)
 	assert.Equal(t, http.SameSiteLaxMode, sessionCookie.SameSite)
 
@@ -469,10 +469,10 @@ func TestPostAuthLogin_StayLoggedInTrueIssuesPersistentCookie(t *testing.T) {
 
 func TestGetAuthMe_NonPersistentSessionEnforces24HourServerCap(t *testing.T) {
 	currentTime := time.Date(2026, 12, 23, 9, 0, 0, 0, time.UTC)
-	router, _, _ := newTestRouterWithClock(t, func() time.Time { return currentTime }, newActiveCuratorRecord(t, "SecretPass123!"))
+	router, _, _ := newTestRouterWithClock(t, func() time.Time { return currentTime }, newActiveOperatorRecord(t, "SecretPass123!"))
 
 	loginRec := postLogin(router, map[string]any{
-		"email":        "curator@museum.org",
+		"email":        "operator@gov.local",
 		"password":     "SecretPass123!",
 		"stayLoggedIn": false,
 	})
@@ -495,10 +495,10 @@ func TestGetAuthMe_NonPersistentSessionEnforces24HourServerCap(t *testing.T) {
 
 func TestGetAuthMe_PersistentSessionLivesPast24Hours(t *testing.T) {
 	currentTime := time.Date(2026, 12, 23, 9, 0, 0, 0, time.UTC)
-	router, _, _ := newTestRouterWithClock(t, func() time.Time { return currentTime }, newActiveCuratorRecord(t, "SecretPass123!"))
+	router, _, _ := newTestRouterWithClock(t, func() time.Time { return currentTime }, newActiveOperatorRecord(t, "SecretPass123!"))
 
 	loginRec := postLogin(router, map[string]any{
-		"email":        "curator@museum.org",
+		"email":        "operator@gov.local",
 		"password":     "SecretPass123!",
 		"stayLoggedIn": true,
 	})
@@ -539,7 +539,7 @@ func (c *concurrentBumpChanger) ChangePassword(_ context.Context, id string, exp
 }
 
 func TestPostAuthChangePassword_RejectsConcurrentSessionVersionBump(t *testing.T) {
-	rec := newActiveCuratorRecord(t, "SecretPass123!")
+	rec := newActiveOperatorRecord(t, "SecretPass123!")
 	rec.SessionVersion = 2
 	store := &stubStaffReader{
 		byEmail: map[string]auth.StaffRecord{rec.Email: rec},
@@ -549,7 +549,7 @@ func TestPostAuthChangePassword_RejectsConcurrentSessionVersionBump(t *testing.T
 
 	sm := scs.New()
 	sm.Lifetime = 720 * time.Hour
-	sm.Cookie.Name = "museum_session"
+	sm.Cookie.Name = "gov_session"
 	sm.Cookie.HttpOnly = true
 	sm.Cookie.SameSite = http.SameSiteLaxMode
 	sm.Cookie.Persist = false
@@ -590,7 +590,7 @@ func TestPostAuthChangePassword_RejectsConcurrentSessionVersionBump(t *testing.T
 func TestAuthTempPasswordExpiry_ReturnsSpecificMessageOnMeAndChangePassword(t *testing.T) {
 	currentTime := time.Date(2026, 12, 23, 9, 0, 0, 0, time.UTC)
 	expiresAt := currentTime.Add(10 * time.Minute)
-	rec := newActiveCuratorRecord(t, "TempPass123!")
+	rec := newActiveOperatorRecord(t, "TempPass123!")
 	rec.MustChangePassword = true
 	rec.TempPasswordExpiresAt = &expiresAt
 

@@ -12,16 +12,16 @@ import (
 
 	"github.com/go-playground/validator/v10"
 
-	"museum-portal/api/internal/modules/auth"
-	"museum-portal/api/internal/modules/health"
-	"museum-portal/api/internal/modules/staff"
-	platformauth "museum-portal/api/internal/platform/auth"
-	"museum-portal/api/internal/platform/config"
-	"museum-portal/api/internal/platform/db"
-	"museum-portal/api/internal/platform/httpserver"
-	"museum-portal/api/internal/platform/logger"
-	"museum-portal/api/internal/platform/session"
-	"museum-portal/api/internal/platform/storage"
+	"gov-portal/api/internal/modules/auth"
+	"gov-portal/api/internal/modules/health"
+	"gov-portal/api/internal/modules/staff"
+	platformauth "gov-portal/api/internal/platform/auth"
+	"gov-portal/api/internal/platform/config"
+	"gov-portal/api/internal/platform/db"
+	"gov-portal/api/internal/platform/httpserver"
+	"gov-portal/api/internal/platform/logger"
+	"gov-portal/api/internal/platform/session"
+	"gov-portal/api/internal/platform/storage"
 )
 
 type (
@@ -89,7 +89,7 @@ func main() {
 	}
 
 	log := logger.New(cfg.AppEnv, cfg.LogLevel)
-	log.Info("starting museum portal api",
+	log.Info("starting government portal api",
 		slog.String("env", cfg.AppEnv),
 		slog.String("version", cfg.AppVersion),
 		slog.String("addr", cfg.Addr()),

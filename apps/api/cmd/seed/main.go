@@ -8,9 +8,9 @@ import (
 	"os"
 	"strings"
 
-	"museum-portal/api/internal/modules/staff"
-	platformauth "museum-portal/api/internal/platform/auth"
-	"museum-portal/api/internal/platform/db"
+	"gov-portal/api/internal/modules/staff"
+	platformauth "gov-portal/api/internal/platform/auth"
+	"gov-portal/api/internal/platform/db"
 )
 
 type seedConfig struct {
@@ -83,7 +83,7 @@ func parseConfig(args []string, getenv func(string) string) (seedConfig, error) 
 	fs.StringVar(&cfg.databaseURL, "database-url", getenv("DATABASE_URL"), "PostgreSQL connection URL (env: DATABASE_URL)")
 	fs.StringVar(&cfg.email, "email", getenv("SEED_STAFF_EMAIL"), "Staff Member email (env: SEED_STAFF_EMAIL)")
 	fs.StringVar(&cfg.password, "password", getenv("SEED_STAFF_PASSWORD"), "Staff Member password (env: SEED_STAFF_PASSWORD)")
-	fs.StringVar(&cfg.displayName, "display-name", envOrDefault(getenv, "SEED_STAFF_DISPLAY_NAME", "Museum Administrator"), "Staff Member display name (env: SEED_STAFF_DISPLAY_NAME)")
+	fs.StringVar(&cfg.displayName, "display-name", envOrDefault(getenv, "SEED_STAFF_DISPLAY_NAME", "Portal Administrator"), "Staff Member display name (env: SEED_STAFF_DISPLAY_NAME)")
 	fs.StringVar(&cfg.role, "role", envOrDefault(getenv, "SEED_STAFF_ROLE", "administrator"), "Staff Member role (env: SEED_STAFF_ROLE)")
 	if err := fs.Parse(args); err != nil {
 		return seedConfig{}, err

@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"museum-portal/api/internal/gen/openapi"
-	"museum-portal/api/internal/modules/health"
-	"museum-portal/api/internal/platform/httpserver"
+	"gov-portal/api/internal/gen/openapi"
+	"gov-portal/api/internal/modules/health"
+	"gov-portal/api/internal/platform/httpserver"
 )
 
 type stubPinger struct {

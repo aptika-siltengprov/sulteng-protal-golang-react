@@ -9,9 +9,9 @@ import { routeTree } from '@/routeTree.gen';
 
 const baseStaff = {
 	id: '11111111-1111-1111-1111-111111111111',
-	email: 'curator@museum.org',
+	email: 'operator@gov.local',
 	displayName: 'Ada Lovelace',
-	roles: ['curator', 'editor']
+	roles: ['operator', 'editor']
 };
 
 const activeStaff = {
@@ -107,7 +107,7 @@ describe('Forced password change flows', () => {
 
 		const { router } = renderApp('/login', fetchMock);
 
-		await user.type(await screen.findByLabelText('Email'), 'curator@museum.org');
+		await user.type(await screen.findByLabelText('Email'), 'operator@gov.local');
 		await user.type(screen.getByLabelText('Password'), 'TempPass123!');
 		await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
@@ -169,7 +169,7 @@ describe('Forced password change flows', () => {
 		expect(
 			await screen.findByRole('heading', { name: 'Temporary password expired' })
 		).toBeInTheDocument();
-		expect(screen.getByText(/contact a museum administrator/i)).toBeInTheDocument();
+		expect(screen.getByText(/contact a portal administrator/i)).toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Update password' })).not.toBeInTheDocument();
 
 		await user.click(screen.getByRole('button', { name: 'Sign out' }));
@@ -191,7 +191,7 @@ describe('Forced password change flows', () => {
 			if (req.url === 'http://localhost/api/v1/auth/change-password' && req.method === 'POST') {
 				return jsonResponse(
 					{
-						type: 'https://museum-portal.local/problems/validation-error',
+						type: 'https://gov-portal.local/problems/validation-error',
 						title: 'Validation Error',
 						status: 422,
 						detail: 'new password must be different from the current password'
@@ -223,7 +223,7 @@ describe('Forced password change flows', () => {
 			if (req.url === 'http://localhost/api/v1/auth/change-password' && req.method === 'POST') {
 				return jsonResponse(
 					{
-						type: 'https://museum-portal.local/problems/unauthorized',
+						type: 'https://gov-portal.local/problems/unauthorized',
 						title: 'Unauthorized',
 						status: 401,
 						detail: 'temporary password has expired'
@@ -257,7 +257,7 @@ describe('Forced password change flows', () => {
 				if (meCalls === 1) {
 					return jsonResponse(
 						{
-							type: 'https://museum-portal.local/problems/unauthorized',
+							type: 'https://gov-portal.local/problems/unauthorized',
 							title: 'Unauthorized',
 							status: 401,
 							detail: 'Temporary password has expired. Ask an administrator to reset it.'
@@ -267,7 +267,7 @@ describe('Forced password change flows', () => {
 				}
 				return jsonResponse(
 					{
-						type: 'https://museum-portal.local/problems/unauthorized',
+						type: 'https://gov-portal.local/problems/unauthorized',
 						title: 'Unauthorized',
 						status: 401,
 						detail: 'Authentication required.'
@@ -283,7 +283,7 @@ describe('Forced password change flows', () => {
 		expect(
 			await screen.findByRole('heading', { name: 'Temporary password expired' })
 		).toBeInTheDocument();
-		expect(screen.getByText(/contact a museum administrator/i)).toBeInTheDocument();
+		expect(screen.getByText(/contact a portal administrator/i)).toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Update password' })).not.toBeInTheDocument();
 		expect(router.state.location.pathname).toBe('/change-password');
 		expect(meCalls).toBe(1);
@@ -302,7 +302,7 @@ describe('Forced password change flows', () => {
 			if (req.url === 'http://localhost/api/v1/auth/me') {
 				return jsonResponse(
 					{
-						type: 'https://museum-portal.local/problems/unauthorized',
+						type: 'https://gov-portal.local/problems/unauthorized',
 						title: 'Unauthorized',
 						status: 401,
 						detail: 'Authentication required.'
@@ -327,7 +327,7 @@ describe('Forced password change flows', () => {
 			if (req.url === 'http://localhost/api/v1/auth/me') {
 				return jsonResponse(
 					{
-						type: 'https://museum-portal.local/problems/unauthorized',
+						type: 'https://gov-portal.local/problems/unauthorized',
 						title: 'Unauthorized',
 						status: 401,
 						detail: 'Temporary password has expired. Ask an administrator to reset it.'
@@ -357,7 +357,7 @@ describe('Forced password change flows', () => {
 			if (req.url === 'http://localhost/api/v1/auth/logout' && req.method === 'POST') {
 				return jsonResponse(
 					{
-						type: 'https://museum-portal.local/problems/internal-error',
+						type: 'https://gov-portal.local/problems/internal-error',
 						title: 'Internal Server Error',
 						status: 500,
 						detail: 'Unable to sign out right now.'
@@ -450,7 +450,7 @@ describe('Profile password change flow', () => {
 			if (req.url === 'http://localhost/api/v1/auth/change-password' && req.method === 'POST') {
 				return jsonResponse(
 					{
-						type: 'https://museum-portal.local/problems/validation-error',
+						type: 'https://gov-portal.local/problems/validation-error',
 						title: 'Validation Error',
 						status: 422,
 						detail: 'current password is incorrect'
@@ -485,7 +485,7 @@ describe('Profile password change flow', () => {
 				authenticated = false;
 				return jsonResponse(
 					{
-						type: 'https://museum-portal.local/problems/unauthorized',
+						type: 'https://gov-portal.local/problems/unauthorized',
 						title: 'Unauthorized',
 						status: 401,
 						detail: 'Authentication required.'

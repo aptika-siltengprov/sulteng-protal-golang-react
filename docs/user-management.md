@@ -10,7 +10,7 @@ The **Users** tab lists active and disabled Staff Members. The **Deleted** tab o
 
 Show initials, full name, and email together in the User column. Follow with Role badges, status (Active, Disabled, or Deleted), last login (or Never), creation date, and an actions dropdown.
 
-Create and edit dialogs require a full name, a unique email, and at least one Role. Administrators can select multiple Roles from Administrator, Curator, and Editor. New Staff Members default to active and require a temporary password and confirmation.
+Create and edit dialogs require a full name, a unique email, and at least one Role. Administrators can select multiple Roles from Administrator, Operator, and Editor. New Staff Members default to active and require a temporary password and confirmation.
 
 Row actions include editing, resetting a password, disabling, enabling, and deleting. Confirm destructive actions. Administrators cannot disable or delete themselves, change their own Roles, or reset their own password through User Management. Another administrator must handle Role changes for them. Always preserve at least one active administrator.
 

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	platformauth "museum-portal/api/internal/platform/auth"
+	platformauth "gov-portal/api/internal/platform/auth"
 )
 
 type ServiceOption func(*Service)

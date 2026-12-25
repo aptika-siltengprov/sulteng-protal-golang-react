@@ -8,7 +8,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
-	"museum-portal/api/internal/gen/openapi"
+	"gov-portal/api/internal/gen/openapi"
 )
 
 // Options configures the Chi HTTP router.
@@ -44,7 +44,7 @@ func NewRouter(opts Options) http.Handler {
 		openapi.StrictHTTPServerOptions{
 			RequestErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
 				WriteProblem(w, ProblemDetails{
-					Type:     "https://museum-portal.local/problems/bad-request",
+					Type:     "https://gov-portal.local/problems/bad-request",
 					Title:    "Bad Request",
 					Status:   http.StatusBadRequest,
 					Detail:   err.Error(),
@@ -60,7 +60,7 @@ func NewRouter(opts Options) http.Handler {
 					)
 				}
 				WriteProblem(w, ProblemDetails{
-					Type:     "https://museum-portal.local/problems/internal-error",
+					Type:     "https://gov-portal.local/problems/internal-error",
 					Title:    "Internal Server Error",
 					Status:   http.StatusInternalServerError,
 					Detail:   "An unexpected error occurred.",
@@ -76,7 +76,7 @@ func NewRouter(opts Options) http.Handler {
 
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
 		WriteProblem(w, ProblemDetails{
-			Type:     "https://museum-portal.local/problems/not-found",
+			Type:     "https://gov-portal.local/problems/not-found",
 			Title:    "Not Found",
 			Status:   http.StatusNotFound,
 			Detail:   "The requested resource was not found.",

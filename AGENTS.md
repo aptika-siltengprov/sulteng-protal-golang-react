@@ -17,7 +17,7 @@ Run `make help` (source of truth: `Makefile`) for available targets.
 Use Conventional Commits: `<type>(<scope>): <imperative summary>` (omit `(<scope>)` when repo-wide).
 
 - **Types**: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `perf`, `ci`.
-- **Scopes**: `api`, `web`, `db`, `openapi`, or a module name (e.g. `exhibitions`, `auth`).
+- **Scopes**: `api`, `web`, `db`, `openapi`, or a module name (e.g. `articles`, `auth`).
 - **Subject**: lowercase imperative, no trailing period, ≤72 chars. Add a body only to explain *why*, and `Refs: <KEY>` or `Closes: <KEY>` in the footer when tied to a MeeAtWork Task.
 
 ## Reference docs

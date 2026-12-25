@@ -20,9 +20,9 @@ linters:
               desc: "domain files must not depend on HTTP"
             - pkg: "github.com/jackc/pgx/v5"
               desc: "domain files must not depend on database drivers"
-            - pkg: "museum-portal/api/internal/gen/db"
+            - pkg: "gov-portal/api/internal/gen/db"
               desc: "domain files must not depend on sqlc models"
-            - pkg: "museum-portal/api/internal/gen/openapi"
+            - pkg: "gov-portal/api/internal/gen/openapi"
               desc: "domain files must not depend on OpenAPI DTOs"
         service-purity:
           files:
@@ -33,9 +33,9 @@ linters:
               desc: "service files must not depend on HTTP"
             - pkg: "github.com/jackc/pgx/v5"
               desc: "service files must depend on repository interfaces, not database drivers"
-            - pkg: "museum-portal/api/internal/gen/openapi"
+            - pkg: "gov-portal/api/internal/gen/openapi"
               desc: "service files must not depend on OpenAPI DTOs"
-            - pkg: "museum-portal/api/internal/gen/db"
+            - pkg: "gov-portal/api/internal/gen/db"
               desc: "service files must depend on repository interfaces, not sqlc directly"
   exclusions:
     paths:

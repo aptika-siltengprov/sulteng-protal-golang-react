@@ -88,7 +88,7 @@ export function LoginForm({ client = defaultApiClient, onSuccess }: LoginFormPro
 						name="email"
 						type="email"
 						autoComplete="email"
-						placeholder="curator@museum.org"
+						placeholder="operator@gov.local"
 						value={email}
 						onChange={(e) => {
 							setEmail(e.target.value);

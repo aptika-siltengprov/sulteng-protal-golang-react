@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"museum-portal/api/internal/gen/openapi"
-	"museum-portal/api/internal/platform/httpserver"
+	"gov-portal/api/internal/gen/openapi"
+	"gov-portal/api/internal/platform/httpserver"
 )
 
 type stubStrictServer struct{}
@@ -85,7 +85,7 @@ func assertForbiddenProblem(t *testing.T, rec *httptest.ResponseRecorder, expect
 
 	var problem httpserver.ProblemDetails
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &problem))
-	assert.Equal(t, "https://museum-portal.local/problems/forbidden", problem.Type)
+	assert.Equal(t, "https://gov-portal.local/problems/forbidden", problem.Type)
 	assert.Equal(t, "Forbidden", problem.Title)
 	assert.Equal(t, http.StatusForbidden, problem.Status)
 	assert.Equal(t, "Cross-origin request blocked.", problem.Detail)
@@ -94,7 +94,7 @@ func assertForbiddenProblem(t *testing.T, rec *httptest.ResponseRecorder, expect
 
 func TestCSRF_BlocksCrossSitePost(t *testing.T) {
 	router := newCSRFRouter()
-	req := httptest.NewRequest(http.MethodPost, "http://museum.local/api/v1/auth/logout", nil)
+	req := httptest.NewRequest(http.MethodPost, "http://gov.local/api/v1/auth/logout", nil)
 	req.Header.Set("Sec-Fetch-Site", "cross-site")
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, req)
@@ -104,7 +104,7 @@ func TestCSRF_BlocksCrossSitePost(t *testing.T) {
 
 func TestCSRF_BlocksMismatchedOriginPost(t *testing.T) {
 	router := newCSRFRouter()
-	req := httptest.NewRequest(http.MethodPost, "http://museum.local/api/v1/auth/logout", nil)
+	req := httptest.NewRequest(http.MethodPost, "http://gov.local/api/v1/auth/logout", nil)
 	req.Header.Set("Origin", "https://evil.example")
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, req)
@@ -114,9 +114,9 @@ func TestCSRF_BlocksMismatchedOriginPost(t *testing.T) {
 
 func TestCSRF_AllowsSameOriginPost(t *testing.T) {
 	router := newCSRFRouter()
-	req := httptest.NewRequest(http.MethodPost, "http://museum.local/api/v1/auth/logout", nil)
+	req := httptest.NewRequest(http.MethodPost, "http://gov.local/api/v1/auth/logout", nil)
 	req.Header.Set("Sec-Fetch-Site", "same-origin")
-	req.Header.Set("Origin", "http://museum.local")
+	req.Header.Set("Origin", "http://gov.local")
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, req)
 
@@ -125,7 +125,7 @@ func TestCSRF_AllowsSameOriginPost(t *testing.T) {
 
 func TestCSRF_AllowsPostWithoutOriginOrSecFetchSite(t *testing.T) {
 	router := newCSRFRouter()
-	req := httptest.NewRequest(http.MethodPost, "http://museum.local/api/v1/auth/logout", nil)
+	req := httptest.NewRequest(http.MethodPost, "http://gov.local/api/v1/auth/logout", nil)
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, req)
 
@@ -136,7 +136,7 @@ func TestCSRF_AllowsSafeMethodsFromCrossSite(t *testing.T) {
 	router := newCSRFRouter()
 	for _, method := range []string{http.MethodGet, http.MethodHead, http.MethodOptions} {
 		t.Run(method, func(t *testing.T) {
-			req := httptest.NewRequest(method, "http://museum.local/api/v1/health", nil)
+			req := httptest.NewRequest(method, "http://gov.local/api/v1/health", nil)
 			req.Header.Set("Sec-Fetch-Site", "cross-site")
 			rec := httptest.NewRecorder()
 			router.ServeHTTP(rec, req)
@@ -150,7 +150,7 @@ func TestCSRF_BlocksCrossOriginMutatingMethods(t *testing.T) {
 	router := newCSRFRouter()
 	for _, method := range []string{http.MethodPut, http.MethodPatch, http.MethodDelete} {
 		t.Run(method, func(t *testing.T) {
-			req := httptest.NewRequest(method, "http://museum.local/api/v1/resource", nil)
+			req := httptest.NewRequest(method, "http://gov.local/api/v1/resource", nil)
 			req.Header.Set("Sec-Fetch-Site", "cross-site")
 			rec := httptest.NewRecorder()
 			router.ServeHTTP(rec, req)

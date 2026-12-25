@@ -1,4 +1,4 @@
-module museum-portal/api
+module gov-portal/api
 
 go 1.25.0
 

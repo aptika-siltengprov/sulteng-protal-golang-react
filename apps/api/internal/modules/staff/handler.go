@@ -9,8 +9,8 @@ import (
 	"github.com/alexedwards/scs/v2"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	"museum-portal/api/internal/gen/openapi"
-	platformsession "museum-portal/api/internal/platform/session"
+	"gov-portal/api/internal/gen/openapi"
+	platformsession "gov-portal/api/internal/platform/session"
 )
 
 type HandlerOption func(*Handler)
@@ -517,27 +517,27 @@ func isConflictError(err error) bool {
 }
 
 func unauthorizedProblem() openapi.ProblemDetails {
-	return newProblem(401, "https://museum-portal.local/problems/unauthorized", "Unauthorized", "Authentication required.", "")
+	return newProblem(401, "https://gov-portal.local/problems/unauthorized", "Unauthorized", "Authentication required.", "")
 }
 
 func forbiddenProblem() openapi.ProblemDetails {
-	return newProblem(403, "https://museum-portal.local/problems/forbidden", "Forbidden", "Administrator access required.", "")
+	return newProblem(403, "https://gov-portal.local/problems/forbidden", "Forbidden", "Administrator access required.", "")
 }
 
 func passwordChangeRequiredProblem() openapi.ProblemDetails {
-	return newProblem(403, "https://museum-portal.local/problems/password-change-required", "Password Change Required", "Password change required before accessing this resource.", "")
+	return newProblem(403, "https://gov-portal.local/problems/password-change-required", "Password Change Required", "Password change required before accessing this resource.", "")
 }
 
 func validationProblem(detail, instance string) openapi.ProblemDetails {
-	return newProblem(422, "https://museum-portal.local/problems/validation-error", "Unprocessable Entity", detail, instance)
+	return newProblem(422, "https://gov-portal.local/problems/validation-error", "Unprocessable Entity", detail, instance)
 }
 
 func notFoundProblem(instance string) openapi.ProblemDetails {
-	return newProblem(404, "https://museum-portal.local/problems/not-found", "Not Found", "Staff Member not found.", instance)
+	return newProblem(404, "https://gov-portal.local/problems/not-found", "Not Found", "Staff Member not found.", instance)
 }
 
 func conflictProblem(detail, instance string) openapi.ProblemDetails {
-	return newProblem(409, "https://museum-portal.local/problems/conflict", "Conflict", detail, instance)
+	return newProblem(409, "https://gov-portal.local/problems/conflict", "Conflict", detail, instance)
 }
 
 func newProblem(status int32, problemType, title, detail, instance string) openapi.ProblemDetails {

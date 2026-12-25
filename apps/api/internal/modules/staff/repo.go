@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	gendb "museum-portal/api/internal/gen/db"
+	gendb "gov-portal/api/internal/gen/db"
 )
 
 type txBeginner interface {

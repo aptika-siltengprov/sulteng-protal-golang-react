@@ -15,12 +15,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"museum-portal/api/internal/gen/openapi"
-	"museum-portal/api/internal/modules/auth"
-	"museum-portal/api/internal/modules/staff"
-	platformauth "museum-portal/api/internal/platform/auth"
-	"museum-portal/api/internal/platform/db/dbtest"
-	"museum-portal/api/internal/platform/httpserver"
+	"gov-portal/api/internal/gen/openapi"
+	"gov-portal/api/internal/modules/auth"
+	"gov-portal/api/internal/modules/staff"
+	platformauth "gov-portal/api/internal/platform/auth"
+	"gov-portal/api/internal/platform/db/dbtest"
+	"gov-portal/api/internal/platform/httpserver"
 )
 
 type authRepoAdapter struct {
@@ -94,7 +94,7 @@ func setupStaffTestServer(t *testing.T) (http.Handler, pgx.Tx, func(email, role 
 
 	sm := scs.New()
 	sm.Lifetime = 24 * time.Hour
-	sm.Cookie.Name = "museum_session"
+	sm.Cookie.Name = "gov_session"
 	sm.Cookie.HttpOnly = true
 	sm.Cookie.SameSite = http.SameSiteLaxMode
 	sm.Cookie.Persist = false
@@ -207,18 +207,18 @@ func doJSON(router http.Handler, method, path string, body any, cookies ...*http
 
 func TestStaffAPI_AuthRBACAndCSRF(t *testing.T) {
 	router, _, seedAndLogin := setupStaffTestServer(t)
-	_, curatorCookie := seedAndLogin("http-curator-rbac@museum.org", staff.RoleCurator)
-	_, adminCookie := seedAndLogin("http-admin-rbac@museum.org", staff.RoleAdministrator)
+	_, operatorCookie := seedAndLogin("http-operator-rbac@gov.local", staff.RoleOperator)
+	_, adminCookie := seedAndLogin("http-admin-rbac@gov.local", staff.RoleAdministrator)
 
 	unauthRec := doJSON(router, http.MethodGet, "/api/v1/staff-members", nil)
 	assert.Equal(t, http.StatusUnauthorized, unauthRec.Code)
 	assert.Contains(t, unauthRec.Header().Get("Content-Type"), httpserver.ProblemJSONContentType)
 
-	forbRec := doJSON(router, http.MethodGet, "/api/v1/staff-members", nil, curatorCookie)
+	forbRec := doJSON(router, http.MethodGet, "/api/v1/staff-members", nil, operatorCookie)
 	assert.Equal(t, http.StatusForbidden, forbRec.Code)
 	assert.Contains(t, forbRec.Header().Get("Content-Type"), httpserver.ProblemJSONContentType)
 
-	req := httptest.NewRequest(http.MethodPost, "http://museum.local/api/v1/staff-members", bytes.NewReader([]byte(`{"displayName":"X","email":"x@museum.org","roles":["editor"]}`)))
+	req := httptest.NewRequest(http.MethodPost, "http://gov.local/api/v1/staff-members", bytes.NewReader([]byte(`{"displayName":"X","email":"x@gov.local","roles":["editor"]}`)))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Sec-Fetch-Site", "cross-site")
 	req.AddCookie(adminCookie)
@@ -230,11 +230,11 @@ func TestStaffAPI_AuthRBACAndCSRF(t *testing.T) {
 func TestStaffAPI_CreateListDetailPaginationAndValidation(t *testing.T) {
 	router, tx, seedAndLogin := setupStaffTestServer(t)
 	tag := fmt.Sprintf("api-%d", time.Now().UnixNano())
-	admin, adminCookie := seedAndLogin(tag+"-admin@museum.org", staff.RoleAdministrator)
+	admin, adminCookie := seedAndLogin(tag+"-admin@gov.local", staff.RoleAdministrator)
 
 	badRec := doJSON(router, http.MethodPost, "/api/v1/staff-members", map[string]any{
 		"displayName": "No Roles",
-		"email":       tag + "-bad@museum.org",
+		"email":       tag + "-bad@gov.local",
 		"roles":       []string{},
 	}, adminCookie)
 	assert.Equal(t, http.StatusUnprocessableEntity, badRec.Code)
@@ -246,7 +246,7 @@ func TestStaffAPI_CreateListDetailPaginationAndValidation(t *testing.T) {
 	for i := 1; i <= 11; i++ {
 		rec := doJSON(router, http.MethodPost, "/api/v1/staff-members", map[string]any{
 			"displayName":       fmt.Sprintf("%s User %02d", tag, i),
-			"email":             fmt.Sprintf("%s-u%02d@museum.org", tag, i),
+			"email":             fmt.Sprintf("%s-u%02d@gov.local", tag, i),
 			"roles":             []string{staff.RoleEditor},
 			"temporaryPassword": "TempPass123",
 		}, adminCookie)
@@ -280,7 +280,7 @@ func TestStaffAPI_CreateListDetailPaginationAndValidation(t *testing.T) {
 	dupRec := doJSON(router, http.MethodPost, "/api/v1/staff-members", map[string]any{
 		"displayName":       "Dup User",
 		"email":             string(lastCreated.Email),
-		"roles":             []string{staff.RoleCurator},
+		"roles":             []string{staff.RoleOperator},
 		"temporaryPassword": "TempPass123",
 	}, adminCookie)
 	assert.Equal(t, http.StatusConflict, dupRec.Code)
@@ -289,8 +289,8 @@ func TestStaffAPI_CreateListDetailPaginationAndValidation(t *testing.T) {
 func TestStaffAPI_SelfActionGuardsAndSessionInvalidation(t *testing.T) {
 	router, _, seedAndLogin := setupStaffTestServer(t)
 	tag := fmt.Sprintf("sess-%d", time.Now().UnixNano())
-	admin, adminCookie := seedAndLogin(tag+"-admin@museum.org", staff.RoleAdministrator)
-	target, targetCookie := seedAndLogin(tag+"-target@museum.org", staff.RoleEditor)
+	admin, adminCookie := seedAndLogin(tag+"-admin@gov.local", staff.RoleAdministrator)
+	target, targetCookie := seedAndLogin(tag+"-target@gov.local", staff.RoleEditor)
 
 	selfDisable := doJSON(router, http.MethodPost, "/api/v1/staff-members/"+admin.ID+"/disable", nil, adminCookie)
 	assert.Equal(t, http.StatusConflict, selfDisable.Code)
@@ -299,7 +299,7 @@ func TestStaffAPI_SelfActionGuardsAndSessionInvalidation(t *testing.T) {
 	assert.Equal(t, http.StatusConflict, selfDelete.Code)
 
 	selfRole := doJSON(router, http.MethodPatch, "/api/v1/staff-members/"+admin.ID, map[string]any{
-		"roles": []string{staff.RoleCurator},
+		"roles": []string{staff.RoleOperator},
 	}, adminCookie)
 	assert.Equal(t, http.StatusConflict, selfRole.Code)
 
@@ -311,28 +311,28 @@ func TestStaffAPI_SelfActionGuardsAndSessionInvalidation(t *testing.T) {
 	assert.Equal(t, http.StatusOK, meAfterName.Code)
 
 	emailEdit := doJSON(router, http.MethodPatch, "/api/v1/staff-members/"+target.ID, map[string]any{
-		"email": tag + "-changed@museum.org",
+		"email": tag + "-changed@gov.local",
 	}, adminCookie)
 	require.Equal(t, http.StatusOK, emailEdit.Code)
 	meAfterEmail := doJSON(router, http.MethodGet, "/api/v1/auth/me", nil, targetCookie)
 	assert.Equal(t, http.StatusUnauthorized, meAfterEmail.Code)
 
 	loginRec := doJSON(router, http.MethodPost, "/api/v1/auth/login", map[string]any{
-		"email":    tag + "-changed@museum.org",
+		"email":    tag + "-changed@gov.local",
 		"password": "StrongPass123!",
 	})
 	require.Equal(t, http.StatusOK, loginRec.Code)
 	targetCookie = loginRec.Result().Cookies()[0]
 
 	roleEdit := doJSON(router, http.MethodPatch, "/api/v1/staff-members/"+target.ID, map[string]any{
-		"roles": []string{staff.RoleCurator},
+		"roles": []string{staff.RoleOperator},
 	}, adminCookie)
 	require.Equal(t, http.StatusOK, roleEdit.Code)
 	meAfterRole := doJSON(router, http.MethodGet, "/api/v1/auth/me", nil, targetCookie)
 	assert.Equal(t, http.StatusUnauthorized, meAfterRole.Code)
 
 	loginRec = doJSON(router, http.MethodPost, "/api/v1/auth/login", map[string]any{
-		"email":    tag + "-changed@museum.org",
+		"email":    tag + "-changed@gov.local",
 		"password": "StrongPass123!",
 	})
 	require.Equal(t, http.StatusOK, loginRec.Code)
@@ -359,7 +359,7 @@ func TestStaffAPI_SelfActionGuardsAndSessionInvalidation(t *testing.T) {
 	require.NoError(t, json.Unmarshal(restoreRec.Body.Bytes(), &restored))
 	assert.Equal(t, openapi.Disabled, restored.Status)
 	assert.True(t, restored.ResetRequiredBeforeEnable)
-	assert.Equal(t, []openapi.StaffRole{openapi.Curator}, restored.Roles)
+	assert.Equal(t, []openapi.StaffRole{openapi.Operator}, restored.Roles)
 
 	enableRec := doJSON(router, http.MethodPost, "/api/v1/staff-members/"+target.ID+"/enable", nil, adminCookie)
 	assert.Equal(t, http.StatusConflict, enableRec.Code)

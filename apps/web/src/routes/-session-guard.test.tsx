@@ -9,9 +9,9 @@ import { routeTree } from '@/routeTree.gen';
 
 const activeStaff = {
 	id: '11111111-1111-1111-1111-111111111111',
-	email: 'curator@museum.org',
+	email: 'operator@gov.local',
 	displayName: 'Ada Lovelace',
-	roles: ['curator', 'editor']
+	roles: ['operator', 'editor']
 };
 
 function jsonResponse(body: unknown, status = 200) {
@@ -29,7 +29,7 @@ function createUnauthenticatedFetchMock() {
 		if (req.url === 'http://localhost/api/v1/auth/me') {
 			return jsonResponse(
 				{
-					type: 'https://museum-portal.local/problems/unauthorized',
+					type: 'https://gov-portal.local/problems/unauthorized',
 					title: 'Unauthorized',
 					status: 401,
 					detail: 'Authentication required.'
@@ -67,7 +67,7 @@ function createLoginFlowFetchMock() {
 }
 
 async function submitLoginCredentials(user: ReturnType<typeof userEvent.setup>) {
-	await user.type(await screen.findByLabelText('Email'), 'curator@museum.org');
+	await user.type(await screen.findByLabelText('Email'), 'operator@gov.local');
 	await user.type(screen.getByLabelText('Password'), 'SecretPass123!');
 	await user.click(screen.getByRole('button', { name: 'Sign in' }));
 }
@@ -210,8 +210,8 @@ describe('Auth session guard and sign-out', () => {
 		const { router, queryClient } = renderApp('/admin', fetchMock);
 
 		expect(await screen.findByRole('main')).toHaveTextContent('Ada Lovelace');
-		expect(screen.getByRole('main')).toHaveTextContent('curator@museum.org');
-		expect(screen.getByText('curator')).toBeInTheDocument();
+		expect(screen.getByRole('main')).toHaveTextContent('operator@gov.local');
+		expect(screen.getByText('operator')).toBeInTheDocument();
 		expect(screen.getByText('editor')).toBeInTheDocument();
 
 		await user.click(screen.getByRole('button', { name: 'Sign out' }));
@@ -250,7 +250,7 @@ describe('Forgot password navigation', () => {
 			expect(router.state.location.pathname).toBe('/forgot-password');
 		});
 		expect(await screen.findByRole('heading', { name: 'Forgot password?' })).toBeInTheDocument();
-		expect(screen.getByText(/contact a museum administrator/i)).toBeInTheDocument();
+		expect(screen.getByText(/contact a portal administrator/i)).toBeInTheDocument();
 
 		const backLink = screen.getByRole('link', { name: /back to sign in/i });
 		await user.click(backLink);

@@ -4,8 +4,8 @@ import { resolveSafeRedirect } from './model';
 describe('resolveSafeRedirect', () => {
 	it('accepts safe relative paths', () => {
 		expect(resolveSafeRedirect('/admin')).toBe('/admin');
-		expect(resolveSafeRedirect('/admin/exhibitions?page=2')).toBe('/admin/exhibitions?page=2');
-		expect(resolveSafeRedirect('/admin/artifacts#details')).toBe('/admin/artifacts#details');
+		expect(resolveSafeRedirect('/admin/articles?page=2')).toBe('/admin/articles?page=2');
+		expect(resolveSafeRedirect('/admin/events#details')).toBe('/admin/events#details');
 	});
 
 	it('falls back to /admin for empty or unsafe redirect values', () => {

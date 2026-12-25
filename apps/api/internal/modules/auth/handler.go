@@ -9,8 +9,8 @@ import (
 	"github.com/alexedwards/scs/v2"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	"museum-portal/api/internal/gen/openapi"
-	platformsession "museum-portal/api/internal/platform/session"
+	"gov-portal/api/internal/gen/openapi"
+	platformsession "gov-portal/api/internal/platform/session"
 )
 
 const (
@@ -283,7 +283,7 @@ func toStaffMemberResponse(record StaffRecord) (openapi.StaffMember, error) {
 
 func unauthorizedProblem(detail, instance string) openapi.ProblemDetails {
 	return openapi.ProblemDetails{
-		Type:     "https://museum-portal.local/problems/unauthorized",
+		Type:     "https://gov-portal.local/problems/unauthorized",
 		Title:    "Unauthorized",
 		Status:   401,
 		Detail:   &detail,
@@ -293,7 +293,7 @@ func unauthorizedProblem(detail, instance string) openapi.ProblemDetails {
 
 func validationProblem(detail, instance string) openapi.ProblemDetails {
 	return openapi.ProblemDetails{
-		Type:     "https://museum-portal.local/problems/validation-error",
+		Type:     "https://gov-portal.local/problems/validation-error",
 		Title:    "Unprocessable Entity",
 		Status:   422,
 		Detail:   &detail,

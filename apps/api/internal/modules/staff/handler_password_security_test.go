@@ -14,12 +14,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"museum-portal/api/internal/gen/openapi"
-	"museum-portal/api/internal/modules/auth"
-	"museum-portal/api/internal/modules/staff"
-	platformauth "museum-portal/api/internal/platform/auth"
-	"museum-portal/api/internal/platform/db/dbtest"
-	"museum-portal/api/internal/platform/httpserver"
+	"gov-portal/api/internal/gen/openapi"
+	"gov-portal/api/internal/modules/auth"
+	"gov-portal/api/internal/modules/staff"
+	platformauth "gov-portal/api/internal/platform/auth"
+	"gov-portal/api/internal/platform/db/dbtest"
+	"gov-portal/api/internal/platform/httpserver"
 )
 
 type clockFixture struct {
@@ -49,7 +49,7 @@ func setupPasswordSecurityServer(t *testing.T) (http.Handler, *clockFixture, *st
 
 	sm := scs.New()
 	sm.Lifetime = 720 * time.Hour
-	sm.Cookie.Name = "museum_session"
+	sm.Cookie.Name = "gov_session"
 	sm.Cookie.HttpOnly = true
 	sm.Cookie.SameSite = http.SameSiteLaxMode
 	sm.Cookie.Persist = false
@@ -95,7 +95,7 @@ func setupPasswordSecurityServer(t *testing.T) (http.Handler, *clockFixture, *st
 func TestPasswordPolicyBoundaries_Create(t *testing.T) {
 	router, _, _, seedAndLogin := setupPasswordSecurityServer(t)
 	tag := fmt.Sprintf("policy-%d", time.Now().UnixNano())
-	_, adminCookie := seedAndLogin(tag+"-admin@museum.org", "AdminPass123", staff.RoleAdministrator)
+	_, adminCookie := seedAndLogin(tag+"-admin@gov.local", "AdminPass123", staff.RoleAdministrator)
 
 	cases := []struct {
 		name     string
@@ -116,7 +116,7 @@ func TestPasswordPolicyBoundaries_Create(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := doJSON(router, http.MethodPost, "/api/v1/staff-members", map[string]any{
 				"displayName":       "Policy User",
-				"email":             fmt.Sprintf("%s-u%d@museum.org", tag, i),
+				"email":             fmt.Sprintf("%s-u%d@gov.local", tag, i),
 				"roles":             []string{staff.RoleEditor},
 				"temporaryPassword": tc.password,
 			}, adminCookie)
@@ -131,11 +131,11 @@ func TestPasswordPolicyBoundaries_Create(t *testing.T) {
 func TestTempPasswordLifecycle_RestrictionsExpiryReissueAndForcedChange(t *testing.T) {
 	router, clock, repo, seedAndLogin := setupPasswordSecurityServer(t)
 	tag := fmt.Sprintf("temp-%d", time.Now().UnixNano())
-	_, adminCookie := seedAndLogin(tag+"-admin@museum.org", "AdminPass123", staff.RoleAdministrator)
+	_, adminCookie := seedAndLogin(tag+"-admin@gov.local", "AdminPass123", staff.RoleAdministrator)
 
 	createRec := doJSON(router, http.MethodPost, "/api/v1/staff-members", map[string]any{
 		"displayName":       "Temp Admin",
-		"email":             tag + "-newadmin@museum.org",
+		"email":             tag + "-newadmin@gov.local",
 		"roles":             []string{staff.RoleAdministrator},
 		"temporaryPassword": "TempPassword1",
 	}, adminCookie)
@@ -147,7 +147,7 @@ func TestTempPasswordLifecycle_RestrictionsExpiryReissueAndForcedChange(t *testi
 	assert.Equal(t, clock.Now().Add(24*time.Hour), created.TempPasswordExpiresAt.UTC())
 
 	loginRec := doJSON(router, http.MethodPost, "/api/v1/auth/login", map[string]any{
-		"email":        tag + "-newadmin@museum.org",
+		"email":        tag + "-newadmin@gov.local",
 		"password":     "TempPassword1",
 		"stayLoggedIn": true,
 	})
@@ -174,7 +174,7 @@ func TestTempPasswordLifecycle_RestrictionsExpiryReissueAndForcedChange(t *testi
 	require.Equal(t, http.StatusForbidden, blockedRec.Code)
 	var problem openapi.ProblemDetails
 	require.NoError(t, json.Unmarshal(blockedRec.Body.Bytes(), &problem))
-	assert.Equal(t, "https://museum-portal.local/problems/password-change-required", problem.Type)
+	assert.Equal(t, "https://gov-portal.local/problems/password-change-required", problem.Type)
 
 	reuseRec := doJSON(router, http.MethodPost, "/api/v1/auth/change-password", map[string]any{
 		"newPassword": "TempPassword1",
@@ -189,7 +189,7 @@ func TestTempPasswordLifecycle_RestrictionsExpiryReissueAndForcedChange(t *testi
 	clock.Advance(24 * time.Hour)
 
 	expiredLogin := doJSON(router, http.MethodPost, "/api/v1/auth/login", map[string]any{
-		"email":    tag + "-newadmin@museum.org",
+		"email":    tag + "-newadmin@gov.local",
 		"password": "TempPassword1",
 	})
 	require.Equal(t, http.StatusUnauthorized, expiredLogin.Code)
@@ -199,22 +199,22 @@ func TestTempPasswordLifecycle_RestrictionsExpiryReissueAndForcedChange(t *testi
 	require.Equal(t, http.StatusUnauthorized, expiredMe.Code)
 	assert.Contains(t, expiredMe.Body.String(), "Temporary password has expired")
 
-	adminResetCookie := seedFreshSession(t, router, tag+"-admin@museum.org", "AdminPass123")
+	adminResetCookie := seedFreshSession(t, router, tag+"-admin@gov.local", "AdminPass123")
 	reissueRec := doJSON(router, http.MethodPost, "/api/v1/staff-members/"+created.Id.String()+"/reset-password", map[string]any{
 		"temporaryPassword": "TempPassword2",
 	}, adminResetCookie)
 	require.Equal(t, http.StatusOK, reissueRec.Code)
 
 	login2 := doJSON(router, http.MethodPost, "/api/v1/auth/login", map[string]any{
-		"email":    tag + "-newadmin@museum.org",
+		"email":    tag + "-newadmin@gov.local",
 		"password": "TempPassword2",
 	})
 	require.Equal(t, http.StatusOK, login2.Code)
 	tempCookie2 := login2.Result().Cookies()[0]
 
-	otherTempCookie := seedFreshSession(t, router, tag+"-newadmin@museum.org", "TempPassword2")
+	otherTempCookie := seedFreshSession(t, router, tag+"-newadmin@gov.local", "TempPassword2")
 
-	logoutCookie := seedFreshSession(t, router, tag+"-newadmin@museum.org", "TempPassword2")
+	logoutCookie := seedFreshSession(t, router, tag+"-newadmin@gov.local", "TempPassword2")
 	logoutRec := doJSON(router, http.MethodPost, "/api/v1/auth/logout", nil, logoutCookie)
 	assert.Equal(t, http.StatusNoContent, logoutRec.Code)
 
@@ -235,19 +235,19 @@ func TestTempPasswordLifecycle_RestrictionsExpiryReissueAndForcedChange(t *testi
 func TestForcedPasswordChange_ResetsSessionExpiryCap(t *testing.T) {
 	router, clock, _, seedAndLogin := setupPasswordSecurityServer(t)
 	tag := fmt.Sprintf("expiry-reset-%d", time.Now().UnixNano())
-	_, adminCookie := seedAndLogin(tag+"-admin@museum.org", "AdminPass123", staff.RoleAdministrator)
+	_, adminCookie := seedAndLogin(tag+"-admin@gov.local", "AdminPass123", staff.RoleAdministrator)
 
 	createRec := doJSON(router, http.MethodPost, "/api/v1/staff-members", map[string]any{
 		"displayName":       "Expiring Temp User",
-		"email":             tag + "-user@museum.org",
-		"roles":             []string{staff.RoleCurator},
+		"email":             tag + "-user@gov.local",
+		"roles":             []string{staff.RoleOperator},
 		"temporaryPassword": "TempPassword1",
 	}, adminCookie)
 	require.Equal(t, http.StatusCreated, createRec.Code)
 
 	// Log in 10 minutes before the temporary password expires so login caps SessionExpiresAtKey to TempPasswordExpiresAt.
 	clock.Advance(23*time.Hour + 50*time.Minute)
-	tempCookie := seedFreshSession(t, router, tag+"-user@museum.org", "TempPassword1")
+	tempCookie := seedFreshSession(t, router, tag+"-user@gov.local", "TempPassword1")
 
 	changeRec := doJSON(router, http.MethodPost, "/api/v1/auth/change-password", map[string]any{
 		"newPassword": "PermanentPassword9",
@@ -262,10 +262,10 @@ func TestForcedPasswordChange_ResetsSessionExpiryCap(t *testing.T) {
 func TestPasswordEndpoints_RejectCrossSiteCSRF(t *testing.T) {
 	router, _, _, seedAndLogin := setupPasswordSecurityServer(t)
 	tag := fmt.Sprintf("csrf-%d", time.Now().UnixNano())
-	_, adminCookie := seedAndLogin(tag+"-admin@museum.org", "AdminPass123", staff.RoleAdministrator)
-	target, targetCookie := seedAndLogin(tag+"-target@museum.org", "TargetPass1", staff.RoleEditor)
+	_, adminCookie := seedAndLogin(tag+"-admin@gov.local", "AdminPass123", staff.RoleAdministrator)
+	target, targetCookie := seedAndLogin(tag+"-target@gov.local", "TargetPass1", staff.RoleEditor)
 
-	changeReq := httptest.NewRequest(http.MethodPost, "http://museum.local/api/v1/auth/change-password", bytes.NewReader([]byte(`{"currentPassword":"TargetPass1","newPassword":"NewPassword2"}`)))
+	changeReq := httptest.NewRequest(http.MethodPost, "http://gov.local/api/v1/auth/change-password", bytes.NewReader([]byte(`{"currentPassword":"TargetPass1","newPassword":"NewPassword2"}`)))
 	changeReq.Header.Set("Content-Type", "application/json")
 	changeReq.Header.Set("Sec-Fetch-Site", "cross-site")
 	changeReq.AddCookie(targetCookie)
@@ -273,7 +273,7 @@ func TestPasswordEndpoints_RejectCrossSiteCSRF(t *testing.T) {
 	router.ServeHTTP(changeRec, changeReq)
 	assert.Equal(t, http.StatusForbidden, changeRec.Code)
 
-	resetReq := httptest.NewRequest(http.MethodPost, "http://museum.local/api/v1/staff-members/"+target.ID+"/reset-password", bytes.NewReader([]byte(`{"temporaryPassword":"TempResetPass1"}`)))
+	resetReq := httptest.NewRequest(http.MethodPost, "http://gov.local/api/v1/staff-members/"+target.ID+"/reset-password", bytes.NewReader([]byte(`{"temporaryPassword":"TempResetPass1"}`)))
 	resetReq.Header.Set("Content-Type", "application/json")
 	resetReq.Header.Set("Sec-Fetch-Site", "cross-site")
 	resetReq.AddCookie(adminCookie)
@@ -285,8 +285,8 @@ func TestPasswordEndpoints_RejectCrossSiteCSRF(t *testing.T) {
 func TestPersonalPasswordChange_MultiDeviceRevocation(t *testing.T) {
 	router, _, _, seedAndLogin := setupPasswordSecurityServer(t)
 	tag := fmt.Sprintf("personal-%d", time.Now().UnixNano())
-	_, deviceA := seedAndLogin(tag+"-user@museum.org", "InitialPass1", staff.RoleCurator)
-	deviceB := seedFreshSession(t, router, tag+"-user@museum.org", "InitialPass1")
+	_, deviceA := seedAndLogin(tag+"-user@gov.local", "InitialPass1", staff.RoleOperator)
+	deviceB := seedFreshSession(t, router, tag+"-user@gov.local", "InitialPass1")
 
 	missingRec := doJSON(router, http.MethodPost, "/api/v1/auth/change-password", map[string]any{
 		"newPassword": "NewPassword2",
@@ -315,13 +315,13 @@ func TestPersonalPasswordChange_MultiDeviceRevocation(t *testing.T) {
 	assert.Equal(t, http.StatusUnauthorized, doJSON(router, http.MethodGet, "/api/v1/auth/me", nil, deviceB).Code)
 
 	oldLogin := doJSON(router, http.MethodPost, "/api/v1/auth/login", map[string]any{
-		"email":    tag + "-user@museum.org",
+		"email":    tag + "-user@gov.local",
 		"password": "InitialPass1",
 	})
 	assert.Equal(t, http.StatusUnauthorized, oldLogin.Code)
 
 	newLogin := doJSON(router, http.MethodPost, "/api/v1/auth/login", map[string]any{
-		"email":    tag + "-user@museum.org",
+		"email":    tag + "-user@gov.local",
 		"password": "NewPassword2",
 	})
 	assert.Equal(t, http.StatusOK, newLogin.Code)
@@ -330,9 +330,9 @@ func TestPersonalPasswordChange_MultiDeviceRevocation(t *testing.T) {
 func TestAdminPasswordReset_SelfResetAndRevokesAllSessionsAcrossReactivation(t *testing.T) {
 	router, _, _, seedAndLogin := setupPasswordSecurityServer(t)
 	tag := fmt.Sprintf("reset-%d", time.Now().UnixNano())
-	admin, adminCookie := seedAndLogin(tag+"-admin@museum.org", "AdminPass123", staff.RoleAdministrator)
-	target, deviceA := seedAndLogin(tag+"-target@museum.org", "TargetPass1", staff.RoleEditor)
-	deviceB := seedFreshSession(t, router, tag+"-target@museum.org", "TargetPass1")
+	admin, adminCookie := seedAndLogin(tag+"-admin@gov.local", "AdminPass123", staff.RoleAdministrator)
+	target, deviceA := seedAndLogin(tag+"-target@gov.local", "TargetPass1", staff.RoleEditor)
+	deviceB := seedFreshSession(t, router, tag+"-target@gov.local", "TargetPass1")
 
 	selfReset := doJSON(router, http.MethodPost, "/api/v1/staff-members/"+admin.ID+"/reset-password", map[string]any{
 		"temporaryPassword": "NewAdminPass1",

@@ -10,7 +10,7 @@ import (
 
 const (
 	RoleAdministrator = "administrator"
-	RoleCurator       = "curator"
+	RoleOperator      = "operator"
 	RoleEditor        = "editor"
 
 	StatusActive   = "active"
@@ -151,7 +151,7 @@ func NormalizeEmail(email string) string {
 
 func IsValidRole(role string) bool {
 	switch role {
-	case RoleAdministrator, RoleCurator, RoleEditor:
+	case RoleAdministrator, RoleOperator, RoleEditor:
 		return true
 	default:
 		return false
@@ -167,7 +167,7 @@ func NormalizeRoles(roles []string) ([]string, error) {
 	for _, r := range roles {
 		norm := strings.ToLower(strings.TrimSpace(r))
 		if !IsValidRole(norm) {
-			return nil, ValidationError{Detail: "Roles must be administrator, curator, or editor."}
+			return nil, ValidationError{Detail: "Roles must be administrator, operator, or editor."}
 		}
 		if _, ok := seen[norm]; ok {
 			continue

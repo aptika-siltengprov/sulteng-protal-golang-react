@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	platformauth "museum-portal/api/internal/platform/auth"
+	platformauth "gov-portal/api/internal/platform/auth"
 )
 
 type ServiceOption func(*Service)
@@ -82,7 +82,7 @@ func (s *Service) AuthenticateAdmin(ctx context.Context, staffID string, session
 func (s *Service) List(ctx context.Context, filter ListFilter) (ListResult, error) {
 	role := strings.ToLower(strings.TrimSpace(filter.Role))
 	if role != "" && !IsValidRole(role) {
-		return ListResult{}, ValidationError{Detail: "Role filter must be administrator, curator, or editor."}
+		return ListResult{}, ValidationError{Detail: "Role filter must be administrator, operator, or editor."}
 	}
 
 	status := strings.ToLower(strings.TrimSpace(filter.Status))

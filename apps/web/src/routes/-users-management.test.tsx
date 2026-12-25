@@ -23,18 +23,18 @@ import { routeTree } from '@/routeTree.gen';
 
 const adminSession: StaffMember = {
 	id: '11111111-1111-1111-1111-111111111111',
-	email: 'admin@museum.org',
+	email: 'admin@gov.local',
 	displayName: 'Grace Hopper',
 	roles: ['administrator'],
 	mustChangePassword: false,
 	tempPasswordExpiresAt: null
 };
 
-const curatorSession: StaffMember = {
+const operatorSession: StaffMember = {
 	id: '22222222-2222-2222-2222-222222222222',
-	email: 'curator@museum.org',
+	email: 'operator@gov.local',
 	displayName: 'Ada Lovelace',
-	roles: ['curator', 'editor'],
+	roles: ['operator', 'editor'],
 	mustChangePassword: false,
 	tempPasswordExpiresAt: null
 };
@@ -42,7 +42,7 @@ const curatorSession: StaffMember = {
 const sampleStaffMembers: StaffMemberDetail[] = [
 	{
 		id: '11111111-1111-1111-1111-111111111111',
-		email: 'admin@museum.org',
+		email: 'admin@gov.local',
 		displayName: 'Grace Hopper',
 		roles: ['administrator'],
 		status: 'active',
@@ -57,9 +57,9 @@ const sampleStaffMembers: StaffMemberDetail[] = [
 	},
 	{
 		id: '33333333-3333-3333-3333-333333333333',
-		email: 'restored@museum.org',
+		email: 'restored@gov.local',
 		displayName: 'Alan Turing',
-		roles: ['curator', 'editor'],
+		roles: ['operator', 'editor'],
 		status: 'disabled',
 		isActive: false,
 		mustChangePassword: true,
@@ -74,7 +74,7 @@ const sampleStaffMembers: StaffMemberDetail[] = [
 
 const activeEditor: StaffMemberDetail = {
 	id: '66666666-6666-6666-6666-666666666666',
-	email: 'editor@museum.org',
+	email: 'editor@gov.local',
 	displayName: 'Margaret Hamilton',
 	roles: ['editor'],
 	status: 'active',
@@ -90,7 +90,7 @@ const activeEditor: StaffMemberDetail = {
 
 const deletedStaffMember: StaffMemberDetail = {
 	id: '44444444-4444-4444-4444-444444444444',
-	email: 'departed@museum.org',
+	email: 'departed@gov.local',
 	displayName: 'Katherine Johnson',
 	roles: ['editor'],
 	status: 'deleted',
@@ -218,7 +218,7 @@ describe('User Management access control', () => {
 		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
 			const req = input as Request;
 			if (req.url === 'http://localhost/api/v1/auth/me') {
-				return jsonResponse(curatorSession, 200);
+				return jsonResponse(operatorSession, 200);
 			}
 			return new Response(null, { status: 404 });
 		});
@@ -300,14 +300,14 @@ describe('User Management directory, filters, and error states', () => {
 		const table = await screen.findByRole('table');
 		expect(within(table).getByText('Grace Hopper')).toBeInTheDocument();
 		expect(within(table).getByText('GH')).toBeInTheDocument();
-		expect(within(table).getByText('admin@museum.org')).toBeInTheDocument();
+		expect(within(table).getByText('admin@gov.local')).toBeInTheDocument();
 		expect(within(table).getByText('Administrator')).toBeInTheDocument();
 		expect(within(table).getByText('Active')).toBeInTheDocument();
 
 		expect(screen.getByText('Alan Turing')).toBeInTheDocument();
 		expect(screen.getByText('AT')).toBeInTheDocument();
-		expect(screen.getByText('restored@museum.org')).toBeInTheDocument();
-		expect(screen.getByText('Curator')).toBeInTheDocument();
+		expect(screen.getByText('restored@gov.local')).toBeInTheDocument();
+		expect(screen.getByText('Operator')).toBeInTheDocument();
 		expect(screen.getByText('Editor')).toBeInTheDocument();
 		expect(screen.getByText('Disabled')).toBeInTheDocument();
 		expect(screen.getByText('Password reset required')).toBeInTheDocument();
@@ -502,8 +502,8 @@ describe('User Management create and edit dialogs', () => {
 		expect(within(dialog).getByText('Select at least one role.')).toBeInTheDocument();
 
 		await user.type(within(dialog).getByLabelText('Full name'), 'Barbara Liskov');
-		await user.type(within(dialog).getByLabelText('Email'), 'barbara@museum.org');
-		await user.click(within(dialog).getByRole('checkbox', { name: 'Curator' }));
+		await user.type(within(dialog).getByLabelText('Email'), 'barbara@gov.local');
+		await user.click(within(dialog).getByRole('checkbox', { name: 'Operator' }));
 		await user.click(within(dialog).getByRole('checkbox', { name: 'Editor' }));
 
 		await user.click(within(dialog).getByRole('button', { name: 'Generate password' }));
@@ -527,8 +527,8 @@ describe('User Management create and edit dialogs', () => {
 		expect(await screen.findByText('Barbara Liskov')).toBeInTheDocument();
 		expect(postBodies[1]).toMatchObject({
 			displayName: 'Barbara Liskov',
-			email: 'barbara@museum.org',
-			roles: ['curator', 'editor']
+			email: 'barbara@gov.local',
+			roles: ['operator', 'editor']
 		});
 		expect(typeof postBodies[1]?.temporaryPassword).toBe('string');
 		expect((postBodies[1]?.temporaryPassword as string).length).toBe(16);
@@ -994,7 +994,7 @@ describe('User Management lifecycle actions and protections', () => {
 		expect(await screen.findByText('Alan Turing')).toBeInTheDocument();
 
 		await user.click(screen.getByRole('button', { name: 'Filter by Role' }));
-		await user.click(await screen.findByRole('menuitem', { name: 'Curator' }));
+		await user.click(await screen.findByRole('menuitem', { name: 'Operator' }));
 
 		await user.click(screen.getByRole('button', { name: 'Filter by Status' }));
 		await user.click(await screen.findByRole('menuitem', { name: 'Disabled' }));
@@ -1003,7 +1003,7 @@ describe('User Management lifecycle actions and protections', () => {
 			expect(
 				requests.some(
 					(u) =>
-						u.searchParams.get('role') === 'curator' && u.searchParams.get('status') === 'disabled'
+						u.searchParams.get('role') === 'operator' && u.searchParams.get('status') === 'disabled'
 				)
 			).toBe(true);
 		});
