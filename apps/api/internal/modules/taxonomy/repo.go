@@ -233,9 +233,20 @@ func (r *Repository) Delete(ctx context.Context, id string) error {
 	if err != nil {
 		return ErrNotFound
 	}
-	affected, err := r.queries.DeleteCategory(ctx, pgID)
+	var affected int64
+	err = r.withSavepoint(ctx, func(q *gendb.Queries) error {
+		var delErr error
+		affected, delErr = q.DeleteCategory(ctx, pgID)
+		if delErr != nil {
+			if isForeignKeyViolation(delErr) {
+				return ErrCategoryInUse
+			}
+			return fmt.Errorf("delete category: %w", delErr)
+		}
+		return nil
+	})
 	if err != nil {
-		return fmt.Errorf("delete category: %w", err)
+		return err
 	}
 	if affected == 0 {
 		return ErrNotFound
@@ -264,6 +275,11 @@ func toCategory(row gendb.Category) Category {
 func isUniqueViolation(err error) bool {
 	var pgErr *pgconn.PgError
 	return errors.As(err, &pgErr) && pgErr.Code == "23505"
+}
+
+func isForeignKeyViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23503"
 }
 
 func parseUUID(id string) (pgtype.UUID, error) {

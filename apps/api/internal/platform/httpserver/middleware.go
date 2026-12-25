@@ -8,6 +8,21 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 )
 
+// DefaultMaxBodyBytes caps JSON API request bodies at 1 MiB.
+const DefaultMaxBodyBytes int64 = 1 << 20
+
+// MaxBodyBytes limits incoming request bodies using http.MaxBytesReader.
+func MaxBodyBytes(limit int64) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if limit > 0 && r.Body != nil {
+				r.Body = http.MaxBytesReader(w, r.Body, limit)
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
 func crossOriginProtection() *http.CrossOriginProtection {
 	cop := http.NewCrossOriginProtection()
 	cop.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

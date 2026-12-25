@@ -185,9 +185,20 @@ func (r *Repository) DeleteTag(ctx context.Context, id string) error {
 	if err != nil {
 		return ErrTagNotFound
 	}
-	affected, err := r.queries.DeleteTag(ctx, pgID)
+	var affected int64
+	err = r.withSavepoint(ctx, func(q *gendb.Queries) error {
+		var delErr error
+		affected, delErr = q.DeleteTag(ctx, pgID)
+		if delErr != nil {
+			if isForeignKeyViolation(delErr) {
+				return ErrTagInUse
+			}
+			return fmt.Errorf("delete tag: %w", delErr)
+		}
+		return nil
+	})
 	if err != nil {
-		return fmt.Errorf("delete tag: %w", err)
+		return err
 	}
 	if affected == 0 {
 		return ErrTagNotFound

@@ -24,18 +24,22 @@ func NewRepository(conn db.DBTX) *Repository {
 	return &Repository{conn: conn, q: db.New(conn)}
 }
 
-func (r *Repository) withSavepoint(ctx context.Context, fn func(q *db.Queries) error) error {
-	if tx, ok := r.conn.(pgx.Tx); ok {
-		sp, err := tx.Begin(ctx)
+type txBeginner interface {
+	Begin(ctx context.Context) (pgx.Tx, error)
+}
+
+func (r *Repository) withTx(ctx context.Context, fn func(q *db.Queries) error) error {
+	if b, ok := r.conn.(txBeginner); ok {
+		tx, err := b.Begin(ctx)
 		if err != nil {
-			return fmt.Errorf("begin savepoint: %w", err)
+			return fmt.Errorf("begin transaction: %w", err)
 		}
-		defer func() { _ = sp.Rollback(ctx) }()
-		if err := fn(r.q.WithTx(sp)); err != nil {
+		defer func() { _ = tx.Rollback(ctx) }()
+		if err := fn(r.q.WithTx(tx)); err != nil {
 			return err
 		}
-		if err := sp.Commit(ctx); err != nil {
-			return fmt.Errorf("release savepoint: %w", err)
+		if err := tx.Commit(ctx); err != nil {
+			return fmt.Errorf("commit transaction: %w", err)
 		}
 		return nil
 	}
@@ -64,7 +68,7 @@ func (r *Repository) Create(ctx context.Context, event Event, tagIDs []string) (
 		return Event{}, fmt.Errorf("generate event uuid: %w", err)
 	}
 	var created db.Event
-	err = r.withSavepoint(ctx, func(q *db.Queries) error {
+	err = r.withTx(ctx, func(q *db.Queries) error {
 		var createErr error
 		created, createErr = q.CreateEvent(ctx, db.CreateEventParams{
 			ID:                 pgUUID(id),
@@ -95,12 +99,9 @@ func (r *Repository) Create(ctx context.Context, event Event, tagIDs []string) (
 		if createErr != nil {
 			return mapPGError(createErr)
 		}
-		return nil
+		return r.replaceTags(ctx, q, created.ID, tagIDs)
 	})
 	if err != nil {
-		return Event{}, err
-	}
-	if err := r.replaceTags(ctx, created.ID, tagIDs); err != nil {
 		return Event{}, err
 	}
 	items, err := r.hydrate(ctx, []db.Event{created})
@@ -217,7 +218,7 @@ func (r *Repository) Update(ctx context.Context, event Event, replaceTags bool, 
 		return Event{}, ErrNotFound
 	}
 	var updated db.Event
-	err = r.withSavepoint(ctx, func(q *db.Queries) error {
+	err = r.withTx(ctx, func(q *db.Queries) error {
 		var updateErr error
 		updated, updateErr = q.UpdateEvent(ctx, db.UpdateEventParams{
 			ID:                 pgID,
@@ -250,15 +251,15 @@ func (r *Repository) Update(ctx context.Context, event Event, replaceTags bool, 
 			}
 			return mapPGError(updateErr)
 		}
+		if replaceTags {
+			if err := r.replaceTags(ctx, q, updated.ID, tagIDs); err != nil {
+				return err
+			}
+		}
 		return nil
 	})
 	if err != nil {
 		return Event{}, err
-	}
-	if replaceTags {
-		if err := r.replaceTags(ctx, updated.ID, tagIDs); err != nil {
-			return Event{}, err
-		}
 	}
 	items, err := r.hydrate(ctx, []db.Event{updated})
 	if err != nil {
@@ -313,8 +314,8 @@ func (r *Repository) Restore(ctx context.Context, id string, actorID string) (Ev
 	return items[0], nil
 }
 
-func (r *Repository) replaceTags(ctx context.Context, eventID pgtype.UUID, tagIDs []string) error {
-	if err := r.q.DeleteEventTags(ctx, eventID); err != nil {
+func (r *Repository) replaceTags(ctx context.Context, q *db.Queries, eventID pgtype.UUID, tagIDs []string) error {
+	if err := q.DeleteEventTags(ctx, eventID); err != nil {
 		return fmt.Errorf("clear event tags: %w", err)
 	}
 	for _, raw := range tagIDs {
@@ -322,7 +323,7 @@ func (r *Repository) replaceTags(ctx context.Context, eventID pgtype.UUID, tagID
 		if err != nil {
 			return ValidationError{Detail: "One or more tag IDs are invalid."}
 		}
-		if err := r.q.AddEventTag(ctx, db.AddEventTagParams{
+		if err := q.AddEventTag(ctx, db.AddEventTagParams{
 			EventID: eventID,
 			TagID:   tagID,
 		}); err != nil {

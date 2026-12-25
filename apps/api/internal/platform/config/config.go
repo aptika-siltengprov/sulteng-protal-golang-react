@@ -2,6 +2,8 @@ package config
 
 import (
 	"fmt"
+	"os"
+	"strings"
 	"time"
 
 	"github.com/kelseyhightower/envconfig"
@@ -34,6 +36,14 @@ func Load() (Config, error) {
 	var cfg Config
 	if err := envconfig.Process("", &cfg); err != nil {
 		return Config{}, fmt.Errorf("load config: %w", err)
+	}
+	if cfg.IsProduction() {
+		raw, set := os.LookupEnv("SESSION_COOKIE_SECURE")
+		if !set || strings.TrimSpace(raw) == "" {
+			cfg.SessionCookieSecure = true
+		} else if !cfg.SessionCookieSecure {
+			return Config{}, fmt.Errorf("load config: SESSION_COOKIE_SECURE must not be false in production")
+		}
 	}
 	return cfg, nil
 }

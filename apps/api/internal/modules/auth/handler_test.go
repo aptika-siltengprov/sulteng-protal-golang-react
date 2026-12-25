@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -644,4 +645,100 @@ func TestAuthTempPasswordExpiry_ReturnsSpecificMessageOnMeAndChangePassword(t *t
 	meRec := getMe(router, sessionCookie2)
 	require.Equal(t, http.StatusUnauthorized, meRec.Code)
 	assert.Contains(t, meRec.Body.String(), "Temporary password has expired")
+}
+
+type failingLoginRecorder struct {
+	err error
+}
+
+func (f failingLoginRecorder) UpdateLastLogin(context.Context, string, time.Time) error {
+	return f.err
+}
+
+func TestAuthLogin_UpdateLastLoginErrorDoesNotIssueSessionCookie(t *testing.T) {
+	rec := newActiveOperatorRecord(t, "SecretPass123!")
+	store := &stubStaffReader{
+		byEmail: map[string]auth.StaffRecord{rec.Email: rec},
+		byID:    map[string]auth.StaffRecord{rec.ID: rec},
+	}
+
+	sm := scs.New()
+	sm.Lifetime = 720 * time.Hour
+	sm.Cookie.Name = "gov_session"
+	sm.Cookie.HttpOnly = true
+	sm.Cookie.SameSite = http.SameSiteLaxMode
+	sm.Cookie.Persist = false
+	sm.Cookie.Path = "/"
+
+	verifier := platformauth.NewArgon2idHasher()
+	svc := auth.NewService(store, verifier)
+	handler := auth.NewHandler(
+		svc,
+		sm,
+		auth.WithSessionLifetime(24*time.Hour),
+		auth.WithLoginRecorder(failingLoginRecorder{err: errors.New("db unavailable")}),
+	)
+	router := httpserver.NewRouter(httpserver.Options{
+		SessionManager: sm,
+		StrictServer:   &testStrictServer{handler: handler},
+	})
+
+	loginRec := postLogin(router, map[string]any{
+		"email":    rec.Email,
+		"password": "SecretPass123!",
+	})
+	require.Equal(t, http.StatusInternalServerError, loginRec.Code)
+	assert.Empty(t, loginRec.Result().Cookies(), "failed login must not issue a session cookie")
+}
+
+func TestAuthChangePassword_RotatesSessionToken(t *testing.T) {
+	rec := newActiveOperatorRecord(t, "SecretPass123!")
+	rec.SessionVersion = 1
+	store := &stubStaffReader{
+		byEmail: map[string]auth.StaffRecord{rec.Email: rec},
+		byID:    map[string]auth.StaffRecord{rec.ID: rec},
+	}
+	changer := &concurrentBumpChanger{store: store}
+
+	sm := scs.New()
+	sm.Lifetime = 720 * time.Hour
+	sm.Cookie.Name = "gov_session"
+	sm.Cookie.HttpOnly = true
+	sm.Cookie.SameSite = http.SameSiteLaxMode
+	sm.Cookie.Persist = false
+	sm.Cookie.Path = "/"
+
+	verifier := platformauth.NewArgon2idHasher()
+	svc := auth.NewService(store, verifier, auth.WithPasswordChanger(changer))
+	handler := auth.NewHandler(svc, sm, auth.WithSessionLifetime(24*time.Hour))
+	router := httpserver.NewRouter(httpserver.Options{
+		SessionManager: sm,
+		StrictServer:   &testStrictServer{handler: handler},
+	})
+
+	loginRec := postLogin(router, map[string]any{
+		"email":    rec.Email,
+		"password": "SecretPass123!",
+	})
+	require.Equal(t, http.StatusOK, loginRec.Code)
+	require.NotEmpty(t, loginRec.Result().Cookies())
+	oldCookie := loginRec.Result().Cookies()[0]
+
+	body, err := json.Marshal(map[string]any{
+		"currentPassword": "SecretPass123!",
+		"newPassword":     "NewStrongPass456!",
+	})
+	require.NoError(t, err)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/change-password", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.AddCookie(oldCookie)
+	changeRec := httptest.NewRecorder()
+	router.ServeHTTP(changeRec, req)
+
+	require.Equal(t, http.StatusOK, changeRec.Code)
+	require.NotEmpty(t, changeRec.Result().Cookies())
+	newCookie := changeRec.Result().Cookies()[0]
+	assert.NotEqual(t, oldCookie.Value, newCookie.Value, "password change must rotate the session token")
+	assert.Equal(t, http.StatusUnauthorized, getMe(router, oldCookie).Code, "pre-change session token must no longer be valid")
+	assert.Equal(t, http.StatusOK, getMe(router, newCookie).Code, "rotated session token must remain authenticated")
 }

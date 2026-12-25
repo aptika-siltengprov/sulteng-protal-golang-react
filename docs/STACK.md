@@ -14,7 +14,7 @@ This document records the active **Beta** stack scaffolded in this repository an
 | API Docs | Scalar | Served at `/api/docs` |
 | Config | `envconfig` | Typed environment configuration |
 | Logging | `log/slog` | Text in dev, structured JSON in prod, stdout |
-| Validation | `go-playground/validator` | Request and domain validation |
+| Validation | Manual domain validation | Explicit validation in domain services returning RFC 9457 errors |
 | Database | PostgreSQL 17 (`pgx/v5` + `pgxpool`) | Local via `docker-compose.yml` |
 | Queries / Migrations | `sqlc` + `Goose` | Explicit SQL in `apps/api/db/` |
 | Sessions | `alexedwards/scs` (`pgxstore`) | Server-side sessions stored in PostgreSQL |

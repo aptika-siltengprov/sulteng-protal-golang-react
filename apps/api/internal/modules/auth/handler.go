@@ -92,10 +92,16 @@ func (h *Handler) PostAuthLogin(ctx context.Context, request openapi.PostAuthLog
 		return nil, err
 	}
 
+	now := h.now().UTC()
+	if h.loginRecorder != nil {
+		if err := h.loginRecorder.UpdateLastLogin(ctx, record.ID, now); err != nil {
+			return nil, fmt.Errorf("record last login: %w", err)
+		}
+	}
+
 	if err := h.sessionMgr.RenewToken(ctx); err != nil {
 		return nil, fmt.Errorf("renew session token: %w", err)
 	}
-	now := h.now().UTC()
 	stayLoggedIn := !record.MustChangePassword && request.Body.StayLoggedIn != nil && *request.Body.StayLoggedIn
 	h.sessionMgr.RememberMe(ctx, stayLoggedIn)
 	h.sessionMgr.Put(ctx, platformsession.StaffMemberIDKey, record.ID)
@@ -112,11 +118,6 @@ func (h *Handler) PostAuthLogin(ctx context.Context, request openapi.PostAuthLog
 			expiresAt = *record.TempPasswordExpiresAt
 		}
 		h.sessionMgr.Put(ctx, platformsession.ExpiresAtKey, expiresAt.Unix())
-	}
-	if h.loginRecorder != nil {
-		if err := h.loginRecorder.UpdateLastLogin(ctx, record.ID, now); err != nil {
-			return nil, fmt.Errorf("record last login: %w", err)
-		}
 	}
 
 	return openapi.PostAuthLogin200JSONResponse(resp), nil
@@ -236,7 +237,10 @@ func (h *Handler) PostAuthChangePassword(ctx context.Context, request openapi.Po
 		return nil, err
 	}
 
-	// Keep the current session alive while all other sessions are invalidated by version mismatch.
+	// Rotate the session token on credential change while keeping the current session alive.
+	if err := h.sessionMgr.RenewToken(ctx); err != nil {
+		return nil, fmt.Errorf("renew session token: %w", err)
+	}
 	if updated.SessionVersion > 0 {
 		h.sessionMgr.Put(ctx, platformsession.VersionKey, updated.SessionVersion)
 	}

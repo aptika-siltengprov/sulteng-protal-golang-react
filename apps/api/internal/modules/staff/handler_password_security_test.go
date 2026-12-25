@@ -222,13 +222,15 @@ func TestTempPasswordLifecycle_RestrictionsExpiryReissueAndForcedChange(t *testi
 		"newPassword": "PermanentPassword9",
 	}, tempCookie2)
 	require.Equal(t, http.StatusOK, changeRec.Code)
+	require.NotEmpty(t, changeRec.Result().Cookies())
+	rotatedCookie := changeRec.Result().Cookies()[0]
 	var changedUser openapi.StaffMember
 	require.NoError(t, json.Unmarshal(changeRec.Body.Bytes(), &changedUser))
 	assert.False(t, changedUser.MustChangePassword)
 	assert.Nil(t, changedUser.TempPasswordExpiresAt)
 
 	assert.Equal(t, http.StatusUnauthorized, doJSON(router, http.MethodGet, "/api/v1/auth/me", nil, otherTempCookie).Code)
-	unlockedRec := doJSON(router, http.MethodGet, "/api/v1/staff-members", nil, tempCookie2)
+	unlockedRec := doJSON(router, http.MethodGet, "/api/v1/staff-members", nil, rotatedCookie)
 	require.Equal(t, http.StatusOK, unlockedRec.Code)
 }
 
@@ -253,9 +255,11 @@ func TestForcedPasswordChange_ResetsSessionExpiryCap(t *testing.T) {
 		"newPassword": "PermanentPassword9",
 	}, tempCookie)
 	require.Equal(t, http.StatusOK, changeRec.Code)
+	require.NotEmpty(t, changeRec.Result().Cookies())
+	rotatedCookie := changeRec.Result().Cookies()[0]
 
 	clock.Advance(2 * time.Hour)
-	meRec := doJSON(router, http.MethodGet, "/api/v1/auth/me", nil, tempCookie)
+	meRec := doJSON(router, http.MethodGet, "/api/v1/auth/me", nil, rotatedCookie)
 	assert.Equal(t, http.StatusOK, meRec.Code)
 }
 
@@ -310,8 +314,12 @@ func TestPersonalPasswordChange_MultiDeviceRevocation(t *testing.T) {
 		"newPassword":     "NewPassword2",
 	}, deviceA)
 	require.Equal(t, http.StatusOK, okRec.Code)
+	require.NotEmpty(t, okRec.Result().Cookies())
+	rotatedDeviceA := okRec.Result().Cookies()[0]
+	assert.NotEqual(t, deviceA.Value, rotatedDeviceA.Value)
 
-	assert.Equal(t, http.StatusOK, doJSON(router, http.MethodGet, "/api/v1/auth/me", nil, deviceA).Code)
+	assert.Equal(t, http.StatusOK, doJSON(router, http.MethodGet, "/api/v1/auth/me", nil, rotatedDeviceA).Code)
+	assert.Equal(t, http.StatusUnauthorized, doJSON(router, http.MethodGet, "/api/v1/auth/me", nil, deviceA).Code)
 	assert.Equal(t, http.StatusUnauthorized, doJSON(router, http.MethodGet, "/api/v1/auth/me", nil, deviceB).Code)
 
 	oldLogin := doJSON(router, http.MethodPost, "/api/v1/auth/login", map[string]any{

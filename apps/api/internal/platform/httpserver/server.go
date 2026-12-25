@@ -1,6 +1,7 @@
 package httpserver
 
 import (
+	"errors"
 	"log/slog"
 	"net/http"
 
@@ -39,6 +40,17 @@ func NewRouter(opts Options) http.Handler {
 	r.Get("/api/docs", ScalarDocsHandler())
 
 	badRequestHandler := func(w http.ResponseWriter, r *http.Request, err error) {
+		var maxBytesErr *http.MaxBytesError
+		if errors.As(err, &maxBytesErr) {
+			WriteProblem(w, ProblemDetails{
+				Type:     "https://gov-portal.local/problems/payload-too-large",
+				Title:    "Content Too Large",
+				Status:   http.StatusRequestEntityTooLarge,
+				Detail:   "Request body exceeds the maximum allowed size.",
+				Instance: r.URL.Path,
+			})
+			return
+		}
 		WriteProblem(w, ProblemDetails{
 			Type:     "https://gov-portal.local/problems/bad-request",
 			Title:    "Bad Request",
@@ -73,6 +85,7 @@ func NewRouter(opts Options) http.Handler {
 	)
 
 	r.Route("/api/v1", func(v1 chi.Router) {
+		v1.Use(MaxBodyBytes(DefaultMaxBodyBytes))
 		openapi.HandlerWithOptions(apiHandler, openapi.ChiServerOptions{
 			BaseRouter:       v1,
 			ErrorHandlerFunc: badRequestHandler,

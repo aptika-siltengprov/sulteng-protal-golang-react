@@ -10,8 +10,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/go-playground/validator/v10"
-
 	"gov-portal/api/internal/modules/auth"
 	"gov-portal/api/internal/modules/events"
 	"gov-portal/api/internal/modules/health"
@@ -246,7 +244,6 @@ func main() {
 	defer pool.Close()
 
 	// Initialize shared platform dependencies (wired manually).
-	_ = validator.New()
 	if _, err := storage.NewLocal(cfg.StorageLocalDir, cfg.StoragePublicBaseURL); err != nil {
 		log.Error("failed to initialize local storage", slog.String("error", err.Error()))
 		os.Exit(1)
