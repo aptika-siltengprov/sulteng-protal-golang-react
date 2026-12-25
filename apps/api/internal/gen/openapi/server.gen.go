@@ -238,8 +238,8 @@ type TagStatusFilter string
 type UpdateCategoryRequest struct {
 	ContentType *ContentType             `json:"contentType,omitempty"`
 	Description jsonfield.NullableString `json:"description,omitzero"`
-	Name        *string                  `json:"name,omitempty"`
-	Slug        *string                  `json:"slug,omitempty"`
+	Name        jsonfield.NullableString `json:"name,omitzero"`
+	Slug        jsonfield.NullableString `json:"slug,omitzero"`
 }
 
 // UpdateStaffMemberRequest defines model for UpdateStaffMemberRequest.
@@ -252,8 +252,8 @@ type UpdateStaffMemberRequest struct {
 // UpdateTagRequest defines model for UpdateTagRequest.
 type UpdateTagRequest struct {
 	Description jsonfield.NullableString `json:"description,omitzero"`
-	Name        *string                  `json:"name,omitempty"`
-	Slug        *string                  `json:"slug,omitempty"`
+	Name        jsonfield.NullableString `json:"name,omitzero"`
+	Slug        jsonfield.NullableString `json:"slug,omitzero"`
 }
 
 // ListCategoriesParams defines parameters for ListCategories.
@@ -1852,6 +1852,15 @@ func (response DeleteCategory204Response) VisitDeleteCategoryResponse(w http.Res
 	return nil
 }
 
+type DeleteCategory400ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response DeleteCategory400ApplicationProblemPlusJSONResponse) VisitDeleteCategoryResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 type DeleteCategory401ApplicationProblemPlusJSONResponse ProblemDetails
 
 func (response DeleteCategory401ApplicationProblemPlusJSONResponse) VisitDeleteCategoryResponse(w http.ResponseWriter) error {
@@ -1905,6 +1914,15 @@ func (response GetCategory200JSONResponse) VisitGetCategoryResponse(w http.Respo
 	return json.NewEncoder(w).Encode(response)
 }
 
+type GetCategory400ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response GetCategory400ApplicationProblemPlusJSONResponse) VisitGetCategoryResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 type GetCategory401ApplicationProblemPlusJSONResponse ProblemDetails
 
 func (response GetCategory401ApplicationProblemPlusJSONResponse) VisitGetCategoryResponse(w http.ResponseWriter) error {
@@ -1946,6 +1964,15 @@ type UpdateCategory200JSONResponse Category
 func (response UpdateCategory200JSONResponse) VisitUpdateCategoryResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateCategory400ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response UpdateCategory400ApplicationProblemPlusJSONResponse) VisitUpdateCategoryResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
 
 	return json.NewEncoder(w).Encode(response)
 }
@@ -2012,6 +2039,15 @@ func (response ArchiveCategory200JSONResponse) VisitArchiveCategoryResponse(w ht
 	return json.NewEncoder(w).Encode(response)
 }
 
+type ArchiveCategory400ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response ArchiveCategory400ApplicationProblemPlusJSONResponse) VisitArchiveCategoryResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 type ArchiveCategory401ApplicationProblemPlusJSONResponse ProblemDetails
 
 func (response ArchiveCategory401ApplicationProblemPlusJSONResponse) VisitArchiveCategoryResponse(w http.ResponseWriter) error {
@@ -2052,6 +2088,15 @@ type RestoreCategory200JSONResponse Category
 func (response RestoreCategory200JSONResponse) VisitRestoreCategoryResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RestoreCategory400ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response RestoreCategory400ApplicationProblemPlusJSONResponse) VisitRestoreCategoryResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
 
 	return json.NewEncoder(w).Encode(response)
 }
@@ -2814,6 +2859,15 @@ func (response DeleteTag204Response) VisitDeleteTagResponse(w http.ResponseWrite
 	return nil
 }
 
+type DeleteTag400ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response DeleteTag400ApplicationProblemPlusJSONResponse) VisitDeleteTagResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 type DeleteTag401ApplicationProblemPlusJSONResponse ProblemDetails
 
 func (response DeleteTag401ApplicationProblemPlusJSONResponse) VisitDeleteTagResponse(w http.ResponseWriter) error {
@@ -2867,6 +2921,15 @@ func (response GetTag200JSONResponse) VisitGetTagResponse(w http.ResponseWriter)
 	return json.NewEncoder(w).Encode(response)
 }
 
+type GetTag400ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response GetTag400ApplicationProblemPlusJSONResponse) VisitGetTagResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 type GetTag401ApplicationProblemPlusJSONResponse ProblemDetails
 
 func (response GetTag401ApplicationProblemPlusJSONResponse) VisitGetTagResponse(w http.ResponseWriter) error {
@@ -2908,6 +2971,15 @@ type UpdateTag200JSONResponse Tag
 func (response UpdateTag200JSONResponse) VisitUpdateTagResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateTag400ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response UpdateTag400ApplicationProblemPlusJSONResponse) VisitUpdateTagResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
 
 	return json.NewEncoder(w).Encode(response)
 }
@@ -2974,6 +3046,15 @@ func (response ArchiveTag200JSONResponse) VisitArchiveTagResponse(w http.Respons
 	return json.NewEncoder(w).Encode(response)
 }
 
+type ArchiveTag400ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response ArchiveTag400ApplicationProblemPlusJSONResponse) VisitArchiveTagResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 type ArchiveTag401ApplicationProblemPlusJSONResponse ProblemDetails
 
 func (response ArchiveTag401ApplicationProblemPlusJSONResponse) VisitArchiveTagResponse(w http.ResponseWriter) error {
@@ -3014,6 +3095,15 @@ type RestoreTag200JSONResponse Tag
 func (response RestoreTag200JSONResponse) VisitRestoreTagResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RestoreTag400ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response RestoreTag400ApplicationProblemPlusJSONResponse) VisitRestoreTagResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
 
 	return json.NewEncoder(w).Encode(response)
 }

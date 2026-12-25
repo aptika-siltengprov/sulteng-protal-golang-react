@@ -4,6 +4,15 @@ import * as React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuGroup,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu';
+import {
 	SidebarContent,
 	SidebarGroup,
 	SidebarGroupContent,
@@ -45,7 +54,7 @@ function renderLink(item: NavItem, onNavigate: () => void) {
 
 function NavItemRenderer({ item }: { item: NavItem }) {
 	const { pathname } = useLocation();
-	const { setOpenMobile } = useSidebar();
+	const { state, isMobile, setOpenMobile } = useSidebar();
 	const hasChildren = Boolean(item.items && item.items.length > 0);
 	const closeMobile = () => setOpenMobile(false);
 
@@ -56,6 +65,43 @@ function NavItemRenderer({ item }: { item: NavItem }) {
 			: pathname === item.url);
 
 	if (hasChildren) {
+		if (state === 'collapsed' && !isMobile) {
+			return (
+				<SidebarMenuItem>
+					<DropdownMenu>
+						<DropdownMenuTrigger
+							render={<SidebarMenuButton isActive={isActive} tooltip={item.title} />}
+						>
+							<item.icon className="size-4" />
+							<span>{item.title}</span>
+							<RiArrowRightSLine className="ml-auto size-4" />
+						</DropdownMenuTrigger>
+						<DropdownMenuContent side="right" align="start" sideOffset={8} className="min-w-48">
+							<DropdownMenuGroup>
+								<DropdownMenuLabel>{item.title}</DropdownMenuLabel>
+								<DropdownMenuSeparator />
+								{item.items?.map((child) => (
+									<DropdownMenuItem
+										key={child.url}
+										disabled={child.disabled}
+										className={
+											pathname === child.url ? 'bg-accent text-accent-foreground' : undefined
+										}
+										render={child.disabled ? undefined : renderLink(child, closeMobile)}
+									>
+										<span>{child.title}</span>
+										{child.external ? (
+											<RiArrowRightUpLine className="ml-auto size-3 opacity-50" />
+										) : null}
+									</DropdownMenuItem>
+								))}
+							</DropdownMenuGroup>
+						</DropdownMenuContent>
+					</DropdownMenu>
+				</SidebarMenuItem>
+			);
+		}
+
 		return (
 			<Collapsible defaultOpen={isActive} className="group/collapsible">
 				<SidebarMenuItem>

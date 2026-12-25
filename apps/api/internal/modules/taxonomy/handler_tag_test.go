@@ -144,6 +144,18 @@ func TestTagAPI_UpdateSlugStabilityConflictAndDeleteProtection(t *testing.T) {
 	require.NotNil(t, omitted.Description)
 	assert.Equal(t, "Restored tag description", *omitted.Description)
 
+	nullNameRec := doJSON(router, http.MethodPatch, "/api/v1/tags/"+first.Id.String(), map[string]any{
+		"name": nil,
+	}, adminCookie)
+	assert.Equal(t, http.StatusUnprocessableEntity, nullNameRec.Code)
+	assert.Contains(t, nullNameRec.Header().Get("Content-Type"), httpserver.ProblemJSONContentType)
+
+	nullSlugRec := doJSON(router, http.MethodPatch, "/api/v1/tags/"+first.Id.String(), map[string]any{
+		"slug": nil,
+	}, adminCookie)
+	assert.Equal(t, http.StatusUnprocessableEntity, nullSlugRec.Code)
+	assert.Contains(t, nullSlugRec.Header().Get("Content-Type"), httpserver.ProblemJSONContentType)
+
 	nullDescRec := doJSON(router, http.MethodPatch, "/api/v1/tags/"+first.Id.String(), map[string]any{
 		"description": nil,
 	}, adminCookie)
@@ -151,6 +163,8 @@ func TestTagAPI_UpdateSlugStabilityConflictAndDeleteProtection(t *testing.T) {
 	var cleared openapi.Tag
 	require.NoError(t, json.Unmarshal(nullDescRec.Body.Bytes(), &cleared))
 	assert.Nil(t, cleared.Description)
+	assert.Equal(t, "Renamed With Description", cleared.Name)
+	assert.Equal(t, "health-updates", cleared.Slug)
 
 	usage.SetTagCount(first.Id.String(), 3)
 	inUseDelRec := doJSON(router, http.MethodDelete, "/api/v1/tags/"+first.Id.String(), nil, adminCookie)
@@ -230,6 +244,13 @@ func TestTagAPI_ArchiveRestoreFilteringRBACAndPublicEndpoints(t *testing.T) {
 	require.NoError(t, json.Unmarshal(opArchivedSearchRec.Body.Bytes(), &opArchivedSearch))
 	require.Len(t, opArchivedSearch.Items, 1)
 	assert.Equal(t, archivedTag.Id, opArchivedSearch.Items[0].Id)
+
+	pubListUnfilteredRec := doJSON(router, http.MethodGet, "/api/v1/public/tags", nil)
+	require.Equal(t, http.StatusOK, pubListUnfilteredRec.Code)
+	var pubListUnfiltered openapi.TagListResponse
+	require.NoError(t, json.Unmarshal(pubListUnfilteredRec.Body.Bytes(), &pubListUnfiltered))
+	require.Len(t, pubListUnfiltered.Items, 1)
+	assert.Equal(t, activeTag.Id, pubListUnfiltered.Items[0].Id)
 
 	pubListRec := doJSON(router, http.MethodGet, "/api/v1/public/tags?search=health", nil)
 	require.Equal(t, http.StatusOK, pubListRec.Code)

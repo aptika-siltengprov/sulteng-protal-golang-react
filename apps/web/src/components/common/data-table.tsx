@@ -195,11 +195,10 @@ export function DataTable<TData extends RowData, TValue>({
 	};
 
 	const handlePageSizeChange = (size: number) => {
-		if (manualPagination && onPageSizeChange) {
-			onPageSizeChange(size);
-		} else {
+		if (!manualPagination) {
 			table.setPageSize(size);
 		}
+		onPageSizeChange?.(size);
 	};
 
 	const canPrevious =

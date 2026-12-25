@@ -441,6 +441,18 @@ func TestTaxonomyAPI_UpdateSlugStabilityImmutableContentTypeAndDeleteProtection(
 	require.NotNil(t, omitted.Description)
 	assert.Equal(t, "Restored description", *omitted.Description)
 
+	nullNameRec := doJSON(router, http.MethodPatch, "/api/v1/categories/"+first.Id.String(), map[string]any{
+		"name": nil,
+	}, adminCookie)
+	assert.Equal(t, http.StatusUnprocessableEntity, nullNameRec.Code)
+	assert.Contains(t, nullNameRec.Header().Get("Content-Type"), httpserver.ProblemJSONContentType)
+
+	nullSlugRec := doJSON(router, http.MethodPatch, "/api/v1/categories/"+first.Id.String(), map[string]any{
+		"slug": nil,
+	}, adminCookie)
+	assert.Equal(t, http.StatusUnprocessableEntity, nullSlugRec.Code)
+	assert.Contains(t, nullSlugRec.Header().Get("Content-Type"), httpserver.ProblemJSONContentType)
+
 	nullDescRec := doJSON(router, http.MethodPatch, "/api/v1/categories/"+first.Id.String(), map[string]any{
 		"description": nil,
 	}, adminCookie)
@@ -448,6 +460,8 @@ func TestTaxonomyAPI_UpdateSlugStabilityImmutableContentTypeAndDeleteProtection(
 	var cleared openapi.Category
 	require.NoError(t, json.Unmarshal(nullDescRec.Body.Bytes(), &cleared))
 	assert.Nil(t, cleared.Description)
+	assert.Equal(t, "Renamed With Description", cleared.Name)
+	assert.Equal(t, "agency-updates", cleared.Slug)
 
 	usage.SetCount(first.Id.String(), 3)
 	inUseDelRec := doJSON(router, http.MethodDelete, "/api/v1/categories/"+first.Id.String(), nil, adminCookie)

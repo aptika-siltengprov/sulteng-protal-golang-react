@@ -219,11 +219,21 @@ func (h *Handler) UpdateCategory(ctx context.Context, request openapi.UpdateCate
 			validationProblem("Request body is required.", instance),
 		), nil
 	}
+	if request.Body.Name.Set && request.Body.Name.Null {
+		return openapi.UpdateCategory422ApplicationProblemPlusJSONResponse(
+			validationProblem("Name cannot be null.", instance),
+		), nil
+	}
+	if request.Body.Slug.Set && request.Body.Slug.Null {
+		return openapi.UpdateCategory422ApplicationProblemPlusJSONResponse(
+			validationProblem("Slug cannot be null.", instance),
+		), nil
+	}
 
 	input := UpdateInput{
 		ID:          id,
-		Name:        request.Body.Name,
-		Slug:        request.Body.Slug,
+		Name:        request.Body.Name.Pointer(),
+		Slug:        request.Body.Slug.Pointer(),
 		Description: request.Body.Description.Pointer(),
 		HasDesc:     request.Body.Description.Set,
 	}

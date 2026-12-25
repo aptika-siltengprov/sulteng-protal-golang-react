@@ -26,6 +26,9 @@ A **Staff Member** removed from the current staff directory whose identity and e
 A named set of permissions assigned to a **Staff Member** under RBAC (for example, administrator, operator, editor).
 _Avoid_: Group, tier, level
 
+**Taxonomy**:
+The shared classification domain for managing **Categories** and **Tags** used across **Articles** and **Events**.
+
 **Category**:
 A single, flat classification assigned to an **Article** or **Event**, scoped to one content type (for example, news or announcement for **Articles**; workshop or briefing for **Events**).
 _Avoid_: Group, folder, section, support data
