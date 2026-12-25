@@ -54,12 +54,60 @@ func (r *Repository) CountByCategoryID(ctx context.Context, categoryID string) (
 	return r.q.CountEventsByCategoryID(ctx, id)
 }
 
+func (r *Repository) CountByCategoryIDs(ctx context.Context, categoryIDs []string) (map[string]int64, error) {
+	out := make(map[string]int64, len(categoryIDs))
+	pgIDs := make([]pgtype.UUID, 0, len(categoryIDs))
+	for _, raw := range categoryIDs {
+		id, err := parseUUID(raw)
+		if err != nil {
+			continue
+		}
+		pgIDs = append(pgIDs, id)
+	}
+	if len(pgIDs) == 0 {
+		return out, nil
+	}
+	rows, err := r.q.CountEventsByCategoryIDs(ctx, pgIDs)
+	if err != nil {
+		return nil, fmt.Errorf("count events by category ids: %w", err)
+	}
+	for _, row := range rows {
+		if row.CategoryID.Valid {
+			out[uuidString(row.CategoryID)] = row.Count
+		}
+	}
+	return out, nil
+}
+
 func (r *Repository) CountByTagID(ctx context.Context, tagID string) (int64, error) {
 	id, err := parseUUID(tagID)
 	if err != nil {
 		return 0, nil
 	}
 	return r.q.CountEventsByTagID(ctx, id)
+}
+
+func (r *Repository) CountByTagIDs(ctx context.Context, tagIDs []string) (map[string]int64, error) {
+	out := make(map[string]int64, len(tagIDs))
+	pgIDs := make([]pgtype.UUID, 0, len(tagIDs))
+	for _, raw := range tagIDs {
+		id, err := parseUUID(raw)
+		if err != nil {
+			continue
+		}
+		pgIDs = append(pgIDs, id)
+	}
+	if len(pgIDs) == 0 {
+		return out, nil
+	}
+	rows, err := r.q.CountEventsByTagIDs(ctx, pgIDs)
+	if err != nil {
+		return nil, fmt.Errorf("count events by tag ids: %w", err)
+	}
+	for _, row := range rows {
+		out[uuidString(row.TagID)] = row.Count
+	}
+	return out, nil
 }
 
 func (r *Repository) Create(ctx context.Context, event Event, tagIDs []string) (Event, error) {
@@ -212,39 +260,76 @@ func (r *Repository) ListPublic(ctx context.Context, filter PublicListFilter) ([
 	return items, total, nil
 }
 
-func (r *Repository) Update(ctx context.Context, event Event, replaceTags bool, tagIDs []string) (Event, error) {
-	pgID, err := parseUUID(event.ID)
+func (r *Repository) Update(ctx context.Context, patch UpdatePatch, replaceTags bool, tagIDs []string) (Event, error) {
+	pgID, err := parseUUID(patch.ID)
 	if err != nil {
 		return Event{}, ErrNotFound
 	}
+	params := db.UpdateEventParams{
+		ID:                    pgID,
+		SetTitle:              patch.Title.Set && patch.Title.Value != nil,
+		SetSlug:               patch.Slug.Set && patch.Slug.Value != nil,
+		SetSummary:            patch.Summary.Set,
+		Summary:               toPGText(patch.Summary.Value),
+		SetDescription:        patch.Description.Set,
+		Description:           toPGText(patch.Description.Value),
+		SetStartsAt:           patch.StartsAt.Set && patch.StartsAt.Value != nil,
+		SetEndsAt:             patch.EndsAt.Set,
+		EndsAt:                toPGNullTimestamptz(patch.EndsAt.Value),
+		SetIsAllDay:           patch.IsAllDay != nil,
+		SetTimezone:           patch.Timezone.Set && patch.Timezone.Value != nil,
+		SetAttendanceMode:     patch.AttendanceMode != nil,
+		SetVenueName:          patch.VenueName.Set,
+		VenueName:             toPGText(patch.VenueName.Value),
+		SetVenueAddress:       patch.VenueAddress.Set,
+		VenueAddress:          toPGText(patch.VenueAddress.Value),
+		SetOnlineUrl:          patch.OnlineUrl.Set,
+		OnlineUrl:             toPGText(patch.OnlineUrl.Value),
+		SetOrganizer:          patch.Organizer.Set,
+		Organizer:             toPGText(patch.Organizer.Value),
+		SetCoverImageUrl:      patch.CoverImageUrl.Set,
+		CoverImageUrl:         toPGText(patch.CoverImageUrl.Value),
+		SetContactInfo:        patch.ContactInfo.Set,
+		ContactInfo:           toPGText(patch.ContactInfo.Value),
+		SetRegistrationUrl:    patch.RegistrationUrl.Set,
+		RegistrationUrl:       toPGText(patch.RegistrationUrl.Value),
+		SetCategoryID:         patch.CategoryID.Set,
+		CategoryID:            toPGNullUUID(patch.CategoryID.Value),
+		SetStatus:             patch.Status != nil,
+		SetPublishedAt:        patch.PublishedAt.Set,
+		PublishedAt:           toPGNullTimestamptz(patch.PublishedAt.Value),
+		SetCancelledAt:        patch.CancelledAt.Set,
+		CancelledAt:           toPGNullTimestamptz(patch.CancelledAt.Value),
+		SetCancellationReason: patch.CancellationReason.Set,
+		CancellationReason:    toPGText(patch.CancellationReason.Value),
+		UpdatedBy:             toPGNullUUID(patch.UpdatedBy),
+	}
+	if params.SetTitle {
+		params.Title = *patch.Title.Value
+	}
+	if params.SetSlug {
+		params.Slug = *patch.Slug.Value
+	}
+	if params.SetStartsAt {
+		params.StartsAt = toPGTimestamptz(*patch.StartsAt.Value)
+	}
+	if params.SetIsAllDay {
+		params.IsAllDay = *patch.IsAllDay
+	}
+	if params.SetTimezone {
+		params.Timezone = *patch.Timezone.Value
+	}
+	if params.SetAttendanceMode {
+		params.AttendanceMode = *patch.AttendanceMode
+	}
+	if params.SetStatus {
+		params.Status = *patch.Status
+	}
+
 	var updated db.Event
 	err = r.withTx(ctx, func(q *db.Queries) error {
 		var updateErr error
-		updated, updateErr = q.UpdateEvent(ctx, db.UpdateEventParams{
-			ID:                 pgID,
-			Title:              event.Title,
-			Slug:               event.Slug,
-			Summary:            toPGText(event.Summary),
-			Description:        toPGText(event.Description),
-			StartsAt:           toPGTimestamptz(event.StartsAt),
-			EndsAt:             toPGNullTimestamptz(event.EndsAt),
-			IsAllDay:           event.IsAllDay,
-			Timezone:           event.Timezone,
-			AttendanceMode:     event.AttendanceMode,
-			VenueName:          toPGText(event.VenueName),
-			VenueAddress:       toPGText(event.VenueAddress),
-			OnlineUrl:          toPGText(event.OnlineUrl),
-			Organizer:          toPGText(event.Organizer),
-			CoverImageUrl:      toPGText(event.CoverImageUrl),
-			ContactInfo:        toPGText(event.ContactInfo),
-			RegistrationUrl:    toPGText(event.RegistrationUrl),
-			CategoryID:         toPGNullUUID(event.CategoryID),
-			Status:             event.Status,
-			PublishedAt:        toPGNullTimestamptz(event.PublishedAt),
-			CancelledAt:        toPGNullTimestamptz(event.CancelledAt),
-			CancellationReason: toPGText(event.CancellationReason),
-			UpdatedBy:          toPGNullUUID(event.UpdatedBy),
-		})
+		updated, updateErr = q.UpdateEvent(ctx, params)
 		if updateErr != nil {
 			if errors.Is(updateErr, pgx.ErrNoRows) {
 				return ErrNotFound

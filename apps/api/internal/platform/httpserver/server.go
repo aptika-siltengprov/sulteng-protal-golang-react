@@ -2,8 +2,10 @@ package httpserver
 
 import (
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
+	"runtime/debug"
 
 	"github.com/alexedwards/scs/v2"
 	"github.com/go-chi/chi/v5"
@@ -20,6 +22,37 @@ type Options struct {
 	StrictServer    openapi.StrictServerInterface
 }
 
+func recoverMiddleware(logger *slog.Logger) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			defer func() {
+				if rec := recover(); rec != nil {
+					if rec == http.ErrAbortHandler {
+						panic(rec)
+					}
+					if logger != nil {
+						logger.Error("panic recovered",
+							slog.String("request_id", middleware.GetReqID(r.Context())),
+							slog.String("method", r.Method),
+							slog.String("path", r.URL.Path),
+							slog.String("panic", fmt.Sprint(rec)),
+							slog.String("stack", string(debug.Stack())),
+						)
+					}
+					WriteProblem(w, ProblemDetails{
+						Type:     "https://gov-portal.local/problems/internal-error",
+						Title:    "Internal Server Error",
+						Status:   http.StatusInternalServerError,
+						Detail:   "An unexpected error occurred.",
+						Instance: r.URL.Path,
+					})
+				}
+			}()
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
 // NewRouter builds the Chi router with middleware, Scalar docs, and OpenAPI handlers.
 func NewRouter(opts Options) http.Handler {
 	r := chi.NewRouter()
@@ -29,7 +62,7 @@ func NewRouter(opts Options) http.Handler {
 	if opts.Logger != nil {
 		r.Use(AccessLogger(opts.Logger))
 	}
-	r.Use(middleware.Recoverer)
+	r.Use(recoverMiddleware(opts.Logger))
 	r.Use(crossOriginProtection().Handler)
 
 	if opts.SessionManager != nil {
@@ -55,7 +88,7 @@ func NewRouter(opts Options) http.Handler {
 			Type:     "https://gov-portal.local/problems/bad-request",
 			Title:    "Bad Request",
 			Status:   http.StatusBadRequest,
-			Detail:   err.Error(),
+			Detail:   "The request body or parameters could not be parsed.",
 			Instance: r.URL.Path,
 		})
 	}
@@ -98,6 +131,16 @@ func NewRouter(opts Options) http.Handler {
 			Title:    "Not Found",
 			Status:   http.StatusNotFound,
 			Detail:   "The requested resource was not found.",
+			Instance: r.URL.Path,
+		})
+	})
+
+	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
+		WriteProblem(w, ProblemDetails{
+			Type:     "https://gov-portal.local/problems/method-not-allowed",
+			Title:    "Method Not Allowed",
+			Status:   http.StatusMethodNotAllowed,
+			Detail:   "The HTTP method is not allowed for this resource.",
 			Instance: r.URL.Path,
 		})
 	})

@@ -15,12 +15,14 @@ const (
 	VersionKey       = "session_version"
 )
 
-// NewManager configures an scs session manager backed by PostgreSQL.
+// NewManager configures an scs session manager backed by PostgreSQL and returns
+// a cleanup function that stops the store's background expiration goroutine.
 // Cookies default to non-persistent browser-session cookies; persistent
 // sessions opt in per request via RememberMe(ctx, true) up to rememberLifetime.
-func NewManager(pool *pgxpool.Pool, cookieName string, rememberLifetime time.Duration, secure bool) *scs.SessionManager {
+func NewManager(pool *pgxpool.Pool, cookieName string, rememberLifetime time.Duration, secure bool) (*scs.SessionManager, func()) {
+	store := pgxstore.New(pool)
 	sm := scs.New()
-	sm.Store = pgxstore.New(pool)
+	sm.Store = store
 	sm.Lifetime = rememberLifetime
 	sm.Cookie.Name = cookieName
 	sm.Cookie.HttpOnly = true
@@ -28,5 +30,5 @@ func NewManager(pool *pgxpool.Pool, cookieName string, rememberLifetime time.Dur
 	sm.Cookie.Persist = false
 	sm.Cookie.Secure = secure
 	sm.Cookie.Path = "/"
-	return sm
+	return sm, store.StopCleanup
 }

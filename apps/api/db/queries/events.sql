@@ -47,27 +47,27 @@ WHERE slug = sqlc.arg(slug)
 -- name: UpdateEvent :one
 UPDATE events
 SET
-    title = sqlc.arg(title),
-    slug = sqlc.arg(slug),
-    summary = sqlc.narg(summary),
-    description = sqlc.narg(description),
-    starts_at = sqlc.arg(starts_at),
-    ends_at = sqlc.narg(ends_at),
-    is_all_day = sqlc.arg(is_all_day),
-    timezone = sqlc.arg(timezone),
-    attendance_mode = sqlc.arg(attendance_mode),
-    venue_name = sqlc.narg(venue_name),
-    venue_address = sqlc.narg(venue_address),
-    online_url = sqlc.narg(online_url),
-    organizer = sqlc.narg(organizer),
-    cover_image_url = sqlc.narg(cover_image_url),
-    contact_info = sqlc.narg(contact_info),
-    registration_url = sqlc.narg(registration_url),
-    category_id = sqlc.narg(category_id),
-    status = sqlc.arg(status),
-    published_at = sqlc.narg(published_at),
-    cancelled_at = sqlc.narg(cancelled_at),
-    cancellation_reason = sqlc.narg(cancellation_reason),
+    title = CASE WHEN sqlc.arg(set_title)::boolean THEN sqlc.arg(title) ELSE title END,
+    slug = CASE WHEN sqlc.arg(set_slug)::boolean THEN sqlc.arg(slug) ELSE slug END,
+    summary = CASE WHEN sqlc.arg(set_summary)::boolean THEN sqlc.narg(summary) ELSE summary END,
+    description = CASE WHEN sqlc.arg(set_description)::boolean THEN sqlc.narg(description) ELSE description END,
+    starts_at = CASE WHEN sqlc.arg(set_starts_at)::boolean THEN sqlc.arg(starts_at) ELSE starts_at END,
+    ends_at = CASE WHEN sqlc.arg(set_ends_at)::boolean THEN sqlc.narg(ends_at) ELSE ends_at END,
+    is_all_day = CASE WHEN sqlc.arg(set_is_all_day)::boolean THEN sqlc.arg(is_all_day) ELSE is_all_day END,
+    timezone = CASE WHEN sqlc.arg(set_timezone)::boolean THEN sqlc.arg(timezone) ELSE timezone END,
+    attendance_mode = CASE WHEN sqlc.arg(set_attendance_mode)::boolean THEN sqlc.arg(attendance_mode) ELSE attendance_mode END,
+    venue_name = CASE WHEN sqlc.arg(set_venue_name)::boolean THEN sqlc.narg(venue_name) ELSE venue_name END,
+    venue_address = CASE WHEN sqlc.arg(set_venue_address)::boolean THEN sqlc.narg(venue_address) ELSE venue_address END,
+    online_url = CASE WHEN sqlc.arg(set_online_url)::boolean THEN sqlc.narg(online_url) ELSE online_url END,
+    organizer = CASE WHEN sqlc.arg(set_organizer)::boolean THEN sqlc.narg(organizer) ELSE organizer END,
+    cover_image_url = CASE WHEN sqlc.arg(set_cover_image_url)::boolean THEN sqlc.narg(cover_image_url) ELSE cover_image_url END,
+    contact_info = CASE WHEN sqlc.arg(set_contact_info)::boolean THEN sqlc.narg(contact_info) ELSE contact_info END,
+    registration_url = CASE WHEN sqlc.arg(set_registration_url)::boolean THEN sqlc.narg(registration_url) ELSE registration_url END,
+    category_id = CASE WHEN sqlc.arg(set_category_id)::boolean THEN sqlc.narg(category_id) ELSE category_id END,
+    status = CASE WHEN sqlc.arg(set_status)::boolean THEN sqlc.arg(status) ELSE status END,
+    published_at = CASE WHEN sqlc.arg(set_published_at)::boolean THEN sqlc.narg(published_at) ELSE published_at END,
+    cancelled_at = CASE WHEN sqlc.arg(set_cancelled_at)::boolean THEN sqlc.narg(cancelled_at) ELSE cancelled_at END,
+    cancellation_reason = CASE WHEN sqlc.arg(set_cancellation_reason)::boolean THEN sqlc.narg(cancellation_reason) ELSE cancellation_reason END,
     updated_by = sqlc.narg(updated_by),
     updated_at = NOW()
 WHERE id = sqlc.arg(id)
@@ -231,7 +231,19 @@ SELECT COUNT(*)::bigint
 FROM events
 WHERE category_id = sqlc.arg(category_id);
 
+-- name: CountEventsByCategoryIDs :many
+SELECT category_id, COUNT(*)::bigint AS count
+FROM events
+WHERE category_id = ANY(sqlc.arg(category_ids)::uuid[])
+GROUP BY category_id;
+
 -- name: CountEventsByTagID :one
 SELECT COUNT(*)::bigint
 FROM event_tags
 WHERE tag_id = sqlc.arg(tag_id);
+
+-- name: CountEventsByTagIDs :many
+SELECT tag_id, COUNT(*)::bigint AS count
+FROM event_tags
+WHERE tag_id = ANY(sqlc.arg(tag_ids)::uuid[])
+GROUP BY tag_id;

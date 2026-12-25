@@ -90,13 +90,19 @@ func (s *Service) ListTags(ctx context.Context, filter TagListFilter) ([]Tag, er
 		return nil, err
 	}
 
-	out := make([]Tag, 0, len(tags))
-	for _, tag := range tags {
-		hydrated, err := s.withTagUsageCount(ctx, tag)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, hydrated)
+	ids := make([]string, len(tags))
+	for i, tag := range tags {
+		ids[i] = tag.ID
+	}
+	counts, err := s.usage.CountByTagIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]Tag, len(tags))
+	for i, tag := range tags {
+		tag.UsageCount = counts[tag.ID]
+		out[i] = tag
 	}
 	return out, nil
 }

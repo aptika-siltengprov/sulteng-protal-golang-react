@@ -49,6 +49,16 @@ func (u *stubUsageChecker) CountByCategoryID(_ context.Context, categoryID strin
 	return u.counts[categoryID], nil
 }
 
+func (u *stubUsageChecker) CountByCategoryIDs(_ context.Context, categoryIDs []string) (map[string]int64, error) {
+	u.mu.RLock()
+	defer u.mu.RUnlock()
+	out := make(map[string]int64, len(categoryIDs))
+	for _, id := range categoryIDs {
+		out[id] = u.counts[id]
+	}
+	return out, nil
+}
+
 func (u *stubUsageChecker) SetTagCount(tagID string, count int64) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
@@ -59,6 +69,16 @@ func (u *stubUsageChecker) CountByTagID(_ context.Context, tagID string) (int64,
 	u.mu.RLock()
 	defer u.mu.RUnlock()
 	return u.tagCounts[tagID], nil
+}
+
+func (u *stubUsageChecker) CountByTagIDs(_ context.Context, tagIDs []string) (map[string]int64, error) {
+	u.mu.RLock()
+	defer u.mu.RUnlock()
+	out := make(map[string]int64, len(tagIDs))
+	for _, id := range tagIDs {
+		out[id] = u.tagCounts[id]
+	}
+	return out, nil
 }
 
 type authStaffAdapter struct {

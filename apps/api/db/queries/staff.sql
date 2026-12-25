@@ -30,6 +30,13 @@ INNER JOIN staff_member_roles smr ON smr.role_id = r.id
 WHERE smr.staff_member_id = sqlc.arg(staff_member_id)
 ORDER BY r.name;
 
+-- name: ListRolesByStaffMemberIDs :many
+SELECT smr.staff_member_id, r.name
+FROM roles r
+INNER JOIN staff_member_roles smr ON smr.role_id = r.id
+WHERE smr.staff_member_id = ANY(sqlc.arg(staff_member_ids)::uuid[])
+ORDER BY smr.staff_member_id, r.name;
+
 -- name: UpsertStaffMember :one
 INSERT INTO staff_members (id, email, display_name, password_hash, is_active)
 VALUES (

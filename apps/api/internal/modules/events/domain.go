@@ -194,6 +194,32 @@ type UpdateInput struct {
 	ActorID            string
 }
 
+type UpdatePatch struct {
+	ID                 string
+	Title              OptionalString
+	Slug               OptionalString
+	Summary            OptionalString
+	Description        OptionalString
+	StartsAt           OptionalTime
+	EndsAt             OptionalTime
+	IsAllDay           *bool
+	Timezone           OptionalString
+	AttendanceMode     *string
+	VenueName          OptionalString
+	VenueAddress       OptionalString
+	OnlineUrl          OptionalString
+	Organizer          OptionalString
+	CoverImageUrl      OptionalString
+	ContactInfo        OptionalString
+	RegistrationUrl    OptionalString
+	CategoryID         OptionalString
+	Status             *string
+	PublishedAt        OptionalTime
+	CancelledAt        OptionalTime
+	CancellationReason OptionalString
+	UpdatedBy          *string
+}
+
 type StaffIdentity struct {
 	ID                    string
 	IsActive              bool
@@ -230,7 +256,7 @@ type Store interface {
 	GetPublicBySlug(ctx context.Context, slug string) (Event, error)
 	ListAdmin(ctx context.Context, filter AdminListFilter) ([]Event, int64, error)
 	ListPublic(ctx context.Context, filter PublicListFilter) ([]Event, int64, error)
-	Update(ctx context.Context, event Event, replaceTags bool, tagIDs []string) (Event, error)
+	Update(ctx context.Context, patch UpdatePatch, replaceTags bool, tagIDs []string) (Event, error)
 	Archive(ctx context.Context, id string, actorID string) (Event, error)
 	Restore(ctx context.Context, id string, actorID string) (Event, error)
 }
@@ -264,6 +290,13 @@ func IsValidAttendanceMode(mode string) bool {
 
 func IsValidTimeframe(tf string) bool {
 	return tf == TimeframeUpcoming || tf == TimeframePast || tf == TimeframeAll
+}
+
+func validateTimezone(tz string) error {
+	if _, err := time.LoadLocation(tz); err != nil {
+		return ValidationError{Detail: "timezone must be a valid IANA timezone name."}
+	}
+	return nil
 }
 
 func validateHTTPURL(fieldName string, raw *string) error {

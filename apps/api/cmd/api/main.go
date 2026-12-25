@@ -220,10 +220,19 @@ func (a eventsTaxonomyAdapter) ListTagsByIDs(ctx context.Context, ids []string) 
 }
 
 func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	if err := run(ctx); err != nil {
+		os.Exit(1)
+	}
+}
+
+func run(ctx context.Context) error {
 	cfg, err := config.Load()
 	if err != nil {
 		slog.New(slog.NewTextHandler(os.Stderr, nil)).Error("failed to load configuration", slog.String("error", err.Error()))
-		os.Exit(1)
+		return err
 	}
 
 	log := logger.New(cfg.AppEnv, cfg.LogLevel)
@@ -233,23 +242,24 @@ func main() {
 		slog.String("addr", cfg.Addr()),
 	)
 
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
-
-	pool, err := db.NewPool(ctx, cfg.DatabaseURL)
+	pool, err := db.NewPoolWithOptions(ctx, cfg.DatabaseURL, db.PoolOptions{
+		MaxConns: cfg.DBMaxConns,
+		MinConns: cfg.DBMinConns,
+	})
 	if err != nil {
 		log.Error("failed to initialize database pool", slog.String("error", err.Error()))
-		os.Exit(1)
+		return err
 	}
 	defer pool.Close()
 
 	// Initialize shared platform dependencies (wired manually).
 	if _, err := storage.NewLocal(cfg.StorageLocalDir, cfg.StoragePublicBaseURL); err != nil {
 		log.Error("failed to initialize local storage", slog.String("error", err.Error()))
-		os.Exit(1)
+		return err
 	}
 
-	sessionMgr := session.NewManager(pool, cfg.SessionCookieName, cfg.SessionRememberLifetime(), cfg.SessionCookieSecure)
+	sessionMgr, stopSessionCleanup := session.NewManager(pool, cfg.SessionCookieName, cfg.SessionRememberLifetime(), cfg.SessionCookieSecure)
+	defer stopSessionCleanup()
 
 	staffRepo := staff.NewRepository(pool)
 	passwordHasher := platformauth.NewArgon2idHasher()
@@ -315,7 +325,7 @@ func main() {
 	select {
 	case err := <-errCh:
 		log.Error("http server error", slog.String("error", err.Error()))
-		os.Exit(1)
+		return err
 	case <-ctx.Done():
 		log.Info("shutting down gracefully")
 	}
@@ -325,7 +335,8 @@ func main() {
 
 	if err := httpSrv.Shutdown(shutdownCtx); err != nil {
 		log.Error("graceful shutdown failed", slog.String("error", err.Error()))
-		os.Exit(1)
+		return err
 	}
 	log.Info("server stopped")
+	return nil
 }

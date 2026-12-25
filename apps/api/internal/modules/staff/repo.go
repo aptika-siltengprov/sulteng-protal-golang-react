@@ -125,13 +125,9 @@ func (r *Repository) List(ctx context.Context, filter ListFilter) (ListResult, e
 		return ListResult{}, fmt.Errorf("list staff members: %w", err)
 	}
 
-	items := make([]StaffMember, 0, len(rows))
-	for _, row := range rows {
-		m, err := hydrateFromRow(ctx, r.queries, staffRow(row))
-		if err != nil {
-			return ListResult{}, err
-		}
-		items = append(items, m)
+	items, err := hydrateRows(ctx, r.queries, rows)
+	if err != nil {
+		return ListResult{}, err
 	}
 
 	totalPages := 0
@@ -717,6 +713,38 @@ func ensureNotLastActiveAdmin(ctx context.Context, q *gendb.Queries, current Sta
 	return nil
 }
 
+func hydrateRows(ctx context.Context, q *gendb.Queries, rows []gendb.ListStaffMembersRow) ([]StaffMember, error) {
+	items := make([]StaffMember, 0, len(rows))
+	if len(rows) == 0 {
+		return items, nil
+	}
+
+	ids := make([]pgtype.UUID, len(rows))
+	for i, row := range rows {
+		ids[i] = row.ID
+	}
+
+	roleRows, err := q.ListRolesByStaffMemberIDs(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("list roles for staff members: %w", err)
+	}
+
+	rolesByStaff := make(map[string][]string, len(rows))
+	for _, rr := range roleRows {
+		key := rr.StaffMemberID.String()
+		rolesByStaff[key] = append(rolesByStaff[key], rr.Name)
+	}
+
+	for _, row := range rows {
+		roles := rolesByStaff[row.ID.String()]
+		if roles == nil {
+			roles = []string{}
+		}
+		items = append(items, staffMemberFromRow(staffRow(row), roles))
+	}
+	return items, nil
+}
+
 func hydrateFromRow(ctx context.Context, q *gendb.Queries, row staffRow) (StaffMember, error) {
 	roleRows, err := q.ListRolesByStaffMemberID(ctx, row.ID)
 	if err != nil {
@@ -728,6 +756,10 @@ func hydrateFromRow(ctx context.Context, q *gendb.Queries, row staffRow) (StaffM
 		roles = append(roles, rr.Name)
 	}
 
+	return staffMemberFromRow(row, roles), nil
+}
+
+func staffMemberFromRow(row staffRow, roles []string) StaffMember {
 	var passwordHash *string
 	if row.PasswordHash.Valid {
 		h := row.PasswordHash.String
@@ -749,7 +781,7 @@ func hydrateFromRow(ctx context.Context, q *gendb.Queries, row staffRow) (StaffM
 		Roles:                     roles,
 		CreatedAt:                 row.CreatedAt.Time,
 		UpdatedAt:                 row.UpdatedAt.Time,
-	}, nil
+	}
 }
 
 func replaceRoles(ctx context.Context, q *gendb.Queries, staffID pgtype.UUID, roles []string) error {

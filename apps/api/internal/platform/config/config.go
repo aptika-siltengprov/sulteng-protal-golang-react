@@ -19,6 +19,8 @@ type Config struct {
 	APIPort int    `envconfig:"API_PORT" default:"8080"`
 
 	DatabaseURL string `envconfig:"DATABASE_URL" required:"true"`
+	DBMaxConns  int32  `envconfig:"DB_MAX_CONNS" default:"10"`
+	DBMinConns  int32  `envconfig:"DB_MIN_CONNS" default:"1"`
 
 	StorageLocalDir      string `envconfig:"STORAGE_LOCAL_DIR" default:"./uploads"`
 	StoragePublicBaseURL string `envconfig:"STORAGE_PUBLIC_BASE_URL" default:"/uploads"`

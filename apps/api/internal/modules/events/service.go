@@ -66,6 +66,9 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (Event, error) 
 	if input.Timezone != nil && strings.TrimSpace(*input.Timezone) != "" {
 		timezone = strings.TrimSpace(*input.Timezone)
 	}
+	if err := validateTimezone(timezone); err != nil {
+		return Event{}, err
+	}
 
 	attendanceMode := AttendanceInPerson
 	if input.AttendanceMode != nil && strings.TrimSpace(*input.AttendanceMode) != "" {
@@ -253,12 +256,17 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) (Event, error) 
 	prevStatus := existing.Status
 
 	ev := existing
+	patch := UpdatePatch{
+		ID:        input.ID,
+		UpdatedBy: trimOptionalString(&input.ActorID),
+	}
 	if input.Title.Set {
 		trimmed := trimOptionalString(input.Title.Value)
 		if trimmed == nil {
 			return Event{}, ValidationError{Detail: "title is required."}
 		}
 		ev.Title = *trimmed
+		patch.Title = OptionalString{Set: true, Value: trimmed}
 	}
 	if input.Slug.Set {
 		trimmed := trimOptionalString(input.Slug.Value)
@@ -270,25 +278,34 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) (Event, error) 
 			return Event{}, ValidationError{Detail: "slug must contain at least one letter or digit."}
 		}
 		ev.Slug = slug
+		patch.Slug = OptionalString{Set: true, Value: &slug}
 	}
 	if input.Summary.Set {
-		ev.Summary = trimOptionalString(input.Summary.Value)
+		v := trimOptionalString(input.Summary.Value)
+		ev.Summary = v
+		patch.Summary = OptionalString{Set: true, Value: v}
 	}
 	if input.Description.Set {
-		ev.Description = trimOptionalString(input.Description.Value)
+		v := trimOptionalString(input.Description.Value)
+		ev.Description = v
+		patch.Description = OptionalString{Set: true, Value: v}
 	}
 	if input.StartsAt.Set {
 		if input.StartsAt.Value == nil {
 			return Event{}, ValidationError{Detail: "startsAt is required."}
 		}
-		ev.StartsAt = input.StartsAt.Value.UTC()
+		t := input.StartsAt.Value.UTC()
+		ev.StartsAt = t
+		patch.StartsAt = OptionalTime{Set: true, Value: &t}
 	}
 	if input.EndsAt.Set {
 		if input.EndsAt.Value == nil {
 			ev.EndsAt = nil
+			patch.EndsAt = OptionalTime{Set: true, Value: nil}
 		} else {
 			t := input.EndsAt.Value.UTC()
 			ev.EndsAt = &t
+			patch.EndsAt = OptionalTime{Set: true, Value: &t}
 		}
 	}
 	if ev.EndsAt != nil && ev.EndsAt.Before(ev.StartsAt) {
@@ -296,44 +313,66 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) (Event, error) 
 	}
 	if input.IsAllDay != nil {
 		ev.IsAllDay = *input.IsAllDay
+		patch.IsAllDay = input.IsAllDay
 	}
 	if input.Timezone.Set {
 		trimmed := trimOptionalString(input.Timezone.Value)
-		if trimmed == nil {
-			ev.Timezone = DefaultTimezone
-		} else {
-			ev.Timezone = *trimmed
+		tz := DefaultTimezone
+		if trimmed != nil {
+			tz = *trimmed
 		}
+		if err := validateTimezone(tz); err != nil {
+			return Event{}, err
+		}
+		ev.Timezone = tz
+		patch.Timezone = OptionalString{Set: true, Value: &tz}
 	}
 	if input.AttendanceMode != nil {
 		if !IsValidAttendanceMode(*input.AttendanceMode) {
 			return Event{}, ValidationError{Detail: "attendanceMode must be in_person, online, or hybrid."}
 		}
 		ev.AttendanceMode = *input.AttendanceMode
+		patch.AttendanceMode = input.AttendanceMode
 	}
 	if input.VenueName.Set {
-		ev.VenueName = trimOptionalString(input.VenueName.Value)
+		v := trimOptionalString(input.VenueName.Value)
+		ev.VenueName = v
+		patch.VenueName = OptionalString{Set: true, Value: v}
 	}
 	if input.VenueAddress.Set {
-		ev.VenueAddress = trimOptionalString(input.VenueAddress.Value)
+		v := trimOptionalString(input.VenueAddress.Value)
+		ev.VenueAddress = v
+		patch.VenueAddress = OptionalString{Set: true, Value: v}
 	}
 	if input.OnlineUrl.Set {
-		ev.OnlineUrl = trimOptionalString(input.OnlineUrl.Value)
+		v := trimOptionalString(input.OnlineUrl.Value)
+		ev.OnlineUrl = v
+		patch.OnlineUrl = OptionalString{Set: true, Value: v}
 	}
 	if input.Organizer.Set {
-		ev.Organizer = trimOptionalString(input.Organizer.Value)
+		v := trimOptionalString(input.Organizer.Value)
+		ev.Organizer = v
+		patch.Organizer = OptionalString{Set: true, Value: v}
 	}
 	if input.CoverImageUrl.Set {
-		ev.CoverImageUrl = trimOptionalString(input.CoverImageUrl.Value)
+		v := trimOptionalString(input.CoverImageUrl.Value)
+		ev.CoverImageUrl = v
+		patch.CoverImageUrl = OptionalString{Set: true, Value: v}
 	}
 	if input.ContactInfo.Set {
-		ev.ContactInfo = trimOptionalString(input.ContactInfo.Value)
+		v := trimOptionalString(input.ContactInfo.Value)
+		ev.ContactInfo = v
+		patch.ContactInfo = OptionalString{Set: true, Value: v}
 	}
 	if input.RegistrationUrl.Set {
-		ev.RegistrationUrl = trimOptionalString(input.RegistrationUrl.Value)
+		v := trimOptionalString(input.RegistrationUrl.Value)
+		ev.RegistrationUrl = v
+		patch.RegistrationUrl = OptionalString{Set: true, Value: v}
 	}
 	if input.CategoryID.Set {
-		ev.CategoryID = trimOptionalString(input.CategoryID.Value)
+		v := trimOptionalString(input.CategoryID.Value)
+		ev.CategoryID = v
+		patch.CategoryID = OptionalString{Set: true, Value: v}
 	}
 	if input.Status != nil {
 		if !IsValidStatus(*input.Status) {
@@ -343,6 +382,7 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) (Event, error) 
 			return Event{}, ValidationError{Detail: "Archived events must be restored before changing status."}
 		}
 		ev.Status = *input.Status
+		patch.Status = input.Status
 	}
 
 	if err := validateURLs(ev); err != nil {
@@ -357,22 +397,32 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) (Event, error) 
 	case StatusDraft:
 		ev.CancelledAt = nil
 		ev.CancellationReason = nil
+		if input.Status != nil {
+			patch.CancelledAt = OptionalTime{Set: true, Value: nil}
+			patch.CancellationReason = OptionalString{Set: true, Value: nil}
+		}
 	case StatusPublished:
 		if ev.PublishedAt == nil {
 			ev.PublishedAt = &now
+			patch.PublishedAt = OptionalTime{Set: true, Value: &now}
 		}
 		ev.CancelledAt = nil
 		ev.CancellationReason = nil
+		if input.Status != nil {
+			patch.CancelledAt = OptionalTime{Set: true, Value: nil}
+			patch.CancellationReason = OptionalString{Set: true, Value: nil}
+		}
 	case StatusCancelled:
 		if prevStatus != StatusCancelled || ev.CancelledAt == nil {
 			ev.CancelledAt = &now
+			patch.CancelledAt = OptionalTime{Set: true, Value: &now}
 		}
 		if input.CancellationReason.Set {
-			ev.CancellationReason = trimOptionalString(input.CancellationReason.Value)
+			v := trimOptionalString(input.CancellationReason.Value)
+			ev.CancellationReason = v
+			patch.CancellationReason = OptionalString{Set: true, Value: v}
 		}
 	}
-
-	ev.UpdatedBy = trimOptionalString(&input.ActorID)
 
 	if input.CategoryID.Set {
 		if err := s.validateCategory(ctx, ev.CategoryID, prevCategoryID); err != nil {
@@ -387,7 +437,7 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) (Event, error) 
 		}
 	}
 
-	updated, err := s.store.Update(ctx, ev, input.TagIDsSet, tagIDs)
+	updated, err := s.store.Update(ctx, patch, input.TagIDsSet, tagIDs)
 	if err != nil {
 		return Event{}, err
 	}

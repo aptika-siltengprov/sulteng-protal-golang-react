@@ -151,13 +151,19 @@ func (s *Service) List(ctx context.Context, filter ListFilter) ([]Category, erro
 		return nil, err
 	}
 
-	out := make([]Category, 0, len(categories))
-	for _, category := range categories {
-		hydrated, err := s.withUsageCount(ctx, category)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, hydrated)
+	ids := make([]string, len(categories))
+	for i, category := range categories {
+		ids[i] = category.ID
+	}
+	counts, err := s.usage.CountByCategoryIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]Category, len(categories))
+	for i, category := range categories {
+		category.UsageCount = counts[category.ID]
+		out[i] = category
 	}
 	return out, nil
 }

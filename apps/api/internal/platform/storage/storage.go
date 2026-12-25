@@ -56,18 +56,33 @@ func (s *LocalStorage) Put(_ context.Context, key string, r io.Reader) (string, 
 	if err != nil {
 		return "", err
 	}
-	if err := os.MkdirAll(filepath.Dir(full), 0o750); err != nil {
+	dir := filepath.Dir(full)
+	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return "", fmt.Errorf("create parent dir: %w", err)
 	}
-	f, err := os.Create(full)
+	f, err := os.CreateTemp(dir, ".upload-*")
 	if err != nil {
-		return "", fmt.Errorf("create file: %w", err)
+		return "", fmt.Errorf("create temp file: %w", err)
 	}
-	defer func() { _ = f.Close() }()
+	tmpPath := f.Name()
+	cleanup := true
+	defer func() {
+		if cleanup {
+			_ = os.Remove(tmpPath)
+		}
+	}()
 
 	if _, err := io.Copy(f, r); err != nil {
+		_ = f.Close()
 		return "", fmt.Errorf("write file: %w", err)
 	}
+	if err := f.Close(); err != nil {
+		return "", fmt.Errorf("close file: %w", err)
+	}
+	if err := os.Rename(tmpPath, full); err != nil {
+		return "", fmt.Errorf("rename file: %w", err)
+	}
+	cleanup = false
 	return s.PublicURL(key), nil
 }
 

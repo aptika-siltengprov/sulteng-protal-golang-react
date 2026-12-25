@@ -105,7 +105,9 @@ type StaffAuthenticator interface {
 
 type UsageChecker interface {
 	CountByCategoryID(ctx context.Context, categoryID string) (int64, error)
+	CountByCategoryIDs(ctx context.Context, categoryIDs []string) (map[string]int64, error)
 	CountByTagID(ctx context.Context, tagID string) (int64, error)
+	CountByTagIDs(ctx context.Context, tagIDs []string) (map[string]int64, error)
 }
 
 type ZeroUsageChecker struct{}
@@ -114,8 +116,16 @@ func (ZeroUsageChecker) CountByCategoryID(context.Context, string) (int64, error
 	return 0, nil
 }
 
+func (ZeroUsageChecker) CountByCategoryIDs(context.Context, []string) (map[string]int64, error) {
+	return map[string]int64{}, nil
+}
+
 func (ZeroUsageChecker) CountByTagID(context.Context, string) (int64, error) {
 	return 0, nil
+}
+
+func (ZeroUsageChecker) CountByTagIDs(context.Context, []string) (map[string]int64, error) {
+	return map[string]int64{}, nil
 }
 
 type Store interface {

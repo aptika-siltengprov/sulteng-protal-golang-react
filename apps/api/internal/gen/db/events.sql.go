@@ -133,6 +133,38 @@ func (q *Queries) CountEventsByCategoryID(ctx context.Context, categoryID pgtype
 	return column_1, err
 }
 
+const countEventsByCategoryIDs = `-- name: CountEventsByCategoryIDs :many
+SELECT category_id, COUNT(*)::bigint AS count
+FROM events
+WHERE category_id = ANY($1::uuid[])
+GROUP BY category_id
+`
+
+type CountEventsByCategoryIDsRow struct {
+	CategoryID pgtype.UUID `json:"category_id"`
+	Count      int64       `json:"count"`
+}
+
+func (q *Queries) CountEventsByCategoryIDs(ctx context.Context, categoryIds []pgtype.UUID) ([]CountEventsByCategoryIDsRow, error) {
+	rows, err := q.db.Query(ctx, countEventsByCategoryIDs, categoryIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CountEventsByCategoryIDsRow{}
+	for rows.Next() {
+		var i CountEventsByCategoryIDsRow
+		if err := rows.Scan(&i.CategoryID, &i.Count); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const countEventsByTagID = `-- name: CountEventsByTagID :one
 SELECT COUNT(*)::bigint
 FROM event_tags
@@ -144,6 +176,38 @@ func (q *Queries) CountEventsByTagID(ctx context.Context, tagID pgtype.UUID) (in
 	var column_1 int64
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const countEventsByTagIDs = `-- name: CountEventsByTagIDs :many
+SELECT tag_id, COUNT(*)::bigint AS count
+FROM event_tags
+WHERE tag_id = ANY($1::uuid[])
+GROUP BY tag_id
+`
+
+type CountEventsByTagIDsRow struct {
+	TagID pgtype.UUID `json:"tag_id"`
+	Count int64       `json:"count"`
+}
+
+func (q *Queries) CountEventsByTagIDs(ctx context.Context, tagIds []pgtype.UUID) ([]CountEventsByTagIDsRow, error) {
+	rows, err := q.db.Query(ctx, countEventsByTagIDs, tagIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CountEventsByTagIDsRow{}
+	for rows.Next() {
+		var i CountEventsByTagIDsRow
+		if err := rows.Scan(&i.TagID, &i.Count); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const countPublicEvents = `-- name: CountPublicEvents :one
@@ -692,30 +756,30 @@ func (q *Queries) RestoreEvent(ctx context.Context, arg RestoreEventParams) (Eve
 const updateEvent = `-- name: UpdateEvent :one
 UPDATE events
 SET
-    title = $1,
-    slug = $2,
-    summary = $3,
-    description = $4,
-    starts_at = $5,
-    ends_at = $6,
-    is_all_day = $7,
-    timezone = $8,
-    attendance_mode = $9,
-    venue_name = $10,
-    venue_address = $11,
-    online_url = $12,
-    organizer = $13,
-    cover_image_url = $14,
-    contact_info = $15,
-    registration_url = $16,
-    category_id = $17,
-    status = $18,
-    published_at = $19,
-    cancelled_at = $20,
-    cancellation_reason = $21,
-    updated_by = $22,
+    title = CASE WHEN $1::boolean THEN $2 ELSE title END,
+    slug = CASE WHEN $3::boolean THEN $4 ELSE slug END,
+    summary = CASE WHEN $5::boolean THEN $6 ELSE summary END,
+    description = CASE WHEN $7::boolean THEN $8 ELSE description END,
+    starts_at = CASE WHEN $9::boolean THEN $10 ELSE starts_at END,
+    ends_at = CASE WHEN $11::boolean THEN $12 ELSE ends_at END,
+    is_all_day = CASE WHEN $13::boolean THEN $14 ELSE is_all_day END,
+    timezone = CASE WHEN $15::boolean THEN $16 ELSE timezone END,
+    attendance_mode = CASE WHEN $17::boolean THEN $18 ELSE attendance_mode END,
+    venue_name = CASE WHEN $19::boolean THEN $20 ELSE venue_name END,
+    venue_address = CASE WHEN $21::boolean THEN $22 ELSE venue_address END,
+    online_url = CASE WHEN $23::boolean THEN $24 ELSE online_url END,
+    organizer = CASE WHEN $25::boolean THEN $26 ELSE organizer END,
+    cover_image_url = CASE WHEN $27::boolean THEN $28 ELSE cover_image_url END,
+    contact_info = CASE WHEN $29::boolean THEN $30 ELSE contact_info END,
+    registration_url = CASE WHEN $31::boolean THEN $32 ELSE registration_url END,
+    category_id = CASE WHEN $33::boolean THEN $34 ELSE category_id END,
+    status = CASE WHEN $35::boolean THEN $36 ELSE status END,
+    published_at = CASE WHEN $37::boolean THEN $38 ELSE published_at END,
+    cancelled_at = CASE WHEN $39::boolean THEN $40 ELSE cancelled_at END,
+    cancellation_reason = CASE WHEN $41::boolean THEN $42 ELSE cancellation_reason END,
+    updated_by = $43,
     updated_at = NOW()
-WHERE id = $23
+WHERE id = $44
 RETURNING id, title, slug, summary, description,
     starts_at, ends_at, is_all_day, timezone,
     attendance_mode, venue_name, venue_address, online_url,
@@ -725,53 +789,95 @@ RETURNING id, title, slug, summary, description,
 `
 
 type UpdateEventParams struct {
-	Title              string             `json:"title"`
-	Slug               string             `json:"slug"`
-	Summary            pgtype.Text        `json:"summary"`
-	Description        pgtype.Text        `json:"description"`
-	StartsAt           pgtype.Timestamptz `json:"starts_at"`
-	EndsAt             pgtype.Timestamptz `json:"ends_at"`
-	IsAllDay           bool               `json:"is_all_day"`
-	Timezone           string             `json:"timezone"`
-	AttendanceMode     string             `json:"attendance_mode"`
-	VenueName          pgtype.Text        `json:"venue_name"`
-	VenueAddress       pgtype.Text        `json:"venue_address"`
-	OnlineUrl          pgtype.Text        `json:"online_url"`
-	Organizer          pgtype.Text        `json:"organizer"`
-	CoverImageUrl      pgtype.Text        `json:"cover_image_url"`
-	ContactInfo        pgtype.Text        `json:"contact_info"`
-	RegistrationUrl    pgtype.Text        `json:"registration_url"`
-	CategoryID         pgtype.UUID        `json:"category_id"`
-	Status             string             `json:"status"`
-	PublishedAt        pgtype.Timestamptz `json:"published_at"`
-	CancelledAt        pgtype.Timestamptz `json:"cancelled_at"`
-	CancellationReason pgtype.Text        `json:"cancellation_reason"`
-	UpdatedBy          pgtype.UUID        `json:"updated_by"`
-	ID                 pgtype.UUID        `json:"id"`
+	SetTitle              bool               `json:"set_title"`
+	Title                 string             `json:"title"`
+	SetSlug               bool               `json:"set_slug"`
+	Slug                  string             `json:"slug"`
+	SetSummary            bool               `json:"set_summary"`
+	Summary               pgtype.Text        `json:"summary"`
+	SetDescription        bool               `json:"set_description"`
+	Description           pgtype.Text        `json:"description"`
+	SetStartsAt           bool               `json:"set_starts_at"`
+	StartsAt              pgtype.Timestamptz `json:"starts_at"`
+	SetEndsAt             bool               `json:"set_ends_at"`
+	EndsAt                pgtype.Timestamptz `json:"ends_at"`
+	SetIsAllDay           bool               `json:"set_is_all_day"`
+	IsAllDay              bool               `json:"is_all_day"`
+	SetTimezone           bool               `json:"set_timezone"`
+	Timezone              string             `json:"timezone"`
+	SetAttendanceMode     bool               `json:"set_attendance_mode"`
+	AttendanceMode        string             `json:"attendance_mode"`
+	SetVenueName          bool               `json:"set_venue_name"`
+	VenueName             pgtype.Text        `json:"venue_name"`
+	SetVenueAddress       bool               `json:"set_venue_address"`
+	VenueAddress          pgtype.Text        `json:"venue_address"`
+	SetOnlineUrl          bool               `json:"set_online_url"`
+	OnlineUrl             pgtype.Text        `json:"online_url"`
+	SetOrganizer          bool               `json:"set_organizer"`
+	Organizer             pgtype.Text        `json:"organizer"`
+	SetCoverImageUrl      bool               `json:"set_cover_image_url"`
+	CoverImageUrl         pgtype.Text        `json:"cover_image_url"`
+	SetContactInfo        bool               `json:"set_contact_info"`
+	ContactInfo           pgtype.Text        `json:"contact_info"`
+	SetRegistrationUrl    bool               `json:"set_registration_url"`
+	RegistrationUrl       pgtype.Text        `json:"registration_url"`
+	SetCategoryID         bool               `json:"set_category_id"`
+	CategoryID            pgtype.UUID        `json:"category_id"`
+	SetStatus             bool               `json:"set_status"`
+	Status                string             `json:"status"`
+	SetPublishedAt        bool               `json:"set_published_at"`
+	PublishedAt           pgtype.Timestamptz `json:"published_at"`
+	SetCancelledAt        bool               `json:"set_cancelled_at"`
+	CancelledAt           pgtype.Timestamptz `json:"cancelled_at"`
+	SetCancellationReason bool               `json:"set_cancellation_reason"`
+	CancellationReason    pgtype.Text        `json:"cancellation_reason"`
+	UpdatedBy             pgtype.UUID        `json:"updated_by"`
+	ID                    pgtype.UUID        `json:"id"`
 }
 
 func (q *Queries) UpdateEvent(ctx context.Context, arg UpdateEventParams) (Event, error) {
 	row := q.db.QueryRow(ctx, updateEvent,
+		arg.SetTitle,
 		arg.Title,
+		arg.SetSlug,
 		arg.Slug,
+		arg.SetSummary,
 		arg.Summary,
+		arg.SetDescription,
 		arg.Description,
+		arg.SetStartsAt,
 		arg.StartsAt,
+		arg.SetEndsAt,
 		arg.EndsAt,
+		arg.SetIsAllDay,
 		arg.IsAllDay,
+		arg.SetTimezone,
 		arg.Timezone,
+		arg.SetAttendanceMode,
 		arg.AttendanceMode,
+		arg.SetVenueName,
 		arg.VenueName,
+		arg.SetVenueAddress,
 		arg.VenueAddress,
+		arg.SetOnlineUrl,
 		arg.OnlineUrl,
+		arg.SetOrganizer,
 		arg.Organizer,
+		arg.SetCoverImageUrl,
 		arg.CoverImageUrl,
+		arg.SetContactInfo,
 		arg.ContactInfo,
+		arg.SetRegistrationUrl,
 		arg.RegistrationUrl,
+		arg.SetCategoryID,
 		arg.CategoryID,
+		arg.SetStatus,
 		arg.Status,
+		arg.SetPublishedAt,
 		arg.PublishedAt,
+		arg.SetCancelledAt,
 		arg.CancelledAt,
+		arg.SetCancellationReason,
 		arg.CancellationReason,
 		arg.UpdatedBy,
 		arg.ID,

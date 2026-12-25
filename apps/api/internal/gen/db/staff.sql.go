@@ -564,6 +564,39 @@ func (q *Queries) ListRolesByStaffMemberID(ctx context.Context, staffMemberID pg
 	return items, nil
 }
 
+const listRolesByStaffMemberIDs = `-- name: ListRolesByStaffMemberIDs :many
+SELECT smr.staff_member_id, r.name
+FROM roles r
+INNER JOIN staff_member_roles smr ON smr.role_id = r.id
+WHERE smr.staff_member_id = ANY($1::uuid[])
+ORDER BY smr.staff_member_id, r.name
+`
+
+type ListRolesByStaffMemberIDsRow struct {
+	StaffMemberID pgtype.UUID `json:"staff_member_id"`
+	Name          string      `json:"name"`
+}
+
+func (q *Queries) ListRolesByStaffMemberIDs(ctx context.Context, staffMemberIds []pgtype.UUID) ([]ListRolesByStaffMemberIDsRow, error) {
+	rows, err := q.db.Query(ctx, listRolesByStaffMemberIDs, staffMemberIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListRolesByStaffMemberIDsRow{}
+	for rows.Next() {
+		var i ListRolesByStaffMemberIDsRow
+		if err := rows.Scan(&i.StaffMemberID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listStaffAuditLogsByTarget = `-- name: ListStaffAuditLogsByTarget :many
 SELECT id, actor_id, target_staff_member_id, action, metadata, created_at
 FROM staff_audit_logs
