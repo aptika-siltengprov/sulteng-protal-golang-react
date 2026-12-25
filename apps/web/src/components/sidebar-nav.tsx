@@ -59,6 +59,7 @@ function NavItemRenderer({ item }: { item: NavItem }) {
 		return (
 			<Collapsible defaultOpen={isActive} className="group/collapsible">
 				<SidebarMenuItem>
+					{/* Omit tooltip here because Base UI CollapsibleTrigger + TooltipTrigger composition hangs. */}
 					<CollapsibleTrigger render={<SidebarMenuButton isActive={isActive} />}>
 						<item.icon className="size-4" />
 						<span>{item.title}</span>

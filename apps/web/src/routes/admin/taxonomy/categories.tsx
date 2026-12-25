@@ -7,7 +7,7 @@ import {
 	listCategoriesQueryOptions,
 	type CategoryDirectorySearch
 } from '@/features/taxonomy';
-import { asOptionalEnum, asOptionalInt, asOptionalString, asPageSize } from '@/lib/search-params';
+import { asOptionalEnum, asOptionalString, asPageSize } from '@/lib/search-params';
 
 export const Route = createFileRoute('/admin/taxonomy/categories')({
 	ssr: false,
@@ -17,7 +17,6 @@ export const Route = createFileRoute('/admin/taxonomy/categories')({
 		description: 'Manage Article and Event Categories, slugs, and archive status.'
 	},
 	validateSearch: (search: Record<string, unknown>): CategoryDirectorySearch => ({
-		page: asOptionalInt(search.page),
 		pageSize: asPageSize(search.pageSize),
 		search: asOptionalString(search.search),
 		contentType: asOptionalEnum(search.contentType, CONTENT_TYPES),

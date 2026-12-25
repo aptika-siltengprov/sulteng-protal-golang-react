@@ -9,7 +9,6 @@ export const CATEGORY_STATUS_FILTERS = ['active', 'archived', 'all'] as const;
 export type CategoryStatusFilterValue = (typeof CATEGORY_STATUS_FILTERS)[number];
 
 export interface CategoryDirectorySearch {
-	page?: number;
 	pageSize?: number;
 	search?: string;
 	contentType?: ContentTypeValue;

@@ -129,8 +129,7 @@ export function CategoryManagementPage({
 		navigateSearch({
 			search: (prev) => ({
 				...prev,
-				[key]: value || undefined,
-				page: 1
+				[key]: value || undefined
 			})
 		});
 	};
@@ -140,8 +139,7 @@ export function CategoryManagementPage({
 			search: (prev) => ({
 				...prev,
 				contentType: undefined,
-				status: undefined,
-				page: 1
+				status: undefined
 			})
 		});
 	};
@@ -150,8 +148,7 @@ export function CategoryManagementPage({
 		navigateSearch({
 			search: (prev) => ({
 				...prev,
-				pageSize: nextPageSize,
-				page: 1
+				pageSize: nextPageSize
 			})
 		});
 	};
