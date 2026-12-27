@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"gov-portal/api/internal/gen/openapi"
+	"gov-portal/api/internal/platform/httpserver"
 )
 
 func (h *Handler) ListEvents(ctx context.Context, request openapi.ListEventsRequestObject) (openapi.ListEventsResponseObject, error) {
@@ -51,7 +52,7 @@ func (h *Handler) ListEvents(ctx context.Context, request openapi.ListEventsRequ
 		var valErr ValidationError
 		if errors.As(err, &valErr) {
 			return openapi.ListEvents422ApplicationProblemPlusJSONResponse(
-				validationProblem(valErr.Detail, "/api/v1/events"),
+				httpserver.ValidationProblem(valErr.Detail, "/api/v1/events"),
 			), nil
 		}
 		return nil, err
@@ -127,7 +128,7 @@ func (h *Handler) ListPublicEvents(ctx context.Context, request openapi.ListPubl
 		var valErr ValidationError
 		if errors.As(err, &valErr) {
 			return openapi.ListPublicEvents422ApplicationProblemPlusJSONResponse(
-				validationProblem(valErr.Detail, "/api/v1/public/events"),
+				httpserver.ValidationProblem(valErr.Detail, "/api/v1/public/events"),
 			), nil
 		}
 		return nil, err

@@ -3,18 +3,13 @@ package articles
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 
 	"github.com/alexedwards/scs/v2"
-	"github.com/google/uuid"
-	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"gov-portal/api/internal/gen/openapi"
-	platformauth "gov-portal/api/internal/platform/auth"
 	"gov-portal/api/internal/platform/httpserver"
 	"gov-portal/api/internal/platform/jsonfield"
-	platformsession "gov-portal/api/internal/platform/session"
 )
 
 type Handler struct {
@@ -32,62 +27,25 @@ func NewHandler(service *Service, sessionMgr *scs.SessionManager) *Handler {
 }
 
 func (h *Handler) requireEditor(ctx context.Context) (StaffIdentity, *openapi.ProblemDetails, error) {
-	identity, ok, err := platformsession.Authenticate(ctx, h.sessionMgr, h.now(), func(ctx context.Context, staffID string, sessionVersion int) (StaffIdentity, error) {
-		id, authErr := h.service.Authenticate(ctx, staffID, sessionVersion)
-		if errors.Is(authErr, ErrUnauthorized) {
-			return StaffIdentity{}, platformauth.ErrUnauthorized
-		}
-		return id, authErr
+	return httpserver.RequireAuth(ctx, httpserver.AuthOptions[StaffIdentity]{
+		SessionMgr:       h.sessionMgr,
+		Now:              h.now(),
+		Lookup:           h.service.Authenticate,
+		IsUnauthorized:   func(err error) bool { return errors.Is(err, ErrUnauthorized) },
+		IsPasswordChange: func(err error) bool { return errors.Is(err, ErrPasswordChangeRequired) },
+		ForbiddenDetail:  "Administrator or editor access required.",
+		Authorize:        func(identity StaffIdentity) bool { return identity.CanManageArticles() },
 	})
-	if err != nil {
-		if errors.Is(err, platformauth.ErrUnauthorized) {
-			p := httpserver.UnauthorizedProblem()
-			return StaffIdentity{}, &p, nil
-		}
-		if errors.Is(err, ErrPasswordChangeRequired) {
-			p := httpserver.PasswordChangeRequiredProblem()
-			return StaffIdentity{}, &p, nil
-		}
-		return StaffIdentity{}, nil, err
-	}
-	if !ok {
-		p := httpserver.UnauthorizedProblem()
-		return StaffIdentity{}, &p, nil
-	}
-	if !identity.CanManageArticles() {
-		p := httpserver.ForbiddenProblem("Administrator or editor access required.")
-		return StaffIdentity{}, &p, nil
-	}
-	return identity, nil, nil
 }
 
 func toOptionalString(n jsonfield.NullableString) OptionalString {
-	if !n.Set {
-		return OptionalString{}
-	}
-	if n.Null {
-		return OptionalString{Set: true, Value: nil}
-	}
-	v := n.Value
-	return OptionalString{Set: true, Value: &v}
-}
-
-func uuidsToStrings(ids []openapi_types.UUID) []string {
-	out := make([]string, 0, len(ids))
-	for _, id := range ids {
-		out = append(out, id.String())
-	}
-	return out
+	return OptionalString{Set: n.Set, Value: n.Pointer()}
 }
 
 func toArticleListDTO(res ListResult) (openapi.ArticleListResponse, error) {
-	items := make([]openapi.Article, 0, len(res.Items))
-	for _, art := range res.Items {
-		dto, err := toArticleDTO(art)
-		if err != nil {
-			return openapi.ArticleListResponse{}, err
-		}
-		items = append(items, dto)
+	items, err := httpserver.MapSlice(res.Items, toArticleDTO)
+	if err != nil {
+		return openapi.ArticleListResponse{}, err
 	}
 	return openapi.ArticleListResponse{
 		Items:      items,
@@ -99,10 +57,27 @@ func toArticleListDTO(res ListResult) (openapi.ArticleListResponse, error) {
 }
 
 func toArticleDTO(art Article) (openapi.Article, error) {
-	id, err := uuid.Parse(art.ID)
+	id, err := httpserver.ParseUUID(art.ID, "article uuid")
 	if err != nil {
-		return openapi.Article{}, fmt.Errorf("parse article uuid: %w", err)
+		return openapi.Article{}, err
 	}
+	categoryID, err := httpserver.ParseOptionalUUID(art.CategoryID, "category uuid")
+	if err != nil {
+		return openapi.Article{}, err
+	}
+	createdBy, err := httpserver.ParseOptionalUUID(art.CreatedBy, "createdBy uuid")
+	if err != nil {
+		return openapi.Article{}, err
+	}
+	updatedBy, err := httpserver.ParseOptionalUUID(art.UpdatedBy, "updatedBy uuid")
+	if err != nil {
+		return openapi.Article{}, err
+	}
+	tags, err := httpserver.MapSlice(art.Tags, toTaxonomyRefDTO)
+	if err != nil {
+		return openapi.Article{}, err
+	}
+
 	dto := openapi.Article{
 		Id:            id,
 		Title:         art.Title,
@@ -110,19 +85,15 @@ func toArticleDTO(art Article) (openapi.Article, error) {
 		Excerpt:       art.Excerpt,
 		Body:          art.Body,
 		CoverImageUrl: art.CoverImageUrl,
-		Tags:          make([]openapi.ArticleTaxonomyRef, 0, len(art.Tags)),
+		CategoryId:    categoryID,
+		Tags:          tags,
 		Status:        openapi.ArticleStatus(art.Status),
 		PublishedAt:   art.PublishedAt,
 		ArchivedAt:    art.ArchivedAt,
+		CreatedBy:     createdBy,
+		UpdatedBy:     updatedBy,
 		CreatedAt:     art.CreatedAt,
 		UpdatedAt:     art.UpdatedAt,
-	}
-	if art.CategoryID != nil {
-		catID, parseErr := uuid.Parse(*art.CategoryID)
-		if parseErr != nil {
-			return openapi.Article{}, fmt.Errorf("parse category uuid: %w", parseErr)
-		}
-		dto.CategoryId = &catID
 	}
 	if art.Category != nil {
 		ref, parseErr := toTaxonomyRefDTO(*art.Category)
@@ -131,34 +102,13 @@ func toArticleDTO(art Article) (openapi.Article, error) {
 		}
 		dto.Category = &ref
 	}
-	for _, tag := range art.Tags {
-		ref, parseErr := toTaxonomyRefDTO(tag)
-		if parseErr != nil {
-			return openapi.Article{}, parseErr
-		}
-		dto.Tags = append(dto.Tags, ref)
-	}
-	if art.CreatedBy != nil {
-		uid, parseErr := uuid.Parse(*art.CreatedBy)
-		if parseErr != nil {
-			return openapi.Article{}, fmt.Errorf("parse createdBy uuid: %w", parseErr)
-		}
-		dto.CreatedBy = &uid
-	}
-	if art.UpdatedBy != nil {
-		uid, parseErr := uuid.Parse(*art.UpdatedBy)
-		if parseErr != nil {
-			return openapi.Article{}, fmt.Errorf("parse updatedBy uuid: %w", parseErr)
-		}
-		dto.UpdatedBy = &uid
-	}
 	return dto, nil
 }
 
 func toTaxonomyRefDTO(ref TaxonomyRef) (openapi.ArticleTaxonomyRef, error) {
-	uid, err := uuid.Parse(ref.ID)
+	uid, err := httpserver.ParseUUID(ref.ID, "taxonomy uuid")
 	if err != nil {
-		return openapi.ArticleTaxonomyRef{}, fmt.Errorf("parse taxonomy uuid: %w", err)
+		return openapi.ArticleTaxonomyRef{}, err
 	}
 	return openapi.ArticleTaxonomyRef{
 		Id:     uid,

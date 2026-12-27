@@ -8,9 +8,8 @@ import (
 	"github.com/alexedwards/scs/v2"
 
 	"gov-portal/api/internal/gen/openapi"
-	platformauth "gov-portal/api/internal/platform/auth"
 	"gov-portal/api/internal/platform/httpserver"
-	platformsession "gov-portal/api/internal/platform/session"
+	"gov-portal/api/internal/platform/jsonfield"
 )
 
 type Handler struct {
@@ -28,29 +27,13 @@ func NewHandler(service *Service, sessionMgr *scs.SessionManager) *Handler {
 }
 
 func (h *Handler) authenticate(ctx context.Context) (StaffIdentity, *openapi.ProblemDetails, error) {
-	identity, ok, err := platformsession.Authenticate(ctx, h.sessionMgr, h.now(), func(ctx context.Context, staffID string, sessionVersion int) (StaffIdentity, error) {
-		id, authErr := h.service.Authenticate(ctx, staffID, sessionVersion)
-		if errors.Is(authErr, ErrUnauthorized) {
-			return StaffIdentity{}, platformauth.ErrUnauthorized
-		}
-		return id, authErr
+	return httpserver.RequireAuth(ctx, httpserver.AuthOptions[StaffIdentity]{
+		SessionMgr:       h.sessionMgr,
+		Now:              h.now(),
+		Lookup:           h.service.Authenticate,
+		IsUnauthorized:   func(err error) bool { return errors.Is(err, ErrUnauthorized) },
+		IsPasswordChange: func(err error) bool { return errors.Is(err, ErrPasswordChangeRequired) },
 	})
-	if err != nil {
-		if errors.Is(err, platformauth.ErrUnauthorized) {
-			p := unauthorizedProblem()
-			return StaffIdentity{}, &p, nil
-		}
-		if errors.Is(err, ErrPasswordChangeRequired) {
-			p := passwordChangeRequiredProblem()
-			return StaffIdentity{}, &p, nil
-		}
-		return StaffIdentity{}, nil, err
-	}
-	if !ok {
-		p := unauthorizedProblem()
-		return StaffIdentity{}, &p, nil
-	}
-	return identity, nil, nil
 }
 
 func (h *Handler) requireManager(ctx context.Context) (StaffIdentity, *openapi.ProblemDetails, error) {
@@ -59,28 +42,20 @@ func (h *Handler) requireManager(ctx context.Context) (StaffIdentity, *openapi.P
 		return StaffIdentity{}, prob, err
 	}
 	if !identity.CanManageTaxonomy() {
-		p := forbiddenProblem("Administrator or operator access required.")
+		p := httpserver.ForbiddenProblem("Administrator or operator access required.")
 		return StaffIdentity{}, &p, nil
 	}
 	return identity, nil, nil
 }
 
-func unauthorizedProblem() openapi.ProblemDetails {
-	return httpserver.UnauthorizedProblem()
-}
-
-func forbiddenProblem(detail string) openapi.ProblemDetails {
-	return httpserver.ForbiddenProblem(detail)
-}
-
-func passwordChangeRequiredProblem() openapi.ProblemDetails {
-	return httpserver.PasswordChangeRequiredProblem()
-}
-
-func validationProblem(detail, instance string) openapi.ProblemDetails {
-	return httpserver.ValidationProblem(detail, instance)
-}
-
-func conflictProblem(detail, instance string) openapi.ProblemDetails {
-	return httpserver.ConflictProblem(detail, instance)
+func validateNameSlugPatch(name, slug jsonfield.NullableString, instance string) *openapi.ProblemDetails {
+	if name.Set && name.Null {
+		p := httpserver.ValidationProblem("Name cannot be null.", instance)
+		return &p
+	}
+	if slug.Set && slug.Null {
+		p := httpserver.ValidationProblem("Slug cannot be null.", instance)
+		return &p
+	}
+	return nil
 }

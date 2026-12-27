@@ -16,20 +16,20 @@ func Authenticate[T any](
 	sessionMgr *scs.SessionManager,
 	now time.Time,
 	fn func(ctx context.Context, staffID string, sessionVersion int) (T, error),
-) (T, bool, error) {
+) (T, error) {
 	var zero T
 	rawID := sessionMgr.GetString(ctx, StaffMemberIDKey)
 	if rawID == "" {
-		return zero, false, platformauth.ErrUnauthorized
+		return zero, platformauth.ErrUnauthorized
 	}
 
 	if sessionMgr.Exists(ctx, ExpiresAtKey) {
 		expiresAt := sessionMgr.GetInt64(ctx, ExpiresAtKey)
 		if now.UTC().Unix() > expiresAt {
 			if err := sessionMgr.Destroy(ctx); err != nil {
-				return zero, false, fmt.Errorf("destroy session: %w", err)
+				return zero, fmt.Errorf("destroy session: %w", err)
 			}
-			return zero, false, platformauth.ErrUnauthorized
+			return zero, platformauth.ErrUnauthorized
 		}
 	}
 
@@ -38,11 +38,11 @@ func Authenticate[T any](
 	if err != nil {
 		if errors.Is(err, platformauth.ErrUnauthorized) {
 			if destroyErr := sessionMgr.Destroy(ctx); destroyErr != nil {
-				return zero, false, fmt.Errorf("destroy session: %w", destroyErr)
+				return zero, fmt.Errorf("destroy session: %w", destroyErr)
 			}
-			return zero, false, platformauth.ErrUnauthorized
+			return zero, platformauth.ErrUnauthorized
 		}
-		return zero, false, err
+		return zero, err
 	}
-	return result, true, nil
+	return result, nil
 }

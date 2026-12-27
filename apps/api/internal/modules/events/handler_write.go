@@ -4,7 +4,10 @@ import (
 	"context"
 	"errors"
 
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
 	"gov-portal/api/internal/gen/openapi"
+	"gov-portal/api/internal/platform/httpserver"
 )
 
 func (h *Handler) CreateEvent(ctx context.Context, request openapi.CreateEventRequestObject) (openapi.CreateEventResponseObject, error) {
@@ -20,7 +23,7 @@ func (h *Handler) CreateEvent(ctx context.Context, request openapi.CreateEventRe
 	}
 	if request.Body == nil {
 		return openapi.CreateEvent422ApplicationProblemPlusJSONResponse(
-			validationProblem("Request body is required.", "/api/v1/events"),
+			httpserver.ValidationProblem("Request body is required.", "/api/v1/events"),
 		), nil
 	}
 
@@ -55,7 +58,7 @@ func (h *Handler) CreateEvent(ctx context.Context, request openapi.CreateEventRe
 		input.CategoryID = &s
 	}
 	if body.TagIds != nil {
-		input.TagIDs = uuidsToStrings(*body.TagIds)
+		input.TagIDs = httpserver.UUIDsToStrings(*body.TagIds)
 	}
 	if body.Status != nil {
 		s := string(*body.Status)
@@ -66,13 +69,13 @@ func (h *Handler) CreateEvent(ctx context.Context, request openapi.CreateEventRe
 	if err != nil {
 		if errors.Is(err, ErrSlugTaken) {
 			return openapi.CreateEvent409ApplicationProblemPlusJSONResponse(
-				conflictProblem(err.Error(), "/api/v1/events"),
+				httpserver.ConflictProblem(err.Error(), "/api/v1/events"),
 			), nil
 		}
 		var valErr ValidationError
 		if errors.As(err, &valErr) {
 			return openapi.CreateEvent422ApplicationProblemPlusJSONResponse(
-				validationProblem(valErr.Detail, "/api/v1/events"),
+				httpserver.ValidationProblem(valErr.Detail, "/api/v1/events"),
 			), nil
 		}
 		return nil, err
@@ -100,7 +103,7 @@ func (h *Handler) UpdateEvent(ctx context.Context, request openapi.UpdateEventRe
 	instance := "/api/v1/events/" + idStr
 	if request.Body == nil {
 		return openapi.UpdateEvent422ApplicationProblemPlusJSONResponse(
-			validationProblem("Request body is required.", instance),
+			httpserver.ValidationProblem("Request body is required.", instance),
 		), nil
 	}
 
@@ -129,7 +132,7 @@ func (h *Handler) UpdateEvent(ctx context.Context, request openapi.UpdateEventRe
 		parsed, parseErr := parseOptionalTime(body.StartsAt)
 		if parseErr != nil {
 			return openapi.UpdateEvent422ApplicationProblemPlusJSONResponse(
-				validationProblem("startsAt must be a valid RFC 3339 timestamp.", instance),
+				httpserver.ValidationProblem("startsAt must be a valid RFC 3339 timestamp.", instance),
 			), nil
 		}
 		input.StartsAt = parsed
@@ -138,7 +141,7 @@ func (h *Handler) UpdateEvent(ctx context.Context, request openapi.UpdateEventRe
 		parsed, parseErr := parseOptionalTime(body.EndsAt)
 		if parseErr != nil {
 			return openapi.UpdateEvent422ApplicationProblemPlusJSONResponse(
-				validationProblem("endsAt must be a valid RFC 3339 timestamp.", instance),
+				httpserver.ValidationProblem("endsAt must be a valid RFC 3339 timestamp.", instance),
 			), nil
 		}
 		input.EndsAt = parsed
@@ -153,7 +156,7 @@ func (h *Handler) UpdateEvent(ctx context.Context, request openapi.UpdateEventRe
 	}
 	if body.TagIds != nil {
 		input.TagIDsSet = true
-		input.TagIDs = uuidsToStrings(*body.TagIds)
+		input.TagIDs = httpserver.UUIDsToStrings(*body.TagIds)
 	}
 
 	ev, err := h.service.Update(ctx, input)
@@ -162,11 +165,11 @@ func (h *Handler) UpdateEvent(ctx context.Context, request openapi.UpdateEventRe
 			return openapi.UpdateEvent404ApplicationProblemPlusJSONResponse(notFoundProblem(instance)), nil
 		}
 		if errors.Is(err, ErrSlugTaken) {
-			return openapi.UpdateEvent409ApplicationProblemPlusJSONResponse(conflictProblem(err.Error(), instance)), nil
+			return openapi.UpdateEvent409ApplicationProblemPlusJSONResponse(httpserver.ConflictProblem(err.Error(), instance)), nil
 		}
 		var valErr ValidationError
 		if errors.As(err, &valErr) {
-			return openapi.UpdateEvent422ApplicationProblemPlusJSONResponse(validationProblem(valErr.Detail, instance)), nil
+			return openapi.UpdateEvent422ApplicationProblemPlusJSONResponse(httpserver.ValidationProblem(valErr.Detail, instance)), nil
 		}
 		return nil, err
 	}
@@ -178,62 +181,66 @@ func (h *Handler) UpdateEvent(ctx context.Context, request openapi.UpdateEventRe
 	return openapi.UpdateEvent200JSONResponse(dto), nil
 }
 
-func (h *Handler) ArchiveEvent(ctx context.Context, request openapi.ArchiveEventRequestObject) (openapi.ArchiveEventResponseObject, error) {
+func (h *Handler) runEventAction(
+	ctx context.Context,
+	id openapi_types.UUID,
+	suffix string,
+	action func(ctx context.Context, id, actorID string) (Event, error),
+) (openapi.Event, *openapi.ProblemDetails, error) {
 	identity, prob, err := h.requireEditor(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if prob != nil {
-		if prob.Status == 403 {
-			return openapi.ArchiveEvent403ApplicationProblemPlusJSONResponse(*prob), nil
-		}
-		return openapi.ArchiveEvent401ApplicationProblemPlusJSONResponse(*prob), nil
+	if err != nil || prob != nil {
+		return openapi.Event{}, prob, err
 	}
 
-	idStr := request.Id.String()
-	ev, err := h.service.Archive(ctx, idStr, identity.ID)
+	idStr := id.String()
+	ev, err := action(ctx, idStr, identity.ID)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
-			return openapi.ArchiveEvent404ApplicationProblemPlusJSONResponse(
-				notFoundProblem("/api/v1/events/" + idStr + "/archive"),
-			), nil
+			p := notFoundProblem("/api/v1/events/" + idStr + suffix)
+			return openapi.Event{}, &p, nil
 		}
-		return nil, err
+		return openapi.Event{}, nil, err
 	}
 
 	dto, err := toEventDTO(ev)
 	if err != nil {
+		return openapi.Event{}, nil, err
+	}
+	return dto, nil, nil
+}
+
+func (h *Handler) ArchiveEvent(ctx context.Context, request openapi.ArchiveEventRequestObject) (openapi.ArchiveEventResponseObject, error) {
+	dto, prob, err := h.runEventAction(ctx, request.Id, "/archive", h.service.Archive)
+	if err != nil {
 		return nil, err
+	}
+	if prob != nil {
+		switch prob.Status {
+		case 403:
+			return openapi.ArchiveEvent403ApplicationProblemPlusJSONResponse(*prob), nil
+		case 404:
+			return openapi.ArchiveEvent404ApplicationProblemPlusJSONResponse(*prob), nil
+		default:
+			return openapi.ArchiveEvent401ApplicationProblemPlusJSONResponse(*prob), nil
+		}
 	}
 	return openapi.ArchiveEvent200JSONResponse(dto), nil
 }
 
 func (h *Handler) RestoreEvent(ctx context.Context, request openapi.RestoreEventRequestObject) (openapi.RestoreEventResponseObject, error) {
-	identity, prob, err := h.requireEditor(ctx)
+	dto, prob, err := h.runEventAction(ctx, request.Id, "/restore", h.service.Restore)
 	if err != nil {
 		return nil, err
 	}
 	if prob != nil {
-		if prob.Status == 403 {
+		switch prob.Status {
+		case 403:
 			return openapi.RestoreEvent403ApplicationProblemPlusJSONResponse(*prob), nil
+		case 404:
+			return openapi.RestoreEvent404ApplicationProblemPlusJSONResponse(*prob), nil
+		default:
+			return openapi.RestoreEvent401ApplicationProblemPlusJSONResponse(*prob), nil
 		}
-		return openapi.RestoreEvent401ApplicationProblemPlusJSONResponse(*prob), nil
-	}
-
-	idStr := request.Id.String()
-	ev, err := h.service.Restore(ctx, idStr, identity.ID)
-	if err != nil {
-		if errors.Is(err, ErrNotFound) {
-			return openapi.RestoreEvent404ApplicationProblemPlusJSONResponse(
-				notFoundProblem("/api/v1/events/" + idStr + "/restore"),
-			), nil
-		}
-		return nil, err
-	}
-
-	dto, err := toEventDTO(ev)
-	if err != nil {
-		return nil, err
 	}
 	return openapi.RestoreEvent200JSONResponse(dto), nil
 }

@@ -46,7 +46,11 @@ func NewProblem(status int32, problemType, title, detail, instance string) opena
 }
 
 func UnauthorizedProblem() openapi.ProblemDetails {
-	return NewProblem(http.StatusUnauthorized, "https://gov-portal.local/problems/unauthorized", "Unauthorized", "Authentication required.", "")
+	return UnauthorizedProblemWithDetail("Authentication required.", "")
+}
+
+func UnauthorizedProblemWithDetail(detail, instance string) openapi.ProblemDetails {
+	return NewProblem(http.StatusUnauthorized, "https://gov-portal.local/problems/unauthorized", "Unauthorized", detail, instance)
 }
 
 func ForbiddenProblem(detail string) openapi.ProblemDetails {
@@ -67,4 +71,8 @@ func ConflictProblem(detail, instance string) openapi.ProblemDetails {
 
 func ValidationProblem(detail, instance string) openapi.ProblemDetails {
 	return NewProblem(http.StatusUnprocessableEntity, "https://gov-portal.local/problems/validation-error", "Unprocessable Entity", detail, instance)
+}
+
+func ServiceUnavailableProblem(detail, instance string) openapi.ProblemDetails {
+	return NewProblem(http.StatusServiceUnavailable, "https://gov-portal.local/problems/service-unavailable", "Service Unavailable", detail, instance)
 }

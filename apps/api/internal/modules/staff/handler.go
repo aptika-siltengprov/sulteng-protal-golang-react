@@ -3,16 +3,13 @@ package staff
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 
 	"github.com/alexedwards/scs/v2"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"gov-portal/api/internal/gen/openapi"
-	platformauth "gov-portal/api/internal/platform/auth"
 	"gov-portal/api/internal/platform/httpserver"
-	platformsession "gov-portal/api/internal/platform/session"
 )
 
 type HandlerOption func(*Handler)
@@ -44,39 +41,21 @@ func NewHandler(service *Service, sessionMgr *scs.SessionManager, opts ...Handle
 }
 
 func (h *Handler) requireAdmin(ctx context.Context) (StaffMember, *openapi.ProblemDetails, error) {
-	actor, ok, err := platformsession.Authenticate(ctx, h.sessionMgr, h.now(), func(ctx context.Context, staffID string, sessionVersion int) (StaffMember, error) {
-		m, authErr := h.service.AuthenticateAdmin(ctx, staffID, sessionVersion)
-		if errors.Is(authErr, ErrUnauthorized) {
-			return StaffMember{}, platformauth.ErrUnauthorized
-		}
-		return m, authErr
+	return httpserver.RequireAuth(ctx, httpserver.AuthOptions[StaffMember]{
+		SessionMgr:       h.sessionMgr,
+		Now:              h.now(),
+		Lookup:           h.service.AuthenticateAdmin,
+		IsUnauthorized:   func(err error) bool { return errors.Is(err, ErrUnauthorized) },
+		IsPasswordChange: func(err error) bool { return errors.Is(err, ErrPasswordChangeRequired) },
+		IsForbidden:      func(err error) bool { return errors.Is(err, ErrForbidden) },
+		ForbiddenDetail:  "Administrator access required.",
 	})
-	if err != nil {
-		if errors.Is(err, platformauth.ErrUnauthorized) {
-			p := unauthorizedProblem()
-			return StaffMember{}, &p, nil
-		}
-		if errors.Is(err, ErrPasswordChangeRequired) {
-			p := passwordChangeRequiredProblem()
-			return StaffMember{}, &p, nil
-		}
-		if errors.Is(err, ErrForbidden) {
-			p := forbiddenProblem()
-			return StaffMember{}, &p, nil
-		}
-		return StaffMember{}, nil, err
-	}
-	if !ok {
-		p := unauthorizedProblem()
-		return StaffMember{}, &p, nil
-	}
-	return actor, nil, nil
 }
 
 func toStaffMemberDetail(m StaffMember) (openapi.StaffMemberDetail, error) {
-	var id openapi_types.UUID
-	if err := id.UnmarshalText([]byte(m.ID)); err != nil {
-		return openapi.StaffMemberDetail{}, fmt.Errorf("parse staff member id: %w", err)
+	id, err := httpserver.ParseUUID(m.ID, "staff member id")
+	if err != nil {
+		return openapi.StaffMemberDetail{}, err
 	}
 
 	roles := make([]openapi.StaffRole, 0, len(m.Roles))
@@ -113,26 +92,6 @@ func isConflictError(err error) bool {
 		errors.Is(err, ErrNotDeleted)
 }
 
-func unauthorizedProblem() openapi.ProblemDetails {
-	return httpserver.UnauthorizedProblem()
-}
-
-func forbiddenProblem() openapi.ProblemDetails {
-	return httpserver.ForbiddenProblem("Administrator access required.")
-}
-
-func passwordChangeRequiredProblem() openapi.ProblemDetails {
-	return httpserver.PasswordChangeRequiredProblem()
-}
-
-func validationProblem(detail, instance string) openapi.ProblemDetails {
-	return httpserver.ValidationProblem(detail, instance)
-}
-
 func notFoundProblem(instance string) openapi.ProblemDetails {
 	return httpserver.NotFoundProblem("Staff Member not found.", instance)
-}
-
-func conflictProblem(detail, instance string) openapi.ProblemDetails {
-	return httpserver.ConflictProblem(detail, instance)
 }

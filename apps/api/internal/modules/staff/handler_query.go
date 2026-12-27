@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"gov-portal/api/internal/gen/openapi"
+	"gov-portal/api/internal/platform/httpserver"
 )
 
 func (h *Handler) ListStaffMembers(ctx context.Context, request openapi.ListStaffMembersRequestObject) (openapi.ListStaffMembersResponseObject, error) {
@@ -39,19 +40,15 @@ func (h *Handler) ListStaffMembers(ctx context.Context, request openapi.ListStaf
 		var valErr ValidationError
 		if errors.As(err, &valErr) {
 			return openapi.ListStaffMembers422ApplicationProblemPlusJSONResponse(
-				validationProblem(valErr.Detail, "/api/v1/staff-members"),
+				httpserver.ValidationProblem(valErr.Detail, "/api/v1/staff-members"),
 			), nil
 		}
 		return nil, err
 	}
 
-	items := make([]openapi.StaffMemberDetail, 0, len(result.Items))
-	for _, m := range result.Items {
-		detail, err := toStaffMemberDetail(m)
-		if err != nil {
-			return nil, err
-		}
-		items = append(items, detail)
+	items, err := httpserver.MapSlice(result.Items, toStaffMemberDetail)
+	if err != nil {
+		return nil, err
 	}
 
 	return openapi.ListStaffMembers200JSONResponse{

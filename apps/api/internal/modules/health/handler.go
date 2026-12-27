@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"gov-portal/api/internal/gen/openapi"
+	"gov-portal/api/internal/platform/httpserver"
 )
 
 // Pinger checks database reachability.
@@ -34,15 +35,9 @@ func (h *Handler) GetHealth(ctx context.Context, _ openapi.GetHealthRequestObjec
 	defer cancel()
 
 	if err := h.pinger.Ping(pingCtx); err != nil {
-		detail := "Database ping failed"
-		instance := "/api/v1/health"
-		return openapi.GetHealth503ApplicationProblemPlusJSONResponse{
-			Type:     "https://gov-portal.local/problems/service-unavailable",
-			Title:    "Service Unavailable",
-			Status:   503,
-			Detail:   &detail,
-			Instance: &instance,
-		}, nil
+		return openapi.GetHealth503ApplicationProblemPlusJSONResponse(
+			httpserver.ServiceUnavailableProblem("Database ping failed", "/api/v1/health"),
+		), nil
 	}
 
 	version := h.version

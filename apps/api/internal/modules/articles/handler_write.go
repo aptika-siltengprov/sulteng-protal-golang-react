@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
 	"gov-portal/api/internal/gen/openapi"
 	"gov-portal/api/internal/platform/httpserver"
 )
@@ -39,7 +41,7 @@ func (h *Handler) CreateArticle(ctx context.Context, request openapi.CreateArtic
 		input.CategoryID = &s
 	}
 	if body.TagIds != nil {
-		input.TagIDs = uuidsToStrings(*body.TagIds)
+		input.TagIDs = httpserver.UUIDsToStrings(*body.TagIds)
 	}
 	if body.Status != nil {
 		s := string(*body.Status)
@@ -105,7 +107,7 @@ func (h *Handler) UpdateArticle(ctx context.Context, request openapi.UpdateArtic
 	}
 	if body.TagIds != nil {
 		input.TagIDsSet = true
-		input.TagIDs = uuidsToStrings(*body.TagIds)
+		input.TagIDs = httpserver.UUIDsToStrings(*body.TagIds)
 	}
 
 	art, err := h.service.Update(ctx, input)
@@ -130,62 +132,66 @@ func (h *Handler) UpdateArticle(ctx context.Context, request openapi.UpdateArtic
 	return openapi.UpdateArticle200JSONResponse(dto), nil
 }
 
-func (h *Handler) ArchiveArticle(ctx context.Context, request openapi.ArchiveArticleRequestObject) (openapi.ArchiveArticleResponseObject, error) {
+func (h *Handler) runArticleAction(
+	ctx context.Context,
+	id openapi_types.UUID,
+	suffix string,
+	action func(ctx context.Context, id, actorID string) (Article, error),
+) (openapi.Article, *openapi.ProblemDetails, error) {
 	identity, prob, err := h.requireEditor(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if prob != nil {
-		if prob.Status == 403 {
-			return openapi.ArchiveArticle403ApplicationProblemPlusJSONResponse(*prob), nil
-		}
-		return openapi.ArchiveArticle401ApplicationProblemPlusJSONResponse(*prob), nil
+	if err != nil || prob != nil {
+		return openapi.Article{}, prob, err
 	}
 
-	idStr := request.Id.String()
-	art, err := h.service.Archive(ctx, idStr, identity.ID)
+	idStr := id.String()
+	art, err := action(ctx, idStr, identity.ID)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
-			return openapi.ArchiveArticle404ApplicationProblemPlusJSONResponse(
-				httpserver.NotFoundProblem("Article not found.", "/api/v1/articles/"+idStr+"/archive"),
-			), nil
+			p := httpserver.NotFoundProblem("Article not found.", "/api/v1/articles/"+idStr+suffix)
+			return openapi.Article{}, &p, nil
 		}
-		return nil, err
+		return openapi.Article{}, nil, err
 	}
 
 	dto, err := toArticleDTO(art)
 	if err != nil {
+		return openapi.Article{}, nil, err
+	}
+	return dto, nil, nil
+}
+
+func (h *Handler) ArchiveArticle(ctx context.Context, request openapi.ArchiveArticleRequestObject) (openapi.ArchiveArticleResponseObject, error) {
+	dto, prob, err := h.runArticleAction(ctx, request.Id, "/archive", h.service.Archive)
+	if err != nil {
 		return nil, err
+	}
+	if prob != nil {
+		switch prob.Status {
+		case 403:
+			return openapi.ArchiveArticle403ApplicationProblemPlusJSONResponse(*prob), nil
+		case 404:
+			return openapi.ArchiveArticle404ApplicationProblemPlusJSONResponse(*prob), nil
+		default:
+			return openapi.ArchiveArticle401ApplicationProblemPlusJSONResponse(*prob), nil
+		}
 	}
 	return openapi.ArchiveArticle200JSONResponse(dto), nil
 }
 
 func (h *Handler) RestoreArticle(ctx context.Context, request openapi.RestoreArticleRequestObject) (openapi.RestoreArticleResponseObject, error) {
-	identity, prob, err := h.requireEditor(ctx)
+	dto, prob, err := h.runArticleAction(ctx, request.Id, "/restore", h.service.Restore)
 	if err != nil {
 		return nil, err
 	}
 	if prob != nil {
-		if prob.Status == 403 {
+		switch prob.Status {
+		case 403:
 			return openapi.RestoreArticle403ApplicationProblemPlusJSONResponse(*prob), nil
+		case 404:
+			return openapi.RestoreArticle404ApplicationProblemPlusJSONResponse(*prob), nil
+		default:
+			return openapi.RestoreArticle401ApplicationProblemPlusJSONResponse(*prob), nil
 		}
-		return openapi.RestoreArticle401ApplicationProblemPlusJSONResponse(*prob), nil
-	}
-
-	idStr := request.Id.String()
-	art, err := h.service.Restore(ctx, idStr, identity.ID)
-	if err != nil {
-		if errors.Is(err, ErrNotFound) {
-			return openapi.RestoreArticle404ApplicationProblemPlusJSONResponse(
-				httpserver.NotFoundProblem("Article not found.", "/api/v1/articles/"+idStr+"/restore"),
-			), nil
-		}
-		return nil, err
-	}
-
-	dto, err := toArticleDTO(art)
-	if err != nil {
-		return nil, err
 	}
 	return openapi.RestoreArticle200JSONResponse(dto), nil
 }

@@ -3,7 +3,6 @@ package taxonomy
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
@@ -36,7 +35,7 @@ func (h *Handler) ListCategories(ctx context.Context, request openapi.ListCatego
 
 	if filter.Status != StatusActive && !identity.CanManageTaxonomy() {
 		return openapi.ListCategories403ApplicationProblemPlusJSONResponse(
-			forbiddenProblem("Archived categories require administrator or operator access."),
+			httpserver.ForbiddenProblem("Archived categories require administrator or operator access."),
 		), nil
 	}
 
@@ -45,7 +44,7 @@ func (h *Handler) ListCategories(ctx context.Context, request openapi.ListCatego
 		var valErr ValidationError
 		if errors.As(err, &valErr) {
 			return openapi.ListCategories422ApplicationProblemPlusJSONResponse(
-				validationProblem(valErr.Detail, "/api/v1/categories"),
+				httpserver.ValidationProblem(valErr.Detail, "/api/v1/categories"),
 			), nil
 		}
 		return nil, err
@@ -71,7 +70,7 @@ func (h *Handler) CreateCategory(ctx context.Context, request openapi.CreateCate
 	const instance = "/api/v1/categories"
 	if request.Body == nil {
 		return openapi.CreateCategory422ApplicationProblemPlusJSONResponse(
-			validationProblem("Request body is required.", instance),
+			httpserver.ValidationProblem("Request body is required.", instance),
 		), nil
 	}
 
@@ -85,12 +84,12 @@ func (h *Handler) CreateCategory(ctx context.Context, request openapi.CreateCate
 		var valErr ValidationError
 		if errors.As(err, &valErr) {
 			return openapi.CreateCategory422ApplicationProblemPlusJSONResponse(
-				validationProblem(valErr.Detail, instance),
+				httpserver.ValidationProblem(valErr.Detail, instance),
 			), nil
 		}
 		if errors.Is(err, ErrSlugTaken) {
 			return openapi.CreateCategory409ApplicationProblemPlusJSONResponse(
-				conflictProblem(err.Error(), instance),
+				httpserver.ConflictProblem(err.Error(), instance),
 			), nil
 		}
 		return nil, err
@@ -126,7 +125,7 @@ func (h *Handler) GetCategory(ctx context.Context, request openapi.GetCategoryRe
 	}
 	if category.ArchivedAt != nil && !identity.CanManageTaxonomy() {
 		return openapi.GetCategory403ApplicationProblemPlusJSONResponse(
-			forbiddenProblem("Archived categories require administrator or operator access."),
+			httpserver.ForbiddenProblem("Archived categories require administrator or operator access."),
 		), nil
 	}
 
@@ -151,18 +150,11 @@ func (h *Handler) UpdateCategory(ctx context.Context, request openapi.UpdateCate
 	instance := "/api/v1/categories/" + id
 	if request.Body == nil {
 		return openapi.UpdateCategory422ApplicationProblemPlusJSONResponse(
-			validationProblem("Request body is required.", instance),
+			httpserver.ValidationProblem("Request body is required.", instance),
 		), nil
 	}
-	if request.Body.Name.Set && request.Body.Name.Null {
-		return openapi.UpdateCategory422ApplicationProblemPlusJSONResponse(
-			validationProblem("Name cannot be null.", instance),
-		), nil
-	}
-	if request.Body.Slug.Set && request.Body.Slug.Null {
-		return openapi.UpdateCategory422ApplicationProblemPlusJSONResponse(
-			validationProblem("Slug cannot be null.", instance),
-		), nil
+	if prob := validateNameSlugPatch(request.Body.Name, request.Body.Slug, instance); prob != nil {
+		return openapi.UpdateCategory422ApplicationProblemPlusJSONResponse(*prob), nil
 	}
 
 	input := UpdateInput{
@@ -182,7 +174,7 @@ func (h *Handler) UpdateCategory(ctx context.Context, request openapi.UpdateCate
 		var valErr ValidationError
 		if errors.As(err, &valErr) {
 			return openapi.UpdateCategory422ApplicationProblemPlusJSONResponse(
-				validationProblem(valErr.Detail, instance),
+				httpserver.ValidationProblem(valErr.Detail, instance),
 			), nil
 		}
 		if errors.Is(err, ErrNotFound) {
@@ -190,7 +182,7 @@ func (h *Handler) UpdateCategory(ctx context.Context, request openapi.UpdateCate
 		}
 		if errors.Is(err, ErrSlugTaken) {
 			return openapi.UpdateCategory409ApplicationProblemPlusJSONResponse(
-				conflictProblem(err.Error(), instance),
+				httpserver.ConflictProblem(err.Error(), instance),
 			), nil
 		}
 		return nil, err
@@ -221,7 +213,7 @@ func (h *Handler) DeleteCategory(ctx context.Context, request openapi.DeleteCate
 		}
 		if errors.Is(err, ErrCategoryInUse) {
 			return openapi.DeleteCategory409ApplicationProblemPlusJSONResponse(
-				conflictProblem(err.Error(), instance),
+				httpserver.ConflictProblem(err.Error(), instance),
 			), nil
 		}
 		return nil, err
@@ -229,54 +221,65 @@ func (h *Handler) DeleteCategory(ctx context.Context, request openapi.DeleteCate
 	return openapi.DeleteCategory204Response{}, nil
 }
 
-func (h *Handler) ArchiveCategory(ctx context.Context, request openapi.ArchiveCategoryRequestObject) (openapi.ArchiveCategoryResponseObject, error) {
-	if _, prob, err := h.requireManager(ctx); err != nil {
-		return nil, err
-	} else if prob != nil {
-		if prob.Status == 403 {
-			return openapi.ArchiveCategory403ApplicationProblemPlusJSONResponse(*prob), nil
-		}
-		return openapi.ArchiveCategory401ApplicationProblemPlusJSONResponse(*prob), nil
+func (h *Handler) runCategoryAction(
+	ctx context.Context,
+	id openapi_types.UUID,
+	suffix string,
+	action func(ctx context.Context, id string) (Category, error),
+) (openapi.Category, *openapi.ProblemDetails, error) {
+	if _, prob, err := h.requireManager(ctx); err != nil || prob != nil {
+		return openapi.Category{}, prob, err
 	}
 
-	id := request.Id.String()
-	instance := "/api/v1/categories/" + id + "/archive"
-	archived, err := h.service.Archive(ctx, id)
+	idStr := id.String()
+	instance := "/api/v1/categories/" + idStr + suffix
+	cat, err := action(ctx, idStr)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
-			return openapi.ArchiveCategory404ApplicationProblemPlusJSONResponse(notFoundProblem(instance)), nil
+			p := notFoundProblem(instance)
+			return openapi.Category{}, &p, nil
 		}
-		return nil, err
+		return openapi.Category{}, nil, err
 	}
-	dto, err := toCategoryDTO(archived)
+	dto, err := toCategoryDTO(cat)
+	if err != nil {
+		return openapi.Category{}, nil, err
+	}
+	return dto, nil, nil
+}
+
+func (h *Handler) ArchiveCategory(ctx context.Context, request openapi.ArchiveCategoryRequestObject) (openapi.ArchiveCategoryResponseObject, error) {
+	dto, prob, err := h.runCategoryAction(ctx, request.Id, "/archive", h.service.Archive)
 	if err != nil {
 		return nil, err
+	}
+	if prob != nil {
+		switch prob.Status {
+		case 403:
+			return openapi.ArchiveCategory403ApplicationProblemPlusJSONResponse(*prob), nil
+		case 404:
+			return openapi.ArchiveCategory404ApplicationProblemPlusJSONResponse(*prob), nil
+		default:
+			return openapi.ArchiveCategory401ApplicationProblemPlusJSONResponse(*prob), nil
+		}
 	}
 	return openapi.ArchiveCategory200JSONResponse(dto), nil
 }
 
 func (h *Handler) RestoreCategory(ctx context.Context, request openapi.RestoreCategoryRequestObject) (openapi.RestoreCategoryResponseObject, error) {
-	if _, prob, err := h.requireManager(ctx); err != nil {
+	dto, prob, err := h.runCategoryAction(ctx, request.Id, "/restore", h.service.Restore)
+	if err != nil {
 		return nil, err
-	} else if prob != nil {
-		if prob.Status == 403 {
+	}
+	if prob != nil {
+		switch prob.Status {
+		case 403:
 			return openapi.RestoreCategory403ApplicationProblemPlusJSONResponse(*prob), nil
+		case 404:
+			return openapi.RestoreCategory404ApplicationProblemPlusJSONResponse(*prob), nil
+		default:
+			return openapi.RestoreCategory401ApplicationProblemPlusJSONResponse(*prob), nil
 		}
-		return openapi.RestoreCategory401ApplicationProblemPlusJSONResponse(*prob), nil
-	}
-
-	id := request.Id.String()
-	instance := "/api/v1/categories/" + id + "/restore"
-	restored, err := h.service.Restore(ctx, id)
-	if err != nil {
-		if errors.Is(err, ErrNotFound) {
-			return openapi.RestoreCategory404ApplicationProblemPlusJSONResponse(notFoundProblem(instance)), nil
-		}
-		return nil, err
-	}
-	dto, err := toCategoryDTO(restored)
-	if err != nil {
-		return nil, err
 	}
 	return openapi.RestoreCategory200JSONResponse(dto), nil
 }
@@ -295,7 +298,7 @@ func (h *Handler) ListPublicCategories(ctx context.Context, request openapi.List
 		var valErr ValidationError
 		if errors.As(err, &valErr) {
 			return openapi.ListPublicCategories422ApplicationProblemPlusJSONResponse(
-				validationProblem(valErr.Detail, "/api/v1/public/categories"),
+				httpserver.ValidationProblem(valErr.Detail, "/api/v1/public/categories"),
 			), nil
 		}
 		return nil, err
@@ -315,7 +318,7 @@ func (h *Handler) GetPublicCategoryBySlug(ctx context.Context, request openapi.G
 		var valErr ValidationError
 		if errors.As(err, &valErr) {
 			return openapi.GetPublicCategoryBySlug422ApplicationProblemPlusJSONResponse(
-				validationProblem(valErr.Detail, instance),
+				httpserver.ValidationProblem(valErr.Detail, instance),
 			), nil
 		}
 		if errors.Is(err, ErrNotFound) {
@@ -331,21 +334,13 @@ func (h *Handler) GetPublicCategoryBySlug(ctx context.Context, request openapi.G
 }
 
 func toCategoryDTOs(categories []Category) ([]openapi.Category, error) {
-	items := make([]openapi.Category, 0, len(categories))
-	for _, c := range categories {
-		dto, err := toCategoryDTO(c)
-		if err != nil {
-			return nil, err
-		}
-		items = append(items, dto)
-	}
-	return items, nil
+	return httpserver.MapSlice(categories, toCategoryDTO)
 }
 
 func toCategoryDTO(c Category) (openapi.Category, error) {
-	var id openapi_types.UUID
-	if err := id.UnmarshalText([]byte(c.ID)); err != nil {
-		return openapi.Category{}, fmt.Errorf("parse category id: %w", err)
+	id, err := httpserver.ParseUUID(c.ID, "category id")
+	if err != nil {
+		return openapi.Category{}, err
 	}
 	return openapi.Category{
 		Id:          id,

@@ -4,7 +4,10 @@ import (
 	"context"
 	"errors"
 
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
 	"gov-portal/api/internal/gen/openapi"
+	"gov-portal/api/internal/platform/httpserver"
 )
 
 func (h *Handler) CreateStaffMember(ctx context.Context, request openapi.CreateStaffMemberRequestObject) (openapi.CreateStaffMemberResponseObject, error) {
@@ -21,7 +24,7 @@ func (h *Handler) CreateStaffMember(ctx context.Context, request openapi.CreateS
 
 	if request.Body == nil {
 		return openapi.CreateStaffMember422ApplicationProblemPlusJSONResponse(
-			validationProblem("Request body is required.", "/api/v1/staff-members"),
+			httpserver.ValidationProblem("Request body is required.", "/api/v1/staff-members"),
 		), nil
 	}
 
@@ -41,12 +44,12 @@ func (h *Handler) CreateStaffMember(ctx context.Context, request openapi.CreateS
 		var valErr ValidationError
 		if errors.As(err, &valErr) {
 			return openapi.CreateStaffMember422ApplicationProblemPlusJSONResponse(
-				validationProblem(valErr.Detail, "/api/v1/staff-members"),
+				httpserver.ValidationProblem(valErr.Detail, "/api/v1/staff-members"),
 			), nil
 		}
 		if errors.Is(err, ErrEmailTaken) {
 			return openapi.CreateStaffMember409ApplicationProblemPlusJSONResponse(
-				conflictProblem(err.Error(), "/api/v1/staff-members"),
+				httpserver.ConflictProblem(err.Error(), "/api/v1/staff-members"),
 			), nil
 		}
 		return nil, err
@@ -75,7 +78,7 @@ func (h *Handler) UpdateStaffMember(ctx context.Context, request openapi.UpdateS
 	instance := "/api/v1/staff-members/" + id
 	if request.Body == nil {
 		return openapi.UpdateStaffMember422ApplicationProblemPlusJSONResponse(
-			validationProblem("Request body is required.", instance),
+			httpserver.ValidationProblem("Request body is required.", instance),
 		), nil
 	}
 
@@ -101,7 +104,7 @@ func (h *Handler) UpdateStaffMember(ctx context.Context, request openapi.UpdateS
 		var valErr ValidationError
 		if errors.As(err, &valErr) {
 			return openapi.UpdateStaffMember422ApplicationProblemPlusJSONResponse(
-				validationProblem(valErr.Detail, instance),
+				httpserver.ValidationProblem(valErr.Detail, instance),
 			), nil
 		}
 		if errors.Is(err, ErrNotFound) {
@@ -111,7 +114,7 @@ func (h *Handler) UpdateStaffMember(ctx context.Context, request openapi.UpdateS
 		}
 		if isConflictError(err) {
 			return openapi.UpdateStaffMember409ApplicationProblemPlusJSONResponse(
-				conflictProblem(err.Error(), instance),
+				httpserver.ConflictProblem(err.Error(), instance),
 			), nil
 		}
 		return nil, err
@@ -124,146 +127,115 @@ func (h *Handler) UpdateStaffMember(ctx context.Context, request openapi.UpdateS
 	return openapi.UpdateStaffMember200JSONResponse(detail), nil
 }
 
-func (h *Handler) DisableStaffMember(ctx context.Context, request openapi.DisableStaffMemberRequestObject) (openapi.DisableStaffMemberResponseObject, error) {
+func (h *Handler) runMemberAction(
+	ctx context.Context,
+	id openapi_types.UUID,
+	suffix string,
+	action func(ctx context.Context, actorID, id string) (StaffMember, error),
+) (openapi.StaffMemberDetail, *openapi.ProblemDetails, error) {
 	actor, prob, err := h.requireAdmin(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if prob != nil {
-		if prob.Status == 403 {
-			return openapi.DisableStaffMember403ApplicationProblemPlusJSONResponse(*prob), nil
-		}
-		return openapi.DisableStaffMember401ApplicationProblemPlusJSONResponse(*prob), nil
+	if err != nil || prob != nil {
+		return openapi.StaffMemberDetail{}, prob, err
 	}
 
-	id := request.Id.String()
-	instance := "/api/v1/staff-members/" + id + "/disable"
-	updated, err := h.service.Disable(ctx, actor.ID, id)
+	idStr := id.String()
+	instance := "/api/v1/staff-members/" + idStr + suffix
+	updated, err := action(ctx, actor.ID, idStr)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
-			return openapi.DisableStaffMember404ApplicationProblemPlusJSONResponse(
-				notFoundProblem(instance),
-			), nil
+			p := notFoundProblem(instance)
+			return openapi.StaffMemberDetail{}, &p, nil
 		}
 		if isConflictError(err) {
-			return openapi.DisableStaffMember409ApplicationProblemPlusJSONResponse(
-				conflictProblem(err.Error(), instance),
-			), nil
+			p := httpserver.ConflictProblem(err.Error(), instance)
+			return openapi.StaffMemberDetail{}, &p, nil
 		}
-		return nil, err
+		return openapi.StaffMemberDetail{}, nil, err
 	}
 
 	detail, err := toStaffMemberDetail(updated)
 	if err != nil {
+		return openapi.StaffMemberDetail{}, nil, err
+	}
+	return detail, nil, nil
+}
+
+func (h *Handler) DisableStaffMember(ctx context.Context, request openapi.DisableStaffMemberRequestObject) (openapi.DisableStaffMemberResponseObject, error) {
+	detail, prob, err := h.runMemberAction(ctx, request.Id, "/disable", h.service.Disable)
+	if err != nil {
 		return nil, err
+	}
+	if prob != nil {
+		switch prob.Status {
+		case 403:
+			return openapi.DisableStaffMember403ApplicationProblemPlusJSONResponse(*prob), nil
+		case 404:
+			return openapi.DisableStaffMember404ApplicationProblemPlusJSONResponse(*prob), nil
+		case 409:
+			return openapi.DisableStaffMember409ApplicationProblemPlusJSONResponse(*prob), nil
+		default:
+			return openapi.DisableStaffMember401ApplicationProblemPlusJSONResponse(*prob), nil
+		}
 	}
 	return openapi.DisableStaffMember200JSONResponse(detail), nil
 }
 
 func (h *Handler) EnableStaffMember(ctx context.Context, request openapi.EnableStaffMemberRequestObject) (openapi.EnableStaffMemberResponseObject, error) {
-	actor, prob, err := h.requireAdmin(ctx)
+	detail, prob, err := h.runMemberAction(ctx, request.Id, "/enable", h.service.Enable)
 	if err != nil {
 		return nil, err
 	}
 	if prob != nil {
-		if prob.Status == 403 {
+		switch prob.Status {
+		case 403:
 			return openapi.EnableStaffMember403ApplicationProblemPlusJSONResponse(*prob), nil
+		case 404:
+			return openapi.EnableStaffMember404ApplicationProblemPlusJSONResponse(*prob), nil
+		case 409:
+			return openapi.EnableStaffMember409ApplicationProblemPlusJSONResponse(*prob), nil
+		default:
+			return openapi.EnableStaffMember401ApplicationProblemPlusJSONResponse(*prob), nil
 		}
-		return openapi.EnableStaffMember401ApplicationProblemPlusJSONResponse(*prob), nil
-	}
-
-	id := request.Id.String()
-	instance := "/api/v1/staff-members/" + id + "/enable"
-	updated, err := h.service.Enable(ctx, actor.ID, id)
-	if err != nil {
-		if errors.Is(err, ErrNotFound) {
-			return openapi.EnableStaffMember404ApplicationProblemPlusJSONResponse(
-				notFoundProblem(instance),
-			), nil
-		}
-		if isConflictError(err) {
-			return openapi.EnableStaffMember409ApplicationProblemPlusJSONResponse(
-				conflictProblem(err.Error(), instance),
-			), nil
-		}
-		return nil, err
-	}
-
-	detail, err := toStaffMemberDetail(updated)
-	if err != nil {
-		return nil, err
 	}
 	return openapi.EnableStaffMember200JSONResponse(detail), nil
 }
 
 func (h *Handler) DeleteStaffMember(ctx context.Context, request openapi.DeleteStaffMemberRequestObject) (openapi.DeleteStaffMemberResponseObject, error) {
-	actor, prob, err := h.requireAdmin(ctx)
+	detail, prob, err := h.runMemberAction(ctx, request.Id, "", h.service.SoftDelete)
 	if err != nil {
 		return nil, err
 	}
 	if prob != nil {
-		if prob.Status == 403 {
+		switch prob.Status {
+		case 403:
 			return openapi.DeleteStaffMember403ApplicationProblemPlusJSONResponse(*prob), nil
+		case 404:
+			return openapi.DeleteStaffMember404ApplicationProblemPlusJSONResponse(*prob), nil
+		case 409:
+			return openapi.DeleteStaffMember409ApplicationProblemPlusJSONResponse(*prob), nil
+		default:
+			return openapi.DeleteStaffMember401ApplicationProblemPlusJSONResponse(*prob), nil
 		}
-		return openapi.DeleteStaffMember401ApplicationProblemPlusJSONResponse(*prob), nil
-	}
-
-	id := request.Id.String()
-	instance := "/api/v1/staff-members/" + id
-	updated, err := h.service.SoftDelete(ctx, actor.ID, id)
-	if err != nil {
-		if errors.Is(err, ErrNotFound) {
-			return openapi.DeleteStaffMember404ApplicationProblemPlusJSONResponse(
-				notFoundProblem(instance),
-			), nil
-		}
-		if isConflictError(err) {
-			return openapi.DeleteStaffMember409ApplicationProblemPlusJSONResponse(
-				conflictProblem(err.Error(), instance),
-			), nil
-		}
-		return nil, err
-	}
-
-	detail, err := toStaffMemberDetail(updated)
-	if err != nil {
-		return nil, err
 	}
 	return openapi.DeleteStaffMember200JSONResponse(detail), nil
 }
 
 func (h *Handler) RestoreStaffMember(ctx context.Context, request openapi.RestoreStaffMemberRequestObject) (openapi.RestoreStaffMemberResponseObject, error) {
-	actor, prob, err := h.requireAdmin(ctx)
+	detail, prob, err := h.runMemberAction(ctx, request.Id, "/restore", h.service.Restore)
 	if err != nil {
 		return nil, err
 	}
 	if prob != nil {
-		if prob.Status == 403 {
+		switch prob.Status {
+		case 403:
 			return openapi.RestoreStaffMember403ApplicationProblemPlusJSONResponse(*prob), nil
+		case 404:
+			return openapi.RestoreStaffMember404ApplicationProblemPlusJSONResponse(*prob), nil
+		case 409:
+			return openapi.RestoreStaffMember409ApplicationProblemPlusJSONResponse(*prob), nil
+		default:
+			return openapi.RestoreStaffMember401ApplicationProblemPlusJSONResponse(*prob), nil
 		}
-		return openapi.RestoreStaffMember401ApplicationProblemPlusJSONResponse(*prob), nil
-	}
-
-	id := request.Id.String()
-	instance := "/api/v1/staff-members/" + id + "/restore"
-	updated, err := h.service.Restore(ctx, actor.ID, id)
-	if err != nil {
-		if errors.Is(err, ErrNotFound) {
-			return openapi.RestoreStaffMember404ApplicationProblemPlusJSONResponse(
-				notFoundProblem(instance),
-			), nil
-		}
-		if isConflictError(err) {
-			return openapi.RestoreStaffMember409ApplicationProblemPlusJSONResponse(
-				conflictProblem(err.Error(), instance),
-			), nil
-		}
-		return nil, err
-	}
-
-	detail, err := toStaffMemberDetail(updated)
-	if err != nil {
-		return nil, err
 	}
 	return openapi.RestoreStaffMember200JSONResponse(detail), nil
 }
@@ -284,7 +256,7 @@ func (h *Handler) ResetStaffMemberPassword(ctx context.Context, request openapi.
 	instance := "/api/v1/staff-members/" + id + "/reset-password"
 	if request.Body == nil {
 		return openapi.ResetStaffMemberPassword422ApplicationProblemPlusJSONResponse(
-			validationProblem("Request body is required.", instance),
+			httpserver.ValidationProblem("Request body is required.", instance),
 		), nil
 	}
 
@@ -293,7 +265,7 @@ func (h *Handler) ResetStaffMemberPassword(ctx context.Context, request openapi.
 		var valErr ValidationError
 		if errors.As(err, &valErr) {
 			return openapi.ResetStaffMemberPassword422ApplicationProblemPlusJSONResponse(
-				validationProblem(valErr.Detail, instance),
+				httpserver.ValidationProblem(valErr.Detail, instance),
 			), nil
 		}
 		if errors.Is(err, ErrNotFound) {
@@ -303,7 +275,7 @@ func (h *Handler) ResetStaffMemberPassword(ctx context.Context, request openapi.
 		}
 		if isConflictError(err) {
 			return openapi.ResetStaffMemberPassword409ApplicationProblemPlusJSONResponse(
-				conflictProblem(err.Error(), instance),
+				httpserver.ConflictProblem(err.Error(), instance),
 			), nil
 		}
 		return nil, err

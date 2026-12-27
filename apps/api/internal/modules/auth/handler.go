@@ -10,6 +10,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"gov-portal/api/internal/gen/openapi"
+	"gov-portal/api/internal/platform/httpserver"
 	platformsession "gov-portal/api/internal/platform/session"
 )
 
@@ -76,12 +77,12 @@ func (h *Handler) PostAuthLogin(ctx context.Context, request openapi.PostAuthLog
 		}
 		if errors.Is(err, ErrTempPasswordExpired) {
 			return openapi.PostAuthLogin401ApplicationProblemPlusJSONResponse(
-				unauthorizedProblem("Temporary password has expired. Ask an administrator to reset it.", "/api/v1/auth/login"),
+				httpserver.UnauthorizedProblemWithDetail("Temporary password has expired. Ask an administrator to reset it.", "/api/v1/auth/login"),
 			), nil
 		}
 		if errors.Is(err, ErrInvalidCredentials) {
 			return openapi.PostAuthLogin401ApplicationProblemPlusJSONResponse(
-				unauthorizedProblem("Invalid email or password.", "/api/v1/auth/login"),
+				httpserver.UnauthorizedProblemWithDetail("Invalid email or password.", "/api/v1/auth/login"),
 			), nil
 		}
 		return nil, err
@@ -127,7 +128,7 @@ func (h *Handler) GetAuthMe(ctx context.Context, _ openapi.GetAuthMeRequestObjec
 	rawID := h.sessionMgr.GetString(ctx, platformsession.StaffMemberIDKey)
 	if rawID == "" {
 		return openapi.GetAuthMe401ApplicationProblemPlusJSONResponse(
-			unauthorizedProblem("Authentication required.", "/api/v1/auth/me"),
+			httpserver.UnauthorizedProblemWithDetail("Authentication required.", "/api/v1/auth/me"),
 		), nil
 	}
 
@@ -175,7 +176,7 @@ func (h *Handler) PostAuthChangePassword(ctx context.Context, request openapi.Po
 	rawID := h.sessionMgr.GetString(ctx, platformsession.StaffMemberIDKey)
 	if rawID == "" {
 		return openapi.PostAuthChangePassword401ApplicationProblemPlusJSONResponse(
-			unauthorizedProblem("Authentication required.", instance),
+			httpserver.UnauthorizedProblemWithDetail("Authentication required.", instance),
 		), nil
 	}
 
@@ -198,7 +199,7 @@ func (h *Handler) PostAuthChangePassword(ctx context.Context, request openapi.Po
 
 	if request.Body == nil {
 		return openapi.PostAuthChangePassword422ApplicationProblemPlusJSONResponse(
-			validationProblem("Request body is required.", instance),
+			httpserver.ValidationProblem("Request body is required.", instance),
 		), nil
 	}
 
@@ -226,12 +227,12 @@ func (h *Handler) PostAuthChangePassword(ctx context.Context, request openapi.Po
 		var valErr ValidationError
 		if errors.As(err, &valErr) {
 			return openapi.PostAuthChangePassword422ApplicationProblemPlusJSONResponse(
-				validationProblem(valErr.Detail, instance),
+				httpserver.ValidationProblem(valErr.Detail, instance),
 			), nil
 		}
 		if errors.Is(err, ErrPasswordReuse) || errors.Is(err, ErrInvalidCurrentPassword) {
 			return openapi.PostAuthChangePassword422ApplicationProblemPlusJSONResponse(
-				validationProblem(err.Error(), instance),
+				httpserver.ValidationProblem(err.Error(), instance),
 			), nil
 		}
 		return nil, err
@@ -259,7 +260,7 @@ func (h *Handler) destroyAndProblem(ctx context.Context, detail, instance string
 	if err := h.sessionMgr.Destroy(ctx); err != nil {
 		return openapi.ProblemDetails{}, fmt.Errorf("destroy session: %w", err)
 	}
-	return unauthorizedProblem(detail, instance), nil
+	return httpserver.UnauthorizedProblemWithDetail(detail, instance), nil
 }
 
 func (h *Handler) destroyAndUnauthorized(ctx context.Context) (openapi.GetAuthMeResponseObject, error) {
@@ -271,9 +272,9 @@ func (h *Handler) destroyAndUnauthorized(ctx context.Context) (openapi.GetAuthMe
 }
 
 func toStaffMemberResponse(record StaffRecord) (openapi.StaffMember, error) {
-	var staffID openapi_types.UUID
-	if err := staffID.UnmarshalText([]byte(record.ID)); err != nil {
-		return openapi.StaffMember{}, fmt.Errorf("parse staff member id: %w", err)
+	staffID, err := httpserver.ParseUUID(record.ID, "staff member id")
+	if err != nil {
+		return openapi.StaffMember{}, err
 	}
 	return openapi.StaffMember{
 		Id:                    staffID,
@@ -285,28 +286,8 @@ func toStaffMemberResponse(record StaffRecord) (openapi.StaffMember, error) {
 	}, nil
 }
 
-func unauthorizedProblem(detail, instance string) openapi.ProblemDetails {
-	return openapi.ProblemDetails{
-		Type:     "https://gov-portal.local/problems/unauthorized",
-		Title:    "Unauthorized",
-		Status:   401,
-		Detail:   &detail,
-		Instance: &instance,
-	}
-}
-
-func validationProblem(detail, instance string) openapi.ProblemDetails {
-	return openapi.ProblemDetails{
-		Type:     "https://gov-portal.local/problems/validation-error",
-		Title:    "Unprocessable Entity",
-		Status:   422,
-		Detail:   &detail,
-		Instance: &instance,
-	}
-}
-
 func loginValidationProblem(detail string) openapi.PostAuthLogin422ApplicationProblemPlusJSONResponse {
 	return openapi.PostAuthLogin422ApplicationProblemPlusJSONResponse(
-		validationProblem(detail, "/api/v1/auth/login"),
+		httpserver.ValidationProblem(detail, "/api/v1/auth/login"),
 	)
 }
