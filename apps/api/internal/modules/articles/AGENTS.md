@@ -9,10 +9,16 @@ and update. Archive and restore control visibility independently of editorial st
 
 ## File Organization
 
-- `handler.go` — Admin and public routes, nullable request mapping and `toArticleDTO`.
+- `handler.go` — `Handler`, `NewHandler`, `requireEditor`, DTO mappers and shared helpers.
+- `handler_query.go` — Admin and public read endpoints (`ListArticles`, `GetArticle`, `ListPublicArticles`, `GetPublicArticleBySlug`).
+- `handler_write.go` — Write endpoints (`CreateArticle`, `UpdateArticle`, `ArchiveArticle`, `RestoreArticle`).
 - `domain.go` — `CanManageArticles`, `NormalizeSlug`, `UpdatePatch` and reader interfaces.
-- `service.go` — Publication checks, taxonomy assignment, slug filters and response hydration.
-- `repo.go` — Article and Tag writes, list queries and usage counts for Taxonomy.
+- `service.go` — `Service`, `NewService`, `Authenticate`, taxonomy/publish validation and pagination helpers.
+- `service_query.go` — Read workflows (`GetByID`, `GetPublicBySlug`, `ListAdmin`, `ListPublic`) and response hydration.
+- `service_write.go` — Write workflows (`Create`, `Update`, `Archive`, `Restore`).
+- `repo.go` — `Repository`, `NewRepository`, `withTx`, `replaceTags`, `hydrate` and `mapPGError`.
+- `repo_query.go` — Read queries and taxonomy usage counts (`CountBy*`, `GetByID`, `GetPublicBySlug`, `ListAdmin`, `ListPublic`).
+- `repo_write.go` — Persistence writes (`Create`, `Update`, `Archive`, `Restore`).
 
 ## Business Rules
 

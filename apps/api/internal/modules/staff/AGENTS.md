@@ -9,10 +9,16 @@ temporary passwords. The Auth module handles login and personal password changes
 
 ## File Organization
 
-- `handler.go` — Start at `requireAdmin` for access checks and `toStaffMemberDetail` for response fields.
+- `handler.go` — Constructor, `requireAdmin`, `toStaffMemberDetail` and problem response helpers.
+- `handler_query.go` — Read endpoints (`ListStaffMembers`, `GetStaffMember`).
+- `handler_write.go` — Mutation endpoints (create, update, disable, enable, delete, restore, reset password).
 - `domain.go` — Staff Member status, `NormalizeRoles`, the `Store` interface and domain errors.
 - `service.go` — Input validation, self-action checks and `prepareTemporaryPassword`.
-- `repo.go` — State transitions, Role replacement, locking, session revocation and audit calls.
+- `repo.go` — Constructor, `withTx`, row hydration, role replacement and shared lock/error helpers.
+- `repo_query.go` — Read queries (`List`, `GetByID`, `GetByEmail`, role lookups).
+- `repo_write.go` — Directory/account writes (`UpdateLastLogin`, `UpsertInput`, `UpsertWithRole`, `Create`, `Update`).
+- `repo_lifecycle.go` — Access lifecycle transitions (`Disable`, `Enable`, `SoftDelete`, `Restore`).
+- `repo_password.go` — Password mutations (`ResetPassword`, `ChangePassword`).
 - `repo_audit.go` — Audit persistence and metadata filtering.
 
 ## Business Rules

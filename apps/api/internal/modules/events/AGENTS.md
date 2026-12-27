@@ -9,10 +9,16 @@ combines publication status, archive state and time filters.
 
 ## File Organization
 
-- `handler.go` — `requireEditor`, admin and public routes, `parseOptionalTime` and `toEventDTO`.
-- `domain.go` — Status and attendance values, `validateTimezone` and `UpdatePatch`.
-- `service.go` — Create and update workflows, publication checks and taxonomy hydration.
-- `repo.go` — Filter mapping, Event and Tag persistence and taxonomy usage counts.
+- `domain.go` — Status, attendance and timeframe constants, errors, entities, filters/inputs, `UpdatePatch`, consumer interfaces, and `NormalizeSlug`/`validateTimezone`/`validateHTTPURL`.
+- `handler.go` — `Handler`, `requireEditor`, request/response mapping (`toOptionalString`, `parseOptionalTime`, `toEventListDTO`, `toEventDTO`, `toTaxonomyRefDTO`), and RFC 9457 problem helpers.
+- `handler_query.go` — Admin and public read endpoints (`ListEvents`, `GetEvent`, `ListPublicEvents`, `GetPublicEventBySlug`).
+- `handler_write.go` — Admin write endpoints (`CreateEvent`, `UpdateEvent`, `ArchiveEvent`, `RestoreEvent`).
+- `service.go` — `Service`, `Authenticate`, shared validation (`validateCategory`, `validateTags`, `validateURLs`, `validatePublishRequirements`), and pagination/dedupe helpers.
+- `service_query.go` — `GetByID`, `GetPublicBySlug`, `ListAdmin`, `ListPublic`, and taxonomy hydration (`hydrateOne`, `hydrateMany`).
+- `service_write.go` — `Create`, `Update`, `Archive`, and `Restore` workflows.
+- `repo.go` — `Repository`, `withTx`, `replaceTags`, row hydration (`hydrate`), and `mapPGError`.
+- `repo_query.go` — Taxonomy usage counts, `GetByID`, `GetPublicBySlug`, `ListAdmin`, and `ListPublic`.
+- `repo_write.go` — `Create`, `Update`, `Archive`, and `Restore` persistence.
 
 ## Business Rules
 

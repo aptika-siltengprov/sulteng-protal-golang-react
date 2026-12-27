@@ -9,11 +9,14 @@ assignments and supply usage counts for display and deletion checks.
 
 ## File Organization
 
-- `handler.go` — Category endpoints, `authenticate` and `requireManager`.
-  `handler_tag.go` handles Tag endpoints, including inline creation.
+- `handler.go` — `Handler`, `NewHandler`, `authenticate`, `requireManager` and
+  shared problem helpers.
+- `handler_category.go` — Category endpoints, DTO mappers and `notFoundProblem`.
+- `handler_tag.go` — Tag endpoints (including inline creation), DTO mappers and
+  `tagNotFoundProblem`.
 - `domain.go` and `domain_tag.go` — Role checks, usage contracts and entity types.
-- `service.go` — Category workflows and shared normalization. `service_tag.go`
-  reuses `normalizeUpdatePatch` for Tag edits.
+- `service.go` — `Service`, `NewService`, `Authenticate`, Category workflows and
+  shared normalization. `service_tag.go` reuses `normalizeUpdatePatch` for Tag edits.
 - `repo.go` and `repo_tag.go` — SQL mapping, conflict handling and shared savepoint logic.
 
 ## Business Rules
