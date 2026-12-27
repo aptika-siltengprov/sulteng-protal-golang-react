@@ -1,77 +1,66 @@
-# Go backend
+# Go Backend
 
-Applies to `gov-portal/api`. Read the nearest feature guide for local invariants.
-Paths in backend guides are relative to `apps/api/` unless a filename is local to the module.
+Scope: `gov-portal/api`. Read nearest module `AGENTS.md` for local invariants, `docs/agents/coding-standards.md` for repo Go/SQL/OpenAPI rules. Paths relative to `apps/api/` unless local to module.
 
-## Existing boundaries
+## Architecture & Priorities
 
-- Follow ADR-0003. Each feature is a flat package in `internal/modules/`.
-  Keep dependency wiring and adapters between modules in `cmd/api/`.
-- Handlers translate OpenAPI requests, session identity and responses. Services coordinate
-  domain rules through interfaces. Repositories map sqlc rows and own database transactions.
-- Keep domain and service filenames within the `domain*.go` and `service*.go` conventions.
-  The purity checks in `.golangci.yml` match the base files and underscore suffixes.
-- Start contract changes at the repository root's `api/openapi.yaml` and query changes
-  in `db/queries/`. Inspect `internal/gen/` only when the generated shape matters.
+Priority order: **correctness → business rule integrity → high cohesion / low coupling → readability → maintainability → testability → consistency → ease of navigation**.
 
-## Deciding whether to reorganize
+- **Flat feature packages (ADR-0003):** One package per feature in `internal/modules/<feature>/`; cross-module wiring + adapters in `cmd/api/`. No subpackages (`handlers/`, `services/`, `repositories/`, `helpers/`) just to group files.
+- **Hybrid, progressive organization:** Start simple CRUD with grouped base files (`domain.go`, `handler.go`, `service.go`, `repo.go`), skip unneeded layers. Split by responsibility as complexity grows.
+- **Independent layer granularity:** Split handler, service, repo independently. No forced matching filenames across layers or identical layouts across modules.
+- **Contract & SQL entry points:** Start API edits in `api/openapi.yaml`, SQL edits in `db/queries/`. Check `internal/gen/` only when generated shapes matter.
 
-Before moving code, classify the file by the cost of understanding and changing a workflow.
+## File Naming & Layer Boundaries
 
-| Verdict | When to use it |
+Use `<layer>_<responsibility>.go` (lowercase `snake_case`, layer first). Keep structs, constructors, shared deps in base file (`domain.go`, `handler.go`, `service.go`, `repo.go`).
+
+- **Linter-enforced prefixes:** Keep domain/service files in `domain.go` / `domain_*.go` and `service.go` / `service_*.go` so `.golangci.yml` `depguard` purity rules apply. Keep `repo.go` / `repo_*.go` across modules.
+- **Avoid:** generic files (`utils.go`, `helpers.go`, `common.go`, `misc.go`), numbered files (`service_1.go`), one-function files, premature interfaces mirroring single concrete type.
+
+| Layer | Base & Split Examples | Owns | Must Not Contain |
+|---|---|---|---|
+| **Domain** | `domain.go`, `domain_<concern>.go` | Pure entities, invariants, sentinel/typed errors (`errors.Is`/`errors.As`), small consumer interfaces | `net/http`, `pgx`, `internal/gen/db`, `internal/gen/openapi` |
+| **Handler** | `handler.go`, `handler_query.go`, `handler_write.go`, `handler_publish.go`, `handler_import.go`, `handler_export.go` | HTTP binding, format validation, auth/context extract, service calls, domain-error → RFC 9457 HTTP map via generated `internal/gen/openapi` DTOs | Business rules, direct DB, transactions, complex processing |
+| **Service** | `service.go`, `service_query.go`, `service_create.go`, `service_update.go`, `service_delete.go`, `service_publish.go`, `service_schedule.go`, `service_validation.go` | Business rules/validation, authz/ownership, workflows, state transitions, repo/service coordination (most granular layer when complex) | HTTP types, status codes, raw SQL, `pgx`, `internal/gen/db`, `internal/gen/openapi` |
+| **Repository** | `repo.go`, `repo_query.go`, `repo_write.go`, `repo_search.go`, `repo_stats.go`, `repo_bulk.go`, `repo_<concern>.go` | `sqlc` queries, filter/sort/pagination, row hydration, DB error map (no raw DB errors to clients), transactions (`withTx`) with clear lock/write order | HTTP logic, business orchestration, unrelated authz |
+| **Platform / Middleware** | `internal/platform/<pkg>/` | One responsibility per file in existing platform pkgs | Feature business rules |
+
+## Splitting Criteria & Size Heuristics
+
+Split when file has multiple independent responsibilities/workflows, complex validation/tx coordination, heavy standalone query, independently changing parts, or hard navigation.
+
+Keep grouped when ops are simple CRUD, small/closely related, share tight tx/lock order, or split adds jump cost without cohesion gain.
+
+| LOC | Review Signal (exclude `internal/gen/`; judge tests by scenario/fixture cohesion) |
 |---|---|
-| KEEP | One cohesive responsibility is easy to navigate and audit. |
-| SPLIT | Independent responsibilities change separately and have clear entry points. |
-| REFACTOR | Branching, duplication or tangled dependencies obscure the rules even within one operation. |
-| MERGE | Following tightly coupled logic across files costs more than keeping it together. |
+| `< 100` | OK for focused responsibility |
+| `100–300` | Manageable |
+| `300–500` | Review cohesion + responsibilities |
+| `> 500` | Strong refactor candidate |
+| `> 800` | Prioritize structural review |
 
-Compare a typical edit with a full audit. Count the files, shared helpers and unrelated
-code each requires. Check business boundaries, coupling, branching complexity and how
-often a reader must switch files. Prefer a same-package split before adding a package.
-Keep single-use helpers beside their caller unless a separate concern justifies extraction.
+Heuristics only, not hard caps: never split for LOC alone, never merge unrelated concerns for min size.
 
-### Size signals
+## Shared Logic & Reuse
 
-Use physical lines as prompts for review. Exclude generated files and judge tests
-independently by scenario and fixture cohesion. Line count alone never warrants a split.
+- Single source of truth for shared business rules (e.g. `service_publish.go` + `service_schedule.go` share `validatePublish()`; extract `service_publish_validation.go` only when large).
+- Keep private helpers beside primary caller; prefer package-private symbols, minimal exported API.
+- Extract shared pkg only for real cross-module need; keep deps acyclic.
 
-| LOC | Guidance |
-|---|---|
-| < 50 | Fine for an independent operation. |
-| 50–250 | Preferred for focused implementations. |
-| 250–350 | Generally healthy. |
-| 350–500 | Review cohesion and responsibilities. |
-| 500–800 | Look for useful splits. |
-| > 800 | Identify a clear reason to keep the file together. |
+## Testing Organization
 
-## Naming future splits
+- Keep tests beside code (`*_test.go`), align filenames to responsibilities where practical (`service_create_test.go`, `repo_query_test.go`, `handler_write_test.go`).
+- Test business rules without HTTP; use table-driven tests where clear; cover success, failure, edge cases.
+- Scope shared fixtures/harnesses to relevant tests; move reusable helpers to `test_helpers_test.go` (or base `*_test.go`) when setup obscures scenarios or repeats.
 
-These are options for existing work. Keep a layer in one file while it remains cohesive.
-After a split, keep the type, constructor and shared dependencies in the base file.
+## Module-Level `AGENTS.md`
 
-- **Handlers** — Group related reads in `handler_query.go` and mutations in
-  `handler_write.go`. Use a dedicated file such as `handler_publish.go` for substantial
-  transport logic when a separate endpoint exists.
-- **Services** — Group simple reads in `service_query.go`. Prefer `service_create.go`,
-  `service_update.go`, `service_publish.go` or `service_schedule.go` for independent
-  workflows. Keep closely related operations and their validation together.
-- **Repositories** — Use `repo.go`, `repo_query.go`, `repo_write.go` and, where needed,
-  `repo_report.go`. Isolate a complex query by concern. Keep a transaction and its
-  ordering of locks, writes and side effects easy to trace together.
-- **Middleware** — Prefer one responsibility per file in the existing platform package.
-- **Types and validation** — Group models, errors and invariants by domain concern in
-  `domain.go` or `domain_<concern>.go`. Keep transport mapping with handlers and use
-  generated DTOs. Extract request, response or validation logic only when independently useful.
-- **Tests** — Mirror production concerns where practical. Keep related cases together
-  and extract reusable fixtures when they obscure scenarios or recur across suites.
+Keep short `AGENTS.md` in complex feature modules (simple CRUD uses this file); no global rule duplication. Cover: purpose, files, business rules, shared validation, workflow deps, tx/lock boundaries, invariants, test caveats. Sync when rules/responsibilities change.
 
-Avoid one-function files by default, generic `utils.go` or `helpers.go`, and speculative
-files. Add interfaces or layers only for real boundaries, never to meet a size target.
+## Agent Workflow & Refactoring
 
-## Working efficiently
-
-- Locate symbols, callers and tests first. Read only the relevant ranges for isolated edits.
-- For audits, follow related operations together through shared validation, adapters and SQL.
-  Check all callers before changing shared rules. Skip unrelated modules.
-- When moving code, keep the typical edit local and the audit path predictable.
-  Update the feature guide when responsibilities, file locations or critical rules change.
+1. **Before edit:** Read module `AGENTS.md`, find layer, locate symbols/callers/shared rules, pick existing vs new file, list affected tests.
+2. **During edit:** Follow module layout, make smallest cohesive scoped edit, reuse helpers, skip unrelated refactors or mechanical CRUD splits.
+3. **Refactoring existing files:** Separate moves from logic changes. Preserve behavior, signatures where possible, tx/lock boundaries, error semantics, authz/validation, public contracts. Run tests before + after; no style-only rewrites.
+4. **After edit:** Run `make lint-api test-api` (format, `golangci-lint`, purity, tests), check duplicate rules + pkg deps, update module `AGENTS.md` if rules/responsibilities changed, report unverified items.
