@@ -1,5 +1,6 @@
 export { PortalShell } from './portal-shell';
 export { PortalHomePage } from './portal-home-page';
+export { PortalNewsPage } from './portal-news-page';
 export { PortalProfilePage } from './portal-profile-page';
 export { PortalServicesPage } from './portal-services-page';
 export { usePortal, type PortalContextValue, type PortalTextScale } from './portal-context';
