@@ -4,6 +4,7 @@ export { PortalMediaPage } from './portal-media-page';
 export { PortalNewsPage } from './portal-news-page';
 export { PortalProfilePage } from './portal-profile-page';
 export { PortalServicesPage } from './portal-services-page';
+export { PortalTransparencyPage } from './portal-transparency-page';
 export { usePortal, type PortalContextValue, type PortalTextScale } from './portal-context';
 export { ResilientImage } from './resilient-image';
 export { Reveal } from './reveal';
