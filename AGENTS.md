@@ -1,18 +1,22 @@
-## Base rules
+# Project rules
 
-### Code comments
+Before editing files under `apps/api/`, read `apps/api/AGENTS.md`. Before editing files under `apps/web/`, read `apps/web/AGENTS.md`. Apply both guides for changes spanning both apps.
+
+## Code comments
 
 Write self-explanatory code through clear names and small functions. Omit comments that restate *what* code does (including boilerplate JSDoc/GoDoc); add a brief comment only to explain a non-obvious *why* (invariant, workaround, security boundary). Ask the user first with the reason before adding a tooling directive (`//go:generate`, `//nolint`, `// eslint-disable-next-line`).
 
-### Commands and verification
+## Commands and verification
 
-Run `make help` (source of truth: `Makefile`) for available targets.
+Run `make help` from the repository root for available targets. The `Makefile` is the source of truth.
 
-- **Verification gate**: before reporting code changes done, run `make lint && make test` (or scoped `make lint-api test-api` / `make lint-web test-web` for single-app edits) and confirm every check passes.
-- **Codegen**: run `make gen` after editing `api/openapi.yaml` or `apps/api/db/queries/*.sql`.
-- **Tooling**: invoke Go dev tools (`sqlc`, `goose`, `oapi-codegen`, `air`, `golangci-lint`) through `make` targets (pinned in `.bin/` via `make tools`, not global `PATH`). Use `pnpm` for frontend commands and packages.
+Before reporting code changes complete, run `make lint && make test` and confirm every check passes. For changes confined to one app, use the scoped checks in its guide.
 
-### Commits
+## API contract and generated code
+
+Start API changes in `api/openapi.yaml`, then run `make gen` to synchronize Go stubs and TypeScript types. See `docs/adr/0001-modular-monolith-and-contract-first-api.md`. Never hand-edit generated files. Regenerate them from their sources.
+
+## Commits
 
 Use Conventional Commits: `<type>(<scope>): <imperative summary>` (omit `(<scope>)` when repo-wide).
 
@@ -22,8 +26,6 @@ Use Conventional Commits: `<type>(<scope>): <imperative summary>` (omit `(<scope
 
 ## Reference docs
 
-- **Coding standards**: before writing or editing files in `apps/web/`, `apps/api/`, `api/openapi.yaml`, or `apps/api/db/`, read `docs/agents/coding-standards.md` (React/no-`useEffect`, Go modules/DI/errors, contract-first codegen).
-- **Admin UI** — Before editing admin pages, the shared app shell, or data tables (pagination, sub-toolbars, filters, empty states, row actions), read `docs/agents/ui-design.md`.
 - **Stack boundary**: before adding dependencies or infrastructure, read `docs/STACK.md` to keep Beta scope separate from deferred Production components.
 - **Domain docs**: before exploring or naming domain concepts, read `docs/agents/domain.md` (`GLOSSARY.md` + `docs/adr/`).
 - **Issue tracker**: before creating, updating, fetching, or triaging issues, read `docs/agents/issue-tracker.md` (MeeAtWork Tasks via `meeatwork` skill, triage role mappings; ask before falling back to `.scratch/<feature>/`).

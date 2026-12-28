@@ -1,15 +1,23 @@
 # Go Backend
 
-Scope: `gov-portal/api`. Read the module’s `DOMAIN.md` if present for local invariants, `docs/agents/coding-standards.md` for repo Go/SQL/OpenAPI rules. Paths relative to `apps/api/` unless local to module.
+Paths are relative to `apps/api/` unless marked as repository paths. Run Make targets from the repository root.
+
+## Tooling and database changes
+
+- Install pinned Go tools in the repository root’s `.bin/` with `make tools`. Invoke `sqlc`, `goose`, `oapi-codegen`, `air`, and `golangci-lint` through Make targets only.
+- Put schema changes in Goose migrations under `db/migrations/`. Define explicit SQL in `db/queries/*.sql` for `sqlc` and run `make gen` after query edits. Do not introduce an ORM.
+- Inspect generated files in `internal/gen/` only when generated shapes matter.
 
 ## Architecture & Priorities
 
 Priority order: **correctness → business rule integrity → high cohesion / low coupling → readability → maintainability → testability → consistency → ease of navigation**.
 
-- **Flat feature packages (ADR-0003):** One package per feature in `internal/modules/<feature>/`; cross-module wiring + adapters in `cmd/api/`. No subpackages (`handlers/`, `services/`, `repositories/`, `helpers/`) just to group files.
+- **Flat feature packages (ADR-0003):** Use one package per feature in `internal/modules/<feature>/` using the repository’s `GLOSSARY.md`. Keep cross-module adapters in `cmd/api/`. No subpackages (`handlers/`, `services/`, `repositories/`, `helpers/`) just to group files.
 - **Hybrid, progressive organization:** Start simple CRUD with grouped base files (`domain.go`, `handler.go`, `service.go`, `repo.go`), skip unneeded layers. Split by responsibility as complexity grows.
 - **Independent layer granularity:** Split handler, service, repo independently. No forced matching filenames across layers or identical layouts across modules.
-- **Contract & SQL entry points:** Start API edits in `api/openapi.yaml`, SQL edits in `db/queries/`. Check `internal/gen/` only when generated shapes matter.
+- Wire dependencies explicitly in `cmd/api/main.go`. Avoid DI containers and mutable package-level state.
+- Modules must never import another module’s repository or query its tables directly.
+- Use `internal/platform/session` (`*scs.SessionManager`) for sessions and `internal/platform/storage.Storage` for uploads. Keep future identity-provider verification behind an interface so production providers can replace Beta implementations in isolation (ADR-0002).
 
 ## File Naming & Layer Boundaries
 
@@ -20,11 +28,13 @@ Use `<layer>_<responsibility>.go` (lowercase `snake_case`, layer first). Keep st
 
 | Layer | Base & Split Examples | Owns | Must Not Contain |
 |---|---|---|---|
-| **Domain** | `domain.go`, `domain_<concern>.go` | Pure entities, invariants, sentinel/typed errors (`errors.Is`/`errors.As`), small consumer interfaces | `net/http`, `pgx`, `internal/gen/db`, `internal/gen/openapi` |
-| **Handler** | `handler.go`, `handler_query.go`, `handler_write.go`, `handler_publish.go`, `handler_import.go`, `handler_export.go` | HTTP binding, format validation, auth/context extract, service calls, domain-error → RFC 9457 HTTP map via generated `internal/gen/openapi` DTOs | Business rules, direct DB, transactions, complex processing |
-| **Service** | `service.go`, `service_query.go`, `service_create.go`, `service_update.go`, `service_delete.go`, `service_publish.go`, `service_schedule.go`, `service_validation.go` | Business rules/validation, authz/ownership, workflows, state transitions, repo/service coordination (most granular layer when complex) | HTTP types, status codes, raw SQL, `pgx`, `internal/gen/db`, `internal/gen/openapi` |
-| **Repository** | `repo.go`, `repo_query.go`, `repo_write.go`, `repo_search.go`, `repo_stats.go`, `repo_bulk.go`, `repo_<concern>.go` | `sqlc` queries, filter/sort/pagination, row hydration, DB error map (no raw DB errors to clients), transactions (`withTx`) with clear lock/write order | HTTP logic, business orchestration, unrelated authz |
+| **Domain** | `domain.go`, `domain_<concern>.go` | Pure entities, value objects, invariants, sentinel/typed errors (`errors.Is`/`errors.As`), small consumer interfaces including repository contracts | `net/http`, `pgx`, `internal/gen/db`, `internal/gen/openapi` |
+| **Handler** | `handler.go`, `handler_query.go`, `handler_write.go`, `handler_publish.go`, `handler_import.go`, `handler_export.go` | Implement `openapi.StrictServerInterface`, bind and validate input formats, extract auth/context, map between `internal/gen/openapi` DTOs and domain types, call services | Business rules, direct DB, transactions, complex processing |
+| **Service** | `service.go`, `service_query.go`, `service_create.go`, `service_update.go`, `service_delete.go`, `service_publish.go`, `service_schedule.go`, `service_validation.go` | Business rules, authorization, ownership, workflows and state transitions using only domain types, repository interfaces and `internal/platform/` abstractions | HTTP types, status codes, raw SQL, `pgx`, `internal/gen/db`, `internal/gen/openapi` |
+| **Repository** | `repo.go`, `repo_query.go`, `repo_write.go`, `repo_search.go`, `repo_stats.go`, `repo_bulk.go`, `repo_<concern>.go` | Map between `internal/gen/db` models and domain types, run `sqlc` queries, filter/sort/pagination, row hydration, DB error map (no raw DB errors to clients), transactions (`withTx`) with clear lock/write order | HTTP logic, business orchestration, unrelated authz |
 | **Platform / Middleware** | `internal/platform/<pkg>/` | One responsibility per file in existing platform pkgs | Feature business rules |
+
+Map domain errors to generated RFC 9457 `*ApplicationProblemPlusJSONResponse` responses in strict handlers. Use `httpserver.WriteProblem` for router and middleware errors.
 
 ## Splitting Criteria & Size Heuristics
 
@@ -66,4 +76,4 @@ Update the guide when responsibilities, capabilities, policies or connections ch
 1. **Before edit:** Read the module’s `DOMAIN.md` if present, find layer, locate symbols/callers/shared rules, pick existing vs new file, list affected tests.
 2. **During edit:** Follow module layout, make smallest cohesive scoped edit, reuse helpers, skip unrelated refactors or mechanical CRUD splits.
 3. **Refactoring existing files:** Separate moves from logic changes. Preserve behavior, signatures where possible, tx/lock boundaries, error semantics, authz/validation, public contracts. Run tests before + after; no style-only rewrites.
-4. **After edit:** Run `make lint-api test-api` (format, `golangci-lint`, purity, tests), check duplicate rules + pkg deps, update module `DOMAIN.md` if the domain changed, report unverified items.
+4. **After edit:** For API-only changes, run `make lint-api test-api`. For all changes, check duplicate rules + pkg deps, update module `DOMAIN.md` if the domain changed, report unverified items.
