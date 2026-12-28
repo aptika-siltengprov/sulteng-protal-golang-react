@@ -1,6 +1,6 @@
 # Go Backend
 
-Scope: `gov-portal/api`. Read nearest module `AGENTS.md` for local invariants, `docs/agents/coding-standards.md` for repo Go/SQL/OpenAPI rules. Paths relative to `apps/api/` unless local to module.
+Scope: `gov-portal/api`. Read the module’s `DOMAIN.md` if present for local invariants, `docs/agents/coding-standards.md` for repo Go/SQL/OpenAPI rules. Paths relative to `apps/api/` unless local to module.
 
 ## Architecture & Priorities
 
@@ -54,13 +54,16 @@ Heuristics only, not hard caps: never split for LOC alone, never merge unrelated
 - Test business rules without HTTP; use table-driven tests where clear; cover success, failure, edge cases.
 - Scope shared fixtures/harnesses to relevant tests; move reusable helpers to `test_helpers_test.go` (or base `*_test.go`) when setup obscures scenarios or repeats.
 
-## Module-Level `AGENTS.md`
+## Module-Level `DOMAIN.md`
 
-Keep short `AGENTS.md` in complex feature modules (simple CRUD uses this file); no global rule duplication. Cover: purpose, files, business rules, shared validation, workflow deps, tx/lock boundaries, invariants, test caveats. Sync when rules/responsibilities change.
+Keep a short guide for complex modules. Simple CRUD can rely on this file.
+Use five sections: Purpose, Not responsible for, What it can do, Policy rules, and Connections.
+For each key policy, explain why it matters and name a relevant test when available.
+Update the guide when responsibilities, capabilities, policies or connections change. Keep shared engineering rules here.
 
 ## Agent Workflow & Refactoring
 
-1. **Before edit:** Read module `AGENTS.md`, find layer, locate symbols/callers/shared rules, pick existing vs new file, list affected tests.
+1. **Before edit:** Read the module’s `DOMAIN.md` if present, find layer, locate symbols/callers/shared rules, pick existing vs new file, list affected tests.
 2. **During edit:** Follow module layout, make smallest cohesive scoped edit, reuse helpers, skip unrelated refactors or mechanical CRUD splits.
 3. **Refactoring existing files:** Separate moves from logic changes. Preserve behavior, signatures where possible, tx/lock boundaries, error semantics, authz/validation, public contracts. Run tests before + after; no style-only rewrites.
-4. **After edit:** Run `make lint-api test-api` (format, `golangci-lint`, purity, tests), check duplicate rules + pkg deps, update module `AGENTS.md` if rules/responsibilities changed, report unverified items.
+4. **After edit:** Run `make lint-api test-api` (format, `golangci-lint`, purity, tests), check duplicate rules + pkg deps, update module `DOMAIN.md` if the domain changed, report unverified items.
