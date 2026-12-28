@@ -1,7 +1,6 @@
 import { RiArrowRightUpLine, RiCloseLine, RiMenuLine } from '@remixicon/react';
 import { useState } from 'react';
 import type { PortalRoute } from './model.types';
-import { useDocumentScrollProgress } from './use-scroll-motion';
 
 interface PortalHeaderProps {
 	activeRoute: PortalRoute;
@@ -22,7 +21,6 @@ const PORTAL_NAV_LINKS: ReadonlyArray<{
 
 export function PortalHeader({ activeRoute, onNavigate, onOpenRequestPage }: PortalHeaderProps) {
 	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-	const scrollProgress = useDocumentScrollProgress();
 
 	const handleNavClick = (route: PortalRoute) => {
 		setMobileMenuOpen(false);
@@ -115,13 +113,6 @@ export function PortalHeader({ activeRoute, onNavigate, onOpenRequestPage }: Por
 						</button>
 					</div>
 				</div>
-
-				<div
-					aria-hidden="true"
-					data-testid="portal-scroll-progress-bar"
-					className="h-[2px] w-full origin-left bg-[#FF4D24]"
-					style={{ transform: `scaleX(${scrollProgress})` }}
-				/>
 
 				{mobileMenuOpen && (
 					<nav
