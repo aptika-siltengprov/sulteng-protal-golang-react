@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { hasVisibleText } from '@/lib/rich-text';
 import { RichTextEditor, RichTextViewer } from './index';
 
 afterEach(cleanup);
@@ -111,6 +112,74 @@ describe('RichTextEditor', () => {
 			expect(onChange).toHaveBeenCalledWith(expect.stringContaining('<h2>Hello</h2>'));
 		});
 		expect(h2Button).toHaveAttribute('aria-pressed', 'true');
+
+		const textbox = screen.getByRole('textbox', { name: 'Body' });
+		textbox.focus();
+		const selectText = () => {
+			const block = textbox.querySelector('h2, p, li, blockquote p');
+			expect(block).not.toBeNull();
+			const range = document.createRange();
+			range.selectNodeContents(block!);
+			const selection = window.getSelection();
+			selection?.removeAllRanges();
+			selection?.addRange(range);
+		};
+
+		selectText();
+		await user.click(screen.getByRole('button', { name: 'Bold' }));
+		await waitFor(() => {
+			expect(onChange.mock.calls.at(-1)?.[0]).toContain('<strong>');
+		});
+
+		selectText();
+		await user.click(screen.getByRole('button', { name: 'Italic' }));
+		await waitFor(() => {
+			expect(onChange.mock.calls.at(-1)?.[0]).toContain('<em>');
+		});
+
+		selectText();
+		await user.click(screen.getByRole('button', { name: 'Underline' }));
+		await waitFor(() => {
+			expect(onChange.mock.calls.at(-1)?.[0]).toContain('<u>');
+		});
+
+		selectText();
+		await user.click(screen.getByRole('button', { name: 'Strikethrough' }));
+		await waitFor(() => {
+			expect(onChange.mock.calls.at(-1)?.[0]).toContain('<s>');
+		});
+
+		await user.click(screen.getByRole('button', { name: 'Bullet list' }));
+		await waitFor(() => {
+			expect(onChange.mock.calls.at(-1)?.[0]).toContain('<ul>');
+		});
+
+		await user.click(screen.getByRole('button', { name: 'Ordered list' }));
+		await waitFor(() => {
+			expect(onChange.mock.calls.at(-1)?.[0]).toContain('<ol>');
+		});
+
+		await user.click(screen.getByRole('button', { name: 'Ordered list' }));
+		await user.click(screen.getByRole('button', { name: 'Blockquote' }));
+		await waitFor(() => {
+			expect(onChange.mock.calls.at(-1)?.[0]).toContain('<blockquote>');
+		});
+
+		await user.click(screen.getByRole('button', { name: 'Horizontal rule' }));
+		await waitFor(() => {
+			expect(onChange.mock.calls.at(-1)?.[0]).toContain('<hr>');
+		});
+
+		const beforeUndo = onChange.mock.calls.at(-1)?.[0] ?? '';
+		await user.click(screen.getByRole('button', { name: 'Undo' }));
+		await waitFor(() => {
+			expect(onChange.mock.calls.at(-1)?.[0]).not.toBe(beforeUndo);
+		});
+
+		await user.click(screen.getByRole('button', { name: 'Redo' }));
+		await waitFor(() => {
+			expect(onChange.mock.calls.at(-1)?.[0]).toBe(beforeUndo);
+		});
 	});
 
 	it('adds, edits, and removes inline links via the link popover', async () => {
@@ -120,7 +189,6 @@ describe('RichTextEditor', () => {
 
 		const textbox = screen.getByRole('textbox', { name: 'Body' });
 		textbox.focus();
-		// Select the text node inside the editor
 		const textNode = textbox.querySelector('p')?.firstChild;
 		expect(textNode).not.toBeNull();
 		const range = document.createRange();
@@ -177,5 +245,14 @@ describe('RichTextEditor', () => {
 		expect(
 			await screen.findByText('Use a valid http://, https://, or mailto: URL.')
 		).toBeInTheDocument();
+	});
+
+	it('treats skipped element fallback text as empty in hasVisibleText', () => {
+		expect(hasVisibleText('<svg><text>Hidden</text></svg>')).toBe(false);
+		expect(hasVisibleText('<iframe>Fallback</iframe>')).toBe(false);
+		expect(hasVisibleText('<noscript>Enable JS</noscript>')).toBe(false);
+		expect(hasVisibleText('<object>Obj</object>')).toBe(false);
+		expect(hasVisibleText('<template>Tpl</template>')).toBe(false);
+		expect(hasVisibleText('<p>Visible</p>')).toBe(true);
 	});
 });

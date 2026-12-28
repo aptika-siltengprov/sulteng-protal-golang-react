@@ -6,7 +6,6 @@ export interface RichTextViewerProps {
 }
 
 /**
- * Renders rich text HTML using the shared `.prose-content` styles.
  * Safe to inject raw HTML because the backend (`internal/platform/richtext`)
  * is the sanitization trust boundary and enforces a strict allowlist on write.
  */

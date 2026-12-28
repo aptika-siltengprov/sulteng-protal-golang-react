@@ -183,6 +183,7 @@ function LinkToolbarControl({
 						id={urlInputId}
 						type="url"
 						value={url}
+						disabled={disabled}
 						onChange={(e) => {
 							setUrl(e.target.value);
 							if (linkError) setLinkError(null);
@@ -202,11 +203,11 @@ function LinkToolbarControl({
 							variant="outline"
 							size="sm"
 							onClick={handleRemove}
-							disabled={!active}
+							disabled={disabled || !active}
 						>
 							Remove
 						</Button>
-						<Button type="button" size="sm" onClick={handleApply}>
+						<Button type="button" size="sm" onClick={handleApply} disabled={disabled}>
 							Apply
 						</Button>
 					</div>
@@ -247,6 +248,8 @@ export function RichTextEditor({
 		extensions: [
 			StarterKit.configure({
 				heading: { levels: [2, 3, 4] },
+				code: false,
+				codeBlock: false,
 				link: false,
 				underline: false
 			}),

@@ -30,12 +30,25 @@ function decodeHtmlEntities(text: string): string {
 	});
 }
 
+const SKIPPED_ELEMENTS = [
+	'script',
+	'style',
+	'iframe',
+	'object',
+	'embed',
+	'noscript',
+	'svg',
+	'template'
+];
+
+const SKIPPED_ELEMENTS_PATTERN = new RegExp(
+	`<(${SKIPPED_ELEMENTS.join('|')})\\b[\\s\\S]*?<\\/\\1>`,
+	'gi'
+);
+
 function extractVisibleText(html: string): string {
 	if (!html) return '';
-	const stripped = html
-		.replace(/<script[\s\S]*?<\/script>/gi, ' ')
-		.replace(/<style[\s\S]*?<\/style>/gi, ' ')
-		.replace(/<[^>]*>/g, ' ');
+	const stripped = html.replace(SKIPPED_ELEMENTS_PATTERN, ' ').replace(/<[^>]*>/g, ' ');
 	return decodeHtmlEntities(stripped).replace(/\s+/g, ' ').trim();
 }
 
