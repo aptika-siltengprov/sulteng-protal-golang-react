@@ -1,65 +1,7 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createApiClient } from '@/lib/api/client';
-import { routeTree } from '@/routeTree.gen';
-
-vi.mock('@tanstack/react-router', async (importOriginal) => {
-	const actual = await importOriginal<typeof import('@tanstack/react-router')>();
-	// jsdom does not fetch external stylesheets, which causes React 19's precedence
-	// stylesheet resource in <HeadContent /> to suspend indefinitely in unit tests.
-	return {
-		...actual,
-		HeadContent: () => null
-	};
-});
-
-function createUnauthenticatedFetchMock() {
-	return vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-		const req = input as Request;
-		if (req.url === 'http://localhost/api/v1/auth/me') {
-			return new Response(JSON.stringify({ status: 401 }), {
-				status: 401,
-				headers: { 'Content-Type': 'application/problem+json' }
-			});
-		}
-		return new Response(null, { status: 404 });
-	});
-}
-
-function renderApp(initialEntry = '/transparansi') {
-	vi.stubGlobal('matchMedia', () => ({
-		matches: false,
-		addEventListener: vi.fn(),
-		removeEventListener: vi.fn()
-	}));
-	const queryClient = new QueryClient({
-		defaultOptions: {
-			queries: { retry: false },
-			mutations: { retry: false }
-		}
-	});
-	const apiClient = createApiClient({
-		baseUrl: 'http://localhost',
-		fetch: createUnauthenticatedFetchMock()
-	});
-
-	const router = createRouter({
-		routeTree,
-		context: { queryClient, apiClient },
-		history: createMemoryHistory({ initialEntries: [initialEntry] })
-	});
-
-	const result = render(
-		<QueryClientProvider client={queryClient}>
-			<RouterProvider router={router} />
-		</QueryClientProvider>
-	);
-
-	return { ...result, router, queryClient };
-}
+import { renderPortalApp } from './-portal-test-utils';
 
 describe('Public transparency, APBD, UMKM, JDIH, LPSE, and open data page (/transparansi)', () => {
 	afterEach(() => {
@@ -69,7 +11,7 @@ describe('Public transparency, APBD, UMKM, JDIH, LPSE, and open data page (/tran
 	});
 
 	it('renders hero, APBD sectors, UMKM catalog, LKPD, JDIH, LPSE, and Satu Data inside .portal-theme with route metadata', async () => {
-		const { container, router } = renderApp('/transparansi');
+		const { container, router } = renderPortalApp('/transparansi');
 
 		expect(
 			await screen.findByRole('heading', {
@@ -114,7 +56,7 @@ describe('Public transparency, APBD, UMKM, JDIH, LPSE, and open data page (/tran
 
 	it('switches APBD budget sectors and opens the shared budget document preview modal', async () => {
 		const user = userEvent.setup();
-		const { router } = renderApp('/transparansi');
+		const { router } = renderPortalApp('/transparansi');
 
 		await screen.findByTestId('apbd-utilization');
 
@@ -143,7 +85,7 @@ describe('Public transparency, APBD, UMKM, JDIH, LPSE, and open data page (/tran
 
 	it('filters UMKM catalog by category and opens the shared UMKM detail modal', async () => {
 		const user = userEvent.setup();
-		const { router } = renderApp('/transparansi');
+		const { router } = renderPortalApp('/transparansi');
 
 		await screen.findByRole('heading', { name: /Produk unggulan koperasi & UMKM/i });
 
@@ -161,7 +103,7 @@ describe('Public transparency, APBD, UMKM, JDIH, LPSE, and open data page (/tran
 
 	it('filters and searches JDIH regulations and opens the shared regulation detail modal', async () => {
 		const user = userEvent.setup();
-		renderApp('/transparansi');
+		renderPortalApp('/transparansi');
 
 		await screen.findByTestId('jdih-count');
 
@@ -201,7 +143,7 @@ describe('Public transparency, APBD, UMKM, JDIH, LPSE, and open data page (/tran
 			.spyOn(HTMLAnchorElement.prototype, 'click')
 			.mockImplementation(() => {});
 
-		renderApp('/transparansi');
+		renderPortalApp('/transparansi');
 
 		await screen.findByRole('heading', { name: /Dataset kinerja layanan, pangan/i });
 

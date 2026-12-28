@@ -1,65 +1,7 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createApiClient } from '@/lib/api/client';
-import { routeTree } from '@/routeTree.gen';
-
-vi.mock('@tanstack/react-router', async (importOriginal) => {
-	const actual = await importOriginal<typeof import('@tanstack/react-router')>();
-	// jsdom does not fetch external stylesheets, which causes React 19's precedence
-	// stylesheet resource in <HeadContent /> to suspend indefinitely in unit tests.
-	return {
-		...actual,
-		HeadContent: () => null
-	};
-});
-
-function createUnauthenticatedFetchMock() {
-	return vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-		const req = input as Request;
-		if (req.url === 'http://localhost/api/v1/auth/me') {
-			return new Response(JSON.stringify({ status: 401 }), {
-				status: 401,
-				headers: { 'Content-Type': 'application/problem+json' }
-			});
-		}
-		return new Response(null, { status: 404 });
-	});
-}
-
-function renderApp(initialEntry = '/berita') {
-	vi.stubGlobal('matchMedia', () => ({
-		matches: false,
-		addEventListener: vi.fn(),
-		removeEventListener: vi.fn()
-	}));
-	const queryClient = new QueryClient({
-		defaultOptions: {
-			queries: { retry: false },
-			mutations: { retry: false }
-		}
-	});
-	const apiClient = createApiClient({
-		baseUrl: 'http://localhost',
-		fetch: createUnauthenticatedFetchMock()
-	});
-
-	const router = createRouter({
-		routeTree,
-		context: { queryClient, apiClient },
-		history: createMemoryHistory({ initialEntries: [initialEntry] })
-	});
-
-	const result = render(
-		<QueryClientProvider client={queryClient}>
-			<RouterProvider router={router} />
-		</QueryClientProvider>
-	);
-
-	return { ...result, router, queryClient };
-}
+import { renderPortalApp } from './-portal-test-utils';
 
 describe('Public news, agenda, and policy consultation page (/berita)', () => {
 	afterEach(() => {
@@ -68,7 +10,7 @@ describe('Public news, agenda, and policy consultation page (/berita)', () => {
 	});
 
 	it('renders hero, press releases, regional agendas, and policy consultation inside .portal-theme with route metadata', async () => {
-		const { container, router } = renderApp('/berita');
+		const { container, router } = renderPortalApp('/berita');
 
 		expect(
 			await screen.findByRole('heading', {
@@ -114,7 +56,7 @@ describe('Public news, agenda, and policy consultation page (/berita)', () => {
 
 	it('filters press releases by category, opens article and agenda modals, and confirms link sharing', async () => {
 		const user = userEvent.setup();
-		renderApp('/berita');
+		renderPortalApp('/berita');
 
 		await screen.findByTestId('news-count');
 
@@ -169,7 +111,7 @@ describe('Public news, agenda, and policy consultation page (/berita)', () => {
 
 	it('switches consultation topics, validates input, and records citizen feedback in-memory', async () => {
 		const user = userEvent.setup();
-		renderApp('/berita');
+		renderPortalApp('/berita');
 
 		await screen.findByTestId('consultation-comment-count');
 		expect(screen.getByTestId('consultation-comment-count')).toHaveTextContent(
@@ -219,7 +161,7 @@ describe('Public news, agenda, and policy consultation page (/berita)', () => {
 
 	it('navigates between / and /berita via portal header and breadcrumb', async () => {
 		const user = userEvent.setup();
-		const { router } = renderApp('/');
+		const { router } = renderPortalApp('/');
 
 		await screen.findByRole('heading', {
 			level: 1,

@@ -1,65 +1,7 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createApiClient } from '@/lib/api/client';
-import { routeTree } from '@/routeTree.gen';
-
-vi.mock('@tanstack/react-router', async (importOriginal) => {
-	const actual = await importOriginal<typeof import('@tanstack/react-router')>();
-	// jsdom does not fetch external stylesheets, which causes React 19's precedence
-	// stylesheet resource in <HeadContent /> to suspend indefinitely in unit tests.
-	return {
-		...actual,
-		HeadContent: () => null
-	};
-});
-
-function createUnauthenticatedFetchMock() {
-	return vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-		const req = input as Request;
-		if (req.url === 'http://localhost/api/v1/auth/me') {
-			return new Response(JSON.stringify({ status: 401 }), {
-				status: 401,
-				headers: { 'Content-Type': 'application/problem+json' }
-			});
-		}
-		return new Response(null, { status: 404 });
-	});
-}
-
-function renderApp(initialEntry = '/media') {
-	vi.stubGlobal('matchMedia', () => ({
-		matches: false,
-		addEventListener: vi.fn(),
-		removeEventListener: vi.fn()
-	}));
-	const queryClient = new QueryClient({
-		defaultOptions: {
-			queries: { retry: false },
-			mutations: { retry: false }
-		}
-	});
-	const apiClient = createApiClient({
-		baseUrl: 'http://localhost',
-		fetch: createUnauthenticatedFetchMock()
-	});
-
-	const router = createRouter({
-		routeTree,
-		context: { queryClient, apiClient },
-		history: createMemoryHistory({ initialEntries: [initialEntry] })
-	});
-
-	const result = render(
-		<QueryClientProvider client={queryClient}>
-			<RouterProvider router={router} />
-		</QueryClientProvider>
-	);
-
-	return { ...result, router, queryClient };
-}
+import { renderPortalApp } from './-portal-test-utils';
 
 describe('Public media documentation gallery and viewer page (/media)', () => {
 	afterEach(() => {
@@ -68,7 +10,7 @@ describe('Public media documentation gallery and viewer page (/media)', () => {
 	});
 
 	it('renders hero, video player, playlist, and photo gallery inside .portal-theme with route metadata', async () => {
-		const { container, router } = renderApp('/media');
+		const { container, router } = renderPortalApp('/media');
 
 		expect(
 			await screen.findByRole('heading', {
@@ -115,7 +57,7 @@ describe('Public media documentation gallery and viewer page (/media)', () => {
 
 	it('filters media collections by kind and topic', async () => {
 		const user = userEvent.setup();
-		renderApp('/media');
+		renderPortalApp('/media');
 
 		await screen.findByTestId('media-count');
 
@@ -151,7 +93,7 @@ describe('Public media documentation gallery and viewer page (/media)', () => {
 
 	it('switches videos, toggles playback, captions, segment jump, restart, and fullscreen modal', async () => {
 		const user = userEvent.setup();
-		renderApp('/media');
+		renderPortalApp('/media');
 
 		await screen.findByTestId('active-video-stage');
 		expect(screen.getByTestId('active-video-stage')).toHaveAttribute('data-playing', 'false');
@@ -210,7 +152,7 @@ describe('Public media documentation gallery and viewer page (/media)', () => {
 
 	it('opens photo lightbox, steps next/previous, and closes with button and Escape key', async () => {
 		const user = userEvent.setup();
-		renderApp('/media');
+		renderPortalApp('/media');
 
 		await screen.findByRole('heading', {
 			name: /Arsip foto dokumentasi resmi perangkat daerah/i
@@ -248,7 +190,7 @@ describe('Public media documentation gallery and viewer page (/media)', () => {
 
 	it('hands off deep-linked video and photo selection from / overview cards to /media', async () => {
 		const user = userEvent.setup();
-		const { router } = renderApp('/');
+		const { router } = renderPortalApp('/');
 
 		await screen.findByRole('heading', {
 			level: 1,
@@ -290,7 +232,7 @@ describe('Public media documentation gallery and viewer page (/media)', () => {
 
 	it('preselects a specific video when navigated from unified search on /', async () => {
 		const user = userEvent.setup();
-		const { router } = renderApp('/');
+		const { router } = renderPortalApp('/');
 
 		await screen.findByRole('heading', {
 			level: 1,

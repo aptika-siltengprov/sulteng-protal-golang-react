@@ -1,65 +1,7 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createApiClient } from '@/lib/api/client';
-import { routeTree } from '@/routeTree.gen';
-
-vi.mock('@tanstack/react-router', async (importOriginal) => {
-	const actual = await importOriginal<typeof import('@tanstack/react-router')>();
-	// jsdom does not fetch external stylesheets, which causes React 19's precedence
-	// stylesheet resource in <HeadContent /> to suspend indefinitely in unit tests.
-	return {
-		...actual,
-		HeadContent: () => null
-	};
-});
-
-function createUnauthenticatedFetchMock() {
-	return vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-		const req = input as Request;
-		if (req.url === 'http://localhost/api/v1/auth/me') {
-			return new Response(JSON.stringify({ status: 401 }), {
-				status: 401,
-				headers: { 'Content-Type': 'application/problem+json' }
-			});
-		}
-		return new Response(null, { status: 404 });
-	});
-}
-
-function renderApp(initialEntry = '/layanan') {
-	vi.stubGlobal('matchMedia', () => ({
-		matches: false,
-		addEventListener: vi.fn(),
-		removeEventListener: vi.fn()
-	}));
-	const queryClient = new QueryClient({
-		defaultOptions: {
-			queries: { retry: false },
-			mutations: { retry: false }
-		}
-	});
-	const apiClient = createApiClient({
-		baseUrl: 'http://localhost',
-		fetch: createUnauthenticatedFetchMock()
-	});
-
-	const router = createRouter({
-		routeTree,
-		context: { queryClient, apiClient },
-		history: createMemoryHistory({ initialEntries: [initialEntry] })
-	});
-
-	const result = render(
-		<QueryClientProvider client={queryClient}>
-			<RouterProvider router={router} />
-		</QueryClientProvider>
-	);
-
-	return { ...result, router, queryClient };
-}
+import { renderPortalApp } from './-portal-test-utils';
 
 describe('Public services directory page (/layanan)', () => {
 	afterEach(() => {
@@ -68,7 +10,7 @@ describe('Public services directory page (/layanan)', () => {
 	});
 
 	it('renders hero actions, service charter, and all 8 service cards inside .portal-theme with route metadata', async () => {
-		const { container, router } = renderApp('/layanan');
+		const { container, router } = renderPortalApp('/layanan');
 
 		expect(
 			await screen.findByRole('heading', {
@@ -104,7 +46,7 @@ describe('Public services directory page (/layanan)', () => {
 
 	it('filters services by persona, category, life-event stage, and search keyword, and resets cleanly', async () => {
 		const user = userEvent.setup();
-		renderApp('/layanan');
+		renderPortalApp('/layanan');
 
 		await screen.findByTestId('service-count');
 
@@ -163,7 +105,7 @@ describe('Public services directory page (/layanan)', () => {
 
 	it('opens the shared service detail modal with 6 standards, closes it, and navigates to /ppid via CTA', async () => {
 		const user = userEvent.setup();
-		const { router } = renderApp('/layanan');
+		const { router } = renderPortalApp('/layanan');
 
 		await screen.findByText('Cek & Pembayaran Pajak Kendaraan Bermotor (e-Samsat)');
 		await user.click(screen.getByRole('button', { name: 'Lihat Panduan & Tarif' }));
@@ -194,7 +136,7 @@ describe('Public services directory page (/layanan)', () => {
 
 	it('navigates between / and /layanan via the public portal header and breadcrumb', async () => {
 		const user = userEvent.setup();
-		const { router } = renderApp('/');
+		const { router } = renderPortalApp('/');
 
 		await screen.findByRole('heading', {
 			level: 1,

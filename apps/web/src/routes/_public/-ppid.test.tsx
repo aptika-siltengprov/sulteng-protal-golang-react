@@ -1,69 +1,13 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createApiClient } from '@/lib/api/client';
-import { routeTree } from '@/routeTree.gen';
-
-vi.mock('@tanstack/react-router', async (importOriginal) => {
-	const actual = await importOriginal<typeof import('@tanstack/react-router')>();
-	// jsdom does not fetch external stylesheets, which causes React 19's precedence
-	// stylesheet resource in <HeadContent /> to suspend indefinitely in unit tests.
-	return {
-		...actual,
-		HeadContent: () => null
-	};
-});
-
-function createUnauthenticatedFetchMock() {
-	return vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-		const req = input as Request;
-		if (req.url === 'http://localhost/api/v1/auth/me') {
-			return new Response(JSON.stringify({ status: 401 }), {
-				status: 401,
-				headers: { 'Content-Type': 'application/problem+json' }
-			});
-		}
-		return new Response(null, { status: 404 });
-	});
-}
-
-function renderApp(initialEntry = '/ppid') {
-	vi.stubGlobal('matchMedia', () => ({
-		matches: false,
-		addEventListener: vi.fn(),
-		removeEventListener: vi.fn()
-	}));
-	Element.prototype.scrollIntoView = vi.fn();
-
-	const queryClient = new QueryClient({
-		defaultOptions: {
-			queries: { retry: false },
-			mutations: { retry: false }
-		}
-	});
-	const apiClient = createApiClient({
-		baseUrl: 'http://localhost',
-		fetch: createUnauthenticatedFetchMock()
-	});
-
-	const router = createRouter({
-		routeTree,
-		context: { queryClient, apiClient },
-		history: createMemoryHistory({ initialEntries: [initialEntry] })
-	});
-
-	const result = render(
-		<QueryClientProvider client={queryClient}>
-			<RouterProvider router={router} />
-		</QueryClientProvider>
-	);
-
-	return { ...result, router, queryClient };
-}
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderPortalApp } from './-portal-test-utils';
 
 describe('PPID information requests, SP4N complaints, and ticket tracker page (/ppid)', () => {
+	beforeEach(() => {
+		Element.prototype.scrollIntoView = vi.fn();
+	});
+
 	afterEach(() => {
 		cleanup();
 		vi.unstubAllGlobals();
@@ -71,7 +15,7 @@ describe('PPID information requests, SP4N complaints, and ticket tracker page (/
 	});
 
 	it('renders hero, request form, ticket tracker, and PPID archive inside .portal-theme with route metadata', async () => {
-		const { container, router } = renderApp('/ppid');
+		const { container, router } = renderPortalApp('/ppid');
 
 		expect(
 			await screen.findByRole('heading', {
@@ -113,7 +57,7 @@ describe('PPID information requests, SP4N complaints, and ticket tracker page (/
 
 	it('filters PPID documents by classification and opens the shared document preview modal', async () => {
 		const user = userEvent.setup();
-		renderApp('/ppid');
+		renderPortalApp('/ppid');
 
 		await screen.findByText(/6 dokumen terklasifikasi tersedia dalam ringkasan HTML/i);
 
@@ -138,7 +82,7 @@ describe('PPID information requests, SP4N complaints, and ticket tracker page (/
 
 	it('preselects the matching request type when jumping from /layanan complaint CTA or hero buttons', async () => {
 		const user = userEvent.setup();
-		const { router } = renderApp('/layanan');
+		const { router } = renderPortalApp('/layanan');
 
 		const complaintBtn = await screen.findByRole('button', { name: /Laporkan Kendala \/ Pungli/i });
 		await user.click(complaintBtn);
@@ -153,7 +97,7 @@ describe('PPID information requests, SP4N complaints, and ticket tracker page (/
 
 	it('validates fields, submits an anonymous confidential SP4N complaint with No Wrong Door routing, and finds it in the tracker', async () => {
 		const user = userEvent.setup();
-		renderApp('/ppid');
+		renderPortalApp('/ppid');
 
 		const channelSelect = await screen.findByLabelText(/Pilih Jenis Kanal/i);
 		await user.selectOptions(channelSelect, 'Pengaduan Layanan Publik (SP4N)');
@@ -191,7 +135,7 @@ describe('PPID information requests, SP4N complaints, and ticket tracker page (/
 
 	it('looks up an existing seed ticket and alerts when a ticket code is not found', async () => {
 		const user = userEvent.setup();
-		renderApp('/ppid');
+		renderPortalApp('/ppid');
 
 		await screen.findByLabelText(/Nomor tiket pengaduan atau permohonan PPID/i);
 

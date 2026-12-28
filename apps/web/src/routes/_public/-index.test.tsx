@@ -1,65 +1,7 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createApiClient } from '@/lib/api/client';
-import { routeTree } from '@/routeTree.gen';
-
-vi.mock('@tanstack/react-router', async (importOriginal) => {
-	const actual = await importOriginal<typeof import('@tanstack/react-router')>();
-	// jsdom does not fetch external stylesheets, which causes React 19's precedence
-	// stylesheet resource in <HeadContent /> to suspend indefinitely in unit tests.
-	return {
-		...actual,
-		HeadContent: () => null
-	};
-});
-
-function createUnauthenticatedFetchMock() {
-	return vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-		const req = input as Request;
-		if (req.url === 'http://localhost/api/v1/auth/me') {
-			return new Response(JSON.stringify({ status: 401 }), {
-				status: 401,
-				headers: { 'Content-Type': 'application/problem+json' }
-			});
-		}
-		return new Response(null, { status: 404 });
-	});
-}
-
-function renderApp(initialEntry = '/') {
-	vi.stubGlobal('matchMedia', () => ({
-		matches: false,
-		addEventListener: vi.fn(),
-		removeEventListener: vi.fn()
-	}));
-	const queryClient = new QueryClient({
-		defaultOptions: {
-			queries: { retry: false },
-			mutations: { retry: false }
-		}
-	});
-	const apiClient = createApiClient({
-		baseUrl: 'http://localhost',
-		fetch: createUnauthenticatedFetchMock()
-	});
-
-	const router = createRouter({
-		routeTree,
-		context: { queryClient, apiClient },
-		history: createMemoryHistory({ initialEntries: [initialEntry] })
-	});
-
-	const result = render(
-		<QueryClientProvider client={queryClient}>
-			<RouterProvider router={router} />
-		</QueryClientProvider>
-	);
-
-	return { ...result, router, queryClient };
-}
+import { renderPortalApp } from './-portal-test-utils';
 
 describe('Public portal shell and landing page (/)', () => {
 	afterEach(() => {
@@ -69,7 +11,7 @@ describe('Public portal shell and landing page (/)', () => {
 	});
 
 	it('renders the Sulawesi Tengah landing page inside .portal-theme with route-specific head metadata and isolated fonts/CSS', async () => {
-		const { container, router } = renderApp('/');
+		const { container, router } = renderPortalApp('/');
 
 		expect(
 			await screen.findByRole('heading', {
@@ -122,7 +64,7 @@ describe('Public portal shell and landing page (/)', () => {
 
 	it('cycles hero spotlight carousel slides interactively', async () => {
 		const user = userEvent.setup();
-		renderApp('/');
+		renderPortalApp('/');
 
 		const counter = await screen.findByTestId('hero-slide-counter');
 		expect(counter).toHaveTextContent('01 / 03');
@@ -142,7 +84,7 @@ describe('Public portal shell and landing page (/)', () => {
 
 	it('returns live categorized search results and opens the service detail modal with checklist & Escape/backdrop close', async () => {
 		const user = userEvent.setup();
-		renderApp('/');
+		renderPortalApp('/');
 
 		const searchInput = await screen.findByLabelText(/Cari layanan publik, pajak kendaraan/i);
 		await user.type(searchInput, 'Pajak Kendaraan');
@@ -188,7 +130,7 @@ describe('Public portal shell and landing page (/)', () => {
 
 	it('toggles A / A+ text scale on .portal-theme without mutating document.documentElement', async () => {
 		const user = userEvent.setup();
-		const { container } = renderApp('/');
+		const { container } = renderPortalApp('/');
 
 		const wrapper = await waitFor(() => {
 			const el = container.querySelector('.portal-theme');
@@ -210,7 +152,7 @@ describe('Public portal shell and landing page (/)', () => {
 
 	it('expands emergency evacuation guidance and toggles mobile navigation drawer', async () => {
 		const user = userEvent.setup();
-		renderApp('/');
+		renderPortalApp('/');
 
 		const alertButton = await screen.findByRole('button', { name: /Panduan Evakuasi & 112/i });
 		expect(alertButton).toHaveAttribute('aria-expanded', 'false');
@@ -225,7 +167,7 @@ describe('Public portal shell and landing page (/)', () => {
 
 	it('isolates portal styles and Google Fonts from /login when navigating from / to /login', async () => {
 		const user = userEvent.setup();
-		const { container, router } = renderApp('/');
+		const { container, router } = renderPortalApp('/');
 
 		await screen.findByRole('heading', {
 			level: 1,
