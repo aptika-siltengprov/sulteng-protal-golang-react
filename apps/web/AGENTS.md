@@ -33,6 +33,7 @@ Keep dependencies one-way (`routes` -> `features` -> `lib`). Keep extracted file
 - **Routes** own SSR, metadata, URL parsing, guards, redirects, loader dependencies, and navigation. Call feature permission helpers and prefetch with feature query options. Use the same search-to-query mapping in the loader and page so their defaults and query keys agree. Pass context, params, and navigation callbacks to the feature page. Layout routes compose the shell and outlet.
 - **Feature pages** coordinate permissions, loading, errors, empty states, and actions. Extract columns, toolbars, and dialogs when they have independent behavior.
 - **Forms** own the draft, field errors, and submission. Keep pure defaults, validation, and normalization in the feature model and API-specific mapping with the query or mutation. Group fields that change together, such as an Event's all-day toggle and time inputs.
+- **Form fields** should use `FormField` from `@/components/common/forms` by default for supported controls. Use custom controls for specialized appearance, layout, or behavior. Extend `FormField` for reusable needs and keep feature-specific customization local.
 - **Components** accept the values they render and callbacks for actions they emit. Keep state with its consumer or the nearest common owner when shared.
 - **Rendering lists** — Extract repeated JSX exceeding four lines per item into a dedicated item component. Keep iteration and keys in the parent. Colocate the component unless independent behavior or reuse warrants a separate file.
 
