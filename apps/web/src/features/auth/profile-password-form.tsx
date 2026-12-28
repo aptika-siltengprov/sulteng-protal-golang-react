@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
+import { FormField } from '@/components/common/forms';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 import {
 	PASSWORD_REUSE_ERROR,
@@ -12,7 +12,6 @@ import {
 	validatePasswordConfirmation
 } from './model.password';
 import { PasswordFields } from './password-fields';
-import { PasswordInput } from './password-input';
 import { AuthApiError, authKeys, changePasswordMutationOptions, type StaffMember } from './queries';
 
 export interface ProfilePasswordFormProps {
@@ -107,40 +106,32 @@ export function ProfilePasswordForm({
 						</Alert>
 					) : null}
 
-					<div className="flex flex-col gap-1.5">
-						<Label htmlFor="profile-current-password">Current password</Label>
-						<PasswordInput
-							id="profile-current-password"
-							name="currentPassword"
-							autoComplete="current-password"
-							value={currentPassword}
-							onChange={(value) => {
-								setCurrentPassword(value);
-								changeMutation.reset();
-								if (currentError) {
-									setCurrentError(undefined);
-								}
-								if (passwordError === PASSWORD_REUSE_ERROR) {
-									setPasswordError(undefined);
-								}
-								if (succeeded) {
-									setSucceeded(false);
-								}
-							}}
-							visible={showCurrentPassword}
-							onToggleVisible={() => setShowCurrentPassword((prev) => !prev)}
-							showLabel="Show current password"
-							hideLabel="Hide current password"
-							invalid={Boolean(currentError)}
-							describedBy={currentError ? 'profile-current-password-error' : undefined}
-							disabled={changeMutation.isPending}
-						/>
-						{currentError ? (
-							<p id="profile-current-password-error" className="text-destructive text-xs">
-								{currentError}
-							</p>
-						) : null}
-					</div>
+					<FormField
+						label="Current password"
+						type="password"
+						toggleLabel="current password"
+						id="profile-current-password"
+						name="currentPassword"
+						autoComplete="current-password"
+						value={currentPassword}
+						onValueChange={(value) => {
+							setCurrentPassword(value);
+							changeMutation.reset();
+							if (currentError) {
+								setCurrentError(undefined);
+							}
+							if (passwordError === PASSWORD_REUSE_ERROR) {
+								setPasswordError(undefined);
+							}
+							if (succeeded) {
+								setSucceeded(false);
+							}
+						}}
+						visible={showCurrentPassword}
+						onVisibleChange={setShowCurrentPassword}
+						error={currentError}
+						disabled={changeMutation.isPending}
+					/>
 
 					<PasswordFields
 						idPrefix="profile-password"

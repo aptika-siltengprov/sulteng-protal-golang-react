@@ -7,8 +7,20 @@ import {
 	InputGroupInput
 } from '@/components/ui/input-group';
 
-export function PasswordControl(props: ComponentProps<'input'>) {
-	const [visible, setVisible] = useState(false);
+import type { PasswordOptions } from './form-field.types';
+
+export function PasswordControl({
+	visible: controlledVisible,
+	onVisibleChange,
+	toggleLabel = 'password',
+	...props
+}: ComponentProps<'input'> & PasswordOptions) {
+	const [localVisible, setLocalVisible] = useState(false);
+	const visible = controlledVisible ?? localVisible;
+	function toggleVisibility() {
+		if (controlledVisible === undefined) setLocalVisible(!visible);
+		onVisibleChange?.(!visible);
+	}
 	return (
 		<InputGroup>
 			<InputGroupInput {...props} type={visible ? 'text' : 'password'} />
@@ -17,9 +29,10 @@ export function PasswordControl(props: ComponentProps<'input'>) {
 					size="icon-xs"
 					type="button"
 					disabled={props.disabled}
-					aria-label={visible ? 'Hide password' : 'Show password'}
+					aria-label={`${visible ? 'Hide' : 'Show'} ${toggleLabel}`}
+					aria-pressed={visible}
 					aria-controls={props.id}
-					onClick={() => setVisible(!visible)}
+					onClick={toggleVisibility}
 				>
 					{visible ? <RiEyeOffLine /> : <RiEyeLine />}
 				</InputGroupButton>

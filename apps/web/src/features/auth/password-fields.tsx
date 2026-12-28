@@ -1,10 +1,9 @@
 import { RiCheckLine, RiCloseLine, RiFileCopyLine, RiRefreshLine } from '@remixicon/react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { FormField } from '@/components/common/forms';
 import { cn } from '@/lib/utils';
 import { evaluatePassword, generateStrongPassword, type PasswordStrength } from './model.password';
-import { PasswordInput } from './password-input';
 
 export interface PasswordFieldsProps {
 	password: string;
@@ -77,9 +76,6 @@ export function PasswordFields({
 
 	const passwordId = `${idPrefix}-new`;
 	const confirmId = `${idPrefix}-confirm`;
-	const passwordErrorId = `${idPrefix}-new-error`;
-	const confirmErrorId = `${idPrefix}-confirm-error`;
-
 	function handleGenerate() {
 		const generated = generateStrongPassword();
 		onPasswordChange(generated);
@@ -109,63 +105,54 @@ export function PasswordFields({
 	return (
 		<div className="flex flex-col gap-4">
 			<div className="flex flex-col gap-1.5">
-				<div className="flex flex-wrap items-center justify-between gap-2">
-					<Label htmlFor={passwordId}>{passwordLabel}</Label>
-					{allowGenerate || allowCopy ? (
-						<div className="flex items-center gap-1.5">
-							{allowGenerate ? (
-								<Button
-									type="button"
-									variant="outline"
-									size="xs"
-									disabled={disabled}
-									onClick={handleGenerate}
-								>
-									<RiRefreshLine data-icon="inline-start" />
-									Generate password
-								</Button>
-							) : null}
-							{allowCopy ? (
-								<Button
-									type="button"
-									variant="outline"
-									size="xs"
-									disabled={disabled || !password}
-									onClick={() => void handleCopy()}
-								>
-									<RiFileCopyLine data-icon="inline-start" />
-									Copy password
-								</Button>
-							) : null}
-						</div>
-					) : null}
-				</div>
-
-				<PasswordInput
+				<FormField
+					type="password"
+					label={passwordLabel}
+					labelAction={
+						allowGenerate || allowCopy ? (
+							<div className="flex items-center gap-1.5">
+								{allowGenerate ? (
+									<Button
+										type="button"
+										variant="outline"
+										size="xs"
+										disabled={disabled}
+										onClick={handleGenerate}
+									>
+										<RiRefreshLine data-icon="inline-start" />
+										Generate password
+									</Button>
+								) : null}
+								{allowCopy ? (
+									<Button
+										type="button"
+										variant="outline"
+										size="xs"
+										disabled={disabled || !password}
+										onClick={() => void handleCopy()}
+									>
+										<RiFileCopyLine data-icon="inline-start" />
+										Copy password
+									</Button>
+								) : null}
+							</div>
+						) : null
+					}
 					id={passwordId}
 					name="newPassword"
 					autoComplete={passwordAutoComplete}
 					value={password}
-					onChange={(value) => {
+					onValueChange={(value) => {
 						onPasswordChange(value);
 						if (copyState !== null) {
 							setCopyState(null);
 						}
 					}}
 					visible={showPassword}
-					onToggleVisible={() => setShowPassword((prev) => !prev)}
-					showLabel="Show password"
-					hideLabel="Hide password"
-					invalid={Boolean(passwordError)}
-					describedBy={passwordError ? passwordErrorId : undefined}
+					onVisibleChange={setShowPassword}
+					error={passwordError}
 					disabled={disabled}
 				/>
-
-				{passwordError ? (
-					<p id={passwordErrorId} className="text-destructive text-xs">
-						{passwordError}
-					</p>
-				) : null}
 
 				{copyStatus === 'copied' ? (
 					<p className="text-xs text-green-700 dark:text-green-400" role="status">
@@ -219,28 +206,20 @@ export function PasswordFields({
 				</div>
 			</div>
 
-			<div className="flex flex-col gap-1.5">
-				<Label htmlFor={confirmId}>{confirmLabel}</Label>
-				<PasswordInput
-					id={confirmId}
-					name="confirmPassword"
-					autoComplete={confirmAutoComplete}
-					value={confirmPassword}
-					onChange={onConfirmPasswordChange}
-					visible={showConfirm}
-					onToggleVisible={() => setShowConfirm((prev) => !prev)}
-					showLabel="Show confirmation password"
-					hideLabel="Hide confirmation password"
-					invalid={Boolean(displayedConfirmError)}
-					describedBy={displayedConfirmError ? confirmErrorId : undefined}
-					disabled={disabled}
-				/>
-				{displayedConfirmError ? (
-					<p id={confirmErrorId} className="text-destructive text-xs">
-						{displayedConfirmError}
-					</p>
-				) : null}
-			</div>
+			<FormField
+				type="password"
+				label={confirmLabel}
+				toggleLabel="confirmation password"
+				id={confirmId}
+				name="confirmPassword"
+				autoComplete={confirmAutoComplete}
+				value={confirmPassword}
+				onValueChange={onConfirmPasswordChange}
+				visible={showConfirm}
+				onVisibleChange={setShowConfirm}
+				error={displayedConfirmError ?? undefined}
+				disabled={disabled}
+			/>
 		</div>
 	);
 }

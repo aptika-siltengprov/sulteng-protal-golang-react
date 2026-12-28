@@ -1,6 +1,7 @@
 import { RiErrorWarningLine } from '@remixicon/react';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { FormField } from '@/components/common/forms';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,8 +12,6 @@ import {
 	DialogHeader,
 	DialogTitle
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 import { tagFormSchema } from './model';
 import {
@@ -144,52 +143,42 @@ export function TagFormDialog({
 						</Alert>
 					) : null}
 
-					<div className="flex flex-col gap-1.5">
-						<Label htmlFor="tag-name">Name</Label>
-						<Input
-							id="tag-name"
-							value={name}
-							disabled={isPending}
-							aria-invalid={Boolean(fieldErrors.name)}
-							onChange={(event) => {
-								setName(event.target.value);
-								if (fieldErrors.name) {
-									setFieldErrors((current) => ({ ...current, name: undefined }));
-								}
-							}}
-						/>
-						{fieldErrors.name ? (
-							<p className="text-destructive text-xs">{fieldErrors.name}</p>
-						) : null}
-					</div>
-
-					<div className="flex flex-col gap-1.5">
-						<Label htmlFor="tag-slug">Slug{isEdit ? '' : ' (optional)'}</Label>
-						<Input
-							id="tag-slug"
-							value={slug}
-							disabled={isPending}
-							placeholder={isEdit ? undefined : 'Generated from name if left blank'}
-							onChange={(event) => setSlug(event.target.value)}
-						/>
-						<p className="text-muted-foreground text-xs">
-							{isEdit
+					<FormField
+						id="tag-name"
+						label="Name"
+						value={name}
+						disabled={isPending}
+						error={fieldErrors.name}
+						onValueChange={(value) => {
+							setName(value);
+							if (fieldErrors.name) {
+								setFieldErrors((current) => ({ ...current, name: undefined }));
+							}
+						}}
+					/>
+					<FormField
+						id="tag-slug"
+						label="Slug"
+						value={slug}
+						disabled={isPending}
+						optional={!isEdit}
+						placeholder={isEdit ? undefined : 'Generated from name if left blank'}
+						description={
+							isEdit
 								? 'Keep the current slug to preserve existing URLs.'
-								: 'Leave blank to generate a normalized slug from the name.'}
-						</p>
-					</div>
-
-					<div className="flex flex-col gap-1.5">
-						<Label htmlFor="tag-description">Description (optional)</Label>
-						<textarea
-							id="tag-description"
-							rows={3}
-							value={description}
-							disabled={isPending}
-							onChange={(event) => setDescription(event.target.value)}
-							className="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 disabled:bg-input/50 dark:bg-input/30 dark:disabled:bg-input/80 w-full rounded-lg border bg-transparent px-2.5 py-2 text-base transition-colors outline-none focus-visible:ring-3 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
-						/>
-					</div>
+								: 'Leave blank to generate a normalized slug from the name.'
+						}
+						onValueChange={setSlug}
+					/>
+					<FormField
+						id="tag-description"
+						label="Description"
+						value={description}
+						disabled={isPending}
+						type="textarea"
+						optional
+						onValueChange={setDescription}
+					/>
 
 					<DialogFooter>
 						<Button

@@ -4,6 +4,7 @@ interface CommonProps {
 	id?: string;
 	name?: string;
 	label: string;
+	labelAction?: ReactNode;
 	description?: ReactNode;
 	warning?: ReactNode;
 	error?: string;
@@ -25,6 +26,12 @@ export interface FormFieldOption<T extends string = string> {
 	badge?: string;
 }
 
+export interface PasswordOptions {
+	visible?: boolean;
+	onVisibleChange?: (visible: boolean) => void;
+	toggleLabel?: string;
+}
+
 export type TextProps = ValueProps<string> &
 	Pick<
 		ComponentProps<'input'>,
@@ -38,19 +45,22 @@ export type TextProps = ValueProps<string> &
 	> &
 	(
 		| { type: 'textarea'; rows?: number; onBlur?: ComponentProps<'textarea'>['onBlur'] }
-		| ({
-				type?:
-					| 'text'
-					| 'email'
-					| 'password'
-					| 'tel'
-					| 'url'
-					| 'search'
-					| 'number'
-					| 'date'
-					| 'time'
-					| 'datetime-local';
-		  } & Pick<ComponentProps<'input'>, 'min' | 'max' | 'step' | 'pattern' | 'onBlur'>)
+		| ((
+				| ({ type: 'password' } & PasswordOptions)
+				| {
+						type?:
+							| 'text'
+							| 'email'
+							| 'tel'
+							| 'url'
+							| 'search'
+							| 'number'
+							| 'date'
+							| 'time'
+							| 'datetime-local';
+				  }
+		  ) &
+				Pick<ComponentProps<'input'>, 'min' | 'max' | 'step' | 'pattern' | 'onBlur'>)
 	);
 
 export type ChoiceProps<T extends string> = { options: readonly FormFieldOption<T>[] } & (

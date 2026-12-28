@@ -19,6 +19,7 @@ export function FormField<T extends string = string>({
 	id: providedId,
 	name,
 	label,
+	labelAction,
 	description,
 	warning,
 	error,
@@ -52,6 +53,7 @@ export function FormField<T extends string = string>({
 			{required ? <span aria-hidden="true"> *</span> : optional ? ' (optional)' : null}
 		</>
 	);
+	const fieldLabel = <FieldLabel htmlFor={id}>{title}</FieldLabel>;
 	const feedback = (
 		<>
 			{needsSelection && (
@@ -98,7 +100,14 @@ export function FormField<T extends string = string>({
 	}
 	return (
 		<FieldLayout {...layout}>
-			<FieldLabel htmlFor={id}>{title}</FieldLabel>
+			{labelAction ? (
+				<div className="flex flex-wrap items-center justify-between gap-2">
+					{fieldLabel}
+					{labelAction}
+				</div>
+			) : (
+				fieldLabel
+			)}
 			{props.type === 'select' ? (
 				<SelectControl<T> control={control} select={props} />
 			) : (

@@ -1,6 +1,7 @@
 import { RiErrorWarningLine } from '@remixicon/react';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { FormField } from '@/components/common/forms';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,15 +12,6 @@ import {
 	DialogHeader,
 	DialogTitle
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue
-} from '@/components/ui/select';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 import {
 	CONTENT_TYPES,
@@ -166,90 +158,58 @@ export function CategoryFormDialog({
 						</Alert>
 					) : null}
 
-					<div className="flex flex-col gap-1.5">
-						<Label htmlFor="category-content-type">Content type</Label>
-						<Select
-							value={contentType}
-							disabled={isPending || isEdit}
-							onValueChange={(value) => {
-								if (value === 'article' || value === 'event') {
-									setContentType(value);
-								}
-							}}
-						>
-							<SelectTrigger id="category-content-type" className="w-full">
-								<SelectValue>{CONTENT_TYPE_LABELS[contentType]}</SelectValue>
-							</SelectTrigger>
-							<SelectContent>
-								{CONTENT_TYPES.map((item) => (
-									<SelectItem key={item} value={item}>
-										{CONTENT_TYPE_LABELS[item]}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
-						{isEdit ? (
-							<p className="text-muted-foreground text-xs">
-								Content type is immutable after creation.
-							</p>
-						) : null}
-					</div>
-
-					<div className="flex flex-col gap-1.5">
-						<Label htmlFor="category-name">Name</Label>
-						<Input
-							id="category-name"
-							value={name}
-							disabled={isPending}
-							aria-invalid={Boolean(fieldErrors.name)}
-							onChange={(event) => {
-								setName(event.target.value);
-								if (fieldErrors.name) {
-									setFieldErrors((current) => ({ ...current, name: undefined }));
-								}
-							}}
-						/>
-						{fieldErrors.name ? (
-							<p className="text-destructive text-xs">{fieldErrors.name}</p>
-						) : null}
-					</div>
-
-					<div className="flex flex-col gap-1.5">
-						<Label htmlFor="category-slug">Slug{isEdit ? '' : ' (optional)'}</Label>
-						<Input
-							id="category-slug"
-							value={slug}
-							disabled={isPending}
-							placeholder={isEdit ? undefined : 'Generated from name if left blank'}
-							aria-invalid={Boolean(fieldErrors.slug)}
-							onChange={(event) => {
-								setSlug(event.target.value);
-								if (fieldErrors.slug) {
-									setFieldErrors((current) => ({ ...current, slug: undefined }));
-								}
-							}}
-						/>
-						<p className="text-muted-foreground text-xs">
-							{isEdit
+					<FormField<ContentTypeValue>
+						id="category-content-type"
+						type="select"
+						label="Content type"
+						value={contentType}
+						onValueChange={setContentType}
+						options={CONTENT_TYPES.map((value) => ({ value, label: CONTENT_TYPE_LABELS[value] }))}
+						disabled={isPending || isEdit}
+						description={isEdit ? 'Content type is immutable after creation.' : undefined}
+					/>
+					<FormField
+						id="category-name"
+						label="Name"
+						value={name}
+						disabled={isPending}
+						error={fieldErrors.name}
+						onValueChange={(value) => {
+							setName(value);
+							if (fieldErrors.name) {
+								setFieldErrors((current) => ({ ...current, name: undefined }));
+							}
+						}}
+					/>
+					<FormField
+						id="category-slug"
+						label="Slug"
+						value={slug}
+						disabled={isPending}
+						optional={!isEdit}
+						placeholder={isEdit ? undefined : 'Generated from name if left blank'}
+						description={
+							isEdit
 								? 'Keep the current slug to preserve existing URLs.'
-								: 'Leave blank to generate a normalized slug from the name.'}
-						</p>
-						{fieldErrors.slug ? (
-							<p className="text-destructive text-xs">{fieldErrors.slug}</p>
-						) : null}
-					</div>
-
-					<div className="flex flex-col gap-1.5">
-						<Label htmlFor="category-description">Description (optional)</Label>
-						<textarea
-							id="category-description"
-							rows={3}
-							value={description}
-							disabled={isPending}
-							onChange={(event) => setDescription(event.target.value)}
-							className="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 disabled:bg-input/50 dark:bg-input/30 dark:disabled:bg-input/80 w-full rounded-lg border bg-transparent px-2.5 py-2 text-base transition-colors outline-none focus-visible:ring-3 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
-						/>
-					</div>
+								: 'Leave blank to generate a normalized slug from the name.'
+						}
+						error={fieldErrors.slug}
+						onValueChange={(value) => {
+							setSlug(value);
+							if (fieldErrors.slug) {
+								setFieldErrors((current) => ({ ...current, slug: undefined }));
+							}
+						}}
+					/>
+					<FormField
+						id="category-description"
+						label="Description"
+						value={description}
+						disabled={isPending}
+						type="textarea"
+						optional
+						onValueChange={setDescription}
+					/>
 
 					<DialogFooter>
 						<Button

@@ -1,9 +1,9 @@
 import { RiErrorWarningLine } from '@remixicon/react';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { FormField } from '@/components/common/forms';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
 	Dialog,
 	DialogContent,
@@ -12,8 +12,6 @@ import {
 	DialogHeader,
 	DialogTitle
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { PasswordFields, validateNewPassword, validatePasswordConfirmation } from '@/features/auth';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 import { ROLE_LABELS, STAFF_ROLES, staffProfileSchema } from './model';
@@ -24,6 +22,8 @@ import {
 	type StaffMemberDetail,
 	type StaffRole
 } from './queries';
+
+const roleOptions = STAFF_ROLES.map((value) => ({ value, label: ROLE_LABELS[value] }));
 
 export interface StaffFormDialogProps {
 	mode: 'create' | 'edit';
@@ -66,18 +66,6 @@ export function StaffFormDialog({
 	const createMutation = useMutation(createStaffMemberMutationOptions(client));
 	const updateMutation = useMutation(updateStaffMemberMutationOptions(client));
 	const isPending = createMutation.isPending || updateMutation.isPending;
-
-	function toggleRole(role: StaffRole, checked: boolean) {
-		setRoles((current) => {
-			if (checked) {
-				return current.includes(role) ? current : [...current, role];
-			}
-			return current.filter((item) => item !== role);
-		});
-		if (fieldErrors.roles) {
-			setFieldErrors((current) => ({ ...current, roles: undefined }));
-		}
-	}
 
 	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -185,74 +173,50 @@ export function StaffFormDialog({
 						</Alert>
 					) : null}
 
-					<div className="flex flex-col gap-1.5">
-						<Label htmlFor="staff-display-name">Full name</Label>
-						<Input
-							id="staff-display-name"
-							value={displayName}
-							disabled={isPending}
-							aria-invalid={Boolean(fieldErrors.displayName)}
-							onChange={(event) => {
-								setDisplayName(event.target.value);
-								if (fieldErrors.displayName) {
-									setFieldErrors((current) => ({ ...current, displayName: undefined }));
-								}
-							}}
-						/>
-						{fieldErrors.displayName ? (
-							<p className="text-destructive text-xs">{fieldErrors.displayName}</p>
-						) : null}
-					</div>
+					<FormField
+						id="staff-display-name"
+						label="Full name"
+						value={displayName}
+						disabled={isPending}
+						error={fieldErrors.displayName}
+						onValueChange={(value) => {
+							setDisplayName(value);
+							if (fieldErrors.displayName) {
+								setFieldErrors((current) => ({ ...current, displayName: undefined }));
+							}
+						}}
+					/>
 
-					<div className="flex flex-col gap-1.5">
-						<Label htmlFor="staff-email">Email</Label>
-						<Input
-							id="staff-email"
-							type="email"
-							value={email}
-							disabled={isPending}
-							aria-invalid={Boolean(fieldErrors.email)}
-							onChange={(event) => {
-								setEmail(event.target.value);
-								if (fieldErrors.email) {
-									setFieldErrors((current) => ({ ...current, email: undefined }));
-								}
-							}}
-						/>
-						{fieldErrors.email ? (
-							<p className="text-destructive text-xs">{fieldErrors.email}</p>
-						) : null}
-					</div>
+					<FormField
+						id="staff-email"
+						type="email"
+						label="Email"
+						value={email}
+						disabled={isPending}
+						error={fieldErrors.email}
+						onValueChange={(value) => {
+							setEmail(value);
+							if (fieldErrors.email) {
+								setFieldErrors((current) => ({ ...current, email: undefined }));
+							}
+						}}
+					/>
 
-					<fieldset className="flex flex-col gap-2">
-						<legend className="text-xs font-medium">Roles</legend>
-						<div className="flex flex-col gap-2">
-							{STAFF_ROLES.map((role) => {
-								const checkboxId = `staff-role-${role}`;
-								return (
-									<div key={role} className="flex items-center gap-2">
-										<Checkbox
-											id={checkboxId}
-											checked={roles.includes(role)}
-											disabled={isPending || isSelf}
-											onCheckedChange={(checked) => toggleRole(role, Boolean(checked))}
-										/>
-										<Label htmlFor={checkboxId} className="font-normal">
-											{ROLE_LABELS[role]}
-										</Label>
-									</div>
-								);
-							})}
-						</div>
-						{isSelf ? (
-							<p className="text-muted-foreground text-xs">
-								Another administrator must change your Roles.
-							</p>
-						) : null}
-						{fieldErrors.roles ? (
-							<p className="text-destructive text-xs">{fieldErrors.roles}</p>
-						) : null}
-					</fieldset>
+					<FormField
+						type="checkbox-group"
+						label="Roles"
+						options={roleOptions}
+						description={isSelf ? 'Another administrator must change your Roles.' : undefined}
+						value={roles}
+						disabled={isPending || isSelf}
+						error={fieldErrors.roles}
+						onValueChange={(value) => {
+							setRoles(value);
+							if (fieldErrors.roles) {
+								setFieldErrors((current) => ({ ...current, roles: undefined }));
+							}
+						}}
+					/>
 
 					{!isEdit ? (
 						<PasswordFields

@@ -1,5 +1,4 @@
 import {
-	RiAlertLine,
 	RiArchiveLine,
 	RiArrowLeftLine,
 	RiDraftLine,
@@ -10,20 +9,10 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type FormEvent } from 'react';
 import { HeaderActions } from '@/components/common/app-shell/header-actions-context';
+import { FormField } from '@/components/common/forms';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue
-} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { canManageArticles, type StaffMember } from '@/features/auth';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
@@ -57,11 +46,6 @@ export interface ArticleFormPageProps {
 	onSaved: (article: PortalArticle) => void;
 	onSessionExpired?: () => void;
 }
-
-const NONE_CATEGORY_VALUE = '__none__';
-
-const textareaClassName =
-	'border-input bg-background placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 min-h-40 w-full rounded-md border px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px] disabled:opacity-50';
 
 interface TaxonomyOption {
 	id: string;
@@ -244,16 +228,6 @@ function ArticleFormInner({
 		}
 	};
 
-	const toggleTag = (tagId: string) => {
-		setValues((prev) => {
-			const exists = prev.tagIds.includes(tagId);
-			return {
-				...prev,
-				tagIds: exists ? prev.tagIds.filter((id) => id !== tagId) : [...prev.tagIds, tagId]
-			};
-		});
-	};
-
 	const handleApiError = (error: unknown) => {
 		if (error instanceof ArticleApiError && error.status === 401) {
 			onSessionExpired?.();
@@ -400,83 +374,61 @@ function ArticleFormInner({
 							<CardTitle className="text-base">Content</CardTitle>
 						</CardHeader>
 						<CardContent className="space-y-4">
-							<div className="space-y-2">
-								<Label htmlFor="article-title">Title</Label>
-								<Input
-									id="article-title"
-									value={values.title}
-									onChange={(e) => setField('title', e.target.value)}
-									placeholder="e.g. Pengumuman Layanan Publik 2026"
-									disabled={busy}
-									aria-invalid={Boolean(fieldErrors.title)}
-								/>
-								{fieldErrors.title ? (
-									<p className="text-destructive text-xs">{fieldErrors.title}</p>
-								) : null}
-							</div>
+							<FormField
+								id="article-title"
+								label="Title"
+								value={values.title}
+								onValueChange={(value) => setField('title', value)}
+								placeholder="e.g. Pengumuman Layanan Publik 2026"
+								disabled={busy}
+								error={fieldErrors.title}
+							/>
 
-							<div className="space-y-2">
-								<Label htmlFor="article-slug">Slug</Label>
-								<Input
-									id="article-slug"
-									value={values.slug}
-									onChange={(e) => setField('slug', e.target.value)}
-									placeholder="Auto-generated from title if left blank"
-									disabled={busy}
-									aria-invalid={Boolean(fieldErrors.slug)}
-								/>
-								{showSlugWarning ? (
-									<p className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
-										<RiAlertLine className="size-3.5 shrink-0" />
-										Changing the slug of a published article will change its public URL.
-									</p>
-								) : null}
-								{fieldErrors.slug ? (
-									<p className="text-destructive text-xs">{fieldErrors.slug}</p>
-								) : null}
-							</div>
+							<FormField
+								id="article-slug"
+								label="Slug"
+								warning={
+									showSlugWarning &&
+									'Changing the slug of a published article will change its public URL.'
+								}
+								value={values.slug}
+								onValueChange={(value) => setField('slug', value)}
+								placeholder="Auto-generated from title if left blank"
+								disabled={busy}
+								error={fieldErrors.slug}
+							/>
 
-							<div className="space-y-2">
-								<Label htmlFor="article-excerpt">Excerpt</Label>
-								<Input
-									id="article-excerpt"
-									value={values.excerpt}
-									onChange={(e) => setField('excerpt', e.target.value)}
-									placeholder="Short summary for listings and previews"
-									disabled={busy}
-								/>
-							</div>
+							<FormField
+								id="article-excerpt"
+								label="Excerpt"
+								value={values.excerpt}
+								onValueChange={(value) => setField('excerpt', value)}
+								placeholder="Short summary for listings and previews"
+								disabled={busy}
+								error={fieldErrors.excerpt}
+							/>
 
-							<div className="space-y-2">
-								<Label htmlFor="article-body">Body</Label>
-								<textarea
-									id="article-body"
-									className={textareaClassName}
-									value={values.body}
-									onChange={(e) => setField('body', e.target.value)}
-									placeholder="Write article content in plain text or Markdown..."
-									disabled={busy}
-									aria-invalid={Boolean(fieldErrors.body)}
-								/>
-								{fieldErrors.body ? (
-									<p className="text-destructive text-xs">{fieldErrors.body}</p>
-								) : null}
-							</div>
+							<FormField
+								id="article-body"
+								label="Body"
+								type="textarea"
+								rows={8}
+								value={values.body}
+								onValueChange={(value) => setField('body', value)}
+								placeholder="Write article content in plain text or Markdown..."
+								disabled={busy}
+								error={fieldErrors.body}
+							/>
 
-							<div className="space-y-2">
-								<Label htmlFor="article-cover-image-url">Cover image URL</Label>
-								<Input
-									id="article-cover-image-url"
-									value={values.coverImageUrl}
-									onChange={(e) => setField('coverImageUrl', e.target.value)}
-									placeholder="https://example.go.id/images/cover.jpg"
-									disabled={busy}
-									aria-invalid={Boolean(fieldErrors.coverImageUrl)}
-								/>
-								{fieldErrors.coverImageUrl ? (
-									<p className="text-destructive text-xs">{fieldErrors.coverImageUrl}</p>
-								) : null}
-							</div>
+							<FormField
+								id="article-cover-image-url"
+								label="Cover image URL"
+								value={values.coverImageUrl}
+								onValueChange={(value) => setField('coverImageUrl', value)}
+								placeholder="https://example.go.id/images/cover.jpg"
+								disabled={busy}
+								error={fieldErrors.coverImageUrl}
+							/>
 						</CardContent>
 					</Card>
 				</div>
@@ -487,27 +439,19 @@ function ArticleFormInner({
 							<CardTitle className="text-base">Publication</CardTitle>
 						</CardHeader>
 						<CardContent className="space-y-4">
-							<div className="space-y-2">
-								<Label htmlFor="article-status">Status</Label>
-								<Select
-									value={values.status}
-									onValueChange={(next) => {
-										if (next) setField('status', next as ArticleStatusValue);
-									}}
-									disabled={busy || isArchived}
-								>
-									<SelectTrigger id="article-status" className="w-full">
-										<SelectValue />
-									</SelectTrigger>
-									<SelectContent>
-										{ARTICLE_STATUSES.map((status) => (
-											<SelectItem key={status} value={status}>
-												{ARTICLE_STATUS_LABELS[status]}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-							</div>
+							<FormField<ArticleStatusValue>
+								id="article-status"
+								label="Status"
+								type="select"
+								options={ARTICLE_STATUSES.map((value) => ({
+									value,
+									label: ARTICLE_STATUS_LABELS[value]
+								}))}
+								value={values.status}
+								onValueChange={(value: ArticleStatusValue) => setField('status', value)}
+								disabled={busy || isArchived}
+								error={fieldErrors.status}
+							/>
 
 							{article ? (
 								<div className="text-muted-foreground space-y-1 text-xs">
@@ -562,56 +506,36 @@ function ArticleFormInner({
 							<CardTitle className="text-base">Taxonomy</CardTitle>
 						</CardHeader>
 						<CardContent className="space-y-4">
-							<div className="space-y-2">
-								<Label htmlFor="article-category">Category</Label>
-								<Select
-									value={values.categoryId || NONE_CATEGORY_VALUE}
-									onValueChange={(next) =>
-										setField('categoryId', !next || next === NONE_CATEGORY_VALUE ? '' : next)
-									}
-									disabled={busy}
-								>
-									<SelectTrigger id="article-category" className="w-full">
-										<SelectValue placeholder="No category" />
-									</SelectTrigger>
-									<SelectContent>
-										<SelectItem value={NONE_CATEGORY_VALUE}>No category</SelectItem>
-										{categoryOptions.map((cat) => (
-											<SelectItem key={cat.id} value={cat.id}>
-												{cat.name}
-												{cat.archived ? ' (Archived)' : ''}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-							</div>
-
-							<div className="space-y-2">
-								<Label>Tags</Label>
-								{tagOptions.length === 0 ? (
-									<p className="text-muted-foreground text-xs">No active tags available.</p>
-								) : (
-									<div className="space-y-2">
-										{tagOptions.map((tag) => {
-											const checked = values.tagIds.includes(tag.id);
-											return (
-												<label
-													key={tag.id}
-													className="flex cursor-pointer items-center gap-2 text-sm"
-												>
-													<Checkbox
-														checked={checked}
-														onCheckedChange={() => toggleTag(tag.id)}
-														disabled={busy}
-													/>
-													<span>{tag.name}</span>
-													{tag.archived ? <Badge variant="outline">Archived</Badge> : null}
-												</label>
-											);
-										})}
-									</div>
-								)}
-							</div>
+							<FormField
+								id="article-category"
+								label="Category"
+								type="select"
+								clearable
+								placeholder="No category"
+								options={categoryOptions.map((cat) => ({
+									value: cat.id,
+									label: cat.archived ? cat.name + ' (Archived)' : cat.name
+								}))}
+								value={values.categoryId}
+								onValueChange={(value) => setField('categoryId', value)}
+								disabled={busy}
+								error={fieldErrors.categoryId}
+							/>
+							<FormField
+								id="article-tags"
+								label="Tags"
+								type="checkbox-group"
+								emptyMessage="No active tags available."
+								options={tagOptions.map((tag) => ({
+									value: tag.id,
+									label: tag.name,
+									badge: tag.archived ? 'Archived' : undefined
+								}))}
+								value={values.tagIds}
+								onValueChange={(value) => setField('tagIds', value)}
+								disabled={busy}
+								error={fieldErrors.tagIds}
+							/>
 						</CardContent>
 					</Card>
 				</div>

@@ -1,12 +1,10 @@
-import { RiErrorWarningFill, RiEyeLine, RiEyeOffLine } from '@remixicon/react';
+import { RiErrorWarningFill } from '@remixicon/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
+import { FormField } from '@/components/common/forms';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 import { loginSchema } from './model';
 import { authKeys, loginMutationOptions, type StaffMember } from './queries';
@@ -26,7 +24,6 @@ export function LoginForm({ client = defaultApiClient, onSuccess }: LoginFormPro
 	const [email, setEmail] = useState('');
 	const [password, setPassword] = useState('');
 	const [stayLoggedIn, setStayLoggedIn] = useState(false);
-	const [showPassword, setShowPassword] = useState(false);
 	const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
 	const loginMutation = useMutation({
@@ -79,95 +76,51 @@ export function LoginForm({ client = defaultApiClient, onSuccess }: LoginFormPro
 			) : null}
 
 			<form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-				<div className="flex flex-col gap-1.5">
-					<Label className="text-sm" htmlFor="login-email">
-						Email
-					</Label>
-					<Input
-						id="login-email"
-						name="email"
-						type="email"
-						autoComplete="email"
-						placeholder="operator@gov.local"
-						value={email}
-						onChange={(e) => {
-							setEmail(e.target.value);
-							if (fieldErrors.email) {
-								setFieldErrors((prev) => ({ ...prev, email: undefined }));
-							}
-						}}
-						aria-invalid={Boolean(fieldErrors.email)}
-						aria-describedby={fieldErrors.email ? 'login-email-error' : undefined}
-						disabled={loginMutation.isPending}
-					/>
-					{fieldErrors.email ? (
-						<p id="login-email-error" className="text-destructive text-xs">
-							{fieldErrors.email}
-						</p>
-					) : null}
-				</div>
-
-				<div className="flex flex-col gap-1.5">
-					<div className="flex items-center justify-between">
-						<Label className="text-sm" htmlFor="login-password">
-							Password
-						</Label>
+				<FormField
+					label="Email"
+					id="login-email"
+					name="email"
+					type="email"
+					autoComplete="email"
+					placeholder="operator@gov.local"
+					value={email}
+					onValueChange={(value) => {
+						setEmail(value);
+						if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
+					}}
+					error={fieldErrors.email}
+					disabled={loginMutation.isPending}
+				/>
+				<FormField
+					label="Password"
+					labelAction={
 						<Link
 							to="/forgot-password"
 							className="text-muted-foreground hover:text-foreground text-sm underline-offset-4 hover:underline"
 						>
 							Forgot password?
 						</Link>
-					</div>
-					<div className="relative">
-						<Input
-							id="login-password"
-							name="password"
-							type={showPassword ? 'text' : 'password'}
-							autoComplete="current-password"
-							className="pr-9"
-							value={password}
-							onChange={(e) => {
-								setPassword(e.target.value);
-								if (fieldErrors.password) {
-									setFieldErrors((prev) => ({ ...prev, password: undefined }));
-								}
-							}}
-							aria-invalid={Boolean(fieldErrors.password)}
-							aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
-							disabled={loginMutation.isPending}
-						/>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon"
-							className="absolute top-1/2 right-1 -translate-y-1/2"
-							onClick={() => setShowPassword((prev) => !prev)}
-							aria-label={showPassword ? 'Hide password' : 'Show password'}
-							aria-pressed={showPassword}
-							disabled={loginMutation.isPending}
-						>
-							{showPassword ? <RiEyeOffLine /> : <RiEyeLine />}
-						</Button>
-					</div>
-					{fieldErrors.password ? (
-						<p id="login-password-error" className="text-destructive text-xs">
-							{fieldErrors.password}
-						</p>
-					) : null}
-				</div>
-
-				<div className="flex items-center gap-2">
-					<Switch
-						id="stay-logged-in"
-						checked={stayLoggedIn}
-						onCheckedChange={setStayLoggedIn}
-						disabled={loginMutation.isPending}
-					/>
-					<Label htmlFor="stay-logged-in" className="text-sm font-medium">
-						Stay logged in
-					</Label>
-				</div>
+					}
+					id="login-password"
+					name="password"
+					type="password"
+					autoComplete="current-password"
+					value={password}
+					onValueChange={(value) => {
+						setPassword(value);
+						if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
+					}}
+					error={fieldErrors.password}
+					disabled={loginMutation.isPending}
+				/>
+				<FormField
+					label="Stay logged in"
+					type="switch"
+					id="stay-logged-in"
+					checked={stayLoggedIn}
+					onCheckedChange={setStayLoggedIn}
+					disabled={loginMutation.isPending}
+				/>
 
 				<Button type="submit" className="w-full" disabled={loginMutation.isPending}>
 					{loginMutation.isPending ? 'Signing in...' : 'Sign in'}

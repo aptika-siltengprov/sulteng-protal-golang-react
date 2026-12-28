@@ -1,5 +1,4 @@
 import {
-	RiAlertLine,
 	RiArchiveLine,
 	RiArrowLeftLine,
 	RiCloseCircleLine,
@@ -13,21 +12,10 @@ import { format } from 'date-fns';
 import { useMemo, useState, type FormEvent } from 'react';
 import { HeaderActions } from '@/components/common/app-shell/header-actions-context';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
+import { FormField } from '@/components/common/forms';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue
-} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Switch } from '@/components/ui/switch';
 import { canManageEvents, type StaffMember } from '@/features/auth';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 import {
@@ -65,11 +53,6 @@ export interface EventFormPageProps {
 	onSaved: (event: PortalEvent) => void;
 	onSessionExpired?: () => void;
 }
-
-const NONE_CATEGORY_VALUE = '__none__';
-
-const textareaClassName =
-	'border-input bg-background placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 min-h-28 w-full rounded-md border px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px] disabled:opacity-50';
 
 interface TaxonomyOption {
 	id: string;
@@ -302,15 +285,6 @@ function EventFormInner({
 		});
 	}
 
-	function toggleTag(tagId: string, checked: boolean) {
-		setValues((prev) => {
-			const next = checked
-				? Array.from(new Set([...prev.tagIds, tagId]))
-				: prev.tagIds.filter((id) => id !== tagId);
-			return { ...prev, tagIds: next };
-		});
-	}
-
 	function handleMutationError(error: unknown) {
 		if (error instanceof EventApiError && error.status === 401) {
 			onSessionExpired?.();
@@ -399,8 +373,6 @@ function EventFormInner({
 		}
 	}
 
-	const selectedCategoryOption = categoryOptions.find((opt) => opt.id === values.categoryId);
-
 	return (
 		<>
 			<HeaderActions>
@@ -427,62 +399,51 @@ function EventFormInner({
 						<CardTitle>Details</CardTitle>
 					</CardHeader>
 					<CardContent className="space-y-4">
-						<div className="space-y-1.5">
-							<Label htmlFor="event-title">Title</Label>
-							<Input
-								id="event-title"
-								value={values.title}
-								onChange={(e) => updateField('title', e.target.value)}
-								placeholder="e.g. Agency Digital Transformation Briefing"
-							/>
-							{fieldErrors.title ? (
-								<p className="text-destructive text-xs">{fieldErrors.title}</p>
-							) : null}
-						</div>
+						<FormField
+							id="event-title"
+							label="Title"
+							placeholder="e.g. Agency Digital Transformation Briefing"
+							value={values.title}
+							onValueChange={(value) => updateField('title', value)}
+							error={fieldErrors.title}
+						/>
 
-						<div className="space-y-1.5">
-							<Label htmlFor="event-slug">Slug (optional on create)</Label>
-							<Input
-								id="event-slug"
-								value={values.slug}
-								onChange={(e) => updateField('slug', e.target.value)}
-								placeholder="auto-generated-from-title"
-							/>
-							{showSlugWarning ? (
-								<Alert>
-									<RiAlertLine className="size-4" />
-									<AlertTitle>Changing slug breaks existing links</AlertTitle>
-									<AlertDescription>
-										This event is {initialEvent?.status}. Updating its slug will change its public
-										URL.
-									</AlertDescription>
-								</Alert>
-							) : null}
-							{fieldErrors.slug ? (
-								<p className="text-destructive text-xs">{fieldErrors.slug}</p>
-							) : null}
-						</div>
+						<FormField
+							id="event-slug"
+							label="Slug (optional on create)"
+							placeholder="auto-generated-from-title"
+							warning={
+								showSlugWarning && (
+									<span>
+										<strong>Changing slug breaks existing links</strong> This event is{' '}
+										{initialEvent?.status}. Updating its slug will change its public URL.
+									</span>
+								)
+							}
+							value={values.slug}
+							onValueChange={(value) => updateField('slug', value)}
+							error={fieldErrors.slug}
+						/>
 
-						<div className="space-y-1.5">
-							<Label htmlFor="event-summary">Summary</Label>
-							<Input
-								id="event-summary"
-								value={values.summary}
-								onChange={(e) => updateField('summary', e.target.value)}
-								placeholder="Short excerpt for listings"
-							/>
-						</div>
+						<FormField
+							id="event-summary"
+							label="Summary"
+							placeholder="Short excerpt for listings"
+							value={values.summary}
+							onValueChange={(value) => updateField('summary', value)}
+							error={fieldErrors.summary}
+						/>
 
-						<div className="space-y-1.5">
-							<Label htmlFor="event-description">Description</Label>
-							<textarea
-								id="event-description"
-								className={textareaClassName}
-								value={values.description}
-								onChange={(e) => updateField('description', e.target.value)}
-								placeholder="Full plain-text event details"
-							/>
-						</div>
+						<FormField
+							id="event-description"
+							label="Description"
+							placeholder="Full plain-text event details"
+							type="textarea"
+							rows={5}
+							value={values.description}
+							onValueChange={(value) => updateField('description', value)}
+							error={fieldErrors.description}
+						/>
 					</CardContent>
 				</Card>
 
@@ -491,108 +452,82 @@ function EventFormInner({
 						<CardTitle>Schedule &amp; attendance</CardTitle>
 					</CardHeader>
 					<CardContent className="grid gap-4 md:grid-cols-2">
-						<div className="space-y-1.5">
-							<Label htmlFor="event-starts-at">Starts at</Label>
-							<Input
-								id="event-starts-at"
-								type="datetime-local"
-								value={values.startsAt}
-								onChange={(e) => updateField('startsAt', e.target.value)}
-							/>
-							{fieldErrors.startsAt ? (
-								<p className="text-destructive text-xs">{fieldErrors.startsAt}</p>
-							) : null}
-						</div>
+						<FormField
+							id="event-starts-at"
+							label="Starts at"
+							type="datetime-local"
+							value={values.startsAt}
+							onValueChange={(value) => updateField('startsAt', value)}
+							error={fieldErrors.startsAt}
+						/>
 
-						<div className="space-y-1.5">
-							<Label htmlFor="event-ends-at">Ends at (optional)</Label>
-							<Input
-								id="event-ends-at"
-								type="datetime-local"
-								value={values.endsAt}
-								onChange={(e) => updateField('endsAt', e.target.value)}
-							/>
-							{fieldErrors.endsAt ? (
-								<p className="text-destructive text-xs">{fieldErrors.endsAt}</p>
-							) : null}
-						</div>
+						<FormField
+							id="event-ends-at"
+							label="Ends at"
+							type="datetime-local"
+							optional
+							value={values.endsAt}
+							onValueChange={(value) => updateField('endsAt', value)}
+							error={fieldErrors.endsAt}
+						/>
 
-						<div className="space-y-1.5">
-							<Label htmlFor="event-timezone">Timezone</Label>
-							<Input
-								id="event-timezone"
-								value={values.timezone}
-								onChange={(e) => updateField('timezone', e.target.value)}
-							/>
-							{fieldErrors.timezone ? (
-								<p className="text-destructive text-xs">{fieldErrors.timezone}</p>
-							) : null}
-						</div>
+						<FormField
+							id="event-timezone"
+							label="Timezone"
+							value={values.timezone}
+							onValueChange={(value) => updateField('timezone', value)}
+							error={fieldErrors.timezone}
+						/>
 
-						<div className="flex items-center gap-3 pt-6">
-							<Switch
-								id="event-all-day"
-								checked={values.isAllDay}
-								onCheckedChange={(checked) => updateField('isAllDay', Boolean(checked))}
-							/>
-							<Label htmlFor="event-all-day">All-day event</Label>
-						</div>
+						<FormField
+							type="switch"
+							id="event-all-day"
+							label="All-day event"
+							className="pt-6"
+							checked={values.isAllDay}
+							onCheckedChange={(checked) => updateField('isAllDay', checked)}
+						/>
+						<FormField<EventAttendanceModeValue>
+							type="select"
+							id="event-attendance-mode"
+							label="Attendance mode"
+							value={values.attendanceMode}
+							options={EVENT_ATTENDANCE_MODES.map((value) => ({
+								value,
+								label: EVENT_ATTENDANCE_MODE_LABELS[value]
+							}))}
+							onValueChange={(value: EventAttendanceModeValue) =>
+								updateField('attendanceMode', value)
+							}
+							error={fieldErrors.attendanceMode}
+						/>
+						<FormField
+							id="event-venue-name"
+							label="Venue name"
+							placeholder="Required to publish in-person or hybrid events"
+							value={values.venueName}
+							onValueChange={(value) => updateField('venueName', value)}
+							error={fieldErrors.venueName}
+						/>
 
-						<div className="space-y-1.5">
-							<Label htmlFor="event-attendance-mode">Attendance mode</Label>
-							<Select
-								value={values.attendanceMode}
-								onValueChange={(next) => {
-									if (next) updateField('attendanceMode', next as EventAttendanceModeValue);
-								}}
-							>
-								<SelectTrigger id="event-attendance-mode" className="w-full">
-									<SelectValue>{EVENT_ATTENDANCE_MODE_LABELS[values.attendanceMode]}</SelectValue>
-								</SelectTrigger>
-								<SelectContent>
-									{EVENT_ATTENDANCE_MODES.map((mode) => (
-										<SelectItem key={mode} value={mode}>
-											{EVENT_ATTENDANCE_MODE_LABELS[mode]}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
-						</div>
+						<FormField
+							id="event-venue-address"
+							label="Venue address"
+							className="md:col-span-2"
+							value={values.venueAddress}
+							onValueChange={(value) => updateField('venueAddress', value)}
+							error={fieldErrors.venueAddress}
+						/>
 
-						<div className="space-y-1.5">
-							<Label htmlFor="event-venue-name">Venue name</Label>
-							<Input
-								id="event-venue-name"
-								value={values.venueName}
-								onChange={(e) => updateField('venueName', e.target.value)}
-								placeholder="Required to publish in-person or hybrid events"
-							/>
-							{fieldErrors.venueName ? (
-								<p className="text-destructive text-xs">{fieldErrors.venueName}</p>
-							) : null}
-						</div>
-
-						<div className="space-y-1.5 md:col-span-2">
-							<Label htmlFor="event-venue-address">Venue address</Label>
-							<Input
-								id="event-venue-address"
-								value={values.venueAddress}
-								onChange={(e) => updateField('venueAddress', e.target.value)}
-							/>
-						</div>
-
-						<div className="space-y-1.5 md:col-span-2">
-							<Label htmlFor="event-online-url">Online URL</Label>
-							<Input
-								id="event-online-url"
-								value={values.onlineUrl}
-								onChange={(e) => updateField('onlineUrl', e.target.value)}
-								placeholder="https://..."
-							/>
-							{fieldErrors.onlineUrl ? (
-								<p className="text-destructive text-xs">{fieldErrors.onlineUrl}</p>
-							) : null}
-						</div>
+						<FormField
+							id="event-online-url"
+							label="Online URL"
+							placeholder="https://..."
+							className="md:col-span-2"
+							value={values.onlineUrl}
+							onValueChange={(value) => updateField('onlineUrl', value)}
+							error={fieldErrors.onlineUrl}
+						/>
 					</CardContent>
 				</Card>
 
@@ -601,46 +536,36 @@ function EventFormInner({
 						<CardTitle>Metadata &amp; links</CardTitle>
 					</CardHeader>
 					<CardContent className="grid gap-4 md:grid-cols-2">
-						<div className="space-y-1.5">
-							<Label htmlFor="event-organizer">Organizer</Label>
-							<Input
-								id="event-organizer"
-								value={values.organizer}
-								onChange={(e) => updateField('organizer', e.target.value)}
-							/>
-						</div>
-						<div className="space-y-1.5">
-							<Label htmlFor="event-contact-info">Contact info</Label>
-							<Input
-								id="event-contact-info"
-								value={values.contactInfo}
-								onChange={(e) => updateField('contactInfo', e.target.value)}
-							/>
-						</div>
-						<div className="space-y-1.5">
-							<Label htmlFor="event-registration-url">Registration URL</Label>
-							<Input
-								id="event-registration-url"
-								value={values.registrationUrl}
-								onChange={(e) => updateField('registrationUrl', e.target.value)}
-								placeholder="https://..."
-							/>
-							{fieldErrors.registrationUrl ? (
-								<p className="text-destructive text-xs">{fieldErrors.registrationUrl}</p>
-							) : null}
-						</div>
-						<div className="space-y-1.5">
-							<Label htmlFor="event-cover-image-url">Cover image URL</Label>
-							<Input
-								id="event-cover-image-url"
-								value={values.coverImageUrl}
-								onChange={(e) => updateField('coverImageUrl', e.target.value)}
-								placeholder="https://..."
-							/>
-							{fieldErrors.coverImageUrl ? (
-								<p className="text-destructive text-xs">{fieldErrors.coverImageUrl}</p>
-							) : null}
-						</div>
+						<FormField
+							id="event-organizer"
+							label="Organizer"
+							value={values.organizer}
+							onValueChange={(value) => updateField('organizer', value)}
+							error={fieldErrors.organizer}
+						/>
+						<FormField
+							id="event-contact-info"
+							label="Contact info"
+							value={values.contactInfo}
+							onValueChange={(value) => updateField('contactInfo', value)}
+							error={fieldErrors.contactInfo}
+						/>
+						<FormField
+							id="event-registration-url"
+							label="Registration URL"
+							placeholder="https://..."
+							value={values.registrationUrl}
+							onValueChange={(value) => updateField('registrationUrl', value)}
+							error={fieldErrors.registrationUrl}
+						/>
+						<FormField
+							id="event-cover-image-url"
+							label="Cover image URL"
+							placeholder="https://..."
+							value={values.coverImageUrl}
+							onValueChange={(value) => updateField('coverImageUrl', value)}
+							error={fieldErrors.coverImageUrl}
+						/>
 					</CardContent>
 				</Card>
 
@@ -650,106 +575,62 @@ function EventFormInner({
 					</CardHeader>
 					<CardContent className="space-y-4">
 						<div className="grid gap-4 md:grid-cols-2">
-							<div className="space-y-1.5">
-								<Label htmlFor="event-category">Category</Label>
-								<Select
-									value={values.categoryId || NONE_CATEGORY_VALUE}
-									onValueChange={(next) => {
-										updateField(
-											'categoryId',
-											!next || next === NONE_CATEGORY_VALUE ? '' : String(next)
-										);
-									}}
-								>
-									<SelectTrigger id="event-category" className="w-full">
-										<SelectValue>
-											{selectedCategoryOption
-												? `${selectedCategoryOption.name}${selectedCategoryOption.archived ? ' (Archived)' : ''}`
-												: 'No category'}
-										</SelectValue>
-									</SelectTrigger>
-									<SelectContent>
-										<SelectItem value={NONE_CATEGORY_VALUE}>No category</SelectItem>
-										{categoryOptions.map((cat) => (
-											<SelectItem key={cat.id} value={cat.id}>
-												{cat.name}
-												{cat.archived ? ' (Archived)' : ''}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-							</div>
-
-							<div className="space-y-1.5">
-								<Label htmlFor="event-status">Status</Label>
-								<Select
-									disabled={isArchived}
-									value={values.status}
-									onValueChange={(next) => {
-										if (next) updateField('status', next as EventStatusValue);
-									}}
-								>
-									<SelectTrigger id="event-status" className="w-full">
-										<SelectValue>{EVENT_STATUS_LABELS[values.status]}</SelectValue>
-									</SelectTrigger>
-									<SelectContent>
-										{EVENT_STATUSES.map((status) => (
-											<SelectItem key={status} value={status}>
-												{EVENT_STATUS_LABELS[status]}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-								{isArchived ? (
-									<p className="text-muted-foreground text-xs">
-										Restore this event before changing its status.
-									</p>
-								) : null}
-							</div>
+							<FormField
+								type="select"
+								id="event-category"
+								label="Category"
+								clearable
+								placeholder="No category"
+								value={values.categoryId}
+								options={categoryOptions.map((category) => ({
+									value: category.id,
+									label: category.name + (category.archived ? ' (Archived)' : '')
+								}))}
+								onValueChange={(value) => updateField('categoryId', value)}
+								error={fieldErrors.categoryId}
+							/>
+							<FormField<EventStatusValue>
+								type="select"
+								id="event-status"
+								label="Status"
+								disabled={isArchived}
+								value={values.status}
+								options={EVENT_STATUSES.map((value) => ({
+									value,
+									label: EVENT_STATUS_LABELS[value]
+								}))}
+								onValueChange={(value: EventStatusValue) => updateField('status', value)}
+								error={fieldErrors.status}
+								description={
+									isArchived ? 'Restore this event before changing its status.' : undefined
+								}
+							/>
 						</div>
-
 						{values.status === 'cancelled' ? (
-							<div className="space-y-1.5">
-								<Label htmlFor="event-cancellation-reason">Cancellation reason</Label>
-								<Input
-									id="event-cancellation-reason"
-									value={values.cancellationReason}
-									onChange={(e) => updateField('cancellationReason', e.target.value)}
-									placeholder="Optional public notice explaining why the event was cancelled"
-								/>
-							</div>
+							<FormField
+								id="event-cancellation-reason"
+								label="Cancellation reason"
+								placeholder="Optional public notice explaining why the event was cancelled"
+								value={values.cancellationReason}
+								onValueChange={(value) => updateField('cancellationReason', value)}
+								error={fieldErrors.cancellationReason}
+							/>
 						) : null}
 
-						<div className="space-y-2">
-							<Label>Tags</Label>
-							{tagOptions.length === 0 ? (
-								<p className="text-muted-foreground text-xs">No active tags available.</p>
-							) : (
-								<div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
-									{tagOptions.map((tag) => {
-										const checked = values.tagIds.includes(tag.id);
-										return (
-											<label
-												key={tag.id}
-												className="flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm"
-											>
-												<Checkbox
-													checked={checked}
-													onCheckedChange={(state) => toggleTag(tag.id, Boolean(state))}
-												/>
-												<span className="truncate">{tag.name}</span>
-												{tag.archived ? (
-													<Badge variant="outline" className="ml-auto">
-														Archived
-													</Badge>
-												) : null}
-											</label>
-										);
-									})}
-								</div>
-							)}
-						</div>
-
+						<FormField
+							type="checkbox-group"
+							columns={3}
+							label="Tags"
+							emptyMessage="No active tags available."
+							options={tagOptions.map((tag) => ({
+								value: tag.id,
+								label: tag.name,
+								badge: tag.archived ? 'Archived' : undefined
+							}))}
+							value={values.tagIds}
+							onValueChange={(value) => updateField('tagIds', value)}
+							error={fieldErrors.tagIds}
+						/>
 						{isEdit && initialEvent ? (
 							<div className="flex flex-wrap items-center gap-2 border-t pt-4">
 								{!isArchived ? (

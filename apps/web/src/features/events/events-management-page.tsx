@@ -13,8 +13,8 @@ import {
 	DialogHeader,
 	DialogTitle
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { FormField } from '@/components/common/forms';
+
 import { Skeleton } from '@/components/ui/skeleton';
 import { canManageEvents, type StaffMember } from '@/features/auth';
 import { useDebouncedSearchParam } from '@/hooks/use-debounced-search-param';
@@ -320,15 +320,14 @@ export function EventsManagementPage({
 							with an optional cancellation notice.
 						</DialogDescription>
 					</DialogHeader>
-					<div className="space-y-2">
-						<Label htmlFor="cancel-reason-input">Cancellation reason (optional)</Label>
-						<Input
-							id="cancel-reason-input"
-							value={cancelReason}
-							onChange={(e) => setCancelReason(e.target.value)}
-							placeholder="e.g. Weather advisory"
-						/>
-					</div>
+					<FormField
+						label="Cancellation reason"
+						optional
+						id="cancel-reason-input"
+						value={cancelReason}
+						onValueChange={setCancelReason}
+						placeholder="e.g. Weather advisory"
+					/>
 					<DialogFooter>
 						<Button variant="secondary" onClick={() => setCancelTarget(null)}>
 							Keep event
