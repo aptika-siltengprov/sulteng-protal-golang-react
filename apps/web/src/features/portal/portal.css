@@ -1,0 +1,118 @@
+html:has(.portal-theme) {
+	background-color: #0b0b0c;
+	color: #f4f4f0;
+	font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+	font-size: 16px;
+	scroll-behavior: smooth;
+	color-scheme: dark;
+}
+
+html:has(.portal-theme[data-text-scale='large']) {
+	font-size: 18px;
+}
+
+.portal-theme {
+	--font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+	--font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+	--font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+
+	--color-obsidian: #0b0b0c;
+	--color-surface: #131316;
+	--color-surface-raised: #1a1a1f;
+	--color-ink: #f4f4f0;
+	--color-ink-muted: #8e8e95;
+	--color-ink-dim: #52525b;
+	--color-vermilion: #ff4d24;
+	--color-vermilion-hover: #ff623d;
+
+	background-color: #0b0b0c;
+	color: #f4f4f0;
+	font-family: var(--font-sans);
+	letter-spacing: 0.005em;
+	overflow-x: clip;
+}
+
+.portal-theme ::selection {
+	background-color: #ff4d24;
+	color: #0b0b0c;
+}
+
+.portal-theme h1,
+.portal-theme h2,
+.portal-theme h3,
+.portal-theme .font-display {
+	font-family: var(--font-display);
+}
+
+.portal-theme .font-sans {
+	font-family: var(--font-sans);
+}
+
+.portal-theme .font-mono {
+	font-family: var(--font-mono);
+}
+
+.portal-theme .reveal-block {
+	opacity: 0;
+	transform: translate3d(0, 20px, 0);
+	transition:
+		opacity 580ms cubic-bezier(0.16, 1, 0.3, 1),
+		transform 640ms cubic-bezier(0.16, 1, 0.3, 1);
+	will-change: transform, opacity;
+}
+
+.portal-theme .reveal-block[data-visible='true'] {
+	opacity: 1;
+	transform: translate3d(0, 0, 0);
+}
+
+.portal-theme .reveal-media {
+	transform: scale(1.03);
+	transition: transform 850ms cubic-bezier(0.16, 1, 0.3, 1);
+	will-change: transform;
+}
+
+.portal-theme .reveal-block[data-visible='true'] .reveal-media {
+	transform: scale(1);
+}
+
+.portal-theme .hero-enter {
+	animation: portalHeroSettle 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.portal-theme .hero-enter-delay-1 {
+	animation: portalHeroSettle 560ms cubic-bezier(0.16, 1, 0.3, 1) 70ms both;
+}
+
+.portal-theme .hero-enter-delay-2 {
+	animation: portalHeroSettle 600ms cubic-bezier(0.16, 1, 0.3, 1) 130ms both;
+}
+
+@keyframes portalHeroSettle {
+	from {
+		opacity: 0.01;
+		transform: translate3d(0, 14px, 0);
+	}
+	to {
+		opacity: 1;
+		transform: translate3d(0, 0, 0);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html:has(.portal-theme) {
+		scroll-behavior: auto;
+	}
+
+	.portal-theme .reveal-block,
+	.portal-theme .reveal-block[data-visible='true'],
+	.portal-theme .reveal-media,
+	.portal-theme .hero-enter,
+	.portal-theme .hero-enter-delay-1,
+	.portal-theme .hero-enter-delay-2 {
+		animation: none !important;
+		transition: none !important;
+		opacity: 1 !important;
+		transform: none !important;
+	}
+}

@@ -1,0 +1,41 @@
+export { PortalShell } from './portal-shell';
+export { PortalHomePage } from './portal-home-page';
+export { usePortal, type PortalContextValue, type PortalTextScale } from './portal-context';
+export { ResilientImage } from './resilient-image';
+export { Reveal } from './reveal';
+export {
+	useDocumentScrollProgress,
+	useInViewOnce,
+	useSectionScrollProgress
+} from './use-scroll-motion';
+export {
+	computeBudgetUtilization,
+	filterByCategory,
+	filterJdihRegulations,
+	filterMediaCollections,
+	filterOpdAgencies,
+	filterServices,
+	formatBillionRupiah,
+	formatDurationSeconds,
+	generateCsvContent,
+	generateTicketCode,
+	getPortalPageMeta,
+	lookupTicket,
+	resolveNoWrongDoorUnit,
+	resolvePortalRoute,
+	searchPortalItems,
+	validatePpidRequestForm,
+	type PortalRouteMeta,
+	type PortalSearchResult,
+	type PpidRequestFormErrors,
+	type PpidRequestFormValues
+} from './model';
+export {
+	clamp,
+	computeDocumentProgress,
+	computeParallaxOffset,
+	computeSectionScrollProgress,
+	computeWordOpacities
+} from './model.scroll';
+export type { PortalRoute } from './model.types';
+export { default as portalCssUrl } from './portal.css?url';
