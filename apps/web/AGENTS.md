@@ -34,6 +34,7 @@ Keep dependencies one-way (`routes` -> `features` -> `lib`). Keep extracted file
 - **Feature pages** coordinate permissions, loading, errors, empty states, and actions. Extract columns, toolbars, and dialogs when they have independent behavior.
 - **Forms** own the draft, field errors, and submission. Keep pure defaults, validation, and normalization in the feature model and API-specific mapping with the query or mutation. Group fields that change together, such as an Event's all-day toggle and time inputs.
 - **Components** accept the values they render and callbacks for actions they emit. Keep state with its consumer or the nearest common owner when shared.
+- **Rendering lists** — Extract repeated JSX exceeding four lines per item into a dedicated item component. Keep iteration and keys in the parent. Colocate the component unless independent behavior or reuse warrants a separate file.
 
 ## When to split
 
