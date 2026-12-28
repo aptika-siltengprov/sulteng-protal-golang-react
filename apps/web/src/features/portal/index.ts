@@ -2,6 +2,7 @@ export { PortalShell } from './portal-shell';
 export { PortalHomePage } from './portal-home-page';
 export { PortalMediaPage } from './portal-media-page';
 export { PortalNewsPage } from './portal-news-page';
+export { PortalPpidPage } from './portal-ppid-page';
 export { PortalProfilePage } from './portal-profile-page';
 export { PortalServicesPage } from './portal-services-page';
 export { PortalTransparencyPage } from './portal-transparency-page';

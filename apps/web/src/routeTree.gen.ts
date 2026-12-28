@@ -18,6 +18,7 @@ import { Route as PublicIndexRouteImport } from './routes/_public/index'
 import { Route as PublicBeritaRouteImport } from './routes/_public/berita'
 import { Route as PublicLayananRouteImport } from './routes/_public/layanan'
 import { Route as PublicMediaRouteImport } from './routes/_public/media'
+import { Route as PublicPpidRouteImport } from './routes/_public/ppid'
 import { Route as PublicProfilRouteImport } from './routes/_public/profil'
 import { Route as PublicTransparansiRouteImport } from './routes/_public/transparansi'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
@@ -74,6 +75,11 @@ const PublicLayananRoute = PublicLayananRouteImport.update({
 const PublicMediaRoute = PublicMediaRouteImport.update({
   id: '/media',
   path: '/media',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicPpidRoute = PublicPpidRouteImport.update({
+  id: '/ppid',
+  path: '/ppid',
   getParentRoute: () => PublicRoute,
 } as any)
 const PublicProfilRoute = PublicProfilRouteImport.update({
@@ -151,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/berita': typeof PublicBeritaRoute
   '/layanan': typeof PublicLayananRoute
   '/media': typeof PublicMediaRoute
+  '/ppid': typeof PublicPpidRoute
   '/profil': typeof PublicProfilRoute
   '/transparansi': typeof PublicTransparansiRoute
   '/admin/profile': typeof AdminProfileRoute
@@ -172,6 +179,7 @@ export interface FileRoutesByTo {
   '/berita': typeof PublicBeritaRoute
   '/layanan': typeof PublicLayananRoute
   '/media': typeof PublicMediaRoute
+  '/ppid': typeof PublicPpidRoute
   '/profil': typeof PublicProfilRoute
   '/transparansi': typeof PublicTransparansiRoute
   '/admin/profile': typeof AdminProfileRoute
@@ -197,6 +205,7 @@ export interface FileRoutesById {
   '/_public/berita': typeof PublicBeritaRoute
   '/_public/layanan': typeof PublicLayananRoute
   '/_public/media': typeof PublicMediaRoute
+  '/_public/ppid': typeof PublicPpidRoute
   '/_public/profil': typeof PublicProfilRoute
   '/_public/transparansi': typeof PublicTransparansiRoute
   '/admin/profile': typeof AdminProfileRoute
@@ -223,6 +232,7 @@ export interface FileRouteTypes {
     | '/berita'
     | '/layanan'
     | '/media'
+    | '/ppid'
     | '/profil'
     | '/transparansi'
     | '/admin/profile'
@@ -244,6 +254,7 @@ export interface FileRouteTypes {
     | '/berita'
     | '/layanan'
     | '/media'
+    | '/ppid'
     | '/profil'
     | '/transparansi'
     | '/admin/profile'
@@ -268,6 +279,7 @@ export interface FileRouteTypes {
     | '/_public/berita'
     | '/_public/layanan'
     | '/_public/media'
+    | '/_public/ppid'
     | '/_public/profil'
     | '/_public/transparansi'
     | '/admin/profile'
@@ -355,6 +367,13 @@ declare module '@tanstack/react-router' {
       path: '/media'
       fullPath: '/media'
       preLoaderRoute: typeof PublicMediaRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/ppid': {
+      id: '/_public/ppid'
+      path: '/ppid'
+      fullPath: '/ppid'
+      preLoaderRoute: typeof PublicPpidRouteImport
       parentRoute: typeof PublicRoute
     }
     '/_public/profil': {
@@ -455,6 +474,7 @@ interface PublicRouteChildren {
   PublicBeritaRoute: typeof PublicBeritaRoute
   PublicLayananRoute: typeof PublicLayananRoute
   PublicMediaRoute: typeof PublicMediaRoute
+  PublicPpidRoute: typeof PublicPpidRoute
   PublicProfilRoute: typeof PublicProfilRoute
   PublicTransparansiRoute: typeof PublicTransparansiRoute
   PublicIndexRoute: typeof PublicIndexRoute
@@ -464,6 +484,7 @@ const PublicRouteChildren: PublicRouteChildren = {
   PublicBeritaRoute: PublicBeritaRoute,
   PublicLayananRoute: PublicLayananRoute,
   PublicMediaRoute: PublicMediaRoute,
+  PublicPpidRoute: PublicPpidRoute,
   PublicProfilRoute: PublicProfilRoute,
   PublicTransparansiRoute: PublicTransparansiRoute,
   PublicIndexRoute: PublicIndexRoute,
