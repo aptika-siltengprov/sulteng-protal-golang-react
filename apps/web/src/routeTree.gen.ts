@@ -15,6 +15,7 @@ import { Route as ChangePasswordRouteImport } from './routes/change-password'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PublicIndexRouteImport } from './routes/_public/index'
+import { Route as PublicLayananRouteImport } from './routes/_public/layanan'
 import { Route as PublicProfilRouteImport } from './routes/_public/profil'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminProfileRouteImport } from './routes/admin/profile'
@@ -55,6 +56,11 @@ const LoginRoute = LoginRouteImport.update({
 const PublicIndexRoute = PublicIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicLayananRoute = PublicLayananRouteImport.update({
+  id: '/layanan',
+  path: '/layanan',
   getParentRoute: () => PublicRoute,
 } as any)
 const PublicProfilRoute = PublicProfilRouteImport.update({
@@ -124,6 +130,7 @@ export interface FileRoutesByFullPath {
   '/change-password': typeof ChangePasswordRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/layanan': typeof PublicLayananRoute
   '/profil': typeof PublicProfilRoute
   '/admin/profile': typeof AdminProfileRoute
   '/admin/users': typeof AdminUsersRoute
@@ -141,6 +148,7 @@ export interface FileRoutesByTo {
   '/change-password': typeof ChangePasswordRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/layanan': typeof PublicLayananRoute
   '/profil': typeof PublicProfilRoute
   '/admin/profile': typeof AdminProfileRoute
   '/admin/users': typeof AdminUsersRoute
@@ -162,6 +170,7 @@ export interface FileRoutesById {
   '/change-password': typeof ChangePasswordRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/_public/layanan': typeof PublicLayananRoute
   '/_public/profil': typeof PublicProfilRoute
   '/admin/profile': typeof AdminProfileRoute
   '/admin/users': typeof AdminUsersRoute
@@ -184,6 +193,7 @@ export interface FileRouteTypes {
     | '/change-password'
     | '/forgot-password'
     | '/login'
+    | '/layanan'
     | '/profil'
     | '/admin/profile'
     | '/admin/users'
@@ -201,6 +211,7 @@ export interface FileRouteTypes {
     | '/change-password'
     | '/forgot-password'
     | '/login'
+    | '/layanan'
     | '/profil'
     | '/admin/profile'
     | '/admin/users'
@@ -221,6 +232,7 @@ export interface FileRouteTypes {
     | '/change-password'
     | '/forgot-password'
     | '/login'
+    | '/_public/layanan'
     | '/_public/profil'
     | '/admin/profile'
     | '/admin/users'
@@ -286,6 +298,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof PublicIndexRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/layanan': {
+      id: '/_public/layanan'
+      path: '/layanan'
+      fullPath: '/layanan'
+      preLoaderRoute: typeof PublicLayananRouteImport
       parentRoute: typeof PublicRoute
     }
     '/_public/profil': {
@@ -376,11 +395,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface PublicRouteChildren {
+  PublicLayananRoute: typeof PublicLayananRoute
   PublicProfilRoute: typeof PublicProfilRoute
   PublicIndexRoute: typeof PublicIndexRoute
 }
 
 const PublicRouteChildren: PublicRouteChildren = {
+  PublicLayananRoute: PublicLayananRoute,
   PublicProfilRoute: PublicProfilRoute,
   PublicIndexRoute: PublicIndexRoute,
 }

@@ -69,6 +69,25 @@ describe('filterServices', () => {
 		const vehicleTax = filterServices(PUBLIC_SERVICES, 'Semua Warga', 'Semua Kebutuhan', 'Samsat');
 		expect(vehicleTax).toHaveLength(1);
 		expect(vehicleTax[0]?.id).toBe('pajak-kendaraan-samsat');
+
+		const byCategory = filterServices(
+			PUBLIC_SERVICES,
+			'Semua Warga',
+			'Semua Kebutuhan',
+			'',
+			'Kesehatan & Sosial'
+		);
+		expect(byCategory).toHaveLength(1);
+		expect(byCategory[0]?.id).toBe('jaminan-kesehatan-dtks');
+
+		const combinedCategoryMismatch = filterServices(
+			PUBLIC_SERVICES,
+			'Pelaku Usaha',
+			'Semua Kebutuhan',
+			'',
+			'Kesehatan & Sosial'
+		);
+		expect(combinedCategoryMismatch).toHaveLength(0);
 	});
 });
 

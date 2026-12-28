@@ -17,6 +17,7 @@ import type {
 	PortalRoute,
 	PpidDocument,
 	PublicServiceItem,
+	ServiceCategory,
 	ServiceTicket,
 	UmkmProduct
 } from './model.types';
@@ -143,7 +144,8 @@ export function filterServices(
 	services: readonly PublicServiceItem[],
 	persona: CitizenPersona,
 	lifeEvent: LifeEventStage,
-	rawQuery = ''
+	rawQuery = '',
+	category: ServiceCategory = 'Semua Layanan'
 ): PublicServiceItem[] {
 	const q = rawQuery.trim().toLowerCase();
 	return services.filter((service) => {
@@ -152,6 +154,9 @@ export function filterServices(
 
 		const lifeEventMatch = lifeEvent === 'Semua Kebutuhan' || service.lifeEvent === lifeEvent;
 		if (!lifeEventMatch) return false;
+
+		const categoryMatch = category === 'Semua Layanan' || service.category === category;
+		if (!categoryMatch) return false;
 
 		if (!q) return true;
 		const haystack = [
