@@ -33,6 +33,9 @@ Organize domain code in flat files under `src/features/<domain>/` using names fr
 - **UI and utilities**: validate with `zod`, format dates with `date-fns`, style with Tailwind CSS 4 + `shadcn/ui`, and use `@remixicon/react` for icons.
 - **Use `shadcn/ui` cleanly**: prefer built-in `variant` and `size` props over ad-hoc visual overrides on interactive primitives. Apply layout and container adjustments through utility classes or wrapper elements where needed.
 
-## Admin UI
+## Admin UI and data tables
 
-Before editing admin pages, the shared app shell, or data tables, read `docs/agents/ui-design.md` at the repository root for page actions, headings, spacing, pagination, search, filters, loading, error and empty states, and row actions.
+Read the applicable guides from the repository root. Use both for admin pages with tables.
+
+- Before creating or editing admin pages or the shared app shell, read `docs/agents/ui-design.md` for page actions, breadcrumbs, headings, and spacing.
+- Before implementing or changing `DataTable` or a list view that uses it, read `docs/agents/data-table.md` for pagination, search, filters, sub-toolbars, loading, error and empty states, columns, and row actions.
