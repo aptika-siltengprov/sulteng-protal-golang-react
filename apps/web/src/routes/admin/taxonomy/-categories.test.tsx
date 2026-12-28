@@ -9,7 +9,7 @@ import {
 	operatorSession,
 	renderTaxonomyApp,
 	withAuthSession
-} from './-taxonomy-test-utils';
+} from '../../-taxonomy-test-utils';
 
 const sampleCategories: Category[] = [
 	{

@@ -12,20 +12,20 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PortalEvent } from '@/features/events';
 import { createApiClient } from '@/lib/api/client';
-import type { RouterContext } from './__root';
-import { Route as AdminRoute } from './admin';
-import { Route as EditEventRoute } from './admin/events/$eventId';
-import { Route as EventsIndexRoute } from './admin/events/index';
-import { Route as NewEventRoute } from './admin/events/new';
-import { Route as IndexRoute } from './admin/index';
-import { Route as LoginRoute } from './login';
+import type { RouterContext } from '../../__root';
+import { Route as AdminRoute } from '../../admin';
+import { Route as EditEventRoute } from './$eventId';
+import { Route as EventsIndexRoute } from './index';
+import { Route as NewEventRoute } from './new';
+import { Route as IndexRoute } from '../index';
+import { Route as LoginRoute } from '../../login';
 import {
 	adminSession,
 	editorSession,
 	jsonResponse,
 	operatorSession,
 	withAuthSession
-} from './-taxonomy-test-utils';
+} from '../../-taxonomy-test-utils';
 
 const sampleEvent: PortalEvent = {
 	id: '11111111-aaaa-1111-aaaa-111111111111',

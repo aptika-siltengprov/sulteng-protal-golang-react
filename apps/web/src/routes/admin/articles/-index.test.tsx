@@ -12,20 +12,20 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PortalArticle } from '@/features/articles';
 import { createApiClient } from '@/lib/api/client';
-import type { RouterContext } from './__root';
-import { Route as AdminRoute } from './admin';
-import { Route as EditArticleRoute } from './admin/articles/$articleId';
-import { Route as ArticlesIndexRoute } from './admin/articles/index';
-import { Route as NewArticleRoute } from './admin/articles/new';
-import { Route as IndexRoute } from './admin/index';
-import { Route as LoginRoute } from './login';
+import type { RouterContext } from '../../__root';
+import { Route as AdminRoute } from '../../admin';
+import { Route as EditArticleRoute } from './$articleId';
+import { Route as ArticlesIndexRoute } from './index';
+import { Route as NewArticleRoute } from './new';
+import { Route as IndexRoute } from '../index';
+import { Route as LoginRoute } from '../../login';
 import {
 	adminSession,
 	editorSession,
 	jsonResponse,
 	operatorSession,
 	withAuthSession
-} from './-taxonomy-test-utils';
+} from '../../-taxonomy-test-utils';
 
 const sampleArticle: PortalArticle = {
 	id: '22222222-bbbb-2222-bbbb-222222222222',
