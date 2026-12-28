@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RICH_TEXT_MAX_BYTES } from '@/components/common/rich-text/utils';
+import { RICH_TEXT_MAX_BYTES } from '@/lib/rich-text';
 import { articleFormSchema } from './model';
 
 const baseValues = {
@@ -20,7 +20,14 @@ describe('articleFormSchema rich text rules', () => {
 	});
 
 	it('rejects empty or invisible HTML when publishing', () => {
-		for (const body of ['', '<p></p>', '<p><br></p>', '<p>&nbsp; &#160;</p>', '<hr />']) {
+		for (const body of [
+			'',
+			'<p></p>',
+			'<p><br></p>',
+			'<p>&nbsp; &#160;</p>',
+			'<p>&#32;&#9;&ensp;&emsp;</p>',
+			'<hr />'
+		]) {
 			const result = articleFormSchema.safeParse({ ...baseValues, status: 'published', body });
 			expect(result.success).toBe(false);
 			if (!result.success) {

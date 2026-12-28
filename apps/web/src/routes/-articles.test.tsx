@@ -359,14 +359,92 @@ describe('Articles management workflows', () => {
 
 		await user.clear(titleInput);
 		await user.type(titleInput, 'Pengumuman Layanan Digital v2');
+		const bodyEditor = screen.getByRole('textbox', { name: 'Body' });
+		await user.click(bodyEditor);
+		await user.paste(' Updated body.');
 		await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
 		await waitFor(() => expect(patchPayload).not.toBeNull());
 		expect(patchPayload).toMatchObject({
 			title: 'Pengumuman Layanan Digital v2',
 			categoryId: 'cat-archived-id',
-			tagIds: ['tag-archived-id']
+			tagIds: ['tag-archived-id'],
+			body: expect.stringContaining('Updated body.')
 		});
+	});
+
+	it('blocks publishing an article with empty HTML body on the client', async () => {
+		const user = userEvent.setup();
+		let patchCalled = false;
+		const draftEmptyArticle = {
+			...sampleArticle,
+			status: 'draft',
+			publishedAt: null,
+			body: '<p></p>'
+		};
+
+		const fetchMock = withAuthSession(editorSession, async (req, url) => {
+			if (url.pathname === `/api/v1/articles/${draftEmptyArticle.id}` && req.method === 'GET') {
+				return jsonResponse(draftEmptyArticle);
+			}
+			if (url.pathname === `/api/v1/articles/${draftEmptyArticle.id}` && req.method === 'PATCH') {
+				patchCalled = true;
+				return jsonResponse(draftEmptyArticle);
+			}
+			if (url.pathname === '/api/v1/categories') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/tags') return jsonResponse({ items: [] });
+			return new Response(null, { status: 404 });
+		});
+
+		const { router } = renderArticlesApp(`/admin/articles/${draftEmptyArticle.id}`, fetchMock);
+		await router.load();
+
+		await screen.findByDisplayValue('Pengumuman Layanan Digital');
+		await user.click(screen.getByRole('button', { name: 'Publish' }));
+
+		expect(
+			await screen.findByText('Body is required when publishing an article.')
+		).toBeInTheDocument();
+		expect(patchCalled).toBe(false);
+	});
+
+	it('disables the rich text editor while submitting', async () => {
+		const user = userEvent.setup();
+		let resolvePost!: (res: Response) => void;
+		const pendingPost = new Promise<Response>((resolve) => {
+			resolvePost = resolve;
+		});
+
+		const fetchMock = withAuthSession(editorSession, (req, url) => {
+			if (url.pathname === '/api/v1/categories') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/tags') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/articles' && req.method === 'POST') {
+				return pendingPost;
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		const { router } = renderArticlesApp('/admin/articles/new', fetchMock);
+		await router.load();
+
+		await user.type(await screen.findByLabelText('Title'), 'Pending Article');
+		await user.click(screen.getByRole('button', { name: 'Create article' }));
+
+		const bodyEditor = screen.getByRole('textbox', { name: 'Body' });
+		await waitFor(() => expect(bodyEditor).toHaveAttribute('contenteditable', 'false'));
+
+		resolvePost(
+			jsonResponse(
+				{
+					...sampleArticle,
+					id: 'pending-article-id',
+					title: 'Pending Article',
+					status: 'draft',
+					publishedAt: null
+				},
+				201
+			)
+		);
 	});
 
 	it('supports search, status, category, archived filters and pagination on /admin/articles', async () => {

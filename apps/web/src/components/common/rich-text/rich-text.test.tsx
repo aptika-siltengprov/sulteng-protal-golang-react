@@ -164,4 +164,18 @@ describe('RichTextEditor', () => {
 			expect(lastHtml).not.toContain('<a ');
 		});
 	});
+
+	it('rejects bare mailto: URLs in the link popover', async () => {
+		const user = userEvent.setup();
+		render(<ControlledEditor initialValue="<p>Contact us</p>" />);
+
+		await user.click(screen.getByRole('button', { name: 'Link' }));
+		const urlInput = await screen.findByLabelText('Link URL');
+		await user.type(urlInput, 'mailto:');
+		await user.click(screen.getByRole('button', { name: 'Apply' }));
+
+		expect(
+			await screen.findByText('Use a valid http://, https://, or mailto: URL.')
+		).toBeInTheDocument();
+	});
 });

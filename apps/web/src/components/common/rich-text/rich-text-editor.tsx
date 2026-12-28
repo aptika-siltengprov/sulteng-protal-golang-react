@@ -50,12 +50,41 @@ export interface RichTextEditorProps {
 function isAllowedLinkUrl(raw: string): boolean {
 	try {
 		const parsed = new URL(raw);
-		return (
-			parsed.protocol === 'http:' || parsed.protocol === 'https:' || parsed.protocol === 'mailto:'
-		);
+		if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+			return true;
+		}
+		if (parsed.protocol === 'mailto:') {
+			return parsed.pathname.trim().length > 0;
+		}
+		return false;
 	} catch {
 		return false;
 	}
+}
+
+function buildEditorAttributes({
+	id,
+	labelId,
+	error,
+	describedBy,
+	placeholder
+}: {
+	id: string;
+	labelId: string;
+	error?: string;
+	describedBy?: string;
+	placeholder?: string;
+}): Record<string, string> {
+	return {
+		id,
+		role: 'textbox',
+		'aria-multiline': 'true',
+		'aria-labelledby': labelId,
+		'aria-invalid': String(Boolean(error)),
+		...(describedBy ? { 'aria-describedby': describedBy } : {}),
+		...(placeholder ? { 'data-placeholder': placeholder } : {}),
+		class: 'prose-content min-h-48 px-3 py-2.5 text-sm outline-none focus-visible:outline-none'
+	};
 }
 
 interface ToolbarButtonProps {
@@ -232,16 +261,7 @@ export function RichTextEditor({
 		editable: !disabled,
 		immediatelyRender: false,
 		editorProps: {
-			attributes: {
-				id,
-				role: 'textbox',
-				'aria-multiline': 'true',
-				'aria-labelledby': labelId,
-				'aria-invalid': String(Boolean(error)),
-				...(describedBy ? { 'aria-describedby': describedBy } : {}),
-				...(placeholder ? { 'data-placeholder': placeholder } : {}),
-				class: 'prose-content min-h-48 px-3 py-2.5 text-sm outline-none focus-visible:outline-none'
-			}
+			attributes: buildEditorAttributes({ id, labelId, error, describedBy, placeholder })
 		},
 		onUpdate: ({ editor: current }) => {
 			const html = current.getHTML();
@@ -250,34 +270,21 @@ export function RichTextEditor({
 		}
 	});
 
-	// Keep TipTap editable state in sync with form disabled/submitting state.
 	useEffect(() => {
 		if (!editor) return;
 		editor.setEditable(!disabled);
 	}, [editor, disabled]);
 
-	// Keep accessibility attributes synchronized when error/description changes after mount.
 	useEffect(() => {
 		if (!editor) return;
 		editor.setOptions({
 			editorProps: {
 				...editor.options.editorProps,
-				attributes: {
-					id,
-					role: 'textbox',
-					'aria-multiline': 'true',
-					'aria-labelledby': labelId,
-					'aria-invalid': String(Boolean(error)),
-					...(describedBy ? { 'aria-describedby': describedBy } : {}),
-					...(placeholder ? { 'data-placeholder': placeholder } : {}),
-					class:
-						'prose-content min-h-48 px-3 py-2.5 text-sm outline-none focus-visible:outline-none'
-				}
+				attributes: buildEditorAttributes({ id, labelId, error, describedBy, placeholder })
 			}
 		});
 	}, [editor, id, labelId, error, describedBy, placeholder]);
 
-	// Sync external value resets (for example, loading a different record).
 	useEffect(() => {
 		if (!editor) return;
 		if (value !== lastEmittedRef.current && value !== editor.getHTML()) {

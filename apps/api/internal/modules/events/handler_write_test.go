@@ -360,7 +360,6 @@ func TestEventsRichTextSanitization(t *testing.T) {
 	env := setupEventsTestServer(t)
 	edCookie, _ := env.loginAsRole("ed-rich@events.test", "editor")
 
-	// Empty HTML description normalizes to null on create.
 	rec := doJSON(env.router, http.MethodPost, "/api/v1/events", map[string]any{
 		"title":       "Empty Desc Event",
 		"startsAt":    "2027-05-01T02:00:00Z",
@@ -371,7 +370,6 @@ func TestEventsRichTextSanitization(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &created))
 	assert.Nil(t, created.Description)
 
-	// Pre-sanitization size cap > 256 KB returns 422.
 	oversized := "<p>" + strings.Repeat("y", richtext.MaxBytes) + "</p>"
 	rec = doJSON(env.router, http.MethodPost, "/api/v1/events", map[string]any{
 		"title":       "Oversized Event",
@@ -380,7 +378,6 @@ func TestEventsRichTextSanitization(t *testing.T) {
 	}, edCookie)
 	assert.Equal(t, http.StatusUnprocessableEntity, rec.Code)
 
-	// Create sanitizes disallowed markup and enforces safe link attributes.
 	dirty := `<h1>Event H1</h1><h3>Agenda</h3><p onclick="evil()">Visit <a href="https://example.go.id/event">site</a></p><script>alert(1)</script><img src="https://example.com/x.png"/>`
 	rec = doJSON(env.router, http.MethodPost, "/api/v1/events", map[string]any{
 		"title":       "Sanitized Event",
@@ -398,7 +395,6 @@ func TestEventsRichTextSanitization(t *testing.T) {
 	assert.Contains(t, *sanitized.Description, "<h3>Agenda</h3>")
 	assert.Contains(t, *sanitized.Description, `<a href="https://example.go.id/event" rel="noopener noreferrer" target="_blank">site</a>`)
 
-	// Update normalizes empty HTML to null and rejects oversized payloads.
 	rec = doJSON(env.router, http.MethodPatch, "/api/v1/events/"+sanitized.Id.String(), map[string]any{
 		"description": oversized,
 	}, edCookie)

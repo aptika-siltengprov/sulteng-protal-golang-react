@@ -417,6 +417,69 @@ describe('Events management table and forms', () => {
 		expect(patchBodies[0]?.status).toBe('draft');
 	});
 
+	it('submits updated rich text description when editing an event', async () => {
+		const user = userEvent.setup();
+		let patchPayload: Record<string, unknown> | null = null;
+		const fetchMock = withAuthSession(adminSession, async (req, url) => {
+			if (url.pathname === `/api/v1/events/${sampleEvent.id}` && req.method === 'GET') {
+				return jsonResponse(sampleEvent);
+			}
+			if (url.pathname === '/api/v1/categories') {
+				return jsonResponse({ items: [] });
+			}
+			if (url.pathname === '/api/v1/tags') {
+				return jsonResponse({ items: [] });
+			}
+			if (url.pathname === `/api/v1/events/${sampleEvent.id}` && req.method === 'PATCH') {
+				patchPayload = (await req.json()) as Record<string, unknown>;
+				return jsonResponse({ ...sampleEvent, description: patchPayload.description });
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		renderEventsApp(`/admin/events/${sampleEvent.id}`, fetchMock);
+		await screen.findByDisplayValue('Digital Public Briefing');
+
+		const descEditor = screen.getByRole('textbox', { name: 'Description' });
+		await user.click(descEditor);
+		await user.paste('Updated event agenda.');
+		await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+		await waitFor(() => expect(patchPayload).not.toBeNull());
+		expect((patchPayload as Record<string, unknown> | null)?.description).toEqual(
+			expect.stringContaining('Updated event agenda.')
+		);
+	});
+
+	it('disables the rich text editor while submitting', async () => {
+		const user = userEvent.setup();
+		let resolvePost!: (res: Response) => void;
+		const pendingPost = new Promise<Response>((resolve) => {
+			resolvePost = resolve;
+		});
+
+		const fetchMock = withAuthSession(adminSession, (req, url) => {
+			if (url.pathname === '/api/v1/categories') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/tags') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/events' && req.method === 'POST') {
+				return pendingPost;
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		renderEventsApp('/admin/events/new', fetchMock);
+		await user.type(await screen.findByLabelText('Title'), 'Pending Event');
+		await user.type(screen.getByLabelText('Starts at'), '2027-06-01T09:00');
+		await user.click(screen.getByRole('button', { name: /create event/i }));
+
+		const descEditor = screen.getByRole('textbox', { name: 'Description' });
+		await waitFor(() => expect(descEditor).toHaveAttribute('contenteditable', 'false'));
+
+		resolvePost(
+			jsonResponse({ ...sampleEvent, id: 'pending-event-id', title: 'Pending Event' }, 201)
+		);
+	});
+
 	it('disables status transition select when editing an archived event', async () => {
 		const archivedEvent: PortalEvent = {
 			...sampleEvent,

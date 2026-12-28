@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { RICH_TEXT_MAX_BYTES, getUtf8ByteLength } from '@/components/common/rich-text/utils';
+import { RICH_TEXT_MAX_BYTES, getUtf8ByteLength } from '@/lib/rich-text';
 
 export const DEFAULT_PAGE = 1;
 export const DEFAULT_PAGE_SIZE = 10;

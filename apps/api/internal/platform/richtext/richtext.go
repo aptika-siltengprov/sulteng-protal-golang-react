@@ -69,8 +69,7 @@ func HasVisibleText(raw string) bool {
 	return false
 }
 
-// normalizeLinks enforces rel="noopener noreferrer" on all valid anchor links
-// and adds target="_blank" only for external http/https URLs (leaving mailto clean).
+// Leaves mailto links without target="_blank" so they open the user's mail client directly.
 func normalizeLinks(fragment string) string {
 	if !strings.Contains(fragment, "<a") {
 		return fragment
