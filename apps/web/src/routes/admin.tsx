@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { AppSidebar } from '@/components/app-sidebar';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -6,13 +7,13 @@ import { PageContent } from '@/components/common/app-shell/page-content';
 import { HeaderActionsProvider } from '@/components/common/app-shell/header-actions-context';
 import { createFileRoute, Outlet, redirect, useNavigate } from '@tanstack/react-router';
 import {
-	authKeys,
 	canManageArticles,
 	canManageEvents,
 	canManageTaxonomy,
 	isAdministrator,
 	isTempPasswordExpiredError,
 	meQueryOptions,
+	resetSessionCache,
 	type StaffMember
 } from '@/features/auth';
 
@@ -25,7 +26,7 @@ export const Route = createFileRoute('/admin')({
 			staffMember = await context.queryClient.fetchQuery(meQueryOptions(context.apiClient));
 		} catch (error) {
 			if (isTempPasswordExpiredError(error)) {
-				context.queryClient.setQueryData(authKeys.me(), null);
+				await resetSessionCache(context.queryClient, null);
 				throw redirect({ to: '/login' });
 			}
 			throw error;
@@ -56,16 +57,21 @@ export const Route = createFileRoute('/admin')({
 function AdminLayout() {
 	const { staffMember, apiClient } = Route.useRouteContext();
 	const navigate = useNavigate();
+	const meQuery = useQuery({
+		...meQueryOptions(apiClient),
+		initialData: staffMember
+	});
+	const activeStaff = meQuery.data ?? staffMember;
 
 	return (
 		<TooltipProvider>
 			<SidebarProvider>
 				<AppSidebar
-					isAdministrator={isAdministrator(staffMember.roles)}
-					canManageTaxonomy={canManageTaxonomy(staffMember.roles)}
-					canManageArticles={canManageArticles(staffMember.roles)}
-					canManageEvents={canManageEvents(staffMember.roles)}
-					user={{ name: staffMember.displayName, email: staffMember.email }}
+					isAdministrator={isAdministrator(activeStaff.roles)}
+					canManageTaxonomy={canManageTaxonomy(activeStaff.roles)}
+					canManageArticles={canManageArticles(activeStaff.roles)}
+					canManageEvents={canManageEvents(activeStaff.roles)}
+					user={{ name: activeStaff.displayName, email: activeStaff.email }}
 					client={apiClient}
 					onSignedOut={() => void navigate({ to: '/login' })}
 				/>

@@ -1,11 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { authKeys, canManageEvents } from '@/features/auth';
-import {
-	EventFormPage,
-	getEventQueryOptions,
-	listActiveEventCategoriesQueryOptions,
-	listActiveTagsQueryOptions
-} from '@/features/events';
+import { canManageEvents, resetSessionCache } from '@/features/auth';
+import { EventFormPage, getEventQueryOptions } from '@/features/events';
+import { listCategoriesQueryOptions, listTagsQueryOptions } from '@/features/taxonomy';
 
 export const Route = createFileRoute('/admin/events/$eventId')({
 	ssr: false,
@@ -24,9 +20,11 @@ export const Route = createFileRoute('/admin/events/$eventId')({
 					getEventQueryOptions(params.eventId, context.apiClient)
 				),
 				context.queryClient.ensureQueryData(
-					listActiveEventCategoriesQueryOptions(context.apiClient)
+					listCategoriesQueryOptions({ contentType: 'event', status: 'active' }, context.apiClient)
 				),
-				context.queryClient.ensureQueryData(listActiveTagsQueryOptions(context.apiClient))
+				context.queryClient.ensureQueryData(
+					listTagsQueryOptions({ status: 'active' }, context.apiClient)
+				)
 			]);
 			return { breadcrumbLabel: event.title, headerTitle: event.title };
 		} catch {
@@ -49,7 +47,7 @@ function EditEventRoute() {
 			onBack={() => void navigate({ to: '/admin/events' })}
 			onSaved={() => void navigate({ to: '/admin/events' })}
 			onSessionExpired={() => {
-				queryClient.setQueryData(authKeys.me(), null);
+				void resetSessionCache(queryClient, null);
 				void navigate({
 					to: '/login',
 					search: { redirect: `/admin/events/${eventId}` }

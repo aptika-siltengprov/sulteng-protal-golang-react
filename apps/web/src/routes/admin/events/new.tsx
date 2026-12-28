@@ -1,10 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { authKeys, canManageEvents } from '@/features/auth';
-import {
-	EventFormPage,
-	listActiveEventCategoriesQueryOptions,
-	listActiveTagsQueryOptions
-} from '@/features/events';
+import { canManageEvents, resetSessionCache } from '@/features/auth';
+import { EventFormPage } from '@/features/events';
+import { listCategoriesQueryOptions, listTagsQueryOptions } from '@/features/taxonomy';
 
 export const Route = createFileRoute('/admin/events/new')({
 	ssr: false,
@@ -20,9 +17,11 @@ export const Route = createFileRoute('/admin/events/new')({
 		try {
 			await Promise.all([
 				context.queryClient.ensureQueryData(
-					listActiveEventCategoriesQueryOptions(context.apiClient)
+					listCategoriesQueryOptions({ contentType: 'event', status: 'active' }, context.apiClient)
 				),
-				context.queryClient.ensureQueryData(listActiveTagsQueryOptions(context.apiClient))
+				context.queryClient.ensureQueryData(
+					listTagsQueryOptions({ status: 'active' }, context.apiClient)
+				)
 			]);
 		} catch {
 			// The page handles 401 redirects and retryable fetch errors.
@@ -47,7 +46,7 @@ function NewEventRoute() {
 				})
 			}
 			onSessionExpired={() => {
-				queryClient.setQueryData(authKeys.me(), null);
+				void resetSessionCache(queryClient, null);
 				void navigate({
 					to: '/login',
 					search: { redirect: '/admin/events/new' }

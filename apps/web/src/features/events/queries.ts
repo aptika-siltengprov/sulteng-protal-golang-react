@@ -26,9 +26,7 @@ export const eventKeys = {
 	lists: () => [...eventKeys.all, 'list'] as const,
 	list: (params: ListEventsParams) => [...eventKeys.lists(), params] as const,
 	details: () => [...eventKeys.all, 'detail'] as const,
-	detail: (id: string) => [...eventKeys.details(), id] as const,
-	eventCategories: () => [...eventKeys.all, 'event-categories'] as const,
-	activeTags: () => [...eventKeys.all, 'active-tags'] as const
+	detail: (id: string) => [...eventKeys.details(), id] as const
 };
 
 export class EventApiError extends Error {
@@ -113,38 +111,6 @@ export function getEventQueryOptions(
 				})
 			);
 			return unwrapEventResponse(res, 'Failed to load event.');
-		}
-	});
-}
-
-export function listActiveEventCategoriesQueryOptions(
-	client: typeof defaultApiClient = defaultApiClient
-) {
-	return queryOptions({
-		queryKey: eventKeys.eventCategories(),
-		queryFn: async () => {
-			const res = await sendRequest(() =>
-				client.GET('/categories', {
-					params: {
-						query: { contentType: 'event', status: 'active' }
-					}
-				})
-			);
-			return unwrapEventResponse(res, 'Failed to load event categories.');
-		}
-	});
-}
-
-export function listActiveTagsQueryOptions(client: typeof defaultApiClient = defaultApiClient) {
-	return queryOptions({
-		queryKey: eventKeys.activeTags(),
-		queryFn: async () => {
-			const res = await sendRequest(() =>
-				client.GET('/tags', {
-					params: { query: { status: 'active' } }
-				})
-			);
-			return unwrapEventResponse(res, 'Failed to load tags.');
 		}
 	});
 }

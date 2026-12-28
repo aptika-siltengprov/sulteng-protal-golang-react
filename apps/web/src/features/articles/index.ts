@@ -20,8 +20,6 @@ export {
 	articleKeys,
 	createArticleMutationOptions,
 	getArticleQueryOptions,
-	listActiveArticleCategoriesQueryOptions,
-	listActiveTagsQueryOptions,
 	listArticlesQueryOptions,
 	restoreArticleMutationOptions,
 	updateArticleMutationOptions,

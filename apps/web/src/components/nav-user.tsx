@@ -1,7 +1,14 @@
-import { RiArrowDownSLine, RiLogoutBoxLine, RiUserLine } from '@remixicon/react';
+import {
+	RiArrowDownSLine,
+	RiErrorWarningFill,
+	RiLogoutBoxLine,
+	RiUserLine
+} from '@remixicon/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { useState } from 'react';
 import { UserAvatar } from '@/components/common/user-avatar';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -16,7 +23,7 @@ import {
 	SidebarMenuItem,
 	useSidebar
 } from '@/components/ui/sidebar';
-import { authKeys, logoutMutationOptions } from '@/features/auth';
+import { logoutMutationOptions, resetSessionCache } from '@/features/auth';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 
 export interface NavUserProps {
@@ -32,20 +39,27 @@ export interface NavUserProps {
 export function NavUser({ user, client = defaultApiClient, onSignedOut }: NavUserProps) {
 	const { setOpenMobile } = useSidebar();
 	const queryClient = useQueryClient();
+	const [menuOpen, setMenuOpen] = useState(false);
 
 	const logoutMutation = useMutation({
 		...logoutMutationOptions(client),
-		onSuccess: () => {
-			queryClient.setQueryData(authKeys.me(), null);
+		onSuccess: async () => {
+			await resetSessionCache(queryClient, null);
+			setMenuOpen(false);
 			setOpenMobile(false);
 			onSignedOut?.();
+		},
+		onError: () => {
+			setMenuOpen(true);
 		}
 	});
+
+	const logoutError = logoutMutation.error instanceof Error ? logoutMutation.error.message : null;
 
 	return (
 		<SidebarMenu>
 			<SidebarMenuItem>
-				<DropdownMenu>
+				<DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
 					<DropdownMenuTrigger
 						render={
 							<SidebarMenuButton
@@ -72,13 +86,30 @@ export function NavUser({ user, client = defaultApiClient, onSignedOut }: NavUse
 							</DropdownMenuItem>
 						</DropdownMenuGroup>
 						<DropdownMenuSeparator />
+						{logoutError ? (
+							<div className="px-2 py-1.5">
+								<Alert variant="destructive">
+									<RiErrorWarningFill />
+									<AlertDescription>{logoutError}</AlertDescription>
+								</Alert>
+							</div>
+						) : null}
 						<DropdownMenuItem
 							variant="destructive"
 							disabled={logoutMutation.isPending}
-							onClick={() => logoutMutation.mutate()}
+							onClick={(event) => {
+								event.preventDefault();
+								logoutMutation.mutate();
+							}}
 						>
 							<RiLogoutBoxLine aria-hidden="true" />
-							<span>{logoutMutation.isPending ? 'Signing out...' : 'Sign out'}</span>
+							<span>
+								{logoutMutation.isPending
+									? 'Signing out...'
+									: logoutError
+										? 'Retry sign out'
+										: 'Sign out'}
+							</span>
 						</DropdownMenuItem>
 					</DropdownMenuContent>
 				</DropdownMenu>

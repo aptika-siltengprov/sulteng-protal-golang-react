@@ -17,6 +17,7 @@ import { FormField } from '@/components/common/forms';
 
 import { Skeleton } from '@/components/ui/skeleton';
 import { canManageEvents, type StaffMember } from '@/features/auth';
+import { TaxonomyApiError, listCategoriesQueryOptions } from '@/features/taxonomy';
 import { useDebouncedSearchParam } from '@/hooks/use-debounced-search-param';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 import { PAGE_SIZE_OPTIONS } from '@/lib/search-params';
@@ -27,7 +28,6 @@ import {
 	EventApiError,
 	archiveEventMutationOptions,
 	eventKeys,
-	listActiveEventCategoriesQueryOptions,
 	listEventsQueryOptions,
 	restoreEventMutationOptions,
 	updateEventMutationOptions,
@@ -104,9 +104,23 @@ export function EventsManagementPage({
 		}
 	});
 
+	const categoriesBaseOptions = listCategoriesQueryOptions(
+		{ contentType: 'event', status: 'active' },
+		client
+	);
 	const categoriesQuery = useQuery({
-		...listActiveEventCategoriesQueryOptions(client),
-		enabled: allowed
+		...categoriesBaseOptions,
+		enabled: allowed,
+		queryFn: async (ctx) => {
+			try {
+				return await categoriesBaseOptions.queryFn!(ctx);
+			} catch (err) {
+				if (err instanceof TaxonomyApiError && err.status === 401) {
+					onSessionExpired?.();
+				}
+				throw err;
+			}
+		}
 	});
 
 	const updateMutation = useMutation(updateEventMutationOptions(client));
@@ -212,6 +226,8 @@ export function EventsManagementPage({
 	);
 
 	const errorStatus = eventsQuery.error instanceof EventApiError ? eventsQuery.error.status : 0;
+	const categoriesErrorStatus =
+		categoriesQuery.error instanceof TaxonomyApiError ? categoriesQuery.error.status : 0;
 
 	return (
 		<>
@@ -227,6 +243,25 @@ export function EventsManagementPage({
 					<RiErrorWarningLine className="size-4" />
 					<AlertTitle>Action failed</AlertTitle>
 					<AlertDescription>{actionError}</AlertDescription>
+				</Alert>
+			) : null}
+
+			{categoriesQuery.isError ? (
+				<Alert variant="destructive">
+					<RiErrorWarningLine className="size-4" />
+					<AlertTitle>
+						{categoriesErrorStatus === 403
+							? 'Category filters unavailable'
+							: 'Unable to load category filters'}
+					</AlertTitle>
+					<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+						<span>{categoriesQuery.error.message}</span>
+						{categoriesErrorStatus !== 401 && categoriesErrorStatus !== 403 ? (
+							<Button variant="outline" size="sm" onClick={() => void categoriesQuery.refetch()}>
+								Retry
+							</Button>
+						) : null}
+					</AlertDescription>
 				</Alert>
 			) : null}
 
@@ -309,7 +344,7 @@ export function EventsManagementPage({
 			<Dialog
 				open={cancelTarget !== null}
 				onOpenChange={(open) => {
-					if (!open) setCancelTarget(null);
+					if (!open && !updateMutation.isPending) setCancelTarget(null);
 				}}
 			>
 				<DialogContent>
@@ -320,6 +355,12 @@ export function EventsManagementPage({
 							with an optional cancellation notice.
 						</DialogDescription>
 					</DialogHeader>
+					{actionError ? (
+						<Alert variant="destructive">
+							<RiErrorWarningLine className="size-4" />
+							<AlertDescription>{actionError}</AlertDescription>
+						</Alert>
+					) : null}
 					<FormField
 						label="Cancellation reason"
 						optional
@@ -327,21 +368,39 @@ export function EventsManagementPage({
 						value={cancelReason}
 						onValueChange={setCancelReason}
 						placeholder="e.g. Weather advisory"
+						disabled={updateMutation.isPending}
 					/>
 					<DialogFooter>
-						<Button variant="secondary" onClick={() => setCancelTarget(null)}>
+						<Button
+							variant="secondary"
+							disabled={updateMutation.isPending}
+							onClick={() => setCancelTarget(null)}
+						>
 							Keep event
 						</Button>
 						<Button
 							variant="destructive"
+							disabled={updateMutation.isPending}
 							onClick={async () => {
 								if (!cancelTarget) return;
-								const target = cancelTarget;
-								setCancelTarget(null);
-								await handleStatusChange(target, 'cancelled', cancelReason);
+								setActionError(null);
+								try {
+									await updateMutation.mutateAsync({
+										id: cancelTarget.id,
+										body: {
+											status: 'cancelled',
+											cancellationReason: cancelReason.trim() || null
+										}
+									});
+									invalidate();
+									setCancelTarget(null);
+									setCancelReason('');
+								} catch (error) {
+									handleError(error);
+								}
 							}}
 						>
-							Confirm cancel
+							{updateMutation.isPending ? 'Cancelling...' : 'Confirm cancel'}
 						</Button>
 					</DialogFooter>
 				</DialogContent>

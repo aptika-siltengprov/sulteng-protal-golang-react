@@ -12,7 +12,13 @@ import {
 	validatePasswordConfirmation
 } from './model.password';
 import { PasswordFields } from './password-fields';
-import { AuthApiError, authKeys, changePasswordMutationOptions, type StaffMember } from './queries';
+import {
+	AuthApiError,
+	authKeys,
+	changePasswordMutationOptions,
+	resetSessionCache,
+	type StaffMember
+} from './queries';
 
 export interface ProfilePasswordFormProps {
 	client?: typeof defaultApiClient;
@@ -46,10 +52,10 @@ export function ProfilePasswordForm({
 			queryClient.setQueryData(authKeys.me(), updated);
 			onSuccess?.(updated);
 		},
-		onError: (error) => {
+		onError: async (error) => {
 			setSucceeded(false);
 			if (error instanceof AuthApiError && error.status === 401) {
-				queryClient.setQueryData(authKeys.me(), null);
+				await resetSessionCache(queryClient, null);
 				onSessionRevoked?.();
 			}
 		}

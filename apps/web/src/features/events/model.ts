@@ -1,4 +1,3 @@
-import { format } from 'date-fns';
 import { z } from 'zod';
 
 export const DEFAULT_PAGE = 1;
@@ -123,19 +122,110 @@ export const eventFormSchema = z
 
 export type EventFormInput = z.infer<typeof eventFormSchema>;
 
-export function toDateTimeLocalValue(iso?: string | null): string {
+function getTimeZoneDateParts(date: Date, timeZone: string) {
+	const formatter = new Intl.DateTimeFormat('en-CA', {
+		timeZone,
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit',
+		hour: '2-digit',
+		minute: '2-digit',
+		second: '2-digit',
+		hourCycle: 'h23'
+	});
+	const parts: Record<string, string> = {};
+	for (const part of formatter.formatToParts(date)) {
+		if (part.type !== 'literal') {
+			parts[part.type] = part.value;
+		}
+	}
+	return {
+		year: Number(parts.year),
+		month: Number(parts.month),
+		day: Number(parts.day),
+		hour: Number(parts.hour === '24' ? '00' : parts.hour),
+		minute: Number(parts.minute),
+		second: Number(parts.second)
+	};
+}
+
+function resolveTimeZone(timeZone?: string): string {
+	const candidate = timeZone?.trim() || DEFAULT_TIMEZONE;
+	try {
+		Intl.DateTimeFormat(undefined, { timeZone: candidate });
+		return candidate;
+	} catch {
+		return DEFAULT_TIMEZONE;
+	}
+}
+
+export function toDateTimeLocalValue(
+	iso?: string | null,
+	timeZone: string = DEFAULT_TIMEZONE
+): string {
 	if (!iso) return '';
 	const date = new Date(iso);
 	if (Number.isNaN(date.getTime())) return '';
-	return format(date, "yyyy-MM-dd'T'HH:mm");
+	const p = getTimeZoneDateParts(date, resolveTimeZone(timeZone));
+	const pad = (n: number) => String(n).padStart(2, '0');
+	return `${p.year}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour)}:${pad(p.minute)}`;
 }
 
-export function fromDateTimeLocalValue(localValue: string): string {
+export function fromDateTimeLocalValue(
+	localValue: string,
+	timeZone: string = DEFAULT_TIMEZONE
+): string {
 	const trimmed = localValue.trim();
 	if (!trimmed) return '';
-	const date = new Date(trimmed);
-	if (Number.isNaN(date.getTime())) return trimmed;
-	return date.toISOString();
+	const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(trimmed);
+	if (!match) {
+		const date = new Date(trimmed);
+		return Number.isNaN(date.getTime()) ? trimmed : date.toISOString();
+	}
+	const [, y, m, d, H, M, S] = match;
+	const tz = resolveTimeZone(timeZone);
+	const wallUtc = Date.UTC(
+		Number(y),
+		Number(m) - 1,
+		Number(d),
+		Number(H),
+		Number(M),
+		Number(S ?? '0')
+	);
+	const offsetAt = (instant: number) => {
+		const p = getTimeZoneDateParts(new Date(instant), tz);
+		return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - instant;
+	};
+	const firstGuess = wallUtc - offsetAt(wallUtc);
+	const finalUtc = wallUtc - offsetAt(firstGuess);
+	return new Date(finalUtc).toISOString();
+}
+
+export function formatEventSchedule(
+	iso: string,
+	timeZone: string = DEFAULT_TIMEZONE,
+	isAllDay = false
+): string {
+	const date = new Date(iso);
+	if (Number.isNaN(date.getTime())) return iso;
+	const tz = resolveTimeZone(timeZone);
+	if (isAllDay) {
+		return new Intl.DateTimeFormat('en-US', {
+			timeZone: tz,
+			month: 'short',
+			day: 'numeric',
+			year: 'numeric'
+		}).format(date);
+	}
+	return new Intl.DateTimeFormat('en-US', {
+		timeZone: tz,
+		month: 'short',
+		day: 'numeric',
+		year: 'numeric',
+		hour: '2-digit',
+		minute: '2-digit',
+		hourCycle: 'h23'
+	}).format(date);
 }
 
 export function isSlugChangeWarningVisible(

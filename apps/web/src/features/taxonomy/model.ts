@@ -70,3 +70,31 @@ export const tagFormSchema = z.object({
 });
 
 export type TagFormInput = z.infer<typeof tagFormSchema>;
+
+export interface TaxonomyOption {
+	id: string;
+	name: string;
+	archived: boolean;
+}
+
+export interface TaxonomyOptionSource {
+	id: string;
+	name: string;
+	status: 'active' | 'archived';
+}
+
+export function mergeTaxonomyOptions(
+	active: ReadonlyArray<TaxonomyOptionSource>,
+	attached: ReadonlyArray<TaxonomyOptionSource>
+): TaxonomyOption[] {
+	const map = new Map<string, TaxonomyOption>();
+	for (const item of active) {
+		map.set(item.id, { id: item.id, name: item.name, archived: item.status === 'archived' });
+	}
+	for (const item of attached) {
+		if (!map.has(item.id)) {
+			map.set(item.id, { id: item.id, name: item.name, archived: item.status === 'archived' });
+		}
+	}
+	return Array.from(map.values());
+}

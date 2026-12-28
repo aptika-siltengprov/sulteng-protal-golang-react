@@ -15,6 +15,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { canManageArticles, type StaffMember } from '@/features/auth';
+import {
+	TaxonomyApiError,
+	listCategoriesQueryOptions,
+	listTagsQueryOptions,
+	mergeTaxonomyOptions,
+	type TaxonomyOptionSource
+} from '@/features/taxonomy';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 import { formatTimestamp } from './format';
 import {
@@ -31,8 +38,6 @@ import {
 	articleKeys,
 	createArticleMutationOptions,
 	getArticleQueryOptions,
-	listActiveArticleCategoriesQueryOptions,
-	listActiveTagsQueryOptions,
 	restoreArticleMutationOptions,
 	updateArticleMutationOptions,
 	type PortalArticle
@@ -45,28 +50,6 @@ export interface ArticleFormPageProps {
 	onBack: () => void;
 	onSaved: (article: PortalArticle) => void;
 	onSessionExpired?: () => void;
-}
-
-interface TaxonomyOption {
-	id: string;
-	name: string;
-	archived: boolean;
-}
-
-function mergeTaxonomyOptions(
-	active: Array<{ id: string; name: string; status: 'active' | 'archived' }>,
-	attached: Array<{ id: string; name: string; status: 'active' | 'archived' }>
-): TaxonomyOption[] {
-	const map = new Map<string, TaxonomyOption>();
-	for (const item of active) {
-		map.set(item.id, { id: item.id, name: item.name, archived: item.status === 'archived' });
-	}
-	for (const item of attached) {
-		if (!map.has(item.id)) {
-			map.set(item.id, { id: item.id, name: item.name, archived: item.status === 'archived' });
-		}
-	}
-	return Array.from(map.values());
 }
 
 function buildInitialValues(article?: PortalArticle): ArticleFormInput {
@@ -105,17 +88,53 @@ export function ArticleFormPage({
 	const allowed = canManageArticles(currentStaff.roles);
 	const isEdit = Boolean(articleId);
 
+	const articleBaseOptions = getArticleQueryOptions(articleId ?? '', client);
 	const articleQuery = useQuery({
-		...getArticleQueryOptions(articleId ?? '', client),
-		enabled: allowed && isEdit
+		...articleBaseOptions,
+		enabled: allowed && isEdit,
+		queryFn: async (ctx) => {
+			try {
+				return await articleBaseOptions.queryFn!(ctx);
+			} catch (err) {
+				if (err instanceof ArticleApiError && err.status === 401) {
+					onSessionExpired?.();
+				}
+				throw err;
+			}
+		}
 	});
+	const categoriesBaseOptions = listCategoriesQueryOptions(
+		{ contentType: 'article', status: 'active' },
+		client
+	);
 	const categoriesQuery = useQuery({
-		...listActiveArticleCategoriesQueryOptions(client),
-		enabled: allowed
+		...categoriesBaseOptions,
+		enabled: allowed,
+		queryFn: async (ctx) => {
+			try {
+				return await categoriesBaseOptions.queryFn!(ctx);
+			} catch (err) {
+				if (err instanceof TaxonomyApiError && err.status === 401) {
+					onSessionExpired?.();
+				}
+				throw err;
+			}
+		}
 	});
+	const tagsBaseOptions = listTagsQueryOptions({ status: 'active' }, client);
 	const tagsQuery = useQuery({
-		...listActiveTagsQueryOptions(client),
-		enabled: allowed
+		...tagsBaseOptions,
+		enabled: allowed,
+		queryFn: async (ctx) => {
+			try {
+				return await tagsBaseOptions.queryFn!(ctx);
+			} catch (err) {
+				if (err instanceof TaxonomyApiError && err.status === 401) {
+					onSessionExpired?.();
+				}
+				throw err;
+			}
+		}
 	});
 
 	if (!allowed) {
@@ -140,44 +159,87 @@ export function ArticleFormPage({
 	}
 
 	if (isEdit && articleQuery.isError) {
-		if (articleQuery.error instanceof ArticleApiError && articleQuery.error.status === 401) {
-			onSessionExpired?.();
-		}
+		const errorStatus =
+			articleQuery.error instanceof ArticleApiError ? articleQuery.error.status : 0;
 		return (
 			<Alert variant="destructive">
 				<RiErrorWarningLine />
 				<AlertTitle>Failed to load article</AlertTitle>
 				<AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 					<span>{articleQuery.error.message}</span>
-					<Button variant="outline" onClick={onBack}>
-						Back to articles
-					</Button>
+					<div className="flex items-center gap-2">
+						{errorStatus !== 401 && errorStatus !== 403 && errorStatus !== 404 ? (
+							<Button variant="outline" onClick={() => void articleQuery.refetch()}>
+								Retry
+							</Button>
+						) : null}
+						<Button variant="outline" onClick={onBack}>
+							Back to articles
+						</Button>
+					</div>
 				</AlertDescription>
 			</Alert>
 		);
 	}
 
 	const existingArticle = isEdit ? articleQuery.data : undefined;
-	const formKey = existingArticle ? `${existingArticle.id}:${existingArticle.updatedAt}` : 'new';
+	const formKey = isEdit && existingArticle ? existingArticle.id : 'new';
+	const categoriesErrorStatus =
+		categoriesQuery.error instanceof TaxonomyApiError ? categoriesQuery.error.status : 0;
+	const tagsErrorStatus = tagsQuery.error instanceof TaxonomyApiError ? tagsQuery.error.status : 0;
 
 	return (
-		<ArticleFormInner
-			key={formKey}
-			article={existingArticle}
-			activeCategories={categoriesQuery.data?.items ?? []}
-			activeTags={tagsQuery.data?.items ?? []}
-			client={client}
-			onBack={onBack}
-			onSaved={onSaved}
-			onSessionExpired={onSessionExpired}
-		/>
+		<>
+			{categoriesQuery.isError ? (
+				<Alert variant="destructive">
+					<RiErrorWarningLine />
+					<AlertTitle>
+						{categoriesErrorStatus === 403 ? 'Categories unavailable' : 'Unable to load categories'}
+					</AlertTitle>
+					<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+						<span>{categoriesQuery.error.message}</span>
+						{categoriesErrorStatus !== 401 && categoriesErrorStatus !== 403 ? (
+							<Button variant="outline" size="sm" onClick={() => void categoriesQuery.refetch()}>
+								Retry
+							</Button>
+						) : null}
+					</AlertDescription>
+				</Alert>
+			) : null}
+			{tagsQuery.isError ? (
+				<Alert variant="destructive">
+					<RiErrorWarningLine />
+					<AlertTitle>
+						{tagsErrorStatus === 403 ? 'Tags unavailable' : 'Unable to load tags'}
+					</AlertTitle>
+					<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+						<span>{tagsQuery.error.message}</span>
+						{tagsErrorStatus !== 401 && tagsErrorStatus !== 403 ? (
+							<Button variant="outline" size="sm" onClick={() => void tagsQuery.refetch()}>
+								Retry
+							</Button>
+						) : null}
+					</AlertDescription>
+				</Alert>
+			) : null}
+			<ArticleFormInner
+				key={formKey}
+				article={existingArticle}
+				activeCategories={categoriesQuery.data?.items ?? []}
+				activeTags={tagsQuery.data?.items ?? []}
+				client={client}
+				onBack={onBack}
+				onSaved={onSaved}
+				onSessionExpired={onSessionExpired}
+			/>
+		</>
 	);
 }
 
 interface ArticleFormInnerProps {
 	article?: PortalArticle;
-	activeCategories: Array<{ id: string; name: string; status: 'active' | 'archived' }>;
-	activeTags: Array<{ id: string; name: string; status: 'active' | 'archived' }>;
+	activeCategories: TaxonomyOptionSource[];
+	activeTags: TaxonomyOptionSource[];
 	client: typeof defaultApiClient;
 	onBack: () => void;
 	onSaved: (article: PortalArticle) => void;
@@ -285,8 +347,26 @@ function ArticleFormInner({
 	const handleQuickStatus = async (status: ArticleStatusValue) => {
 		if (!article) return;
 		setServerError(null);
+		setFieldErrors({});
+		const parsed = articleFormSchema.safeParse({ ...values, status });
+		if (!parsed.success) {
+			const nextErrors: Record<string, string> = {};
+			for (const issue of parsed.error.issues) {
+				const key = String(issue.path[0] ?? 'form');
+				if (!nextErrors[key]) nextErrors[key] = issue.message;
+			}
+			setFieldErrors(nextErrors);
+			return;
+		}
+		const payload = buildArticlePayload(parsed.data);
 		try {
-			const saved = await updateMutation.mutateAsync({ id: article.id, body: { status } });
+			const saved = await updateMutation.mutateAsync({
+				id: article.id,
+				body: {
+					...payload,
+					status
+				}
+			});
 			invalidate();
 			onSaved(saved);
 		} catch (error) {

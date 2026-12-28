@@ -104,6 +104,14 @@ export function DataTable<TData extends RowData, TValue>({
 	const [sorting, setSorting] = React.useState<SortingState>([]);
 	const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
 	const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
+	const [clientPagination, setClientPagination] = React.useState({ pageIndex: 0, pageSize });
+	const [prevPageSize, setPrevPageSize] = React.useState(pageSize);
+
+	if (!manualPagination && pageSize !== prevPageSize) {
+		setPrevPageSize(pageSize);
+		setClientPagination((prev) => ({ ...prev, pageIndex: 0, pageSize }));
+	}
+
 	const isControlled = searchValue !== undefined;
 	const [internalFilter, setInternalFilter] = React.useState('');
 	const globalFilter = isControlled ? searchValue : internalFilter;
@@ -130,15 +138,17 @@ export function DataTable<TData extends RowData, TValue>({
 		pageCount: manualPagination ? pageCount : undefined,
 		manualPagination,
 		manualFiltering: manualPagination,
-		initialState: !manualPagination ? { pagination: { pageSize } } : undefined,
+		manualSorting: manualPagination,
+		enableSorting: !manualPagination,
 		getCoreRowModel: getCoreRowModel(),
 		getPaginationRowModel: !manualPagination ? getPaginationRowModel() : undefined,
-		getSortedRowModel: getSortedRowModel(),
+		getSortedRowModel: !manualPagination ? getSortedRowModel() : undefined,
 		getFilteredRowModel: getFilteredRowModel(),
 		globalFilterFn: searchableGlobalFilter,
 		onSortingChange: setSorting,
 		onColumnFiltersChange: setColumnFilters,
 		onColumnVisibilityChange: setColumnVisibility,
+		onPaginationChange: !manualPagination ? setClientPagination : undefined,
 		onGlobalFilterChange: (updater) => {
 			const next = typeof updater === 'function' ? updater(globalFilter) : updater;
 			setGlobalFilter(next);
@@ -148,9 +158,7 @@ export function DataTable<TData extends RowData, TValue>({
 			columnFilters,
 			columnVisibility,
 			globalFilter,
-			...(manualPagination && pageIndex !== undefined
-				? { pagination: { pageIndex, pageSize } }
-				: {})
+			pagination: manualPagination ? { pageIndex: pageIndex ?? 0, pageSize } : clientPagination
 		}
 	});
 

@@ -24,9 +24,7 @@ export const articleKeys = {
 	lists: () => [...articleKeys.all, 'list'] as const,
 	list: (params: ListArticlesParams) => [...articleKeys.lists(), params] as const,
 	details: () => [...articleKeys.all, 'detail'] as const,
-	detail: (id: string) => [...articleKeys.details(), id] as const,
-	articleCategories: () => [...articleKeys.all, 'article-categories'] as const,
-	activeTags: () => [...articleKeys.all, 'active-tags'] as const
+	detail: (id: string) => [...articleKeys.details(), id] as const
 };
 
 export class ArticleApiError extends Error {
@@ -110,38 +108,6 @@ export function getArticleQueryOptions(
 				})
 			);
 			return unwrapArticleResponse(res, 'Failed to load article.');
-		}
-	});
-}
-
-export function listActiveArticleCategoriesQueryOptions(
-	client: typeof defaultApiClient = defaultApiClient
-) {
-	return queryOptions({
-		queryKey: articleKeys.articleCategories(),
-		queryFn: async () => {
-			const res = await sendRequest(() =>
-				client.GET('/categories', {
-					params: {
-						query: { contentType: 'article', status: 'active' }
-					}
-				})
-			);
-			return unwrapArticleResponse(res, 'Failed to load article categories.');
-		}
-	});
-}
-
-export function listActiveTagsQueryOptions(client: typeof defaultApiClient = defaultApiClient) {
-	return queryOptions({
-		queryKey: articleKeys.activeTags(),
-		queryFn: async () => {
-			const res = await sendRequest(() =>
-				client.GET('/tags', {
-					params: { query: { status: 'active' } }
-				})
-			);
-			return unwrapArticleResponse(res, 'Failed to load tags.');
 		}
 	});
 }

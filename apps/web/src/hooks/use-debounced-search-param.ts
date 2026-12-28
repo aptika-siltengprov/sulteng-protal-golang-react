@@ -15,13 +15,17 @@ export function useDebouncedSearchParam<TSearch extends { search?: string; page?
 	}
 
 	React.useEffect(() => {
+		if (timerRef.current) {
+			clearTimeout(timerRef.current);
+			timerRef.current = null;
+		}
 		return () => {
 			if (timerRef.current) {
 				clearTimeout(timerRef.current);
 				timerRef.current = null;
 			}
 		};
-	}, []);
+	}, [searchValue]);
 
 	const handleChange: React.Dispatch<React.SetStateAction<string>> = React.useCallback(
 		(action) => {

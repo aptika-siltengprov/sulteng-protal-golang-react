@@ -37,6 +37,17 @@ export interface StaffManagementPageProps {
 	onSessionExpired?: () => void;
 }
 
+function StaffSkeletonRow() {
+	return (
+		<div className="flex items-center gap-3">
+			<Skeleton className="size-8 rounded-full" />
+			<Skeleton className="h-4 w-48" />
+			<Skeleton className="h-4 w-24" />
+			<Skeleton className="ml-auto h-4 w-20" />
+		</div>
+	);
+}
+
 export function StaffManagementPage({
 	currentStaff,
 	client = defaultApiClient,
@@ -230,12 +241,7 @@ export function StaffManagementPage({
 					<div className="border" aria-busy="true" aria-label="Loading staff members">
 						<div className="flex flex-col gap-3 p-4">
 							{Array.from({ length: 5 }).map((_, index) => (
-								<div key={index} className="flex items-center gap-3">
-									<Skeleton className="size-8 rounded-full" />
-									<Skeleton className="h-4 w-48" />
-									<Skeleton className="h-4 w-24" />
-									<Skeleton className="ml-auto h-4 w-20" />
-								</div>
+								<StaffSkeletonRow key={index} />
 							))}
 						</div>
 					</div>

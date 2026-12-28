@@ -1,4 +1,4 @@
-import { mutationOptions, queryOptions } from '@tanstack/react-query';
+import { mutationOptions, queryOptions, type QueryClient } from '@tanstack/react-query';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import { extractProblemMessage, type LoginInput, type ProblemDetailsLike } from './model';
@@ -9,6 +9,19 @@ export const authKeys = {
 	all: ['auth'] as const,
 	me: () => [...authKeys.all, 'me'] as const
 };
+
+export async function resetSessionCache(
+	queryClient: QueryClient,
+	staffMember: StaffMember | null
+): Promise<void> {
+	await queryClient.cancelQueries({
+		predicate: (query) => query.queryKey[0] !== authKeys.all[0]
+	});
+	queryClient.removeQueries({
+		predicate: (query) => query.queryKey[0] !== authKeys.all[0]
+	});
+	queryClient.setQueryData(authKeys.me(), staffMember);
+}
 
 export class AuthApiError extends Error {
 	status: number;

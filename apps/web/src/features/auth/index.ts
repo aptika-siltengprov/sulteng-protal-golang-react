@@ -44,6 +44,7 @@ export {
 	loginMutationOptions,
 	logoutMutationOptions,
 	meQueryOptions,
+	resetSessionCache,
 	type ChangePasswordInput,
 	type StaffMember
 } from './queries';

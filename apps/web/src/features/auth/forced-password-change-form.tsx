@@ -16,6 +16,7 @@ import {
 	changePasswordMutationOptions,
 	isTempPasswordExpiredError,
 	logoutMutationOptions,
+	resetSessionCache,
 	type StaffMember
 } from './queries';
 
@@ -55,9 +56,9 @@ export function ForcedPasswordChangeForm({
 			queryClient.setQueryData(authKeys.me(), updated);
 			onSuccess?.(updated);
 		},
-		onError: (error) => {
+		onError: async (error) => {
 			if (error instanceof AuthApiError && error.status === 401) {
-				queryClient.setQueryData(authKeys.me(), null);
+				await resetSessionCache(queryClient, null);
 				if (isTempPasswordExpiredError(error)) {
 					setExpiredFromServer(true);
 					return;
@@ -69,8 +70,8 @@ export function ForcedPasswordChangeForm({
 
 	const logoutMutation = useMutation({
 		...logoutMutationOptions(client),
-		onSuccess: () => {
-			queryClient.setQueryData(authKeys.me(), null);
+		onSuccess: async () => {
+			await resetSessionCache(queryClient, null);
 			onSignedOut?.();
 		}
 	});

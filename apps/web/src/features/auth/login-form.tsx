@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/common/forms';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 import { loginSchema } from './model';
-import { authKeys, loginMutationOptions, type StaffMember } from './queries';
+import { loginMutationOptions, resetSessionCache, type StaffMember } from './queries';
 
 export interface LoginFormProps {
 	client?: typeof defaultApiClient;
@@ -28,8 +28,8 @@ export function LoginForm({ client = defaultApiClient, onSuccess }: LoginFormPro
 
 	const loginMutation = useMutation({
 		...loginMutationOptions(client),
-		onSuccess: (staff) => {
-			queryClient.setQueryData(authKeys.me(), staff);
+		onSuccess: async (staff) => {
+			await resetSessionCache(queryClient, staff);
 			onSuccess?.(staff);
 		}
 	});

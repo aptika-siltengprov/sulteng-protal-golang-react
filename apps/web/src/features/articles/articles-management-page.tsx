@@ -7,6 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { canManageArticles, type StaffMember } from '@/features/auth';
+import { TaxonomyApiError, listCategoriesQueryOptions } from '@/features/taxonomy';
 import { useDebouncedSearchParam } from '@/hooks/use-debounced-search-param';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 import { PAGE_SIZE_OPTIONS } from '@/lib/search-params';
@@ -17,7 +18,6 @@ import {
 	ArticleApiError,
 	archiveArticleMutationOptions,
 	articleKeys,
-	listActiveArticleCategoriesQueryOptions,
 	listArticlesQueryOptions,
 	restoreArticleMutationOptions,
 	updateArticleMutationOptions,
@@ -93,9 +93,23 @@ export function ArticlesManagementPage({
 		}
 	});
 
+	const categoriesBaseOptions = listCategoriesQueryOptions(
+		{ contentType: 'article', status: 'active' },
+		client
+	);
 	const categoriesQuery = useQuery({
-		...listActiveArticleCategoriesQueryOptions(client),
-		enabled: allowed
+		...categoriesBaseOptions,
+		enabled: allowed,
+		queryFn: async (ctx) => {
+			try {
+				return await categoriesBaseOptions.queryFn!(ctx);
+			} catch (err) {
+				if (err instanceof TaxonomyApiError && err.status === 401) {
+					onSessionExpired?.();
+				}
+				throw err;
+			}
+		}
 	});
 
 	const updateMutation = useMutation(updateArticleMutationOptions(client));
@@ -200,6 +214,8 @@ export function ArticlesManagementPage({
 	};
 
 	const categories = categoriesQuery.data?.items ?? [];
+	const categoriesErrorStatus =
+		categoriesQuery.error instanceof TaxonomyApiError ? categoriesQuery.error.status : 0;
 	const items = articlesQuery.data?.items ?? [];
 	const totalItems = articlesQuery.data?.totalItems ?? 0;
 	const totalPages = articlesQuery.data?.totalPages ?? 0;
@@ -218,6 +234,25 @@ export function ArticlesManagementPage({
 					<RiErrorWarningLine />
 					<AlertTitle>Unable to update article</AlertTitle>
 					<AlertDescription>{actionError}</AlertDescription>
+				</Alert>
+			) : null}
+
+			{categoriesQuery.isError ? (
+				<Alert variant="destructive">
+					<RiErrorWarningLine />
+					<AlertTitle>
+						{categoriesErrorStatus === 403
+							? 'Category filters unavailable'
+							: 'Unable to load category filters'}
+					</AlertTitle>
+					<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+						<span>{categoriesQuery.error.message}</span>
+						{categoriesErrorStatus !== 401 && categoriesErrorStatus !== 403 ? (
+							<Button variant="outline" size="sm" onClick={() => void categoriesQuery.refetch()}>
+								Retry
+							</Button>
+						) : null}
+					</AlertDescription>
 				</Alert>
 			) : null}
 

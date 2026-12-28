@@ -1,11 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { authKeys, canManageArticles } from '@/features/auth';
-import {
-	ArticleFormPage,
-	getArticleQueryOptions,
-	listActiveArticleCategoriesQueryOptions,
-	listActiveTagsQueryOptions
-} from '@/features/articles';
+import { canManageArticles, resetSessionCache } from '@/features/auth';
+import { ArticleFormPage, getArticleQueryOptions } from '@/features/articles';
+import { listCategoriesQueryOptions, listTagsQueryOptions } from '@/features/taxonomy';
 
 export const Route = createFileRoute('/admin/articles/$articleId')({
 	ssr: false,
@@ -24,9 +20,14 @@ export const Route = createFileRoute('/admin/articles/$articleId')({
 					getArticleQueryOptions(params.articleId, context.apiClient)
 				),
 				context.queryClient.ensureQueryData(
-					listActiveArticleCategoriesQueryOptions(context.apiClient)
+					listCategoriesQueryOptions(
+						{ contentType: 'article', status: 'active' },
+						context.apiClient
+					)
 				),
-				context.queryClient.ensureQueryData(listActiveTagsQueryOptions(context.apiClient))
+				context.queryClient.ensureQueryData(
+					listTagsQueryOptions({ status: 'active' }, context.apiClient)
+				)
 			]);
 			return { breadcrumbLabel: article.title, headerTitle: article.title };
 		} catch {
@@ -49,7 +50,7 @@ function EditArticleRoute() {
 			onBack={() => void navigate({ to: '/admin/articles' })}
 			onSaved={() => void navigate({ to: '/admin/articles' })}
 			onSessionExpired={() => {
-				queryClient.setQueryData(authKeys.me(), null);
+				void resetSessionCache(queryClient, null);
 				void navigate({
 					to: '/login',
 					search: { redirect: `/admin/articles/${articleId}` }

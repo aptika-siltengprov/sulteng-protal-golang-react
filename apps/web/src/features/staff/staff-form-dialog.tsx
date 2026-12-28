@@ -1,5 +1,5 @@
 import { RiErrorWarningLine } from '@remixicon/react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { FormField } from '@/components/common/forms';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -12,7 +12,12 @@ import {
 	DialogHeader,
 	DialogTitle
 } from '@/components/ui/dialog';
-import { PasswordFields, validateNewPassword, validatePasswordConfirmation } from '@/features/auth';
+import {
+	PasswordFields,
+	authKeys,
+	validateNewPassword,
+	validatePasswordConfirmation
+} from '@/features/auth';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 import { ROLE_LABELS, STAFF_ROLES, staffProfileSchema } from './model';
 import {
@@ -63,6 +68,7 @@ export function StaffFormDialog({
 	const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 	const [serverError, setServerError] = useState<string | null>(null);
 
+	const queryClient = useQueryClient();
 	const createMutation = useMutation(createStaffMemberMutationOptions(client));
 	const updateMutation = useMutation(updateStaffMemberMutationOptions(client));
 	const isPending = createMutation.isPending || updateMutation.isPending;
@@ -129,7 +135,16 @@ export function StaffFormDialog({
 					}
 				}
 				if (Object.keys(patch).length > 0) {
-					await updateMutation.mutateAsync({ id: staff.id, body: patch });
+					const updated = await updateMutation.mutateAsync({ id: staff.id, body: patch });
+					if (isSelf) {
+						if (patch.email !== undefined) {
+							onOpenChange(false);
+							onSessionExpired?.();
+							return;
+						}
+						queryClient.setQueryData(authKeys.me(), updated);
+						void queryClient.invalidateQueries({ queryKey: authKeys.me() });
+					}
 					onSaved();
 				}
 			} else {

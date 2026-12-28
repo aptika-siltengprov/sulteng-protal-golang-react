@@ -9,6 +9,7 @@ export {
 	TAG_STATUS_FILTER_LABELS,
 	TAG_STATUS_LABELS,
 	categoryFormSchema,
+	mergeTaxonomyOptions,
 	tagFormSchema,
 	type CategoryDirectorySearch,
 	type CategoryFormInput,
@@ -17,7 +18,9 @@ export {
 	type TagDirectorySearch,
 	type TagFormInput,
 	type TagStatusFilterValue,
-	type TaxonomyActionKind
+	type TaxonomyActionKind,
+	type TaxonomyOption,
+	type TaxonomyOptionSource
 } from './model';
 export {
 	TaxonomyApiError,

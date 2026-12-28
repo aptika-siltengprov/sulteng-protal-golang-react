@@ -68,7 +68,7 @@ const ACTION_COPY: Record<
 	restore: {
 		title: (name) => `Restore ${name}?`,
 		description:
-			'This returns the Staff Member to the Users tab in the Disabled state with their previous Roles. An administrator must reset their password before enabling access.',
+			'This returns the Staff Member to the Disabled status with their previous Roles. An administrator must reset their password before enabling access.',
 		confirmLabel: 'Restore',
 		pendingLabel: 'Restoring...',
 		destructive: false

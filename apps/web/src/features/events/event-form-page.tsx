@@ -17,6 +17,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { canManageEvents, type StaffMember } from '@/features/auth';
+import {
+	TaxonomyApiError,
+	listCategoriesQueryOptions,
+	listTagsQueryOptions,
+	mergeTaxonomyOptions,
+	type TaxonomyOptionSource
+} from '@/features/taxonomy';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 import {
 	DEFAULT_TIMEZONE,
@@ -38,8 +45,6 @@ import {
 	createEventMutationOptions,
 	eventKeys,
 	getEventQueryOptions,
-	listActiveEventCategoriesQueryOptions,
-	listActiveTagsQueryOptions,
 	restoreEventMutationOptions,
 	updateEventMutationOptions,
 	type PortalEvent
@@ -54,38 +59,17 @@ export interface EventFormPageProps {
 	onSessionExpired?: () => void;
 }
 
-interface TaxonomyOption {
-	id: string;
-	name: string;
-	archived: boolean;
-}
-
-function mergeTaxonomyOptions(
-	active: Array<{ id: string; name: string; status: 'active' | 'archived' }>,
-	attached: Array<{ id: string; name: string; status: 'active' | 'archived' }>
-): TaxonomyOption[] {
-	const map = new Map<string, TaxonomyOption>();
-	for (const item of active) {
-		map.set(item.id, { id: item.id, name: item.name, archived: item.status === 'archived' });
-	}
-	for (const item of attached) {
-		if (!map.has(item.id)) {
-			map.set(item.id, { id: item.id, name: item.name, archived: item.status === 'archived' });
-		}
-	}
-	return Array.from(map.values());
-}
-
 function buildInitialValues(event?: PortalEvent): EventFormInput {
+	const timezone = event?.timezone ?? DEFAULT_TIMEZONE;
 	return {
 		title: event?.title ?? '',
 		slug: event?.slug ?? '',
 		summary: event?.summary ?? '',
 		description: event?.description ?? '',
-		startsAt: toDateTimeLocalValue(event?.startsAt),
-		endsAt: toDateTimeLocalValue(event?.endsAt),
+		startsAt: toDateTimeLocalValue(event?.startsAt, timezone),
+		endsAt: toDateTimeLocalValue(event?.endsAt, timezone),
 		isAllDay: event?.isAllDay ?? false,
-		timezone: event?.timezone ?? DEFAULT_TIMEZONE,
+		timezone,
 		attendanceMode: event?.attendanceMode ?? 'in_person',
 		venueName: event?.venueName ?? '',
 		venueAddress: event?.venueAddress ?? '',
@@ -161,13 +145,38 @@ export function EventFormPage({
 			}
 		}
 	});
+	const categoriesBaseOptions = listCategoriesQueryOptions(
+		{ contentType: 'event', status: 'active' },
+		client
+	);
 	const categoriesQuery = useQuery({
-		...listActiveEventCategoriesQueryOptions(client),
-		enabled: allowed
+		...categoriesBaseOptions,
+		enabled: allowed,
+		queryFn: async (ctx) => {
+			try {
+				return await categoriesBaseOptions.queryFn!(ctx);
+			} catch (err) {
+				if (err instanceof TaxonomyApiError && err.status === 401) {
+					onSessionExpired?.();
+				}
+				throw err;
+			}
+		}
 	});
+	const tagsBaseOptions = listTagsQueryOptions({ status: 'active' }, client);
 	const tagsQuery = useQuery({
-		...listActiveTagsQueryOptions(client),
-		enabled: allowed
+		...tagsBaseOptions,
+		enabled: allowed,
+		queryFn: async (ctx) => {
+			try {
+				return await tagsBaseOptions.queryFn!(ctx);
+			} catch (err) {
+				if (err instanceof TaxonomyApiError && err.status === 401) {
+					onSessionExpired?.();
+				}
+				throw err;
+			}
+		}
 	});
 
 	if (!allowed) {
@@ -209,24 +218,62 @@ export function EventFormPage({
 		);
 	}
 
+	const categoriesErrorStatus =
+		categoriesQuery.error instanceof TaxonomyApiError ? categoriesQuery.error.status : 0;
+	const tagsErrorStatus = tagsQuery.error instanceof TaxonomyApiError ? tagsQuery.error.status : 0;
+
 	return (
-		<EventFormInner
-			key={eventQuery.data ? `${eventQuery.data.id}:${eventQuery.data.updatedAt}` : 'new'}
-			initialEvent={eventQuery.data}
-			categories={categoriesQuery.data?.items ?? []}
-			tags={tagsQuery.data?.items ?? []}
-			client={client}
-			onBack={onBack}
-			onSaved={onSaved}
-			onSessionExpired={onSessionExpired}
-		/>
+		<>
+			{categoriesQuery.isError ? (
+				<Alert variant="destructive">
+					<RiErrorWarningLine className="size-4" />
+					<AlertTitle>
+						{categoriesErrorStatus === 403 ? 'Categories unavailable' : 'Unable to load categories'}
+					</AlertTitle>
+					<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+						<span>{categoriesQuery.error.message}</span>
+						{categoriesErrorStatus !== 401 && categoriesErrorStatus !== 403 ? (
+							<Button variant="outline" size="sm" onClick={() => void categoriesQuery.refetch()}>
+								Retry
+							</Button>
+						) : null}
+					</AlertDescription>
+				</Alert>
+			) : null}
+			{tagsQuery.isError ? (
+				<Alert variant="destructive">
+					<RiErrorWarningLine className="size-4" />
+					<AlertTitle>
+						{tagsErrorStatus === 403 ? 'Tags unavailable' : 'Unable to load tags'}
+					</AlertTitle>
+					<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+						<span>{tagsQuery.error.message}</span>
+						{tagsErrorStatus !== 401 && tagsErrorStatus !== 403 ? (
+							<Button variant="outline" size="sm" onClick={() => void tagsQuery.refetch()}>
+								Retry
+							</Button>
+						) : null}
+					</AlertDescription>
+				</Alert>
+			) : null}
+			<EventFormInner
+				key={isEdit && eventQuery.data ? eventQuery.data.id : 'new'}
+				initialEvent={eventQuery.data}
+				categories={categoriesQuery.data?.items ?? []}
+				tags={tagsQuery.data?.items ?? []}
+				client={client}
+				onBack={onBack}
+				onSaved={onSaved}
+				onSessionExpired={onSessionExpired}
+			/>
+		</>
 	);
 }
 
 interface EventFormInnerProps {
 	initialEvent?: PortalEvent;
-	categories: Array<{ id: string; name: string; status: 'active' | 'archived' }>;
-	tags: Array<{ id: string; name: string; status: 'active' | 'archived' }>;
+	categories: TaxonomyOptionSource[];
+	tags: TaxonomyOptionSource[];
 	client: typeof defaultApiClient;
 	onBack: () => void;
 	onSaved: (event: PortalEvent) => void;
@@ -296,16 +343,33 @@ function EventFormInner({
 	async function handleLifecycleStatus(nextStatus: EventStatusValue) {
 		if (!initialEvent) return;
 		setServerError(null);
+		setFieldErrors({});
+		const parsed = eventFormSchema.safeParse({ ...values, status: nextStatus });
+		if (!parsed.success) {
+			const errors: Record<string, string> = {};
+			for (const issue of parsed.error.issues) {
+				const key = String(issue.path[0] ?? 'form');
+				if (!errors[key]) errors[key] = issue.message;
+			}
+			setFieldErrors(errors);
+			return;
+		}
+		const data = parsed.data;
+		const startsAtIso = fromDateTimeLocalValue(data.startsAt, data.timezone);
+		const endsAtIso = data.endsAt ? fromDateTimeLocalValue(data.endsAt, data.timezone) : null;
+		const basePayload = buildBaseEventPayload(data, startsAtIso, endsAtIso);
 		try {
-			await updateMutation.mutateAsync({
+			const saved = await updateMutation.mutateAsync({
 				id: initialEvent.id,
 				body: {
+					...basePayload,
+					slug: data.slug || undefined,
 					status: nextStatus,
-					...(nextStatus === 'cancelled'
-						? { cancellationReason: values.cancellationReason || null }
-						: {})
+					cancellationReason:
+						nextStatus === 'cancelled' ? data.cancellationReason || null : undefined
 				}
 			});
+			setValues((prev) => ({ ...prev, status: saved.status }));
 			void queryClient.invalidateQueries({ queryKey: eventKeys.all });
 		} catch (error) {
 			handleMutationError(error);
@@ -342,8 +406,8 @@ function EventFormInner({
 		}
 		setFieldErrors({});
 		const data = parsed.data;
-		const startsAtIso = fromDateTimeLocalValue(data.startsAt);
-		const endsAtIso = data.endsAt ? fromDateTimeLocalValue(data.endsAt) : null;
+		const startsAtIso = fromDateTimeLocalValue(data.startsAt, data.timezone);
+		const endsAtIso = data.endsAt ? fromDateTimeLocalValue(data.endsAt, data.timezone) : null;
 		const basePayload = buildBaseEventPayload(data, startsAtIso, endsAtIso);
 
 		try {

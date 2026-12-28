@@ -7,10 +7,9 @@ import {
 	RiRestartLine
 } from '@remixicon/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { format } from 'date-fns';
 import { TableActions, type TableAction } from '@/components/common/table-actions';
 import { Badge } from '@/components/ui/badge';
-import { EVENT_ATTENDANCE_MODE_LABELS, EVENT_STATUS_LABELS } from './model';
+import { EVENT_ATTENDANCE_MODE_LABELS, EVENT_STATUS_LABELS, formatEventSchedule } from './model';
 import type { PortalEvent } from './queries';
 
 export interface EventColumnHandlers {
@@ -54,10 +53,7 @@ export function getEventColumns(handlers: EventColumnHandlers): ColumnDef<Portal
 			header: 'Schedule',
 			cell: ({ row }) => {
 				const event = row.original;
-				const date = new Date(event.startsAt);
-				const label = Number.isNaN(date.getTime())
-					? event.startsAt
-					: format(date, event.isAllDay ? 'MMM d, yyyy' : 'MMM d, yyyy HH:mm');
+				const label = formatEventSchedule(event.startsAt, event.timezone, event.isAllDay);
 				return (
 					<div className="whitespace-nowrap">
 						<div>{label}</div>
