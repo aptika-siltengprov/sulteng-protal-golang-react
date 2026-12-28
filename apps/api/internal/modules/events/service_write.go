@@ -2,10 +2,24 @@ package events
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"time"
+
+	"gov-portal/api/internal/platform/richtext"
 )
+
+func sanitizeEventDescription(raw *string) (*string, error) {
+	cleaned, err := richtext.Sanitize(raw)
+	if err != nil {
+		if errors.Is(err, richtext.ErrTooLarge) {
+			return nil, ValidationError{Detail: "description must not exceed 256 KB."}
+		}
+		return nil, err
+	}
+	return cleaned, nil
+}
 
 func (s *Service) Create(ctx context.Context, input CreateInput) (Event, error) {
 	title := strings.TrimSpace(input.Title)
@@ -56,11 +70,16 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (Event, error) 
 		endsAt = &t
 	}
 
+	description, err := sanitizeEventDescription(input.Description)
+	if err != nil {
+		return Event{}, err
+	}
+
 	ev := Event{
 		Title:           title,
 		Slug:            slug,
 		Summary:         trimOptionalString(input.Summary),
-		Description:     trimOptionalString(input.Description),
+		Description:     description,
 		StartsAt:        startsAt,
 		EndsAt:          endsAt,
 		IsAllDay:        input.IsAllDay,
@@ -150,7 +169,10 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) (Event, error) 
 		patch.Summary = OptionalString{Set: true, Value: v}
 	}
 	if input.Description.Set {
-		v := trimOptionalString(input.Description.Value)
+		v, err := sanitizeEventDescription(input.Description.Value)
+		if err != nil {
+			return Event{}, err
+		}
 		ev.Description = v
 		patch.Description = OptionalString{Set: true, Value: v}
 	}

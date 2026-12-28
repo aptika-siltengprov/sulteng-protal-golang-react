@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { RICH_TEXT_MAX_BYTES, getUtf8ByteLength } from '@/components/common/rich-text/utils';
 
 export const DEFAULT_PAGE = 1;
 export const DEFAULT_PAGE_SIZE = 10;
@@ -73,6 +74,13 @@ export const eventFormSchema = z
 	})
 	.superRefine((values, ctx) => {
 		const start = Date.parse(values.startsAt);
+		if (getUtf8ByteLength(values.description) > RICH_TEXT_MAX_BYTES) {
+			ctx.addIssue({
+				code: 'custom',
+				path: ['description'],
+				message: 'Description must not exceed 256 KB.'
+			});
+		}
 		if (Number.isNaN(start)) {
 			ctx.addIssue({
 				code: 'custom',

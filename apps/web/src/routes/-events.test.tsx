@@ -366,11 +366,17 @@ describe('Events management table and forms', () => {
 
 		renderEventsApp('/admin/events/new', fetchMock);
 		await user.type(await screen.findByLabelText('Title'), 'New Briefing');
+		const descEditor = screen.getByRole('textbox', { name: 'Description' });
+		await user.click(descEditor);
+		await user.paste('Full agenda details.');
 		await user.type(screen.getByLabelText('Starts at'), '2027-06-01T09:00');
 		await user.click(screen.getByRole('button', { name: /create event/i }));
 
 		await waitFor(() => expect(postBody).not.toBeNull());
 		expect((postBody as Record<string, unknown> | null)?.title).toBe('New Briefing');
+		expect((postBody as Record<string, unknown> | null)?.description).toBe(
+			'<p>Full agenda details.</p>'
+		);
 		expect(await screen.findByDisplayValue('New Briefing')).toBeInTheDocument();
 	});
 

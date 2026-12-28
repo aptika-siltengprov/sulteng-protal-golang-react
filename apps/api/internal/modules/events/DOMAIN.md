@@ -22,6 +22,9 @@ Managing Categories and Tags (Taxonomy) or Staff Member Roles (Staff).
 - Cancelled Events remain public unless archived.\
   Why: People planning to attend still need the cancellation notice.\
   Test: `TestEventsLifecycleAndArchive`
+- Event descriptions are limited to 256 KB raw UTF-8 bytes and sanitized server-side against a strict allowlist; empty markup normalizes to `null`.\
+  Why: Protects public pages from XSS and keeps markup consistent with the editorial toolbar.\
+  Test: `TestEventsRichTextSanitization`
 - Keep existing archived Categories and Tags, but reject new assignments to them.\
   Why: Past classifications remain intact when an Event is edited.\
   Test: `TestEventsTaxonomyRulesAndUsageCounts`

@@ -19,9 +19,12 @@ Managing Categories and Tags (Taxonomy) or Staff Member Roles (Staff).
 - Only administrators and editors can manage Articles.\
   Why: Editorial access depends on Role, regardless of who wrote the Article.\
   Test: `TestArticlesRBAC`
-- A Published Article must have a nonblank body, even after an edit.\
-  Why: Readers should never open an empty Article.\
-  Test: `TestArticlesLifecycleAndValidation`
+- A Published Article must have visible text in its body after HTML sanitization, even after an edit.\
+  Why: Readers should never open an empty Article, and empty markup like `<p><br></p>` must not bypass validation.\
+  Test: `TestArticlesLifecycleAndValidation`, `TestArticlesRichTextSanitization`
+- Article bodies are limited to 256 KB raw UTF-8 bytes and sanitized server-side against a strict allowlist; empty markup normalizes to `null`.\
+  Why: Protects public pages from XSS and keeps markup consistent with the editorial toolbar.\
+  Test: `TestArticlesRichTextSanitization`
 - Archiving hides an Article but preserves its status. Restore it before changing status.\
   Why: Restoring a Published Article makes it public again immediately.\
   Test: `TestArticlesLifecycleAndValidation`

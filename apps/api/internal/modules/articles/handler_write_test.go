@@ -3,12 +3,14 @@ package articles_test
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"gov-portal/api/internal/gen/openapi"
+	"gov-portal/api/internal/platform/richtext"
 )
 
 func TestArticlesRBAC(t *testing.T) {
@@ -274,4 +276,77 @@ func TestArticlesTaxonomyAndCombinedUsage(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &adminList))
 	require.Len(t, adminList.Items, 1)
 	assert.Equal(t, createdArticle.Id, adminList.Items[0].Id)
+}
+
+func TestArticlesRichTextSanitization(t *testing.T) {
+	env := setupArticlesTestServer(t)
+	edCookie, _ := env.loginAsRole("ed-rich@gov.local", "editor")
+
+	// Empty HTML body allowed for draft and normalized to null.
+	rec := doJSON(env.router, http.MethodPost, "/api/v1/articles", map[string]any{
+		"title": "Draft Empty HTML",
+		"body":  "<p></p><p>&nbsp;</p>",
+	}, edCookie)
+	require.Equal(t, http.StatusCreated, rec.Code)
+	var draft openapi.Article
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &draft))
+	assert.Nil(t, draft.Body)
+
+	// Publishing with empty HTML fails with 422.
+	rec = doJSON(env.router, http.MethodPatch, "/api/v1/articles/"+draft.Id.String(), map[string]any{
+		"body":   "<p><br></p><p>&nbsp;</p>",
+		"status": "published",
+	}, edCookie)
+	assert.Equal(t, http.StatusUnprocessableEntity, rec.Code)
+
+	// Publishing with markup that strips to empty text fails with 422.
+	rec = doJSON(env.router, http.MethodPost, "/api/v1/articles", map[string]any{
+		"title":  "Script Only Publish",
+		"body":   "<script>alert(1)</script><img src='https://example.com/x.png'/>",
+		"status": "published",
+	}, edCookie)
+	assert.Equal(t, http.StatusUnprocessableEntity, rec.Code)
+
+	// Pre-sanitization size cap > 256 KB returns 422.
+	oversized := "<p>" + strings.Repeat("x", richtext.MaxBytes) + "</p>"
+	rec = doJSON(env.router, http.MethodPost, "/api/v1/articles", map[string]any{
+		"title": "Oversized Body",
+		"body":  oversized,
+	}, edCookie)
+	assert.Equal(t, http.StatusUnprocessableEntity, rec.Code)
+
+	// Create sanitizes disallowed markup and enforces safe link attributes.
+	dirty := `<h1>Bad H1</h1><h2>Good H2</h2><p style="color:red" onclick="evil()">Read <a href="https://example.go.id">more</a> or <a href="mailto:hi@example.go.id">email</a>.</p><script>alert(1)</script><iframe src="https://evil.example"></iframe>`
+	rec = doJSON(env.router, http.MethodPost, "/api/v1/articles", map[string]any{
+		"title":  "Sanitized Article",
+		"body":   dirty,
+		"status": "published",
+	}, edCookie)
+	require.Equal(t, http.StatusCreated, rec.Code)
+	var sanitized openapi.Article
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &sanitized))
+	require.NotNil(t, sanitized.Body)
+	assert.NotContains(t, *sanitized.Body, "<h1")
+	assert.NotContains(t, *sanitized.Body, "<script")
+	assert.NotContains(t, *sanitized.Body, "<iframe")
+	assert.NotContains(t, *sanitized.Body, "onclick")
+	assert.NotContains(t, *sanitized.Body, "style=")
+	assert.Contains(t, *sanitized.Body, "<h2>Good H2</h2>")
+	assert.Contains(t, *sanitized.Body, `<a href="https://example.go.id" rel="noopener noreferrer" target="_blank">more</a>`)
+	assert.Contains(t, *sanitized.Body, `<a href="mailto:hi@example.go.id" rel="noopener noreferrer">email</a>`)
+
+	// Update also sanitizes and rejects oversized payloads.
+	rec = doJSON(env.router, http.MethodPatch, "/api/v1/articles/"+sanitized.Id.String(), map[string]any{
+		"body": oversized,
+	}, edCookie)
+	assert.Equal(t, http.StatusUnprocessableEntity, rec.Code)
+
+	rec = doJSON(env.router, http.MethodPatch, "/api/v1/articles/"+sanitized.Id.String(), map[string]any{
+		"body": `<p><a href="javascript:alert(1)">Unsafe</a> <strong>Updated</strong></p>`,
+	}, edCookie)
+	require.Equal(t, http.StatusOK, rec.Code)
+	var updated openapi.Article
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &updated))
+	require.NotNil(t, updated.Body)
+	assert.Equal(t, `<p>Unsafe <strong>Updated</strong></p>`, *updated.Body)
 }

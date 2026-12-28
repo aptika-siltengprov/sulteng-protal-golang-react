@@ -2561,6 +2561,7 @@ components:
         description:
           type: string
           nullable: true
+          description: Server-sanitized HTML content (strict allowlist). Empty markup is normalized to null.
         startsAt:
           type: string
           format: date-time
@@ -2678,6 +2679,7 @@ components:
         description:
           type: string
           nullable: true
+          description: Rich text HTML content (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null.
         startsAt:
           type: string
           format: date-time
@@ -2757,6 +2759,7 @@ components:
         description:
           type: string
           nullable: true
+          description: Rich text HTML content (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null.
           x-go-type: jsonfield.NullableString
           x-go-type-import:
             path: gov-portal/api/internal/platform/jsonfield
@@ -2929,6 +2932,7 @@ components:
         body:
           type: string
           nullable: true
+          description: Server-sanitized HTML content (strict allowlist). Empty markup is normalized to null.
         coverImageUrl:
           type: string
           nullable: true
@@ -3007,6 +3011,7 @@ components:
         body:
           type: string
           nullable: true
+          description: Rich text HTML content (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null. Required to contain visible text when publishing.
         coverImageUrl:
           type: string
           nullable: true
@@ -3052,6 +3057,7 @@ components:
         body:
           type: string
           nullable: true
+          description: Rich text HTML content (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null. Required to contain visible text when publishing.
           x-go-type: jsonfield.NullableString
           x-go-type-import:
             path: gov-portal/api/internal/platform/jsonfield

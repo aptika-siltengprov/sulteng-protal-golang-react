@@ -286,10 +286,17 @@ describe('Articles management workflows', () => {
 		await router.load();
 
 		await user.type(await screen.findByLabelText('Title'), 'Artikel Baru');
+		const bodyEditor = screen.getByRole('textbox', { name: 'Body' });
+		await user.click(bodyEditor);
+		await user.paste('Isi artikel baru.');
 		await user.click(screen.getByRole('button', { name: 'Create article' }));
 
 		await waitFor(() => expect(createPayload).not.toBeNull());
-		expect(createPayload).toMatchObject({ title: 'Artikel Baru', status: 'draft' });
+		expect(createPayload).toMatchObject({
+			title: 'Artikel Baru',
+			status: 'draft',
+			body: '<p>Isi artikel baru.</p>'
+		});
 	});
 
 	it('shows server error message when create fails', async () => {

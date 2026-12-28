@@ -3,6 +3,7 @@ package events_test
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -10,6 +11,7 @@ import (
 
 	"gov-portal/api/internal/gen/openapi"
 	"gov-portal/api/internal/platform/httpserver"
+	"gov-portal/api/internal/platform/richtext"
 )
 
 func TestEventsAuthAndRBAC(t *testing.T) {
@@ -352,4 +354,61 @@ func TestEventsTaxonomyRulesAndUsageCounts(t *testing.T) {
 	assert.Equal(t, openapi.CategoryStatusArchived, updated.Category.Status)
 	require.Len(t, updated.Tags, 1)
 	assert.Equal(t, openapi.CategoryStatusArchived, updated.Tags[0].Status)
+}
+
+func TestEventsRichTextSanitization(t *testing.T) {
+	env := setupEventsTestServer(t)
+	edCookie, _ := env.loginAsRole("ed-rich@events.test", "editor")
+
+	// Empty HTML description normalizes to null on create.
+	rec := doJSON(env.router, http.MethodPost, "/api/v1/events", map[string]any{
+		"title":       "Empty Desc Event",
+		"startsAt":    "2027-05-01T02:00:00Z",
+		"description": "<p></p><p>&nbsp;</p>",
+	}, edCookie)
+	require.Equal(t, http.StatusCreated, rec.Code)
+	var created openapi.Event
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &created))
+	assert.Nil(t, created.Description)
+
+	// Pre-sanitization size cap > 256 KB returns 422.
+	oversized := "<p>" + strings.Repeat("y", richtext.MaxBytes) + "</p>"
+	rec = doJSON(env.router, http.MethodPost, "/api/v1/events", map[string]any{
+		"title":       "Oversized Event",
+		"startsAt":    "2027-05-02T02:00:00Z",
+		"description": oversized,
+	}, edCookie)
+	assert.Equal(t, http.StatusUnprocessableEntity, rec.Code)
+
+	// Create sanitizes disallowed markup and enforces safe link attributes.
+	dirty := `<h1>Event H1</h1><h3>Agenda</h3><p onclick="evil()">Visit <a href="https://example.go.id/event">site</a></p><script>alert(1)</script><img src="https://example.com/x.png"/>`
+	rec = doJSON(env.router, http.MethodPost, "/api/v1/events", map[string]any{
+		"title":       "Sanitized Event",
+		"startsAt":    "2027-05-03T02:00:00Z",
+		"description": dirty,
+	}, edCookie)
+	require.Equal(t, http.StatusCreated, rec.Code)
+	var sanitized openapi.Event
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &sanitized))
+	require.NotNil(t, sanitized.Description)
+	assert.NotContains(t, *sanitized.Description, "<h1")
+	assert.NotContains(t, *sanitized.Description, "<script")
+	assert.NotContains(t, *sanitized.Description, "<img")
+	assert.NotContains(t, *sanitized.Description, "onclick")
+	assert.Contains(t, *sanitized.Description, "<h3>Agenda</h3>")
+	assert.Contains(t, *sanitized.Description, `<a href="https://example.go.id/event" rel="noopener noreferrer" target="_blank">site</a>`)
+
+	// Update normalizes empty HTML to null and rejects oversized payloads.
+	rec = doJSON(env.router, http.MethodPatch, "/api/v1/events/"+sanitized.Id.String(), map[string]any{
+		"description": oversized,
+	}, edCookie)
+	assert.Equal(t, http.StatusUnprocessableEntity, rec.Code)
+
+	rec = doJSON(env.router, http.MethodPatch, "/api/v1/events/"+sanitized.Id.String(), map[string]any{
+		"description": "<p><br></p>",
+	}, edCookie)
+	require.Equal(t, http.StatusOK, rec.Code)
+	var cleared openapi.Event
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &cleared))
+	assert.Nil(t, cleared.Description)
 }

@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import {
+	RICH_TEXT_MAX_BYTES,
+	getUtf8ByteLength,
+	hasVisibleText
+} from '@/components/common/rich-text/utils';
 
 export const DEFAULT_PAGE = 1;
 export const DEFAULT_PAGE_SIZE = 10;
@@ -48,7 +53,13 @@ export const articleFormSchema = z
 		status: z.enum(ARTICLE_STATUSES)
 	})
 	.superRefine((values, ctx) => {
-		if (values.status === 'published' && values.body === '') {
+		if (getUtf8ByteLength(values.body) > RICH_TEXT_MAX_BYTES) {
+			ctx.addIssue({
+				code: 'custom',
+				path: ['body'],
+				message: 'Body must not exceed 256 KB.'
+			});
+		} else if (values.status === 'published' && !hasVisibleText(values.body)) {
 			ctx.addIssue({
 				code: 'custom',
 				path: ['body'],

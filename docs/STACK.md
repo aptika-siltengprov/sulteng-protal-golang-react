@@ -23,6 +23,7 @@ This document records the active **Beta** stack scaffolded in this repository an
 | Styling & UI | Tailwind CSS 4 + `shadcn/ui` | Remix Icon (`@remixicon/react`) |
 | Server State / Queries | TanStack Query v5 + `@tanstack/react-router-ssr-query` | Automatic SSR dehydration/hydration |
 | Validation / Dates | Zod + `date-fns` | Shared client/server validation & formatting |
+| Rich Text | `@tiptap/react` (FE) + `bluemonday` (BE) | SSR-safe editor (`RichTextEditor` / `RichTextViewer`) + strict server-side HTML allowlist (`internal/platform/richtext`) |
 | API Client (FE) | `openapi-fetch` + `openapi-react-query` + `openapi-typescript` | Same-origin `/api/*` via Vite dev proxy |
 | Backend Tests & Lint | `testing`, `testify`, `httptest`, `-race`, `golangci-lint` | Pinned in repo-local `.bin/` via `make tools` |
 | Frontend Tests & Lint | Vitest, Testing Library (`@testing-library/react`), `tsc --noEmit`, ESLint, Prettier | Run via `pnpm --filter web ...` |
@@ -38,7 +39,7 @@ This document records the active **Beta** stack scaffolded in this repository an
 | Background Jobs | River | When introducing async jobs or scheduled publishing |
 | Distributed Cache | Redis / Valkey + SSR response caching | When traffic justifies shared caching |
 | Search Engine | PostgreSQL FTS + `pg_trgm` (later Meilisearch if needed) | First search feature slice |
-| Rich Text & Forms | `@tiptap/react`, `react-hook-form` + `@hookform/resolvers`, `@tanstack/react-table`, `bluemonday` | First Admin CMS slice (**Article** / **Event** editing) |
+| Forms & Tables | `react-hook-form` + `@hookform/resolvers`, `@tanstack/react-table` | Additional Admin CMS slices as needed |
 | i18n | Paraglide JS | When multi-language support is required (Beta is single-language) |
 | Observability | Sentry, OpenTelemetry, Pino, Prometheus/Grafana/Loki/Tempo | Production hardening |
 | Extended Testing | Testcontainers, Mockery, Go Fuzzing, Playwright, MSW, k6, Lighthouse CI, axe-core | As feature slices and CI mature |

@@ -13,6 +13,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { HeaderActions } from '@/components/common/app-shell/header-actions-context';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { FormField } from '@/components/common/forms';
+import { RichTextEditor } from '@/components/common/rich-text';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -498,14 +499,13 @@ function EventFormInner({
 							error={fieldErrors.summary}
 						/>
 
-						<FormField
+						<RichTextEditor
 							id="event-description"
 							label="Description"
-							placeholder="Full plain-text event details"
-							type="textarea"
-							rows={5}
+							placeholder="Write full event details..."
 							value={values.description}
 							onValueChange={(value) => updateField('description', value)}
+							disabled={isSaving}
 							error={fieldErrors.description}
 						/>
 					</CardContent>

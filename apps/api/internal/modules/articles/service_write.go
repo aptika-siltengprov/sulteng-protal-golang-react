@@ -2,9 +2,23 @@ package articles
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
+
+	"gov-portal/api/internal/platform/richtext"
 )
+
+func sanitizeArticleBody(raw *string) (*string, error) {
+	cleaned, err := richtext.Sanitize(raw)
+	if err != nil {
+		if errors.Is(err, richtext.ErrTooLarge) {
+			return nil, ValidationError{Detail: "body must not exceed 256 KB."}
+		}
+		return nil, err
+	}
+	return cleaned, nil
+}
 
 func (s *Service) Create(ctx context.Context, input CreateInput) (Article, error) {
 	title := strings.TrimSpace(input.Title)
@@ -29,11 +43,16 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (Article, error
 		return Article{}, ValidationError{Detail: "status must be draft or published."}
 	}
 
+	body, err := sanitizeArticleBody(input.Body)
+	if err != nil {
+		return Article{}, err
+	}
+
 	art := Article{
 		Title:         title,
 		Slug:          slug,
 		Excerpt:       trimOptionalString(input.Excerpt),
-		Body:          trimOptionalString(input.Body),
+		Body:          body,
 		CoverImageUrl: trimOptionalString(input.CoverImageUrl),
 		CategoryID:    trimOptionalString(input.CategoryID),
 		Status:        status,
@@ -108,7 +127,10 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) (Article, error
 		patch.Excerpt = OptionalString{Set: true, Value: v}
 	}
 	if input.Body.Set {
-		v := trimOptionalString(input.Body.Value)
+		v, err := sanitizeArticleBody(input.Body.Value)
+		if err != nil {
+			return Article{}, err
+		}
 		art.Body = v
 		patch.Body = OptionalString{Set: true, Value: v}
 	}

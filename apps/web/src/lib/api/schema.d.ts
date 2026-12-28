@@ -926,6 +926,7 @@ export interface components {
             title: string;
             slug: string;
             summary?: string | null;
+            /** @description Server-sanitized HTML content (strict allowlist). Empty markup is normalized to null. */
             description?: string | null;
             /** Format: date-time */
             startsAt: string;
@@ -977,6 +978,7 @@ export interface components {
             title: string;
             slug?: string | null;
             summary?: string | null;
+            /** @description Rich text HTML content (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null. */
             description?: string | null;
             /** Format: date-time */
             startsAt: string;
@@ -1002,6 +1004,7 @@ export interface components {
             title?: string;
             slug?: string;
             summary?: string | null;
+            /** @description Rich text HTML content (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null. */
             description?: string | null;
             /** Format: date-time */
             startsAt?: string;
@@ -1038,6 +1041,7 @@ export interface components {
             title: string;
             slug: string;
             excerpt?: string | null;
+            /** @description Server-sanitized HTML content (strict allowlist). Empty markup is normalized to null. */
             body?: string | null;
             coverImageUrl?: string | null;
             /** Format: uuid */
@@ -1073,6 +1077,7 @@ export interface components {
             title: string;
             slug?: string | null;
             excerpt?: string | null;
+            /** @description Rich text HTML content (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null. Required to contain visible text when publishing. */
             body?: string | null;
             coverImageUrl?: string | null;
             /** Format: uuid */
@@ -1084,6 +1089,7 @@ export interface components {
             title?: string;
             slug?: string;
             excerpt?: string | null;
+            /** @description Rich text HTML content (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null. Required to contain visible text when publishing. */
             body?: string | null;
             coverImageUrl?: string | null;
             /** Format: uuid */

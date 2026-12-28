@@ -10,6 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type FormEvent } from 'react';
 import { HeaderActions } from '@/components/common/app-shell/header-actions-context';
 import { FormField } from '@/components/common/forms';
+import { RichTextEditor } from '@/components/common/rich-text';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -488,14 +489,12 @@ function ArticleFormInner({
 								error={fieldErrors.excerpt}
 							/>
 
-							<FormField
+							<RichTextEditor
 								id="article-body"
 								label="Body"
-								type="textarea"
-								rows={8}
 								value={values.body}
 								onValueChange={(value) => setField('body', value)}
-								placeholder="Write article content in plain text or Markdown..."
+								placeholder="Write article content..."
 								disabled={busy}
 								error={fieldErrors.body}
 							/>

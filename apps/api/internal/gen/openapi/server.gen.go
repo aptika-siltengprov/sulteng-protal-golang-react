@@ -105,7 +105,9 @@ const (
 
 // Article defines model for Article.
 type Article struct {
-	ArchivedAt    *time.Time           `json:"archivedAt"`
+	ArchivedAt *time.Time `json:"archivedAt"`
+
+	// Body Server-sanitized HTML content (strict allowlist). Empty markup is normalized to null.
 	Body          *string              `json:"body"`
 	Category      *ArticleTaxonomyRef  `json:"category,omitempty"`
 	CategoryId    *openapi_types.UUID  `json:"categoryId"`
@@ -179,6 +181,7 @@ type ContentType string
 
 // CreateArticleRequest defines model for CreateArticleRequest.
 type CreateArticleRequest struct {
+	// Body Rich text HTML content (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null. Required to contain visible text when publishing.
 	Body          *string               `json:"body"`
 	CategoryId    *openapi_types.UUID   `json:"categoryId"`
 	CoverImageUrl *string               `json:"coverImageUrl"`
@@ -199,26 +202,28 @@ type CreateCategoryRequest struct {
 
 // CreateEventRequest defines model for CreateEventRequest.
 type CreateEventRequest struct {
-	AttendanceMode     *EventAttendanceMode  `json:"attendanceMode,omitempty"`
-	CancellationReason *string               `json:"cancellationReason"`
-	CategoryId         *openapi_types.UUID   `json:"categoryId"`
-	ContactInfo        *string               `json:"contactInfo"`
-	CoverImageUrl      *string               `json:"coverImageUrl"`
-	Description        *string               `json:"description"`
-	EndsAt             *time.Time            `json:"endsAt"`
-	IsAllDay           *bool                 `json:"isAllDay,omitempty"`
-	OnlineUrl          *string               `json:"onlineUrl"`
-	Organizer          *string               `json:"organizer"`
-	RegistrationUrl    *string               `json:"registrationUrl"`
-	Slug               *string               `json:"slug"`
-	StartsAt           time.Time             `json:"startsAt"`
-	Status             *EventStatus          `json:"status,omitempty"`
-	Summary            *string               `json:"summary"`
-	TagIds             *[]openapi_types.UUID `json:"tagIds,omitempty"`
-	Timezone           *string               `json:"timezone,omitempty"`
-	Title              string                `json:"title"`
-	VenueAddress       *string               `json:"venueAddress"`
-	VenueName          *string               `json:"venueName"`
+	AttendanceMode     *EventAttendanceMode `json:"attendanceMode,omitempty"`
+	CancellationReason *string              `json:"cancellationReason"`
+	CategoryId         *openapi_types.UUID  `json:"categoryId"`
+	ContactInfo        *string              `json:"contactInfo"`
+	CoverImageUrl      *string              `json:"coverImageUrl"`
+
+	// Description Rich text HTML content (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null.
+	Description     *string               `json:"description"`
+	EndsAt          *time.Time            `json:"endsAt"`
+	IsAllDay        *bool                 `json:"isAllDay,omitempty"`
+	OnlineUrl       *string               `json:"onlineUrl"`
+	Organizer       *string               `json:"organizer"`
+	RegistrationUrl *string               `json:"registrationUrl"`
+	Slug            *string               `json:"slug"`
+	StartsAt        time.Time             `json:"startsAt"`
+	Status          *EventStatus          `json:"status,omitempty"`
+	Summary         *string               `json:"summary"`
+	TagIds          *[]openapi_types.UUID `json:"tagIds,omitempty"`
+	Timezone        *string               `json:"timezone,omitempty"`
+	Title           string                `json:"title"`
+	VenueAddress    *string               `json:"venueAddress"`
+	VenueName       *string               `json:"venueName"`
 }
 
 // CreateStaffMemberRequest defines model for CreateStaffMemberRequest.
@@ -248,25 +253,27 @@ type Event struct {
 	CoverImageUrl      *string             `json:"coverImageUrl"`
 	CreatedAt          time.Time           `json:"createdAt"`
 	CreatedBy          *openapi_types.UUID `json:"createdBy"`
-	Description        *string             `json:"description"`
-	EndsAt             *time.Time          `json:"endsAt"`
-	Id                 openapi_types.UUID  `json:"id"`
-	IsAllDay           bool                `json:"isAllDay"`
-	OnlineUrl          *string             `json:"onlineUrl"`
-	Organizer          *string             `json:"organizer"`
-	PublishedAt        *time.Time          `json:"publishedAt"`
-	RegistrationUrl    *string             `json:"registrationUrl"`
-	Slug               string              `json:"slug"`
-	StartsAt           time.Time           `json:"startsAt"`
-	Status             EventStatus         `json:"status"`
-	Summary            *string             `json:"summary"`
-	Tags               []EventTaxonomyRef  `json:"tags"`
-	Timezone           string              `json:"timezone"`
-	Title              string              `json:"title"`
-	UpdatedAt          time.Time           `json:"updatedAt"`
-	UpdatedBy          *openapi_types.UUID `json:"updatedBy"`
-	VenueAddress       *string             `json:"venueAddress"`
-	VenueName          *string             `json:"venueName"`
+
+	// Description Server-sanitized HTML content (strict allowlist). Empty markup is normalized to null.
+	Description     *string             `json:"description"`
+	EndsAt          *time.Time          `json:"endsAt"`
+	Id              openapi_types.UUID  `json:"id"`
+	IsAllDay        bool                `json:"isAllDay"`
+	OnlineUrl       *string             `json:"onlineUrl"`
+	Organizer       *string             `json:"organizer"`
+	PublishedAt     *time.Time          `json:"publishedAt"`
+	RegistrationUrl *string             `json:"registrationUrl"`
+	Slug            string              `json:"slug"`
+	StartsAt        time.Time           `json:"startsAt"`
+	Status          EventStatus         `json:"status"`
+	Summary         *string             `json:"summary"`
+	Tags            []EventTaxonomyRef  `json:"tags"`
+	Timezone        string              `json:"timezone"`
+	Title           string              `json:"title"`
+	UpdatedAt       time.Time           `json:"updatedAt"`
+	UpdatedBy       *openapi_types.UUID `json:"updatedBy"`
+	VenueAddress    *string             `json:"venueAddress"`
+	VenueName       *string             `json:"venueName"`
 }
 
 // EventAttendanceMode defines model for EventAttendanceMode.
@@ -398,6 +405,7 @@ type TagStatusFilter string
 
 // UpdateArticleRequest defines model for UpdateArticleRequest.
 type UpdateArticleRequest struct {
+	// Body Rich text HTML content (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null. Required to contain visible text when publishing.
 	Body          jsonfield.NullableString `json:"body,omitzero"`
 	CategoryId    jsonfield.NullableString `json:"categoryId,omitzero"`
 	CoverImageUrl jsonfield.NullableString `json:"coverImageUrl,omitzero"`
@@ -423,21 +431,23 @@ type UpdateEventRequest struct {
 	CategoryId         jsonfield.NullableString `json:"categoryId,omitzero"`
 	ContactInfo        jsonfield.NullableString `json:"contactInfo,omitzero"`
 	CoverImageUrl      jsonfield.NullableString `json:"coverImageUrl,omitzero"`
-	Description        jsonfield.NullableString `json:"description,omitzero"`
-	EndsAt             jsonfield.NullableString `json:"endsAt,omitzero"`
-	IsAllDay           *bool                    `json:"isAllDay,omitempty"`
-	OnlineUrl          jsonfield.NullableString `json:"onlineUrl,omitzero"`
-	Organizer          jsonfield.NullableString `json:"organizer,omitzero"`
-	RegistrationUrl    jsonfield.NullableString `json:"registrationUrl,omitzero"`
-	Slug               jsonfield.NullableString `json:"slug,omitzero"`
-	StartsAt           jsonfield.NullableString `json:"startsAt,omitzero"`
-	Status             *EventStatus             `json:"status,omitempty"`
-	Summary            jsonfield.NullableString `json:"summary,omitzero"`
-	TagIds             *[]openapi_types.UUID    `json:"tagIds,omitempty"`
-	Timezone           jsonfield.NullableString `json:"timezone,omitzero"`
-	Title              jsonfield.NullableString `json:"title,omitzero"`
-	VenueAddress       jsonfield.NullableString `json:"venueAddress,omitzero"`
-	VenueName          jsonfield.NullableString `json:"venueName,omitzero"`
+
+	// Description Rich text HTML content (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null.
+	Description     jsonfield.NullableString `json:"description,omitzero"`
+	EndsAt          jsonfield.NullableString `json:"endsAt,omitzero"`
+	IsAllDay        *bool                    `json:"isAllDay,omitempty"`
+	OnlineUrl       jsonfield.NullableString `json:"onlineUrl,omitzero"`
+	Organizer       jsonfield.NullableString `json:"organizer,omitzero"`
+	RegistrationUrl jsonfield.NullableString `json:"registrationUrl,omitzero"`
+	Slug            jsonfield.NullableString `json:"slug,omitzero"`
+	StartsAt        jsonfield.NullableString `json:"startsAt,omitzero"`
+	Status          *EventStatus             `json:"status,omitempty"`
+	Summary         jsonfield.NullableString `json:"summary,omitzero"`
+	TagIds          *[]openapi_types.UUID    `json:"tagIds,omitempty"`
+	Timezone        jsonfield.NullableString `json:"timezone,omitzero"`
+	Title           jsonfield.NullableString `json:"title,omitzero"`
+	VenueAddress    jsonfield.NullableString `json:"venueAddress,omitzero"`
+	VenueName       jsonfield.NullableString `json:"venueName,omitzero"`
 }
 
 // UpdateStaffMemberRequest defines model for UpdateStaffMemberRequest.
