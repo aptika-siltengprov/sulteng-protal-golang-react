@@ -1,10 +1,10 @@
 import { RiArrowRightUpLine, RiCloseLine, RiMenuLine } from '@remixicon/react';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import type { PortalRoute } from './model.types';
 
 interface PortalHeaderProps {
 	activeRoute: PortalRoute;
-	onNavigate: (route: PortalRoute) => void;
 	onOpenRequestPage: () => void;
 }
 
@@ -19,13 +19,10 @@ const PORTAL_NAV_LINKS: ReadonlyArray<{
 	{ route: '/transparansi', label: 'Transparansi' }
 ] as const;
 
-export function PortalHeader({ activeRoute, onNavigate, onOpenRequestPage }: PortalHeaderProps) {
+export function PortalHeader({ activeRoute, onOpenRequestPage }: PortalHeaderProps) {
 	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-	const handleNavClick = (route: PortalRoute) => {
-		setMobileMenuOpen(false);
-		onNavigate(route);
-	};
+	const closeMobileMenu = () => setMobileMenuOpen(false);
 
 	return (
 		<>
@@ -37,29 +34,22 @@ export function PortalHeader({ activeRoute, onNavigate, onOpenRequestPage }: Por
 			</a>
 			<header className="sticky top-0 z-40 border-b border-white/10 bg-[#0B0B0C]/90 backdrop-blur-md">
 				<div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-8 px-6 lg:px-10">
-					<a
-						href="/"
-						onClick={(event) => {
-							event.preventDefault();
-							handleNavClick('/');
-						}}
+					<Link
+						to="/"
+						onClick={closeMobileMenu}
 						aria-current={activeRoute === '/' ? 'page' : undefined}
 						className="font-display shrink-0 text-lg font-bold tracking-[-0.03em] whitespace-nowrap text-[#F4F4F0] transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF4D24]"
 					>
 						sultengprov.go.id
-					</a>
+					</Link>
 
 					<nav aria-label="Navigasi portal utama" className="hidden items-center gap-8 md:flex">
 						{PORTAL_NAV_LINKS.map((link) => {
 							const isActive = activeRoute === link.route;
 							return (
-								<a
+								<Link
 									key={link.route}
-									href={link.route}
-									onClick={(event) => {
-										event.preventDefault();
-										handleNavClick(link.route);
-									}}
+									to={link.route}
 									aria-current={isActive ? 'page' : undefined}
 									className={`group relative shrink-0 py-1 text-sm font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF4D24] ${
 										isActive ? 'text-[#F4F4F0]' : 'text-[#8E8E95] hover:text-[#F4F4F0]'
@@ -74,7 +64,7 @@ export function PortalHeader({ activeRoute, onNavigate, onOpenRequestPage }: Por
 												: 'scale-x-0 bg-[#F4F4F0] group-hover:scale-x-100'
 										}`}
 									/>
-								</a>
+								</Link>
 							);
 						})}
 					</nav>
@@ -83,7 +73,7 @@ export function PortalHeader({ activeRoute, onNavigate, onOpenRequestPage }: Por
 						<button
 							type="button"
 							onClick={() => {
-								setMobileMenuOpen(false);
+								closeMobileMenu();
 								onOpenRequestPage();
 							}}
 							aria-current={activeRoute === '/ppid' ? 'page' : undefined}
@@ -121,12 +111,9 @@ export function PortalHeader({ activeRoute, onNavigate, onOpenRequestPage }: Por
 						className="border-t border-white/10 bg-[#0B0B0C] px-6 py-5 md:hidden"
 					>
 						<div className="flex flex-col divide-y divide-white/10">
-							<a
-								href="/"
-								onClick={(event) => {
-									event.preventDefault();
-									handleNavClick('/');
-								}}
+							<Link
+								to="/"
+								onClick={closeMobileMenu}
 								aria-current={activeRoute === '/' ? 'page' : undefined}
 								className={`font-display flex min-h-11 items-center justify-between py-3 text-lg font-medium transition-colors ${
 									activeRoute === '/' ? 'text-[#FF4D24]' : 'text-[#F4F4F0] hover:text-[#FF4D24]'
@@ -134,17 +121,14 @@ export function PortalHeader({ activeRoute, onNavigate, onOpenRequestPage }: Por
 							>
 								<span>Beranda</span>
 								<RiArrowRightUpLine className="h-4 w-4 text-[#8E8E95]" aria-hidden="true" />
-							</a>
+							</Link>
 							{PORTAL_NAV_LINKS.map((link) => {
 								const isActive = activeRoute === link.route;
 								return (
-									<a
+									<Link
 										key={link.route}
-										href={link.route}
-										onClick={(event) => {
-											event.preventDefault();
-											handleNavClick(link.route);
-										}}
+										to={link.route}
+										onClick={closeMobileMenu}
 										aria-current={isActive ? 'page' : undefined}
 										className={`font-display flex min-h-11 items-center justify-between py-3 text-lg font-medium transition-colors ${
 											isActive ? 'text-[#FF4D24]' : 'text-[#F4F4F0] hover:text-[#FF4D24]'
@@ -152,15 +136,12 @@ export function PortalHeader({ activeRoute, onNavigate, onOpenRequestPage }: Por
 									>
 										<span>{link.label}</span>
 										<RiArrowRightUpLine className="h-4 w-4 text-[#8E8E95]" aria-hidden="true" />
-									</a>
+									</Link>
 								);
 							})}
-							<a
-								href="/ppid"
-								onClick={(event) => {
-									event.preventDefault();
-									handleNavClick('/ppid');
-								}}
+							<Link
+								to="/ppid"
+								onClick={closeMobileMenu}
 								aria-current={activeRoute === '/ppid' ? 'page' : undefined}
 								className={`font-display flex min-h-11 items-center justify-between py-3 text-lg font-medium transition-colors ${
 									activeRoute === '/ppid' ? 'text-[#FF4D24]' : 'text-[#F4F4F0] hover:text-[#FF4D24]'
@@ -168,7 +149,7 @@ export function PortalHeader({ activeRoute, onNavigate, onOpenRequestPage }: Por
 							>
 								<span>PPID &amp; Permohonan</span>
 								<RiArrowRightUpLine className="h-4 w-4 text-[#8E8E95]" aria-hidden="true" />
-							</a>
+							</Link>
 						</div>
 					</nav>
 				)}

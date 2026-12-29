@@ -374,3 +374,24 @@ export interface OfflineServiceCounter {
 	assistedDigital: string;
 	services: string;
 }
+
+export interface PortalNavigateTarget {
+	to: PortalRoute;
+	hash?: string;
+	search?: {
+		type?: string;
+		video?: string;
+		photo?: string;
+	};
+}
+
+export type PortalNavigateFn = (routeOrTarget: PortalRoute | PortalNavigateTarget) => void;
+
+export type PortalActiveModal =
+	| { kind: 'service'; data: PublicServiceItem }
+	| { kind: 'article'; data: NewsArticle }
+	| { kind: 'agenda'; data: AgendaItem }
+	| { kind: 'umkm'; data: UmkmProduct }
+	| { kind: 'document'; data: PpidDocument }
+	| { kind: 'sectorDoc'; data: ApbdSector }
+	| { kind: 'regulation'; data: JdihRegulation };

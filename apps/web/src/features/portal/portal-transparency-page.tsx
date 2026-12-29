@@ -135,7 +135,7 @@ function UmkmDirectoryCard({ product, index, onSelect }: UmkmCardProps) {
 }
 
 export function PortalTransparencyPage() {
-	const { navigate, openSectorDoc, openUmkm, openRegulation } = usePortal();
+	const { navigate, openModal } = usePortal();
 
 	const [activeSectorIndex, setActiveSectorIndex] = useState(0);
 	const [activeUmkmCategory, setActiveUmkmCategory] = useState<UmkmCategory>('Semua Produk');
@@ -192,7 +192,6 @@ export function PortalTransparencyPage() {
 				mutedHeadline="Uang rakyat, regulasi, dan pengadaan terbuka."
 				primaryHeadline="Periksa belanja APBD, cari Perda, cek tender LPSE, dan unduh CSV."
 				description="Seluruh laporan keuangan audited, regulasi daerah (JDIH), rencana pengadaan (LPSE), dataset terbuka siap olah, dan katalog UMKM terverifikasi NIB dapat diakses tanpa login."
-				onNavigate={navigate}
 				aside={
 					<button
 						type="button"
@@ -355,7 +354,7 @@ export function PortalTransparencyPage() {
 									</div>
 									<button
 										type="button"
-										onClick={() => openSectorDoc(activeSector)}
+										onClick={() => openModal({ kind: 'sectorDoc', data: activeSector })}
 										className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 border border-white/20 px-4 text-xs font-semibold whitespace-nowrap text-[#F4F4F0] transition-colors hover:border-[#FF4D24] hover:text-[#FF4D24]"
 									>
 										<RiFileTextLine className="h-3.5 w-3.5" aria-hidden="true" />
@@ -426,7 +425,7 @@ export function PortalTransparencyPage() {
 										key={product.id}
 										product={product}
 										index={idx}
-										onSelect={openUmkm}
+										onSelect={(product) => openModal({ kind: 'umkm', data: product })}
 									/>
 								))}
 							</div>
@@ -439,7 +438,7 @@ export function PortalTransparencyPage() {
 										key={product.id}
 										product={product}
 										index={idx}
-										onSelect={openUmkm}
+										onSelect={(product) => openModal({ kind: 'umkm', data: product })}
 									/>
 								))}
 							</div>
@@ -612,7 +611,7 @@ export function PortalTransparencyPage() {
 										<span className="text-xs text-[#8E8E95] lg:hidden">{reg.unit}</span>
 										<button
 											type="button"
-											onClick={() => openRegulation(reg)}
+											onClick={() => openModal({ kind: 'regulation', data: reg })}
 											className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-4 text-xs font-semibold whitespace-nowrap text-[#F4F4F0] transition-colors hover:border-[#FF4D24] hover:text-[#FF4D24]"
 										>
 											<RiFileTextLine className="h-3.5 w-3.5" aria-hidden="true" />

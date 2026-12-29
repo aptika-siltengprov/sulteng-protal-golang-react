@@ -43,5 +43,10 @@ export {
 	computeSectionScrollProgress,
 	computeWordOpacities
 } from './model.scroll';
-export type { PortalRoute } from './model.types';
+export type {
+	PortalActiveModal,
+	PortalNavigateFn,
+	PortalNavigateTarget,
+	PortalRoute
+} from './model.types';
 export { default as portalCssUrl } from './portal.css?url';

@@ -1,6 +1,6 @@
 import { RiArrowRightSLine } from '@remixicon/react';
+import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import type { PortalRoute } from './model.types';
 
 interface PortalPageHeroProps {
 	indexLabel: string;
@@ -9,7 +9,6 @@ interface PortalPageHeroProps {
 	mutedHeadline: string;
 	primaryHeadline: string;
 	description: string;
-	onNavigate: (route: PortalRoute) => void;
 	aside?: ReactNode;
 }
 
@@ -20,7 +19,6 @@ export function PortalPageHero({
 	mutedHeadline,
 	primaryHeadline,
 	description,
-	onNavigate,
 	aside
 }: PortalPageHeroProps) {
 	return (
@@ -28,13 +26,12 @@ export function PortalPageHero({
 			<div className="mx-auto max-w-[1440px]">
 				<div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 px-6 py-3.5 lg:px-10">
 					<nav aria-label="Breadcrumb" className="flex items-center gap-2 font-mono text-xs">
-						<button
-							type="button"
-							onClick={() => onNavigate('/')}
-							className="cursor-pointer text-[#8E8E95] transition-colors hover:text-[#F4F4F0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D24]"
+						<Link
+							to="/"
+							className="text-[#8E8E95] transition-colors hover:text-[#F4F4F0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D24]"
 						>
 							Beranda
-						</button>
+						</Link>
 						<RiArrowRightSLine className="h-3.5 w-3.5 text-[#52525B]" aria-hidden="true" />
 						<span className="text-[#F4F4F0]" aria-current="page">
 							{breadcrumbLabel}

@@ -217,7 +217,7 @@ describe('Public media documentation gallery and viewer page (/media)', () => {
 
 		// Navigate back home via breadcrumb and click featured video
 		const breadcrumb = screen.getByRole('navigation', { name: 'Breadcrumb' });
-		await user.click(within(breadcrumb).getByRole('button', { name: 'Beranda' }));
+		await user.click(within(breadcrumb).getByRole('link', { name: 'Beranda' }));
 		await screen.findByRole('heading', {
 			level: 1,
 			name: /Urus pajak, sekolah, izin, hingga cek APBD dalam satu pintu/i

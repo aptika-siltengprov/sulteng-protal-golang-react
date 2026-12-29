@@ -502,9 +502,13 @@ function PpidDocumentRow({ doc, onSelect }: PpidDocumentRowProps) {
 	);
 }
 
-export function PortalPpidPage() {
-	const { tickets, defaultRequestType, createTicket, openDocument, navigate, goToRequestForm } =
-		usePortal();
+interface PortalPpidPageProps {
+	defaultRequestType?: string;
+}
+
+export function PortalPpidPage({ defaultRequestType }: PortalPpidPageProps) {
+	const { tickets, createTicket, openModal, goToRequestForm } = usePortal();
+	const requestType = defaultRequestType || REQUEST_TYPES[0];
 
 	const [activeClassification, setActiveClassification] =
 		useState<PpidClassification>('Semua Dokumen');
@@ -538,7 +542,6 @@ export function PortalPpidPage() {
 				mutedHeadline="Pengaduan tanpa salah pintu dan keterbukaan informasi."
 				primaryHeadline="Laporkan masalah secara anonim, ajukan PPID, dan pantau tiket Anda."
 				description="Pengaduan disalurkan otomatis ke unit berwenang dengan batas 60 hari kerja atau eskalasi Ombudsman RI. Permohonan informasi PPID dijawab maksimal 10 hari kerja tanpa biaya."
-				onNavigate={navigate}
 				aside={
 					<div className="flex flex-wrap items-center gap-3">
 						<button
@@ -709,8 +712,8 @@ export function PortalPpidPage() {
 
 					<div className="bg-[#111114] px-6 py-14 lg:col-span-7 lg:px-14 lg:py-16">
 						<PpidRequestForm
-							key={defaultRequestType}
-							initialRequestType={defaultRequestType}
+							key={requestType}
+							initialRequestType={requestType}
 							onCreateTicket={createTicket}
 							onTicketSubmitted={(created) => setTicketQuery(created.code)}
 							onTrackCreatedTicket={(created) => {
@@ -776,7 +779,11 @@ export function PortalPpidPage() {
 
 					<div className="divide-y divide-white/10">
 						{visibleDocuments.map((doc) => (
-							<PpidDocumentRow key={doc.id} doc={doc} onSelect={openDocument} />
+							<PpidDocumentRow
+								key={doc.id}
+								doc={doc}
+								onSelect={(document) => openModal({ kind: 'document', data: document })}
+							/>
 						))}
 					</div>
 				</div>

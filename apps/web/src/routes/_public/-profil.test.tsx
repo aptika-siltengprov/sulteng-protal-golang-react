@@ -113,7 +113,7 @@ describe('Provincial profile and agency directory page (/profil)', () => {
 		expect(profilLink).toHaveAttribute('aria-current', 'page');
 
 		const breadcrumb = screen.getByRole('navigation', { name: 'Breadcrumb' });
-		await user.click(within(breadcrumb).getByRole('button', { name: 'Beranda' }));
+		await user.click(within(breadcrumb).getByRole('link', { name: 'Beranda' }));
 
 		expect(
 			await screen.findByRole('heading', {

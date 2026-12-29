@@ -1,26 +1,17 @@
-import type { PortalRoute } from './model.types';
+import { Link } from '@tanstack/react-router';
 
-interface PortalFooterProps {
-	onNavigate: (route: PortalRoute) => void;
-}
-
-export function PortalFooter({ onNavigate }: PortalFooterProps) {
-	const handleLinkClick = (route: PortalRoute) => {
-		onNavigate(route);
-	};
-
+export function PortalFooter() {
 	return (
 		<footer className="border-t border-white/10 bg-[#0B0B0C]">
 			<div className="mx-auto max-w-[1440px]">
 				<div className="grid grid-cols-1 gap-10 border-b border-white/10 px-6 py-14 lg:grid-cols-12 lg:px-10">
 					<div className="space-y-4 lg:col-span-4">
-						<button
-							type="button"
-							onClick={() => handleLinkClick('/')}
-							className="font-display cursor-pointer text-lg font-bold tracking-[-0.03em] text-[#F4F4F0] transition-colors hover:text-[#FF4D24]"
+						<Link
+							to="/"
+							className="font-display inline-block text-lg font-bold tracking-[-0.03em] text-[#F4F4F0] transition-colors hover:text-[#FF4D24]"
 						>
 							sultengprov.go.id
-						</button>
+						</Link>
 						<p className="max-w-sm text-xs leading-relaxed text-[#8E8E95]">
 							Portal Resmi Pemerintah Provinsi Sulawesi Tengah — Mengintegrasikan profil kelembagaan
 							13 kab/kota &amp; 49 OPD, pelayanan publik SPBE, liputan foto &amp; video kegiatan
@@ -47,40 +38,24 @@ export function PortalFooter({ onNavigate }: PortalFooterProps) {
 							<h3 className="font-mono text-xs text-[#F4F4F0]">Profil &amp; Luring</h3>
 							<ul className="space-y-2 text-xs text-[#8E8E95]">
 								<li>
-									<button
-										type="button"
-										onClick={() => handleLinkClick('/profil')}
-										className="cursor-pointer text-left transition-colors hover:text-[#F4F4F0]"
-									>
+									<Link to="/profil" className="transition-colors hover:text-[#F4F4F0]">
 										Loket MPP &amp; Jam Layanan
-									</button>
+									</Link>
 								</li>
 								<li>
-									<button
-										type="button"
-										onClick={() => handleLinkClick('/profil')}
-										className="cursor-pointer text-left transition-colors hover:text-[#F4F4F0]"
-									>
+									<Link to="/profil" className="transition-colors hover:text-[#F4F4F0]">
 										Direktori Perangkat Daerah
-									</button>
+									</Link>
 								</li>
 								<li>
-									<button
-										type="button"
-										onClick={() => handleLinkClick('/profil')}
-										className="cursor-pointer text-left transition-colors hover:text-[#F4F4F0]"
-									>
+									<Link to="/profil" className="transition-colors hover:text-[#F4F4F0]">
 										Privasi Data (UU PDP)
-									</button>
+									</Link>
 								</li>
 								<li>
-									<button
-										type="button"
-										onClick={() => handleLinkClick('/profil')}
-										className="cursor-pointer text-left transition-colors hover:text-[#F4F4F0]"
-									>
+									<Link to="/profil" className="transition-colors hover:text-[#F4F4F0]">
 										Pernyataan Aksesibilitas
-									</button>
+									</Link>
 								</li>
 							</ul>
 						</div>
@@ -89,40 +64,29 @@ export function PortalFooter({ onNavigate }: PortalFooterProps) {
 							<h3 className="font-mono text-xs text-[#F4F4F0]">Layanan Utama</h3>
 							<ul className="space-y-2 text-xs text-[#8E8E95]">
 								<li>
-									<button
-										type="button"
-										onClick={() => handleLinkClick('/layanan')}
-										className="cursor-pointer text-left transition-colors hover:text-[#F4F4F0]"
-									>
+									<Link to="/layanan" className="transition-colors hover:text-[#F4F4F0]">
 										Pajak Kendaraan e-Samsat
-									</button>
+									</Link>
 								</li>
 								<li>
-									<button
-										type="button"
-										onClick={() => handleLinkClick('/layanan')}
-										className="cursor-pointer text-left transition-colors hover:text-[#F4F4F0]"
-									>
+									<Link to="/layanan" className="transition-colors hover:text-[#F4F4F0]">
 										PPDB SMA/SMK &amp; Beasiswa
-									</button>
+									</Link>
 								</li>
 								<li>
-									<button
-										type="button"
-										onClick={() => handleLinkClick('/layanan')}
-										className="cursor-pointer text-left transition-colors hover:text-[#F4F4F0]"
-									>
+									<Link to="/layanan" className="transition-colors hover:text-[#F4F4F0]">
 										OSS RBA &amp; Lowongan BLK
-									</button>
+									</Link>
 								</li>
 								<li>
-									<button
-										type="button"
-										onClick={() => handleLinkClick('/ppid')}
-										className="cursor-pointer text-left transition-colors hover:text-[#F4F4F0]"
+									<Link
+										to="/ppid"
+										hash="permohonan"
+										search={{ type: 'Pengaduan Layanan Publik (SP4N)' }}
+										className="transition-colors hover:text-[#F4F4F0]"
 									>
 										Pengaduan SP4N-LAPOR!
-									</button>
+									</Link>
 								</li>
 							</ul>
 						</div>
@@ -131,40 +95,32 @@ export function PortalFooter({ onNavigate }: PortalFooterProps) {
 							<h3 className="font-mono text-xs text-[#F4F4F0]">Transparansi</h3>
 							<ul className="space-y-2 text-xs text-[#8E8E95]">
 								<li>
-									<button
-										type="button"
-										onClick={() => handleLinkClick('/transparansi')}
-										className="cursor-pointer text-left transition-colors hover:text-[#F4F4F0]"
-									>
+									<Link to="/transparansi" className="transition-colors hover:text-[#F4F4F0]">
 										Realisasi APBD &amp; LKPD WTP
-									</button>
+									</Link>
 								</li>
 								<li>
-									<button
-										type="button"
-										onClick={() => handleLinkClick('/transparansi')}
-										className="cursor-pointer text-left transition-colors hover:text-[#F4F4F0]"
-									>
+									<Link to="/transparansi" className="transition-colors hover:text-[#F4F4F0]">
 										JDIH Perda &amp; Pergub
-									</button>
+									</Link>
 								</li>
 								<li>
-									<button
-										type="button"
-										onClick={() => handleLinkClick('/transparansi')}
-										className="cursor-pointer text-left transition-colors hover:text-[#F4F4F0]"
+									<Link
+										to="/transparansi"
+										hash="lpse"
+										className="transition-colors hover:text-[#F4F4F0]"
 									>
 										Tender LPSE &amp; RUP
-									</button>
+									</Link>
 								</li>
 								<li>
-									<button
-										type="button"
-										onClick={() => handleLinkClick('/transparansi')}
-										className="cursor-pointer text-left transition-colors hover:text-[#F4F4F0]"
+									<Link
+										to="/transparansi"
+										hash="satu-data"
+										className="transition-colors hover:text-[#F4F4F0]"
 									>
 										Satu Data Terbuka (CSV)
-									</button>
+									</Link>
 								</li>
 							</ul>
 						</div>
@@ -173,40 +129,24 @@ export function PortalFooter({ onNavigate }: PortalFooterProps) {
 							<h3 className="font-mono text-xs text-[#F4F4F0]">Partisipasi &amp; PPID</h3>
 							<ul className="space-y-2 text-xs text-[#8E8E95]">
 								<li>
-									<button
-										type="button"
-										onClick={() => handleLinkClick('/ppid')}
-										className="cursor-pointer text-left transition-colors hover:text-[#F4F4F0]"
-									>
+									<Link to="/ppid" className="transition-colors hover:text-[#F4F4F0]">
 										Permohonan &amp; Tiket PPID
-									</button>
+									</Link>
 								</li>
 								<li>
-									<button
-										type="button"
-										onClick={() => handleLinkClick('/berita')}
-										className="cursor-pointer text-left transition-colors hover:text-[#F4F4F0]"
-									>
+									<Link to="/berita" className="transition-colors hover:text-[#F4F4F0]">
 										Konsultasi Publik Raperda
-									</button>
+									</Link>
 								</li>
 								<li>
-									<button
-										type="button"
-										onClick={() => handleLinkClick('/media')}
-										className="cursor-pointer text-left transition-colors hover:text-[#F4F4F0]"
-									>
+									<Link to="/media" className="transition-colors hover:text-[#F4F4F0]">
 										Video &amp; Foto Kegiatan
-									</button>
+									</Link>
 								</li>
 								<li>
-									<button
-										type="button"
-										onClick={() => handleLinkClick('/profil')}
-										className="cursor-pointer text-left transition-colors hover:text-[#F4F4F0]"
-									>
+									<Link to="/profil" className="transition-colors hover:text-[#F4F4F0]">
 										Profil 13 Kab/Kota &amp; 49 OPD
-									</button>
+									</Link>
 								</li>
 							</ul>
 						</div>

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { PortalRoute } from './model.types';
+import type { PortalNavigateFn, PortalRoute } from './model.types';
 import { PortalProvider, usePortal } from './portal-context';
 import { PortalFooter } from './portal-footer';
 import { PortalHeader } from './portal-header';
@@ -15,31 +15,13 @@ import { PortalTrustAlertBar } from './portal-trust-alert-bar';
 
 interface PortalShellProps {
 	activeRoute: PortalRoute;
-	onNavigate: (route: PortalRoute) => void;
+	onNavigate: PortalNavigateFn;
 	children: ReactNode;
 }
 
 function PortalShellInner({ children }: { children: ReactNode }) {
-	const {
-		activeRoute,
-		textScale,
-		setTextScale,
-		navigate,
-		goToRequestForm,
-		selectedService,
-		openService,
-		selectedRegulation,
-		openRegulation,
-		selectedArticle,
-		openArticle,
-		selectedAgenda,
-		openAgenda,
-		selectedUmkm,
-		openUmkm,
-		selectedDocument,
-		selectedSectorDoc,
-		closeDocumentModal
-	} = usePortal();
+	const { activeRoute, textScale, setTextScale, goToRequestForm, activeModal, closeModal } =
+		usePortal();
 
 	return (
 		<div
@@ -48,7 +30,6 @@ function PortalShellInner({ children }: { children: ReactNode }) {
 		>
 			<PortalHeader
 				activeRoute={activeRoute}
-				onNavigate={navigate}
 				onOpenRequestPage={() => goToRequestForm('Pengaduan Layanan Publik (SP4N)')}
 			/>
 
@@ -61,38 +42,41 @@ function PortalShellInner({ children }: { children: ReactNode }) {
 
 			<main id="portal-main-content">{children}</main>
 
-			<PortalFooter onNavigate={navigate} />
+			<PortalFooter />
 
 			<ServiceDetailModal
-				service={selectedService}
-				onClose={() => openService(null)}
+				service={activeModal?.kind === 'service' ? activeModal.data : null}
+				onClose={closeModal}
 				onProceedToForm={(type) => goToRequestForm(type)}
 			/>
 
 			<RegulationDetailModal
-				regulation={selectedRegulation}
-				onClose={() => openRegulation(null)}
+				regulation={activeModal?.kind === 'regulation' ? activeModal.data : null}
+				onClose={closeModal}
 				onOpenPpidRequest={() => goToRequestForm('Permohonan Informasi PPID')}
 			/>
 
-			<ArticleReaderModal article={selectedArticle} onClose={() => openArticle(null)} />
+			<ArticleReaderModal
+				article={activeModal?.kind === 'article' ? activeModal.data : null}
+				onClose={closeModal}
+			/>
 
 			<AgendaDetailModal
-				agenda={selectedAgenda}
-				onClose={() => openAgenda(null)}
+				agenda={activeModal?.kind === 'agenda' ? activeModal.data : null}
+				onClose={closeModal}
 				onRegisterInterest={() => goToRequestForm('Konsultasi Perizinan & UMKM')}
 			/>
 
 			<UmkmDetailModal
-				product={selectedUmkm}
-				onClose={() => openUmkm(null)}
+				product={activeModal?.kind === 'umkm' ? activeModal.data : null}
+				onClose={closeModal}
 				onRequestConnection={() => goToRequestForm('Konsultasi Perizinan & UMKM')}
 			/>
 
 			<DocumentPreviewModal
-				document={selectedDocument}
-				sectorDoc={selectedSectorDoc}
-				onClose={closeDocumentModal}
+				document={activeModal?.kind === 'document' ? activeModal.data : null}
+				sectorDoc={activeModal?.kind === 'sectorDoc' ? activeModal.data : null}
+				onClose={closeModal}
 				onRequestOfficialCopy={() => goToRequestForm('Permohonan Informasi PPID')}
 			/>
 		</div>

@@ -14,33 +14,30 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { filterMediaCollections, formatDurationSeconds } from './model';
 import { ACTIVITY_PHOTOS, ACTIVITY_VIDEOS, MEDIA_KIND_FILTERS, MEDIA_TOPICS } from './model.data';
-import type {
-	ActivityPhoto,
-	ActivityVideo,
-	MediaKindFilter,
-	MediaTopic,
-	PortalRoute
-} from './model.types';
-import { usePortal } from './portal-context';
+import type { ActivityPhoto, ActivityVideo, MediaKindFilter, MediaTopic } from './model.types';
 import { PortalPageHero } from './portal-page-hero';
 import { ResilientImage } from './resilient-image';
 import { Reveal } from './reveal';
 
+interface PortalMediaPageProps {
+	initialVideoId?: string | null;
+	initialPhotoId?: string | null;
+}
+
 interface PortalMediaContentProps {
-	onNavigate: (route: PortalRoute) => void;
 	initialSelectedVideoId: string | null;
 	initialSelectedPhotoId: string | null;
 }
 
-export function PortalMediaPage() {
-	const { navigate, initialMediaVideoId, initialMediaPhotoId } = usePortal();
-
+export function PortalMediaPage({
+	initialVideoId = null,
+	initialPhotoId = null
+}: PortalMediaPageProps) {
 	return (
 		<PortalMediaContent
-			key={`${initialMediaVideoId ?? ''}:${initialMediaPhotoId ?? ''}`}
-			onNavigate={navigate}
-			initialSelectedVideoId={initialMediaVideoId}
-			initialSelectedPhotoId={initialMediaPhotoId}
+			key={`${initialVideoId ?? ''}:${initialPhotoId ?? ''}`}
+			initialSelectedVideoId={initialVideoId}
+			initialSelectedPhotoId={initialPhotoId}
 		/>
 	);
 }
@@ -154,7 +151,6 @@ function MediaPhotoCard({ photo, delayMs, onOpen }: MediaPhotoCardProps) {
 }
 
 function PortalMediaContent({
-	onNavigate,
 	initialSelectedVideoId,
 	initialSelectedPhotoId
 }: PortalMediaContentProps) {
@@ -300,7 +296,6 @@ function PortalMediaContent({
 				mutedHeadline="Dokumentasi resmi kegiatan pemerintahan."
 				primaryHeadline="Liputan video lapangan dan arsip foto pelaksanaan program daerah."
 				description="Akses rekaman video tinjauan infrastruktur, peresmian layanan publik, rapat koordinasi UMKM, serta galeri foto kegiatan resmi pemerintah provinsi."
-				onNavigate={onNavigate}
 				aside={
 					<dl className="grid grid-cols-3 gap-5">
 						<div className="space-y-1">

@@ -1,5 +1,11 @@
 import { createFileRoute, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
-import { PortalShell, portalCssUrl, resolvePortalRoute, type PortalRoute } from '@/features/portal';
+import { useCallback } from 'react';
+import {
+	PortalShell,
+	portalCssUrl,
+	resolvePortalRoute,
+	type PortalNavigateFn
+} from '@/features/portal';
 
 const GOOGLE_FONTS_URL =
 	'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap';
@@ -21,10 +27,32 @@ function PublicLayout() {
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
 	const activeRoute = resolvePortalRoute(pathname);
 
-	const handleNavigate = (route: PortalRoute) => {
-		void navigate({ href: route });
-		window.scrollTo({ top: 0, behavior: 'auto' });
-	};
+	const handleNavigate = useCallback<PortalNavigateFn>(
+		(routeOrTarget) => {
+			const target = typeof routeOrTarget === 'string' ? { to: routeOrTarget } : routeOrTarget;
+			if (target.to === '/ppid') {
+				void navigate({
+					to: '/ppid',
+					search: target.search?.type ? { type: target.search.type } : {},
+					hash: target.hash
+				});
+				return;
+			}
+			if (target.to === '/media') {
+				void navigate({
+					to: '/media',
+					search: {
+						...(target.search?.video ? { video: target.search.video } : {}),
+						...(target.search?.photo ? { photo: target.search.photo } : {})
+					},
+					hash: target.hash
+				});
+				return;
+			}
+			void navigate({ to: target.to, hash: target.hash });
+		},
+		[navigate]
+	);
 
 	return (
 		<PortalShell activeRoute={activeRoute} onNavigate={handleNavigate}>

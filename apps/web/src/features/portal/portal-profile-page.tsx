@@ -127,7 +127,6 @@ export function PortalProfilePage() {
 				mutedHeadline="Profil kelembagaan dan kepemimpinan daerah."
 				primaryHeadline="Mandat pelayanan yang terbuka, terukur, dan melayani 13 kabupaten/kota."
 				description="Mengenal arah kebijakan pembangunan daerah, jajaran pimpinan provinsi, struktur perangkat daerah (OPD), serta tonggak transformasi layanan publik."
-				onNavigate={navigate}
 				aside={
 					<div className="flex flex-wrap items-center gap-3">
 						<button

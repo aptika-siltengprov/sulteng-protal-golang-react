@@ -553,7 +553,7 @@ function PortalPolicyConsultationSection() {
 }
 
 export function PortalNewsPage() {
-	const { navigate, openArticle, openAgenda } = usePortal();
+	const { navigate, openModal } = usePortal();
 
 	return (
 		<>
@@ -564,7 +564,6 @@ export function PortalNewsPage() {
 				mutedHeadline="Siaran pers, jadwal, dan uji publik kebijakan."
 				primaryHeadline="Ikuti perkembangan resmi sekaligus beri masukan atas Raperda."
 				description="Informasi resmi perangkat daerah, jam loket pelayanan, agenda pelatihan gratis, serta ruang konsultasi publik terbuka sebelum peraturan daerah ditetapkan."
-				onNavigate={navigate}
 				aside={
 					<button
 						type="button"
@@ -577,8 +576,8 @@ export function PortalNewsPage() {
 				}
 			/>
 			<PortalNewsAgendaSection
-				onSelectArticle={(article) => openArticle(article)}
-				onSelectAgenda={(agenda) => openAgenda(agenda)}
+				onSelectArticle={(article) => openModal({ kind: 'article', data: article })}
+				onSelectAgenda={(agenda) => openModal({ kind: 'agenda', data: agenda })}
 			/>
 			<PortalPolicyConsultationSection />
 		</>

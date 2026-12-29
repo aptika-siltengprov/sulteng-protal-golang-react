@@ -96,7 +96,7 @@ function ServiceCard({ service, index, totalVisible, onSelect }: ServiceCardProp
 }
 
 export function PortalServicesPage() {
-	const { navigate, goToRequestForm, openService } = usePortal();
+	const { navigate, goToRequestForm, openModal } = usePortal();
 	const [activePersona, setActivePersona] = useState<CitizenPersona>('Semua Warga');
 	const [activeCategory, setActiveCategory] = useState<ServiceCategory>('Semua Layanan');
 	const [activeLifeEvent, setActiveLifeEvent] = useState<LifeEventStage>('Semua Kebutuhan');
@@ -130,7 +130,6 @@ export function PortalServicesPage() {
 				mutedHeadline="Direktori layanan berbasis kebutuhan warga."
 				primaryHeadline="Semua syarat, langkah, waktu, dan biaya tampil jelas tanpa PDF pindai."
 				description="Saring layanan menurut peran Anda (Warga, Pelaku Usaha, Pencari Kerja, Pelajar) atau kebutuhan hidup. Setiap kartu memuat kejelasan kewenangan Provinsi vs. Kabupaten/Kota."
-				onNavigate={navigate}
 				aside={
 					<div className="flex flex-wrap items-center gap-3">
 						<button
@@ -308,7 +307,7 @@ export function PortalServicesPage() {
 									service={service}
 									index={idx}
 									totalVisible={visibleServices.length}
-									onSelect={openService}
+									onSelect={(service) => openModal({ kind: 'service', data: service })}
 								/>
 							))}
 						</div>
