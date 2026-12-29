@@ -44,7 +44,7 @@ export interface PortalArticleDetailPageProps {
 }
 
 export function PortalArticleDetailPage({ slug }: PortalArticleDetailPageProps) {
-	const { navigate, openArticle, goToRequestForm } = usePortal();
+	const { navigate, openArticle, openEvent, goToRequestForm } = usePortal();
 	const [copiedUrl, setCopiedUrl] = useState(false);
 	const [lightboxImageId, setLightboxImageId] = useState<string | null>(null);
 
@@ -305,6 +305,8 @@ export function PortalArticleDetailPage({ slug }: PortalArticleDetailPageProps) 
 							<ArticleBlockRenderer
 								blocks={blocks}
 								onOpenLightbox={(imgId) => setLightboxImageId(imgId)}
+								onOpenEvent={openEvent}
+								onNavigateEventsIndex={() => navigate('/acara')}
 							/>
 						</div>
 
@@ -380,6 +382,14 @@ export function PortalArticleDetailPage({ slug }: PortalArticleDetailPageProps) 
 												{stats.tableCount} Tabel · {stats.fileCount} Berkas
 											</dd>
 										</div>
+										{stats.eventCount > 0 && (
+											<div className="flex items-baseline justify-between gap-4 py-2.5">
+												<dt className="text-[#8E8E95]">Agenda Tersemat</dt>
+												<dd className="font-mono text-[#FF4D24] tabular-nums">
+													{stats.eventCount} Acara
+												</dd>
+											</div>
+										)}
 									</dl>
 
 									<button

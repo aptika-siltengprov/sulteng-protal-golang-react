@@ -1,5 +1,6 @@
 import type { ArticleBlock } from '../model.article-blocks';
 import { FileBlockView, TableBlockView } from './article-data-blocks';
+import { ArticleEventBlockView } from './article-event-block';
 import { ImageBlockView, ImageCarouselBlockView, ImageGridBlockView } from './article-media-blocks';
 import {
 	CalloutBlockView,
@@ -13,9 +14,16 @@ import { VideoBlockView } from './article-video-block';
 interface ArticleBlockRendererProps {
 	blocks: readonly ArticleBlock[];
 	onOpenLightbox: (imageId: string) => void;
+	onOpenEvent?: (eventId: string) => void;
+	onNavigateEventsIndex?: () => void;
 }
 
-export function ArticleBlockRenderer({ blocks, onOpenLightbox }: ArticleBlockRendererProps) {
+export function ArticleBlockRenderer({
+	blocks,
+	onOpenLightbox,
+	onOpenEvent,
+	onNavigateEventsIndex
+}: ArticleBlockRendererProps) {
 	return (
 		<div className="space-y-9 sm:space-y-11" data-testid="article-blocks-container">
 			{blocks.map((block) => {
@@ -50,6 +58,15 @@ export function ArticleBlockRenderer({ blocks, onOpenLightbox }: ArticleBlockRen
 						return <TableBlockView key={block.id} block={block} />;
 					case 'video':
 						return <VideoBlockView key={block.id} block={block} />;
+					case 'event':
+						return (
+							<ArticleEventBlockView
+								key={block.id}
+								block={block}
+								onOpenEvent={onOpenEvent}
+								onNavigateEventsIndex={onNavigateEventsIndex}
+							/>
+						);
 					default:
 						return null;
 				}

@@ -1,5 +1,7 @@
 export { PortalShell } from './portal-shell';
 export { PortalArticleDetailPage } from './article/portal-article-detail-page';
+export { PortalEventDetailPage } from './events/portal-event-detail-page';
+export { PortalEventsPage } from './events/portal-events-page';
 export { PortalHomePage } from './portal-home-page';
 export { PortalMediaPage } from './portal-media-page';
 export { PortalNewsPage } from './portal-news-page';
@@ -51,5 +53,19 @@ export type {
 	PortalRoute
 } from './model.types';
 export { resolveArticleSlugFromPath, type ArticleBlock } from './model.article-blocks';
+export {
+	buildEventIcsContent,
+	computeEventCapacityStats,
+	filterEvents,
+	generateEventRegistrationCode,
+	resolveEventsByIds,
+	resolveEventSlugFromPath,
+	validateEventRegistration,
+	type EventRegistrationFormErrors,
+	type EventRegistrationFormValues,
+	type EventRegistrationRecord,
+	type EventTimeFilter
+} from './model.events';
+export { EVENT_CATEGORIES, EVENT_FORMATS, PORTAL_EVENTS } from './model.events-data';
 export { NEWS_ARTICLES } from './model.data';
 export { default as portalCssUrl } from './portal.css?url';

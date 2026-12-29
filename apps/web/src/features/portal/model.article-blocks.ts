@@ -156,6 +156,15 @@ export interface ArticleDividerBlock {
 	label?: string;
 }
 
+export interface ArticleEventBlock {
+	id: string;
+	type: 'event';
+	title?: string;
+	subtitle?: string;
+	layout?: 'featured' | 'compact';
+	eventIds: string[];
+}
+
 export type ArticleBlock =
 	| ArticleTextBlock
 	| ArticleQuoteBlock
@@ -167,6 +176,7 @@ export type ArticleBlock =
 	| ArticleFileBlock
 	| ArticleTableBlock
 	| ArticleVideoBlock
+	| ArticleEventBlock
 	| ArticleDividerBlock;
 
 export interface ParsedVideoEmbed {
@@ -194,6 +204,7 @@ export interface ArticleBlockStats {
 	videoCount: number;
 	tableCount: number;
 	fileCount: number;
+	eventCount: number;
 }
 
 export function resolveArticleSlugFromPath(rawPath: string): string | null {
@@ -366,6 +377,12 @@ export function extractArticleOutline(blocks: readonly ArticleBlock[]): ArticleO
 				label: block.title,
 				blockType: block.type
 			});
+		} else if (block.type === 'event' && block.title) {
+			outline.push({
+				id: block.id,
+				label: block.title,
+				blockType: block.type
+			});
 		}
 	}
 	return outline;
@@ -391,6 +408,7 @@ export function getArticleBlockStats(blocks: readonly ArticleBlock[]): ArticleBl
 	let videoCount = 0;
 	let tableCount = 0;
 	let fileCount = 0;
+	let eventCount = 0;
 
 	for (const block of blocks) {
 		switch (block.type) {
@@ -418,6 +436,9 @@ export function getArticleBlockStats(blocks: readonly ArticleBlock[]): ArticleBl
 			case 'file':
 				fileCount += block.files.length;
 				break;
+			case 'event':
+				eventCount += block.eventIds.length;
+				break;
 			case 'divider':
 				break;
 		}
@@ -429,7 +450,8 @@ export function getArticleBlockStats(blocks: readonly ArticleBlock[]): ArticleBl
 		imageCount,
 		videoCount,
 		tableCount,
-		fileCount
+		fileCount,
+		eventCount
 	};
 }
 

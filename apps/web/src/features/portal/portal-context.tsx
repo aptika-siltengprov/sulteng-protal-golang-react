@@ -5,6 +5,12 @@ import {
 	type PortalSearchResult,
 	type PpidRequestFormValues
 } from './model';
+import {
+	generateEventRegistrationCode,
+	type EventRegistrationFormValues,
+	type EventRegistrationRecord
+} from './model.events';
+import { PORTAL_EVENTS, type PortalEvent } from './model.events-data';
 import { JDIH_REGULATIONS } from './model.civic-data';
 import {
 	ACTIVITY_PHOTOS,
@@ -30,6 +36,7 @@ export type PortalTextScale = 'normal' | 'large';
 export interface PortalContextValue {
 	activeRoute: PortalRoute;
 	tickets: ServiceTicket[];
+	eventRegistrations: EventRegistrationRecord[];
 	textScale: PortalTextScale;
 	setTextScale: (scale: PortalTextScale) => void;
 	activeModal: PortalActiveModal | null;
@@ -39,9 +46,14 @@ export interface PortalContextValue {
 	goToRequestForm: (requestType?: string) => void;
 	handleSelectSearchResult: (result: PortalSearchResult) => void;
 	createTicket: (values: PpidRequestFormValues) => ServiceTicket;
+	registerEvent: (
+		event: PortalEvent,
+		values: EventRegistrationFormValues
+	) => EventRegistrationRecord;
 	openMediaVideo: (video: ActivityVideo) => void;
 	openMediaPhoto: (photo: ActivityPhoto) => void;
 	openArticle: (articleId: string) => void;
+	openEvent: (eventId: string) => void;
 }
 
 const PortalContext = createContext<PortalContextValue | null>(null);
@@ -50,6 +62,7 @@ interface PortalProviderProps {
 	activeRoute: PortalRoute;
 	onNavigate: PortalNavigateFn;
 	onOpenArticle: (articleId: string) => void;
+	onOpenEvent: (eventId: string) => void;
 	children: ReactNode;
 }
 
@@ -57,9 +70,11 @@ export function PortalProvider({
 	activeRoute,
 	onNavigate,
 	onOpenArticle,
+	onOpenEvent,
 	children
 }: PortalProviderProps) {
 	const [tickets, setTickets] = useState<ServiceTicket[]>(SEED_TICKETS);
+	const [eventRegistrations, setEventRegistrations] = useState<EventRegistrationRecord[]>([]);
 	const [textScale, setTextScale] = useState<PortalTextScale>('normal');
 	const [activeModal, setActiveModal] = useState<PortalActiveModal | null>(null);
 
@@ -88,6 +103,15 @@ export function PortalProvider({
 			if (result.type === 'Layanan') {
 				const match = PUBLIC_SERVICES.find((item) => item.id === result.id);
 				if (match) setActiveModal({ kind: 'service', data: match });
+				return;
+			}
+			if (result.type === 'Acara') {
+				const match = PORTAL_EVENTS.find((item) => item.id === result.id);
+				if (match) {
+					onOpenEvent(match.id);
+				} else {
+					onNavigate('/acara');
+				}
 				return;
 			}
 			if (result.type === 'Regulasi') {
@@ -142,7 +166,28 @@ export function PortalProvider({
 				onNavigate('/profil');
 			}
 		},
-		[onNavigate, onOpenArticle]
+		[onNavigate, onOpenArticle, onOpenEvent]
+	);
+
+	const registerEvent = useCallback(
+		(event: PortalEvent, values: EventRegistrationFormValues): EventRegistrationRecord => {
+			const code = generateEventRegistrationCode(event.code, eventRegistrations.length);
+			const record: EventRegistrationRecord = {
+				code,
+				eventId: event.id,
+				eventTitle: event.title,
+				fullName: values.fullName.trim(),
+				email: values.email.trim(),
+				phone: values.phone.trim(),
+				regency: values.regency.trim(),
+				organization: values.organization.trim() || 'Peserta Umum',
+				attendanceMode: values.attendanceMode,
+				submittedAt: '28 Des 2026 · Baru saja'
+			};
+			setEventRegistrations((prev) => [record, ...prev]);
+			return record;
+		},
+		[eventRegistrations.length]
 	);
 
 	const createTicket = useCallback(
@@ -201,6 +246,7 @@ export function PortalProvider({
 		() => ({
 			activeRoute,
 			tickets,
+			eventRegistrations,
 			textScale,
 			setTextScale,
 			activeModal,
@@ -210,13 +256,16 @@ export function PortalProvider({
 			goToRequestForm,
 			handleSelectSearchResult,
 			createTicket,
+			registerEvent,
 			openMediaVideo,
 			openMediaPhoto,
-			openArticle: onOpenArticle
+			openArticle: onOpenArticle,
+			openEvent: onOpenEvent
 		}),
 		[
 			activeRoute,
 			tickets,
+			eventRegistrations,
 			textScale,
 			activeModal,
 			openModal,
@@ -225,9 +274,11 @@ export function PortalProvider({
 			goToRequestForm,
 			handleSelectSearchResult,
 			createTicket,
+			registerEvent,
 			openMediaVideo,
 			openMediaPhoto,
-			onOpenArticle
+			onOpenArticle,
+			onOpenEvent
 		]
 	);
 

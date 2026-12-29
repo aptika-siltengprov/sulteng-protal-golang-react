@@ -14,6 +14,7 @@ import {
 	OPEN_DATASETS,
 	POPULAR_SEARCH_TAGS
 } from './model.civic-data';
+import { PORTAL_EVENTS } from './model.events-data';
 import {
 	ACTIVITY_PHOTOS,
 	ACTIVITY_VIDEOS,
@@ -68,7 +69,8 @@ export function PortalHeroSection({
 				JDIH_REGULATIONS,
 				LPSE_TENDERS,
 				OPEN_DATASETS,
-				APBD_SECTORS
+				APBD_SECTORS,
+				PORTAL_EVENTS
 			),
 		[searchQuery]
 	);

@@ -496,6 +496,14 @@ export const ARTICLE_BLOCKS_BY_ID: Record<string, ArticleBlock[]> = {
 						'Klaster Wilayah,Koperasi Terintegrasi,Target UMKM NIB,Proyeksi KUR (Rp M),SLA Verifikasi\n"Kota Palu, Sigi & Donggala",184,9450,342.5,2-3 Hari Kerja\n"Parigi Moutong & Poso",142,6820,248.0,3 Hari Kerja\n"Banggai, Banggai Kepulauan & Banggai Laut",118,4610,176.4,3 Hari Kerja\n"Morowali, Morowali Utara, Tolitoli, Buol & Touna",106,4120,158.1,3 Hari Kerja\n'
 				}
 			]
+		},
+		{
+			id: 'blok-acara-terkait-umkm',
+			type: 'event',
+			title: 'Agenda Tindak Lanjut & Pendaftaran Pelatihan UMKM',
+			subtitle: 'Ikuti langsung sesi praktik e-Katalog Lokal dan temu mitra bisnis perbankan KUR',
+			layout: 'featured',
+			eventIds: ['agenda-digital-marketing', 'agenda-temu-bisnis']
 		}
 	],
 
@@ -775,6 +783,14 @@ export const ARTICLE_BLOCKS_BY_ID: Record<string, ArticleBlock[]> = {
 						'DRAF RAPERDA PERLINDUNGAN LAHAN PERTANIAN & IRIGASI LEMBAH PALU-SIGI\nKode PPID: PPID-2026-019\nTerbuka untuk masukan tertulis publik melalui portal sultengprov.go.id/berita dan /ppid.\n'
 				}
 			]
+		},
+		{
+			id: 'blok-acara-uji-publik',
+			type: 'event',
+			title: 'Jadwal Forum Uji Publik Terbuka',
+			subtitle: 'Daftar hadir luring di Gedung Pogombo Palu atau ikuti sesi daring',
+			layout: 'compact',
+			eventIds: ['agenda-konsultasi-raperda']
 		}
 	],
 

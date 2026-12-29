@@ -1,7 +1,7 @@
 import type { ArticleBlock } from './model.article-blocks';
 
 export type PortalRoute =
-	'/' | '/profil' | '/layanan' | '/berita' | '/media' | '/transparansi' | '/ppid';
+	'/' | '/profil' | '/layanan' | '/berita' | '/acara' | '/media' | '/transparansi' | '/ppid';
 
 export interface HeroSlide {
 	id: string;

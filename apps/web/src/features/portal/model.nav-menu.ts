@@ -111,6 +111,7 @@ export const PORTAL_ROUTE_OPTIONS: ReadonlyArray<{
 	{ value: '/profil', label: 'Profil & Pemerintahan (/profil)' },
 	{ value: '/layanan', label: 'Layanan Publik (/layanan)' },
 	{ value: '/berita', label: 'Berita & Partisipasi (/berita)' },
+	{ value: '/acara', label: 'Agenda & Acara Daerah (/acara)' },
 	{ value: '/media', label: 'Media & Galeri (/media)' },
 	{ value: '/transparansi', label: 'Transparansi & Data (/transparansi)' },
 	{ value: '/ppid', label: 'PPID & Pengaduan (/ppid)' },
@@ -371,9 +372,26 @@ export const DEFAULT_PORTAL_MENUS: NavMenuItem[] = [
 			},
 			{
 				id: 'sub-agenda',
-				label: 'Agenda & Pelatihan Gratis',
-				description: 'Jadwal bursa kerja, pelatihan UMKM, dan layanan keliling.',
-				href: '/berita'
+				label: 'Agenda & Acara Daerah',
+				description: 'Kalender pelatihan UMKM, uji publik Raperda, klinik OSS & pameran budaya.',
+				href: '/acara',
+				children: [
+					{
+						id: 'nest-acara-semua',
+						label: 'Semua Kalender Acara (/acara)',
+						href: '/acara'
+					},
+					{
+						id: 'nest-acara-umkm',
+						label: 'Workshop e-Katalog & UMKM',
+						href: '/acara/agenda-digital-marketing'
+					},
+					{
+						id: 'nest-acara-raperda',
+						label: 'Forum Uji Publik Raperda',
+						href: '/acara/agenda-konsultasi-raperda'
+					}
+				]
 			},
 			{
 				id: 'sub-konsultasi',
@@ -531,8 +549,8 @@ export const STRESS_TEST_EXTRA_MENUS: NavMenuItem[] = [
 			{
 				id: 'sub-par-event',
 				label: 'Kalender Festival Budaya',
-				description: 'Festival Pesona Palu Nomoni, Danau Poso, dan Teluk Tomini.',
-				href: '/berita'
+				description: 'Festival Pesona Palu Nomoni, Pameran Wastra Donggala & agenda daerah.',
+				href: '/acara'
 			}
 		]
 	},

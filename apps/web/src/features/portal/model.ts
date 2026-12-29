@@ -1,4 +1,5 @@
 import { NO_WRONG_DOOR_CATEGORIES } from './model.civic-data';
+import type { PortalEvent } from './model.events-data';
 import type {
 	ActivityPhoto,
 	ActivityVideo,
@@ -26,6 +27,7 @@ export interface PortalSearchResult {
 	id: string;
 	type:
 		| 'Layanan'
+		| 'Acara'
 		| 'Regulasi'
 		| 'APBD'
 		| 'Pengadaan'
@@ -74,6 +76,7 @@ export function resolvePortalRoute(rawPath: string): PortalRoute {
 	if (cleaned === '/profil' || cleaned.startsWith('/profil/')) return '/profil';
 	if (cleaned === '/layanan' || cleaned.startsWith('/layanan/')) return '/layanan';
 	if (cleaned === '/berita' || cleaned.startsWith('/berita/')) return '/berita';
+	if (cleaned === '/acara' || cleaned.startsWith('/acara/')) return '/acara';
 	if (cleaned === '/media' || cleaned.startsWith('/media/')) return '/media';
 	if (cleaned === '/transparansi' || cleaned.startsWith('/transparansi/')) return '/transparansi';
 	if (cleaned === '/ppid' || cleaned.startsWith('/ppid/')) return '/ppid';
@@ -99,6 +102,12 @@ export function getPortalPageMeta(route: PortalRoute): PortalRouteMeta {
 				route,
 				title: 'Berita, Pengumuman & Uji Publik Kebijakan — sultengprov.go.id',
 				breadcrumbLabel: 'Berita & Partisipasi'
+			};
+		case '/acara':
+			return {
+				route,
+				title: 'Agenda & Acara Resmi Daerah — sultengprov.go.id',
+				breadcrumbLabel: 'Agenda & Acara'
 			};
 		case '/media':
 			return {
@@ -246,7 +255,8 @@ export function searchPortalItems(
 	regulations: readonly JdihRegulation[] = [],
 	tenders: readonly LpseTender[] = [],
 	datasets: readonly OpenDataset[] = [],
-	apbdSectors: readonly ApbdSector[] = []
+	apbdSectors: readonly ApbdSector[] = [],
+	events: readonly PortalEvent[] = []
 ): PortalSearchResult[] {
 	const query = rawQuery.trim().toLowerCase();
 	if (query.length < 2) {
@@ -274,6 +284,32 @@ export function searchPortalItems(
 				title: service.title,
 				meta: `${service.lifeEvent} · ${service.sla} · ${service.fee.split('(')[0]?.trim() ?? ''}`,
 				targetRoute: '/layanan'
+			});
+		}
+	}
+
+	for (const event of events) {
+		const haystack = [
+			event.code,
+			event.title,
+			event.category,
+			event.format,
+			event.locationName,
+			event.regency,
+			event.organizer,
+			event.summary,
+			...event.tags,
+			'acara agenda event jadwal pelatihan festival'
+		]
+			.join(' ')
+			.toLowerCase();
+		if (haystack.includes(query)) {
+			results.push({
+				id: event.id,
+				type: 'Acara',
+				title: event.title,
+				meta: `${event.dayNumber} ${event.monthShort} ${event.year} · ${event.format} · ${event.regency}`,
+				targetRoute: '/acara'
 			});
 		}
 	}

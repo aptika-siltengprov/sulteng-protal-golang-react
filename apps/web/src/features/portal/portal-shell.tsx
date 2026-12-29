@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { resolveArticleSlugFromPath } from './model.article-blocks';
+import { resolveEventSlugFromPath } from './model.events';
 import {
 	DEFAULT_PORTAL_MENUS,
 	loadSavedMenus,
@@ -31,6 +32,7 @@ const KNOWN_PORTAL_ROUTES: ReadonlyArray<PortalRoute> = [
 	'/profil',
 	'/layanan',
 	'/berita',
+	'/acara',
 	'/media',
 	'/transparansi',
 	'/ppid'
@@ -86,6 +88,7 @@ interface PortalShellProps {
 	activeRoute: PortalRoute;
 	onNavigate: PortalNavigateFn;
 	onOpenArticle: (articleId: string) => void;
+	onOpenEvent: (eventId: string) => void;
 	children: ReactNode;
 }
 
@@ -96,6 +99,7 @@ function PortalShellInner({ children }: { children: ReactNode }) {
 		setTextScale,
 		navigate,
 		openArticle,
+		openEvent,
 		goToRequestForm,
 		activeModal,
 		closeModal
@@ -135,6 +139,13 @@ function PortalShellInner({ children }: { children: ReactNode }) {
 		if (articleSlug) {
 			setCustomRouteNotice(null);
 			openArticle(articleSlug);
+			return;
+		}
+
+		const eventSlug = resolveEventSlugFromPath(pathPart);
+		if (eventSlug) {
+			setCustomRouteNotice(null);
+			openEvent(eventSlug);
 			return;
 		}
 
@@ -236,10 +247,16 @@ export function PortalShell({
 	activeRoute,
 	onNavigate,
 	onOpenArticle,
+	onOpenEvent,
 	children
 }: PortalShellProps) {
 	return (
-		<PortalProvider activeRoute={activeRoute} onNavigate={onNavigate} onOpenArticle={onOpenArticle}>
+		<PortalProvider
+			activeRoute={activeRoute}
+			onNavigate={onNavigate}
+			onOpenArticle={onOpenArticle}
+			onOpenEvent={onOpenEvent}
+		>
 			<PortalShellInner>{children}</PortalShellInner>
 		</PortalProvider>
 	);

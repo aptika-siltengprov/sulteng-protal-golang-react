@@ -23,6 +23,8 @@ import { Route as PublicTransparansiRouteImport } from './routes/_public/transpa
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminProfileRouteImport } from './routes/admin/profile'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
+import { Route as PublicAcaraIndexRouteImport } from './routes/_public/acara/index'
+import { Route as PublicAcaraSlugRouteImport } from './routes/_public/acara/$slug'
 import { Route as PublicBeritaIndexRouteImport } from './routes/_public/berita/index'
 import { Route as PublicBeritaSlugRouteImport } from './routes/_public/berita/$slug'
 import { Route as AdminArticlesIndexRouteImport } from './routes/admin/articles/index'
@@ -103,6 +105,16 @@ const AdminUsersRoute = AdminUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => AdminRoute,
 } as any)
+const PublicAcaraIndexRoute = PublicAcaraIndexRouteImport.update({
+  id: '/acara/',
+  path: '/acara/',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicAcaraSlugRoute = PublicAcaraSlugRouteImport.update({
+  id: '/acara/$slug',
+  path: '/acara/$slug',
+  getParentRoute: () => PublicRoute,
+} as any)
 const PublicBeritaIndexRoute = PublicBeritaIndexRouteImport.update({
   id: '/berita/',
   path: '/berita/',
@@ -168,6 +180,7 @@ export interface FileRoutesByFullPath {
   '/admin/profile': typeof AdminProfileRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/': typeof AdminIndexRoute
+  '/acara/$slug': typeof PublicAcaraSlugRoute
   '/berita/$slug': typeof PublicBeritaSlugRoute
   '/admin/articles/$articleId': typeof AdminArticlesArticleIdRoute
   '/admin/articles/new': typeof AdminArticlesNewRoute
@@ -175,6 +188,7 @@ export interface FileRoutesByFullPath {
   '/admin/events/new': typeof AdminEventsNewRoute
   '/admin/taxonomy/categories': typeof AdminTaxonomyCategoriesRoute
   '/admin/taxonomy/tags': typeof AdminTaxonomyTagsRoute
+  '/acara/': typeof PublicAcaraIndexRoute
   '/berita/': typeof PublicBeritaIndexRoute
   '/admin/articles/': typeof AdminArticlesIndexRoute
   '/admin/events/': typeof AdminEventsIndexRoute
@@ -192,6 +206,7 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AdminUsersRoute
   '/': typeof PublicIndexRoute
   '/admin': typeof AdminIndexRoute
+  '/acara/$slug': typeof PublicAcaraSlugRoute
   '/berita/$slug': typeof PublicBeritaSlugRoute
   '/admin/articles/$articleId': typeof AdminArticlesArticleIdRoute
   '/admin/articles/new': typeof AdminArticlesNewRoute
@@ -199,6 +214,7 @@ export interface FileRoutesByTo {
   '/admin/events/new': typeof AdminEventsNewRoute
   '/admin/taxonomy/categories': typeof AdminTaxonomyCategoriesRoute
   '/admin/taxonomy/tags': typeof AdminTaxonomyTagsRoute
+  '/acara': typeof PublicAcaraIndexRoute
   '/berita': typeof PublicBeritaIndexRoute
   '/admin/articles': typeof AdminArticlesIndexRoute
   '/admin/events': typeof AdminEventsIndexRoute
@@ -219,6 +235,7 @@ export interface FileRoutesById {
   '/admin/users': typeof AdminUsersRoute
   '/_public/': typeof PublicIndexRoute
   '/admin/': typeof AdminIndexRoute
+  '/_public/acara/$slug': typeof PublicAcaraSlugRoute
   '/_public/berita/$slug': typeof PublicBeritaSlugRoute
   '/admin/articles/$articleId': typeof AdminArticlesArticleIdRoute
   '/admin/articles/new': typeof AdminArticlesNewRoute
@@ -226,6 +243,7 @@ export interface FileRoutesById {
   '/admin/events/new': typeof AdminEventsNewRoute
   '/admin/taxonomy/categories': typeof AdminTaxonomyCategoriesRoute
   '/admin/taxonomy/tags': typeof AdminTaxonomyTagsRoute
+  '/_public/acara/': typeof PublicAcaraIndexRoute
   '/_public/berita/': typeof PublicBeritaIndexRoute
   '/admin/articles/': typeof AdminArticlesIndexRoute
   '/admin/events/': typeof AdminEventsIndexRoute
@@ -246,6 +264,7 @@ export interface FileRouteTypes {
     | '/admin/profile'
     | '/admin/users'
     | '/admin/'
+    | '/acara/$slug'
     | '/berita/$slug'
     | '/admin/articles/$articleId'
     | '/admin/articles/new'
@@ -253,6 +272,7 @@ export interface FileRouteTypes {
     | '/admin/events/new'
     | '/admin/taxonomy/categories'
     | '/admin/taxonomy/tags'
+    | '/acara/'
     | '/berita/'
     | '/admin/articles/'
     | '/admin/events/'
@@ -270,6 +290,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/'
     | '/admin'
+    | '/acara/$slug'
     | '/berita/$slug'
     | '/admin/articles/$articleId'
     | '/admin/articles/new'
@@ -277,6 +298,7 @@ export interface FileRouteTypes {
     | '/admin/events/new'
     | '/admin/taxonomy/categories'
     | '/admin/taxonomy/tags'
+    | '/acara'
     | '/berita'
     | '/admin/articles'
     | '/admin/events'
@@ -296,6 +318,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/_public/'
     | '/admin/'
+    | '/_public/acara/$slug'
     | '/_public/berita/$slug'
     | '/admin/articles/$articleId'
     | '/admin/articles/new'
@@ -303,6 +326,7 @@ export interface FileRouteTypes {
     | '/admin/events/new'
     | '/admin/taxonomy/categories'
     | '/admin/taxonomy/tags'
+    | '/_public/acara/'
     | '/_public/berita/'
     | '/admin/articles/'
     | '/admin/events/'
@@ -416,6 +440,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminUsersRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/_public/acara/': {
+      id: '/_public/acara/'
+      path: '/acara'
+      fullPath: '/acara/'
+      preLoaderRoute: typeof PublicAcaraIndexRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/acara/$slug': {
+      id: '/_public/acara/$slug'
+      path: '/acara/$slug'
+      fullPath: '/acara/$slug'
+      preLoaderRoute: typeof PublicAcaraSlugRouteImport
+      parentRoute: typeof PublicRoute
+    }
     '/_public/berita/': {
       id: '/_public/berita/'
       path: '/berita'
@@ -496,7 +534,9 @@ interface PublicRouteChildren {
   PublicProfilRoute: typeof PublicProfilRoute
   PublicTransparansiRoute: typeof PublicTransparansiRoute
   PublicIndexRoute: typeof PublicIndexRoute
+  PublicAcaraSlugRoute: typeof PublicAcaraSlugRoute
   PublicBeritaSlugRoute: typeof PublicBeritaSlugRoute
+  PublicAcaraIndexRoute: typeof PublicAcaraIndexRoute
   PublicBeritaIndexRoute: typeof PublicBeritaIndexRoute
 }
 
@@ -507,7 +547,9 @@ const PublicRouteChildren: PublicRouteChildren = {
   PublicProfilRoute: PublicProfilRoute,
   PublicTransparansiRoute: PublicTransparansiRoute,
   PublicIndexRoute: PublicIndexRoute,
+  PublicAcaraSlugRoute: PublicAcaraSlugRoute,
   PublicBeritaSlugRoute: PublicBeritaSlugRoute,
+  PublicAcaraIndexRoute: PublicAcaraIndexRoute,
   PublicBeritaIndexRoute: PublicBeritaIndexRoute,
 }
 

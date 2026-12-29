@@ -84,6 +84,7 @@ describe('article blocks model', () => {
 		expect(types.has('table')).toBe(true);
 		expect(types.has('file')).toBe(true);
 		expect(types.has('video')).toBe(true);
+		expect(types.has('event')).toBe(true);
 
 		const imageBlocks = blocks.filter((b) => b.type === 'image');
 		expect(
@@ -119,6 +120,7 @@ describe('article blocks model', () => {
 		expect(stats.videoCount).toBeGreaterThanOrEqual(2);
 		expect(stats.fileCount).toBeGreaterThanOrEqual(3);
 		expect(stats.tableCount).toBe(1);
+		expect(stats.eventCount).toBeGreaterThanOrEqual(2);
 
 		expect(extractArticleOutline(blocks).length).toBeGreaterThanOrEqual(5);
 	});

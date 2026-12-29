@@ -35,7 +35,8 @@ describe('Public news, agenda, and policy consultation page (/berita)', () => {
 			)
 		).toBe(true);
 
-		expect(screen.getByRole('button', { name: 'Lihat Video & Foto Kegiatan' })).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Kalender & Acara Daerah' })).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Video & Foto Kegiatan' })).toBeInTheDocument();
 		expect(screen.getByTestId('news-count')).toHaveTextContent(
 			'Menampilkan 5 publikasi resmi PPID'
 		);
@@ -54,7 +55,7 @@ describe('Public news, agenda, and policy consultation page (/berita)', () => {
 		);
 	});
 
-	it('filters press releases by category, navigates to article detail and opens agenda modal, and confirms link sharing', async () => {
+	it('filters press releases by category, navigates to article detail and event detail, and confirms link sharing', async () => {
 		const user = userEvent.setup();
 		const { router } = renderPortalApp('/berita');
 
@@ -102,14 +103,14 @@ describe('Public news, agenda, and policy consultation page (/berita)', () => {
 				name: /Workshop Pemasaran Digital & E-Katalog Lokal UMKM Sulawesi Tengah/i
 			})
 		);
-		const agendaDialog = await screen.findByRole('dialog');
+		expect(await screen.findByTestId('event-detail-page')).toBeInTheDocument();
+		expect(router.state.location.pathname).toBe('/acara/agenda-digital-marketing');
 		expect(
-			within(agendaDialog).getByRole('heading', {
+			screen.getByRole('heading', {
+				level: 1,
 				name: /Workshop Pemasaran Digital & E-Katalog Lokal UMKM Sulawesi Tengah/i
 			})
 		).toBeInTheDocument();
-		await user.click(within(agendaDialog).getByRole('button', { name: 'Tutup detail agenda' }));
-		expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 	});
 
 	it('switches consultation topics, validates input, and records citizen feedback in-memory', async () => {

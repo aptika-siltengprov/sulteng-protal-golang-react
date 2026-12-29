@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { JDIH_REGULATIONS, LPSE_TENDERS, OPEN_DATASETS } from './model.civic-data';
+import { PORTAL_EVENTS } from './model.events-data';
 import {
 	ACTIVITY_PHOTOS,
 	ACTIVITY_VIDEOS,
@@ -37,12 +38,15 @@ describe('portal route resolution and metadata', () => {
 		expect(resolvePortalRoute('/MEDIA')).toBe('/media');
 		expect(resolvePortalRoute('/layanan')).toBe('/layanan');
 		expect(resolvePortalRoute('/berita')).toBe('/berita');
+		expect(resolvePortalRoute('/acara')).toBe('/acara');
+		expect(resolvePortalRoute('/acara/agenda-digital-marketing')).toBe('/acara');
 		expect(resolvePortalRoute('/transparansi')).toBe('/transparansi');
 		expect(resolvePortalRoute('/ppid')).toBe('/ppid');
 		expect(resolvePortalRoute('/studio')).toBe('/');
 		expect(resolvePortalRoute('/unknown-path')).toBe('/');
 
 		expect(getPortalPageMeta('/profil').breadcrumbLabel).toBe('Profil & Kontak');
+		expect(getPortalPageMeta('/acara').breadcrumbLabel).toBe('Agenda & Acara');
 		expect(getPortalPageMeta('/transparansi').breadcrumbLabel).toBe('Transparansi & Data');
 	});
 });
@@ -154,6 +158,25 @@ describe('searchPortalItems', () => {
 		);
 		expect(
 			lpseResults.some((item) => item.type === 'Pengadaan' && item.targetRoute === '/transparansi')
+		).toBe(true);
+
+		const eventResults = searchPortalItems(
+			'Workshop',
+			PUBLIC_SERVICES,
+			NEWS_ARTICLES,
+			PPID_DOCUMENTS,
+			UMKM_PRODUCTS,
+			ACTIVITY_VIDEOS,
+			ACTIVITY_PHOTOS,
+			OPD_DIRECTORY,
+			JDIH_REGULATIONS,
+			LPSE_TENDERS,
+			OPEN_DATASETS,
+			APBD_SECTORS,
+			PORTAL_EVENTS
+		);
+		expect(
+			eventResults.some((item) => item.type === 'Acara' && item.id === 'agenda-digital-marketing')
 		).toBe(true);
 	});
 });

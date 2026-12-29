@@ -61,11 +61,19 @@ function PublicLayout() {
 		[navigate]
 	);
 
+	const handleOpenEvent = useCallback(
+		(eventId: string) => {
+			void navigate({ to: '/acara/$slug', params: { slug: eventId } });
+		},
+		[navigate]
+	);
+
 	return (
 		<PortalShell
 			activeRoute={activeRoute}
 			onNavigate={handleNavigate}
 			onOpenArticle={handleOpenArticle}
+			onOpenEvent={handleOpenEvent}
 		>
 			<Outlet />
 		</PortalShell>

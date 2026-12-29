@@ -134,18 +134,18 @@ export function PortalFooter() {
 									</Link>
 								</li>
 								<li>
+									<Link to="/acara" className="transition-colors hover:text-[#F4F4F0]">
+										Kalender &amp; Agenda Acara Daerah
+									</Link>
+								</li>
+								<li>
 									<Link to="/berita" className="transition-colors hover:text-[#F4F4F0]">
-										Konsultasi Publik Raperda
+										Berita &amp; Uji Publik Raperda
 									</Link>
 								</li>
 								<li>
 									<Link to="/media" className="transition-colors hover:text-[#F4F4F0]">
 										Video &amp; Foto Kegiatan
-									</Link>
-								</li>
-								<li>
-									<Link to="/profil" className="transition-colors hover:text-[#F4F4F0]">
-										Profil 13 Kab/Kota &amp; 49 OPD
 									</Link>
 								</li>
 							</ul>

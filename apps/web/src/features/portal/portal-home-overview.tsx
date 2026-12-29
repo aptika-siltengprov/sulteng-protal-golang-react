@@ -1,6 +1,8 @@
 import { RiArrowRightUpLine, RiFilmLine, RiImageLine, RiPlayFill } from '@remixicon/react';
+import { PortalEventsHomeBlock } from './events/portal-events-home-block';
 import { DAILY_ESSENTIALS_PULSE } from './model.civic-data';
 import { ACTIVITY_PHOTOS, ACTIVITY_VIDEOS, NEWS_ARTICLES, PUBLIC_SERVICES } from './model.data';
+import type { PortalEvent } from './model.events-data';
 import type {
 	ActivityPhoto,
 	ActivityVideo,
@@ -12,18 +14,22 @@ import { ResilientImage } from './resilient-image';
 import { Reveal } from './reveal';
 
 interface PortalHomeOverviewProps {
+	events: readonly PortalEvent[];
 	onNavigate: (route: PortalRoute) => void;
 	onSelectService: (service: PublicServiceItem) => void;
 	onSelectArticle: (article: NewsArticle) => void;
+	onOpenEvent: (eventId: string) => void;
 	onOpenMediaVideo: (video: ActivityVideo) => void;
 	onOpenMediaPhoto: (photo: ActivityPhoto) => void;
 	onOpenComplaintPage: () => void;
 }
 
 export function PortalHomeOverview({
+	events,
 	onNavigate,
 	onSelectService,
 	onSelectArticle,
+	onOpenEvent,
 	onOpenMediaVideo,
 	onOpenMediaPhoto,
 	onOpenComplaintPage
@@ -278,6 +284,8 @@ export function PortalHomeOverview({
 				</div>
 			</section>
 
+			<PortalEventsHomeBlock events={events} onNavigate={onNavigate} onOpenEvent={onOpenEvent} />
+
 			<section aria-labelledby="home-media-heading" className="bg-[#0B0B0C]">
 				<div className="mx-auto max-w-[1440px]">
 					<div className="grid grid-cols-1 lg:grid-cols-12">
@@ -285,7 +293,7 @@ export function PortalHomeOverview({
 							<div className="flex flex-wrap items-end justify-between gap-4 px-6 py-10 lg:px-10">
 								<div className="space-y-2">
 									<p className="font-mono text-xs text-[#8E8E95]">
-										05. Berita, Konsultasi Kebijakan &amp; Agenda
+										06. Berita, Konsultasi Kebijakan &amp; Siaran Pers
 									</p>
 									<h2
 										id="home-media-heading"
@@ -367,7 +375,7 @@ export function PortalHomeOverview({
 						<div className="flex flex-col divide-y divide-white/10 bg-[#0E0E11] lg:col-span-5">
 							<div className="flex flex-wrap items-end justify-between gap-4 px-6 py-10 lg:px-8">
 								<div className="space-y-2">
-									<p className="font-mono text-xs text-[#FF4D24]">06. Media Kegiatan</p>
+									<p className="font-mono text-xs text-[#FF4D24]">07. Media Kegiatan</p>
 									<h2 className="font-display text-2xl font-bold tracking-[-0.025em] text-[#F4F4F0]">
 										Video &amp; foto lapangan.
 									</h2>
