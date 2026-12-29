@@ -22,6 +22,21 @@ import {
 	SEED_TICKETS,
 	UMKM_PRODUCTS
 } from './model.data';
+import type { PageBlockType } from './model.page-blocks-data';
+import {
+	addBlockToPage,
+	computePageSignature,
+	cycleBlockTopicContent,
+	densityToBlockCount,
+	loadSavedDynamicPage,
+	moveBlockInPage,
+	randomizeDynamicPage,
+	removeBlockFromPage,
+	saveDynamicPageToStorage,
+	toggleSplitFeatureDirection,
+	type DynamicPageDensity,
+	type DynamicPageDocument
+} from './model.page-blocks';
 import type {
 	ActivityPhoto,
 	ActivityVideo,
@@ -54,6 +69,17 @@ export interface PortalContextValue {
 	openMediaPhoto: (photo: ActivityPhoto) => void;
 	openArticle: (articleId: string) => void;
 	openEvent: (eventId: string) => void;
+	dynamicPage: DynamicPageDocument;
+	dynamicDensity: DynamicPageDensity;
+	dynamicTopicMode: string;
+	setDynamicDensity: (density: DynamicPageDensity) => void;
+	setDynamicTopicMode: (mode: string) => void;
+	randomizeDynamicPage: (overrideTopicMode?: string, overrideDensity?: DynamicPageDensity) => void;
+	addDynamicBlock: (type: PageBlockType) => void;
+	removeDynamicBlock: (blockId: string) => void;
+	moveDynamicBlock: (blockId: string, direction: 'up' | 'down') => void;
+	cycleDynamicBlockContent: (blockId: string) => void;
+	flipSplitDynamicBlock: (blockId: string) => void;
 }
 
 const PortalContext = createContext<PortalContextValue | null>(null);
@@ -77,6 +103,83 @@ export function PortalProvider({
 	const [eventRegistrations, setEventRegistrations] = useState<EventRegistrationRecord[]>([]);
 	const [textScale, setTextScale] = useState<PortalTextScale>('normal');
 	const [activeModal, setActiveModal] = useState<PortalActiveModal | null>(null);
+	const [dynamicPage, setDynamicPage] = useState<DynamicPageDocument>(loadSavedDynamicPage);
+	const [dynamicDensity, setDynamicDensity] = useState<DynamicPageDensity>('standard');
+	const [dynamicTopicMode, setDynamicTopicMode] = useState<string>('random');
+
+	const updateDynamicPage = useCallback((next: DynamicPageDocument) => {
+		setDynamicPage(next);
+		saveDynamicPageToStorage(next);
+	}, []);
+
+	const handleRandomizeDynamicPage = useCallback(
+		(overrideTopicMode?: string, overrideDensity?: DynamicPageDensity) => {
+			const mode = overrideTopicMode ?? dynamicTopicMode;
+			const nextDensity = overrideDensity ?? dynamicDensity;
+			const nextDoc = randomizeDynamicPage({
+				blockCount: densityToBlockCount(nextDensity),
+				topicId: mode,
+				avoidSignature: computePageSignature(dynamicPage.blocks, dynamicPage.topicId)
+			});
+			updateDynamicPage(nextDoc);
+		},
+		[dynamicDensity, dynamicPage.blocks, dynamicPage.topicId, dynamicTopicMode, updateDynamicPage]
+	);
+
+	const addDynamicBlock = useCallback(
+		(type: PageBlockType) => {
+			const topicHint =
+				dynamicPage.topicId !== 'mixed' && dynamicPage.topicId !== 'custom'
+					? dynamicPage.topicId
+					: undefined;
+			updateDynamicPage({
+				...dynamicPage,
+				blocks: addBlockToPage(dynamicPage.blocks, type, topicHint)
+			});
+		},
+		[dynamicPage, updateDynamicPage]
+	);
+
+	const removeDynamicBlock = useCallback(
+		(blockId: string) => {
+			updateDynamicPage({
+				...dynamicPage,
+				blocks: removeBlockFromPage(dynamicPage.blocks, blockId)
+			});
+		},
+		[dynamicPage, updateDynamicPage]
+	);
+
+	const moveDynamicBlock = useCallback(
+		(blockId: string, direction: 'up' | 'down') => {
+			updateDynamicPage({
+				...dynamicPage,
+				blocks: moveBlockInPage(dynamicPage.blocks, blockId, direction)
+			});
+		},
+		[dynamicPage, updateDynamicPage]
+	);
+
+	const cycleDynamicBlockContent = useCallback(
+		(blockId: string) => {
+			updateDynamicPage({
+				...dynamicPage,
+				isMixedTopic: true,
+				blocks: cycleBlockTopicContent(dynamicPage.blocks, blockId)
+			});
+		},
+		[dynamicPage, updateDynamicPage]
+	);
+
+	const flipSplitDynamicBlock = useCallback(
+		(blockId: string) => {
+			updateDynamicPage({
+				...dynamicPage,
+				blocks: toggleSplitFeatureDirection(dynamicPage.blocks, blockId)
+			});
+		},
+		[dynamicPage, updateDynamicPage]
+	);
 
 	const openModal = useCallback((modal: PortalActiveModal) => {
 		setActiveModal(modal);
@@ -260,7 +363,18 @@ export function PortalProvider({
 			openMediaVideo,
 			openMediaPhoto,
 			openArticle: onOpenArticle,
-			openEvent: onOpenEvent
+			openEvent: onOpenEvent,
+			dynamicPage,
+			dynamicDensity,
+			dynamicTopicMode,
+			setDynamicDensity,
+			setDynamicTopicMode,
+			randomizeDynamicPage: handleRandomizeDynamicPage,
+			addDynamicBlock,
+			removeDynamicBlock,
+			moveDynamicBlock,
+			cycleDynamicBlockContent,
+			flipSplitDynamicBlock
 		}),
 		[
 			activeRoute,
@@ -278,7 +392,16 @@ export function PortalProvider({
 			openMediaVideo,
 			openMediaPhoto,
 			onOpenArticle,
-			onOpenEvent
+			onOpenEvent,
+			dynamicPage,
+			dynamicDensity,
+			dynamicTopicMode,
+			handleRandomizeDynamicPage,
+			addDynamicBlock,
+			removeDynamicBlock,
+			moveDynamicBlock,
+			cycleDynamicBlockContent,
+			flipSplitDynamicBlock
 		]
 	);
 

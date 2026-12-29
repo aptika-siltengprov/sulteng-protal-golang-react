@@ -148,6 +148,16 @@ export function PortalFooter() {
 										Video &amp; Foto Kegiatan
 									</Link>
 								</li>
+								<li>
+									<Link to="/halaman" className="transition-colors hover:text-[#F4F4F0]">
+										Halaman Dinamis (Acak Blok)
+									</Link>
+								</li>
+								<li>
+									<Link to="/blok" className="transition-colors hover:text-[#F4F4F0]">
+										Katalog Semua Blok (22 Modul)
+									</Link>
+								</li>
 							</ul>
 						</div>
 					</div>

@@ -37,7 +37,7 @@ describe('portal navigation menu model', () => {
 		const result = computeVisibleMenus(menus, widths, 560, 16, 110);
 		expect(result.visible.length).toBeGreaterThanOrEqual(2);
 		expect(result.visible.length).toBeLessThanOrEqual(4);
-		expect(result.visible.length + result.overflow.length).toBe(12);
+		expect(result.visible.length + result.overflow.length).toBe(menus.length);
 	});
 
 	it('skips hidden menus automatically', () => {
@@ -140,9 +140,9 @@ describe('portal navigation menu model', () => {
 
 	it('counts stats and roundtrips JSON configuration', () => {
 		const stats = countMenuStats(DEFAULT_PORTAL_MENUS);
-		expect(stats.totalTopMenus).toBe(7);
+		expect(stats.totalTopMenus).toBe(8);
 		expect(stats.megaMenus).toBe(3);
-		expect(stats.dropdownMenus).toBe(3);
+		expect(stats.dropdownMenus).toBe(4);
 		expect(stats.totalSubItems).toBeGreaterThanOrEqual(20);
 
 		const json = serializeMenuConfig(DEFAULT_PORTAL_MENUS);

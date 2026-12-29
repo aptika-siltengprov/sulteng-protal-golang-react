@@ -77,7 +77,7 @@ export interface MenuStats {
 	totalSubItems: number;
 }
 
-export const NAV_MENUS_STORAGE_KEY = 'sulteng_nav_menus_v1';
+export const NAV_MENUS_STORAGE_KEY = 'sulteng_nav_menus_v2';
 export const NAV_VARIANT_STORAGE_KEY = 'sulteng_nav_variant_v1';
 
 export const NAV_VARIANTS: ReadonlyArray<NavVariantMeta> = [
@@ -115,6 +115,8 @@ export const PORTAL_ROUTE_OPTIONS: ReadonlyArray<{
 	{ value: '/media', label: 'Media & Galeri (/media)' },
 	{ value: '/transparansi', label: 'Transparansi & Data (/transparansi)' },
 	{ value: '/ppid', label: 'PPID & Pengaduan (/ppid)' },
+	{ value: '/halaman', label: 'Halaman Dinamis — Acak (/halaman)' },
+	{ value: '/blok', label: 'Katalog Semua Blok (/blok)' },
 	{ value: '/transparansi#lpse', label: 'Pengadaan LPSE (/transparansi#lpse)' },
 	{ value: '/transparansi#satu-data', label: 'Satu Data CSV (/transparansi#satu-data)' },
 	{ value: '/ppid#permohonan', label: 'Formulir SP4N & PPID (/ppid#permohonan)' }
@@ -458,6 +460,30 @@ export const DEFAULT_PORTAL_MENUS: NavMenuItem[] = [
 				label: 'Lacak Status Tiket Warga',
 				description: 'Pantau disposisi SP4N dan permohonan PPID secara langsung.',
 				href: '/ppid'
+			}
+		]
+	},
+	{
+		id: 'menu-blok',
+		label: 'Halaman & Blok',
+		href: '/halaman',
+		type: 'dropdown',
+		visible: true,
+		description:
+			'Sistem blok modular untuk membangun halaman informatif dinamis dan katalog lengkap 22 blok.',
+		items: [
+			{
+				id: 'sub-halaman-dinamis',
+				label: 'Halaman Dinamis (Acak & Susun)',
+				description: 'Campur dan acak blok modular menjadi halaman informasi penuh secara instan.',
+				href: '/halaman'
+			},
+			{
+				id: 'sub-semua-blok',
+				label: 'Katalog Semua Blok (22 Modul)',
+				description:
+					'Halaman khusus menampilkan seluruh 22 blok desain halaman dalam tampilan langsung.',
+				href: '/blok'
 			}
 		]
 	},

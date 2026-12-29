@@ -15,6 +15,8 @@ import { Route as ChangePasswordRouteImport } from './routes/change-password'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PublicIndexRouteImport } from './routes/_public/index'
+import { Route as PublicBlokRouteImport } from './routes/_public/blok'
+import { Route as PublicHalamanRouteImport } from './routes/_public/halaman'
 import { Route as PublicLayananRouteImport } from './routes/_public/layanan'
 import { Route as PublicMediaRouteImport } from './routes/_public/media'
 import { Route as PublicPpidRouteImport } from './routes/_public/ppid'
@@ -63,6 +65,16 @@ const LoginRoute = LoginRouteImport.update({
 const PublicIndexRoute = PublicIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicBlokRoute = PublicBlokRouteImport.update({
+  id: '/blok',
+  path: '/blok',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicHalamanRoute = PublicHalamanRouteImport.update({
+  id: '/halaman',
+  path: '/halaman',
   getParentRoute: () => PublicRoute,
 } as any)
 const PublicLayananRoute = PublicLayananRouteImport.update({
@@ -172,6 +184,8 @@ export interface FileRoutesByFullPath {
   '/change-password': typeof ChangePasswordRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/blok': typeof PublicBlokRoute
+  '/halaman': typeof PublicHalamanRoute
   '/layanan': typeof PublicLayananRoute
   '/media': typeof PublicMediaRoute
   '/ppid': typeof PublicPpidRoute
@@ -197,6 +211,8 @@ export interface FileRoutesByTo {
   '/change-password': typeof ChangePasswordRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/blok': typeof PublicBlokRoute
+  '/halaman': typeof PublicHalamanRoute
   '/layanan': typeof PublicLayananRoute
   '/media': typeof PublicMediaRoute
   '/ppid': typeof PublicPpidRoute
@@ -226,6 +242,8 @@ export interface FileRoutesById {
   '/change-password': typeof ChangePasswordRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/_public/blok': typeof PublicBlokRoute
+  '/_public/halaman': typeof PublicHalamanRoute
   '/_public/layanan': typeof PublicLayananRoute
   '/_public/media': typeof PublicMediaRoute
   '/_public/ppid': typeof PublicPpidRoute
@@ -256,6 +274,8 @@ export interface FileRouteTypes {
     | '/change-password'
     | '/forgot-password'
     | '/login'
+    | '/blok'
+    | '/halaman'
     | '/layanan'
     | '/media'
     | '/ppid'
@@ -281,6 +301,8 @@ export interface FileRouteTypes {
     | '/change-password'
     | '/forgot-password'
     | '/login'
+    | '/blok'
+    | '/halaman'
     | '/layanan'
     | '/media'
     | '/ppid'
@@ -309,6 +331,8 @@ export interface FileRouteTypes {
     | '/change-password'
     | '/forgot-password'
     | '/login'
+    | '/_public/blok'
+    | '/_public/halaman'
     | '/_public/layanan'
     | '/_public/media'
     | '/_public/ppid'
@@ -382,6 +406,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof PublicIndexRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/blok': {
+      id: '/_public/blok'
+      path: '/blok'
+      fullPath: '/blok'
+      preLoaderRoute: typeof PublicBlokRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/halaman': {
+      id: '/_public/halaman'
+      path: '/halaman'
+      fullPath: '/halaman'
+      preLoaderRoute: typeof PublicHalamanRouteImport
       parentRoute: typeof PublicRoute
     }
     '/_public/layanan': {
@@ -528,6 +566,8 @@ declare module '@tanstack/react-router' {
 }
 
 interface PublicRouteChildren {
+  PublicBlokRoute: typeof PublicBlokRoute
+  PublicHalamanRoute: typeof PublicHalamanRoute
   PublicLayananRoute: typeof PublicLayananRoute
   PublicMediaRoute: typeof PublicMediaRoute
   PublicPpidRoute: typeof PublicPpidRoute
@@ -541,6 +581,8 @@ interface PublicRouteChildren {
 }
 
 const PublicRouteChildren: PublicRouteChildren = {
+  PublicBlokRoute: PublicBlokRoute,
+  PublicHalamanRoute: PublicHalamanRoute,
   PublicLayananRoute: PublicLayananRoute,
   PublicMediaRoute: PublicMediaRoute,
   PublicPpidRoute: PublicPpidRoute,

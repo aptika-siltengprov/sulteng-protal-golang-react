@@ -1,4 +1,6 @@
 export { PortalShell } from './portal-shell';
+export { PortalAllBlocksPage } from './blocks/portal-all-blocks-page';
+export { PortalDynamicPage } from './blocks/portal-dynamic-page';
 export { PortalArticleDetailPage } from './article/portal-article-detail-page';
 export { PortalEventDetailPage } from './events/portal-event-detail-page';
 export { PortalEventsPage } from './events/portal-events-page';

@@ -80,6 +80,8 @@ export function resolvePortalRoute(rawPath: string): PortalRoute {
 	if (cleaned === '/media' || cleaned.startsWith('/media/')) return '/media';
 	if (cleaned === '/transparansi' || cleaned.startsWith('/transparansi/')) return '/transparansi';
 	if (cleaned === '/ppid' || cleaned.startsWith('/ppid/')) return '/ppid';
+	if (cleaned === '/blok' || cleaned.startsWith('/blok/')) return '/blok';
+	if (cleaned === '/halaman' || cleaned.startsWith('/halaman/')) return '/halaman';
 	return '/';
 }
 
@@ -126,6 +128,18 @@ export function getPortalPageMeta(route: PortalRoute): PortalRouteMeta {
 				route,
 				title: 'PPID, LaporSulteng (SP4N-LAPOR!) & Tiket — sultengprov.go.id',
 				breadcrumbLabel: 'PPID & Pengaduan'
+			};
+		case '/blok':
+			return {
+				route,
+				title: 'Katalog Semua Blok Halaman Dinamis — sultengprov.go.id',
+				breadcrumbLabel: 'Semua Blok'
+			};
+		case '/halaman':
+			return {
+				route,
+				title: 'Halaman Dinamis Berbasis Blok — sultengprov.go.id',
+				breadcrumbLabel: 'Halaman Dinamis'
 			};
 		default:
 			return {
