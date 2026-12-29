@@ -162,7 +162,7 @@ describe('Public portal shell and landing page (/)', () => {
 
 		const menuButton = screen.getByRole('button', { name: 'Buka menu navigasi' });
 		await user.click(menuButton);
-		expect(screen.getByRole('navigation', { name: 'Navigasi seluler portal' })).toBeInTheDocument();
+		expect(screen.getByRole('dialog', { name: 'Navigasi seluler portal' })).toBeInTheDocument();
 	});
 
 	it('isolates portal styles and Google Fonts from /login when navigating from / to /login', async () => {

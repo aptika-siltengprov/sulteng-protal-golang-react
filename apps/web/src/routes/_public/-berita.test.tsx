@@ -48,7 +48,7 @@ describe('Public news, agenda, and policy consultation page (/berita)', () => {
 		).toBeInTheDocument();
 
 		const nav = screen.getByRole('navigation', { name: 'Navigasi portal utama' });
-		expect(within(nav).getByRole('link', { name: 'Berita' })).toHaveAttribute(
+		expect(within(nav).getByRole('button', { name: 'Berita & Agenda' })).toHaveAttribute(
 			'aria-current',
 			'page'
 		);
@@ -169,8 +169,12 @@ describe('Public news, agenda, and policy consultation page (/berita)', () => {
 		});
 
 		const nav = screen.getByRole('navigation', { name: 'Navigasi portal utama' });
-		const beritaLink = within(nav).getByRole('link', { name: 'Berita' });
-		await user.click(beritaLink);
+		const beritaTrigger = within(nav).getByRole('button', { name: 'Berita & Agenda' });
+		await user.click(beritaTrigger);
+		const panel = screen.getByRole('region', { name: 'Panel menu Berita & Agenda' });
+		await user.click(
+			within(panel).getByRole('link', { name: /Lihat halaman utama Berita & Agenda/i })
+		);
 
 		expect(
 			await screen.findByRole('heading', {
@@ -179,7 +183,7 @@ describe('Public news, agenda, and policy consultation page (/berita)', () => {
 			})
 		).toBeInTheDocument();
 		expect(router.state.location.pathname).toBe('/berita');
-		expect(beritaLink).toHaveAttribute('aria-current', 'page');
+		expect(beritaTrigger).toHaveAttribute('aria-current', 'page');
 
 		const breadcrumb = screen.getByRole('navigation', { name: 'Breadcrumb' });
 		await user.click(within(breadcrumb).getByRole('link', { name: 'Beranda' }));

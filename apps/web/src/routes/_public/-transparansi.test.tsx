@@ -48,7 +48,7 @@ describe('Public transparency, APBD, UMKM, JDIH, LPSE, and open data page (/tran
 		expect(screen.getByRole('heading', { name: /Dataset kinerja layanan, pangan/i })).toBeVisible();
 
 		const nav = screen.getByRole('navigation', { name: 'Navigasi portal utama' });
-		expect(within(nav).getByRole('link', { name: 'Transparansi' })).toHaveAttribute(
+		expect(within(nav).getByRole('button', { name: 'Transparansi' })).toHaveAttribute(
 			'aria-current',
 			'page'
 		);

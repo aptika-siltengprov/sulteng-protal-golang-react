@@ -100,8 +100,10 @@ describe('Provincial profile and agency directory page (/profil)', () => {
 		});
 
 		const nav = screen.getByRole('navigation', { name: 'Navigasi portal utama' });
-		const profilLink = within(nav).getByRole('link', { name: 'Profil' });
-		await user.click(profilLink);
+		const profilTrigger = within(nav).getByRole('button', { name: 'Profil & Daerah' });
+		await user.click(profilTrigger);
+		const panel = screen.getByRole('region', { name: 'Panel menu Profil & Daerah' });
+		await user.click(within(panel).getByRole('link', { name: /Buka Profil Daerah/i }));
 
 		expect(
 			await screen.findByRole('heading', {
@@ -110,7 +112,7 @@ describe('Provincial profile and agency directory page (/profil)', () => {
 			})
 		).toBeInTheDocument();
 		expect(router.state.location.pathname).toBe('/profil');
-		expect(profilLink).toHaveAttribute('aria-current', 'page');
+		expect(profilTrigger).toHaveAttribute('aria-current', 'page');
 
 		const breadcrumb = screen.getByRole('navigation', { name: 'Breadcrumb' });
 		await user.click(within(breadcrumb).getByRole('link', { name: 'Beranda' }));

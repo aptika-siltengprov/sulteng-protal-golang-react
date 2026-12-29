@@ -144,8 +144,10 @@ describe('Public services directory page (/layanan)', () => {
 		});
 
 		const nav = screen.getByRole('navigation', { name: 'Navigasi portal utama' });
-		const layananLink = within(nav).getByRole('link', { name: 'Layanan' });
-		await user.click(layananLink);
+		const layananTrigger = within(nav).getByRole('button', { name: 'Layanan Publik' });
+		await user.click(layananTrigger);
+		const panel = screen.getByRole('region', { name: 'Panel menu Layanan Publik' });
+		await user.click(within(panel).getByRole('link', { name: /Jelajahi Semua Layanan/i }));
 
 		expect(
 			await screen.findByRole('heading', {
@@ -154,7 +156,7 @@ describe('Public services directory page (/layanan)', () => {
 			})
 		).toBeInTheDocument();
 		expect(router.state.location.pathname).toBe('/layanan');
-		expect(layananLink).toHaveAttribute('aria-current', 'page');
+		expect(layananTrigger).toHaveAttribute('aria-current', 'page');
 
 		const breadcrumb = screen.getByRole('navigation', { name: 'Breadcrumb' });
 		await user.click(within(breadcrumb).getByRole('link', { name: 'Beranda' }));

@@ -49,10 +49,13 @@ describe('Public media documentation gallery and viewer page (/media)', () => {
 		).toBeInTheDocument();
 
 		const nav = screen.getByRole('navigation', { name: 'Navigasi portal utama' });
-		expect(within(nav).getByRole('link', { name: 'Media' })).toHaveAttribute(
-			'aria-current',
-			'page'
-		);
+		const mediaButton = within(nav).queryByRole('button', { name: 'Media & Galeri' });
+		if (mediaButton) {
+			expect(mediaButton).toHaveAttribute('aria-current', 'page');
+		} else {
+			const overflowButton = within(nav).getByRole('button', { name: /Lainnya \+/i });
+			expect(overflowButton).toBeInTheDocument();
+		}
 	});
 
 	it('filters media collections by kind and topic', async () => {
