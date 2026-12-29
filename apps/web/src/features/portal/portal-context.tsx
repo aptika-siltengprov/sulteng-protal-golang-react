@@ -41,6 +41,7 @@ export interface PortalContextValue {
 	createTicket: (values: PpidRequestFormValues) => ServiceTicket;
 	openMediaVideo: (video: ActivityVideo) => void;
 	openMediaPhoto: (photo: ActivityPhoto) => void;
+	openArticle: (articleId: string) => void;
 }
 
 const PortalContext = createContext<PortalContextValue | null>(null);
@@ -48,10 +49,16 @@ const PortalContext = createContext<PortalContextValue | null>(null);
 interface PortalProviderProps {
 	activeRoute: PortalRoute;
 	onNavigate: PortalNavigateFn;
+	onOpenArticle: (articleId: string) => void;
 	children: ReactNode;
 }
 
-export function PortalProvider({ activeRoute, onNavigate, children }: PortalProviderProps) {
+export function PortalProvider({
+	activeRoute,
+	onNavigate,
+	onOpenArticle,
+	children
+}: PortalProviderProps) {
 	const [tickets, setTickets] = useState<ServiceTicket[]>(SEED_TICKETS);
 	const [textScale, setTextScale] = useState<PortalTextScale>('normal');
 	const [activeModal, setActiveModal] = useState<PortalActiveModal | null>(null);
@@ -102,7 +109,11 @@ export function PortalProvider({ activeRoute, onNavigate, children }: PortalProv
 			}
 			if (result.type === 'Berita') {
 				const match = NEWS_ARTICLES.find((item) => item.id === result.id);
-				if (match) setActiveModal({ kind: 'article', data: match });
+				if (match) {
+					onOpenArticle(match.id);
+				} else {
+					onNavigate('/berita');
+				}
 				return;
 			}
 			if (result.type === 'PPID') {
@@ -131,7 +142,7 @@ export function PortalProvider({ activeRoute, onNavigate, children }: PortalProv
 				onNavigate('/profil');
 			}
 		},
-		[onNavigate]
+		[onNavigate, onOpenArticle]
 	);
 
 	const createTicket = useCallback(
@@ -200,7 +211,8 @@ export function PortalProvider({ activeRoute, onNavigate, children }: PortalProv
 			handleSelectSearchResult,
 			createTicket,
 			openMediaVideo,
-			openMediaPhoto
+			openMediaPhoto,
+			openArticle: onOpenArticle
 		}),
 		[
 			activeRoute,
@@ -214,7 +226,8 @@ export function PortalProvider({ activeRoute, onNavigate, children }: PortalProv
 			handleSelectSearchResult,
 			createTicket,
 			openMediaVideo,
-			openMediaPhoto
+			openMediaPhoto,
+			onOpenArticle
 		]
 	);
 

@@ -54,8 +54,19 @@ function PublicLayout() {
 		[navigate]
 	);
 
+	const handleOpenArticle = useCallback(
+		(articleId: string) => {
+			void navigate({ to: '/berita/$slug', params: { slug: articleId } });
+		},
+		[navigate]
+	);
+
 	return (
-		<PortalShell activeRoute={activeRoute} onNavigate={handleNavigate}>
+		<PortalShell
+			activeRoute={activeRoute}
+			onNavigate={handleNavigate}
+			onOpenArticle={handleOpenArticle}
+		>
 			<Outlet />
 		</PortalShell>
 	);

@@ -12,7 +12,6 @@ import type {
 	AgendaItem,
 	ApbdSector,
 	JdihRegulation,
-	NewsArticle,
 	PpidDocument,
 	PublicServiceItem,
 	UmkmProduct
@@ -355,73 +354,6 @@ export function RegulationDetailModal({
 							>
 								<span>Minta Naskah Lengkap / Beri Masukan</span>
 								<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />
-							</button>
-						</div>
-					</div>
-				</div>
-			)}
-		</PortalModalFrame>
-	);
-}
-
-interface ArticleReaderModalProps {
-	article: NewsArticle | null;
-	onClose: () => void;
-}
-
-export function ArticleReaderModal({ article, onClose }: ArticleReaderModalProps) {
-	return (
-		<PortalModalFrame open={Boolean(article)} onClose={onClose} titleId="article-modal-title">
-			{article && (
-				<div>
-					<div className="flex items-start justify-between gap-4 border-b border-white/10 p-6">
-						<div className="space-y-2">
-							<p className="font-mono text-xs text-[#8E8E95]">
-								<span className="text-[#FF4D24]">{article.category}</span> · {article.date} ·{' '}
-								{article.readTime} · {article.author}
-							</p>
-							<h2
-								id="article-modal-title"
-								className="font-display text-2xl leading-snug font-bold tracking-[-0.025em] text-[#F4F4F0]"
-							>
-								{article.title}
-							</h2>
-						</div>
-						<button
-							type="button"
-							aria-label="Tutup pembaca berita"
-							onClick={onClose}
-							className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center border border-white/15 text-[#8E8E95] hover:border-white/35 hover:text-[#F4F4F0]"
-						>
-							<RiCloseLine className="h-4 w-4" aria-hidden="true" />
-						</button>
-					</div>
-
-					<div className="space-y-6 p-6">
-						{article.image && (
-							<div className="aspect-[16/9] w-full overflow-hidden border border-white/10">
-								<ResilientImage
-									src={article.image}
-									alt={article.imageAlt ?? article.title}
-									title={article.title}
-									className="h-full w-full"
-								/>
-							</div>
-						)}
-
-						<div className="space-y-4 text-[15px] leading-relaxed text-[#D4D4D8]">
-							{article.body.map((paragraph, idx) => (
-								<p key={idx}>{paragraph}</p>
-							))}
-						</div>
-
-						<div className="flex justify-end border-t border-white/10 pt-5">
-							<button
-								type="button"
-								onClick={onClose}
-								className="inline-flex h-10 cursor-pointer items-center bg-[#F4F4F0] px-5 text-xs font-semibold text-[#0B0B0C] hover:bg-[#FF4D24]"
-							>
-								Selesai Membaca
 							</button>
 						</div>
 					</div>

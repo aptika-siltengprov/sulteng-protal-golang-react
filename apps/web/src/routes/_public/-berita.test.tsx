@@ -54,9 +54,9 @@ describe('Public news, agenda, and policy consultation page (/berita)', () => {
 		);
 	});
 
-	it('filters press releases by category, opens article and agenda modals, and confirms link sharing', async () => {
+	it('filters press releases by category, navigates to article detail and opens agenda modal, and confirms link sharing', async () => {
 		const user = userEvent.setup();
-		renderPortalApp('/berita');
+		const { router } = renderPortalApp('/berita');
 
 		await screen.findByTestId('news-count');
 
@@ -85,14 +85,17 @@ describe('Public news, agenda, and policy consultation page (/berita)', () => {
 		expect(await screen.findByRole('button', { name: 'Tautan Disalin' })).toBeInTheDocument();
 
 		await user.click(screen.getByRole('button', { name: 'Baca Siaran Pers' }));
-		const articleDialog = await screen.findByRole('dialog');
+		expect(await screen.findByTestId('article-detail-page')).toBeInTheDocument();
+		expect(router.state.location.pathname).toBe('/berita/rakor-koperasi-desa-2026');
 		expect(
-			within(articleDialog).getByRole('heading', {
+			screen.getByRole('heading', {
+				level: 1,
 				name: /Rapat Koordinasi Penguatan Koperasi Kelurahan/i
 			})
 		).toBeInTheDocument();
-		await user.click(within(articleDialog).getByRole('button', { name: 'Tutup pembaca berita' }));
-		expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+		await user.click(screen.getByRole('button', { name: 'Daftar Berita' }));
+		await screen.findByTestId('news-count');
 
 		await user.click(
 			screen.getByRole('button', {

@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { resolveArticleSlugFromPath } from './model.article-blocks';
 import {
 	DEFAULT_PORTAL_MENUS,
 	loadSavedMenus,
@@ -18,7 +19,6 @@ import { PortalFooter } from './portal-footer';
 import { PortalHeader } from './portal-header';
 import {
 	AgendaDetailModal,
-	ArticleReaderModal,
 	DocumentPreviewModal,
 	RegulationDetailModal,
 	ServiceDetailModal,
@@ -85,6 +85,7 @@ function getServerVariantSnapshot(): NavVariantId {
 interface PortalShellProps {
 	activeRoute: PortalRoute;
 	onNavigate: PortalNavigateFn;
+	onOpenArticle: (articleId: string) => void;
 	children: ReactNode;
 }
 
@@ -94,6 +95,7 @@ function PortalShellInner({ children }: { children: ReactNode }) {
 		textScale,
 		setTextScale,
 		navigate,
+		openArticle,
 		goToRequestForm,
 		activeModal,
 		closeModal
@@ -127,7 +129,14 @@ function PortalShellInner({ children }: { children: ReactNode }) {
 
 	const handleNavigateHref = (rawHref: string, label?: string) => {
 		const trimmed = rawHref.trim() || '/';
-		const [pathPart, hashPart] = trimmed.split('#');
+		const [pathPart = '/', hashPart] = trimmed.split('#');
+
+		const articleSlug = resolveArticleSlugFromPath(pathPart);
+		if (articleSlug) {
+			setCustomRouteNotice(null);
+			openArticle(articleSlug);
+			return;
+		}
 
 		if (KNOWN_PORTAL_ROUTES.includes(pathPart as PortalRoute)) {
 			setCustomRouteNotice(null);
@@ -201,11 +210,6 @@ function PortalShellInner({ children }: { children: ReactNode }) {
 				onOpenPpidRequest={() => goToRequestForm('Permohonan Informasi PPID')}
 			/>
 
-			<ArticleReaderModal
-				article={activeModal?.kind === 'article' ? activeModal.data : null}
-				onClose={closeModal}
-			/>
-
 			<AgendaDetailModal
 				agenda={activeModal?.kind === 'agenda' ? activeModal.data : null}
 				onClose={closeModal}
@@ -228,9 +232,14 @@ function PortalShellInner({ children }: { children: ReactNode }) {
 	);
 }
 
-export function PortalShell({ activeRoute, onNavigate, children }: PortalShellProps) {
+export function PortalShell({
+	activeRoute,
+	onNavigate,
+	onOpenArticle,
+	children
+}: PortalShellProps) {
 	return (
-		<PortalProvider activeRoute={activeRoute} onNavigate={onNavigate}>
+		<PortalProvider activeRoute={activeRoute} onNavigate={onNavigate} onOpenArticle={onOpenArticle}>
 			<PortalShellInner>{children}</PortalShellInner>
 		</PortalProvider>
 	);

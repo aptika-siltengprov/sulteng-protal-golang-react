@@ -1,4 +1,5 @@
 export { PortalShell } from './portal-shell';
+export { PortalArticleDetailPage } from './article/portal-article-detail-page';
 export { PortalHomePage } from './portal-home-page';
 export { PortalMediaPage } from './portal-media-page';
 export { PortalNewsPage } from './portal-news-page';
@@ -49,4 +50,6 @@ export type {
 	PortalNavigateTarget,
 	PortalRoute
 } from './model.types';
+export { resolveArticleSlugFromPath, type ArticleBlock } from './model.article-blocks';
+export { NEWS_ARTICLES } from './model.data';
 export { default as portalCssUrl } from './portal.css?url';

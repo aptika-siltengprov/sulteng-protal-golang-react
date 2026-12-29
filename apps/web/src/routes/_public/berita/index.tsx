@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { PortalNewsPage } from '@/features/portal';
 
-export const Route = createFileRoute('/_public/berita')({
+export const Route = createFileRoute('/_public/berita/')({
 	head: () => ({
 		meta: [
 			{ title: 'Berita, Pengumuman & Uji Publik Kebijakan — sultengprov.go.id' },

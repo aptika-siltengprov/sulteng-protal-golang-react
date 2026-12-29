@@ -8,6 +8,7 @@ export function PortalHomePage() {
 		navigate,
 		goToRequestForm,
 		openModal,
+		openArticle,
 		openMediaVideo,
 		openMediaPhoto
 	} = usePortal();
@@ -22,7 +23,7 @@ export function PortalHomePage() {
 			<PortalHomeOverview
 				onNavigate={navigate}
 				onSelectService={(service) => openModal({ kind: 'service', data: service })}
-				onSelectArticle={(article) => openModal({ kind: 'article', data: article })}
+				onSelectArticle={(article) => openArticle(article.id)}
 				onOpenMediaVideo={openMediaVideo}
 				onOpenMediaPhoto={openMediaPhoto}
 				onOpenComplaintPage={() => goToRequestForm('Pengaduan Layanan Publik (SP4N)')}

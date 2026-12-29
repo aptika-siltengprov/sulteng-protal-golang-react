@@ -1,3 +1,5 @@
+import type { ArticleBlock } from './model.article-blocks';
+
 export type PortalRoute =
 	'/' | '/profil' | '/layanan' | '/berita' | '/media' | '/transparansi' | '/ppid';
 
@@ -69,6 +71,7 @@ export interface NewsArticle {
 	author: string;
 	excerpt: string;
 	body: string[];
+	blocks?: ArticleBlock[];
 	image?: string;
 	imageAlt?: string;
 	featured?: boolean;
@@ -389,7 +392,6 @@ export type PortalNavigateFn = (routeOrTarget: PortalRoute | PortalNavigateTarge
 
 export type PortalActiveModal =
 	| { kind: 'service'; data: PublicServiceItem }
-	| { kind: 'article'; data: NewsArticle }
 	| { kind: 'agenda'; data: AgendaItem }
 	| { kind: 'umkm'; data: UmkmProduct }
 	| { kind: 'document'; data: PpidDocument }

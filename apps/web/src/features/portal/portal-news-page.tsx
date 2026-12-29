@@ -148,7 +148,7 @@ function PortalNewsAgendaSection({
 	const secondaryArticles = visibleArticles.slice(1);
 
 	const handleShare = (article: NewsArticle) => {
-		const shareUrl = `${window.location.origin}/#berita-${article.id}`;
+		const shareUrl = `${window.location.origin}/berita/${article.id}`;
 		if (navigator.clipboard && navigator.clipboard.writeText) {
 			navigator.clipboard.writeText(shareUrl).catch(() => {});
 		}
@@ -553,7 +553,7 @@ function PortalPolicyConsultationSection() {
 }
 
 export function PortalNewsPage() {
-	const { navigate, openModal } = usePortal();
+	const { navigate, openArticle, openModal } = usePortal();
 
 	return (
 		<>
@@ -576,7 +576,7 @@ export function PortalNewsPage() {
 				}
 			/>
 			<PortalNewsAgendaSection
-				onSelectArticle={(article) => openModal({ kind: 'article', data: article })}
+				onSelectArticle={(article) => openArticle(article.id)}
 				onSelectAgenda={(agenda) => openModal({ kind: 'agenda', data: agenda })}
 			/>
 			<PortalPolicyConsultationSection />

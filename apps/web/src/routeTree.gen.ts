@@ -15,7 +15,6 @@ import { Route as ChangePasswordRouteImport } from './routes/change-password'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PublicIndexRouteImport } from './routes/_public/index'
-import { Route as PublicBeritaRouteImport } from './routes/_public/berita'
 import { Route as PublicLayananRouteImport } from './routes/_public/layanan'
 import { Route as PublicMediaRouteImport } from './routes/_public/media'
 import { Route as PublicPpidRouteImport } from './routes/_public/ppid'
@@ -24,6 +23,8 @@ import { Route as PublicTransparansiRouteImport } from './routes/_public/transpa
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminProfileRouteImport } from './routes/admin/profile'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
+import { Route as PublicBeritaIndexRouteImport } from './routes/_public/berita/index'
+import { Route as PublicBeritaSlugRouteImport } from './routes/_public/berita/$slug'
 import { Route as AdminArticlesIndexRouteImport } from './routes/admin/articles/index'
 import { Route as AdminArticlesArticleIdRouteImport } from './routes/admin/articles/$articleId'
 import { Route as AdminArticlesNewRouteImport } from './routes/admin/articles/new'
@@ -60,11 +61,6 @@ const LoginRoute = LoginRouteImport.update({
 const PublicIndexRoute = PublicIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => PublicRoute,
-} as any)
-const PublicBeritaRoute = PublicBeritaRouteImport.update({
-  id: '/berita',
-  path: '/berita',
   getParentRoute: () => PublicRoute,
 } as any)
 const PublicLayananRoute = PublicLayananRouteImport.update({
@@ -106,6 +102,16 @@ const AdminUsersRoute = AdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
   getParentRoute: () => AdminRoute,
+} as any)
+const PublicBeritaIndexRoute = PublicBeritaIndexRouteImport.update({
+  id: '/berita/',
+  path: '/berita/',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicBeritaSlugRoute = PublicBeritaSlugRouteImport.update({
+  id: '/berita/$slug',
+  path: '/berita/$slug',
+  getParentRoute: () => PublicRoute,
 } as any)
 const AdminArticlesIndexRoute = AdminArticlesIndexRouteImport.update({
   id: '/articles/',
@@ -154,7 +160,6 @@ export interface FileRoutesByFullPath {
   '/change-password': typeof ChangePasswordRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
-  '/berita': typeof PublicBeritaRoute
   '/layanan': typeof PublicLayananRoute
   '/media': typeof PublicMediaRoute
   '/ppid': typeof PublicPpidRoute
@@ -163,12 +168,14 @@ export interface FileRoutesByFullPath {
   '/admin/profile': typeof AdminProfileRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/': typeof AdminIndexRoute
+  '/berita/$slug': typeof PublicBeritaSlugRoute
   '/admin/articles/$articleId': typeof AdminArticlesArticleIdRoute
   '/admin/articles/new': typeof AdminArticlesNewRoute
   '/admin/events/$eventId': typeof AdminEventsEventIdRoute
   '/admin/events/new': typeof AdminEventsNewRoute
   '/admin/taxonomy/categories': typeof AdminTaxonomyCategoriesRoute
   '/admin/taxonomy/tags': typeof AdminTaxonomyTagsRoute
+  '/berita/': typeof PublicBeritaIndexRoute
   '/admin/articles/': typeof AdminArticlesIndexRoute
   '/admin/events/': typeof AdminEventsIndexRoute
 }
@@ -176,7 +183,6 @@ export interface FileRoutesByTo {
   '/change-password': typeof ChangePasswordRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
-  '/berita': typeof PublicBeritaRoute
   '/layanan': typeof PublicLayananRoute
   '/media': typeof PublicMediaRoute
   '/ppid': typeof PublicPpidRoute
@@ -186,12 +192,14 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AdminUsersRoute
   '/': typeof PublicIndexRoute
   '/admin': typeof AdminIndexRoute
+  '/berita/$slug': typeof PublicBeritaSlugRoute
   '/admin/articles/$articleId': typeof AdminArticlesArticleIdRoute
   '/admin/articles/new': typeof AdminArticlesNewRoute
   '/admin/events/$eventId': typeof AdminEventsEventIdRoute
   '/admin/events/new': typeof AdminEventsNewRoute
   '/admin/taxonomy/categories': typeof AdminTaxonomyCategoriesRoute
   '/admin/taxonomy/tags': typeof AdminTaxonomyTagsRoute
+  '/berita': typeof PublicBeritaIndexRoute
   '/admin/articles': typeof AdminArticlesIndexRoute
   '/admin/events': typeof AdminEventsIndexRoute
 }
@@ -202,7 +210,6 @@ export interface FileRoutesById {
   '/change-password': typeof ChangePasswordRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
-  '/_public/berita': typeof PublicBeritaRoute
   '/_public/layanan': typeof PublicLayananRoute
   '/_public/media': typeof PublicMediaRoute
   '/_public/ppid': typeof PublicPpidRoute
@@ -212,12 +219,14 @@ export interface FileRoutesById {
   '/admin/users': typeof AdminUsersRoute
   '/_public/': typeof PublicIndexRoute
   '/admin/': typeof AdminIndexRoute
+  '/_public/berita/$slug': typeof PublicBeritaSlugRoute
   '/admin/articles/$articleId': typeof AdminArticlesArticleIdRoute
   '/admin/articles/new': typeof AdminArticlesNewRoute
   '/admin/events/$eventId': typeof AdminEventsEventIdRoute
   '/admin/events/new': typeof AdminEventsNewRoute
   '/admin/taxonomy/categories': typeof AdminTaxonomyCategoriesRoute
   '/admin/taxonomy/tags': typeof AdminTaxonomyTagsRoute
+  '/_public/berita/': typeof PublicBeritaIndexRoute
   '/admin/articles/': typeof AdminArticlesIndexRoute
   '/admin/events/': typeof AdminEventsIndexRoute
 }
@@ -229,7 +238,6 @@ export interface FileRouteTypes {
     | '/change-password'
     | '/forgot-password'
     | '/login'
-    | '/berita'
     | '/layanan'
     | '/media'
     | '/ppid'
@@ -238,12 +246,14 @@ export interface FileRouteTypes {
     | '/admin/profile'
     | '/admin/users'
     | '/admin/'
+    | '/berita/$slug'
     | '/admin/articles/$articleId'
     | '/admin/articles/new'
     | '/admin/events/$eventId'
     | '/admin/events/new'
     | '/admin/taxonomy/categories'
     | '/admin/taxonomy/tags'
+    | '/berita/'
     | '/admin/articles/'
     | '/admin/events/'
   fileRoutesByTo: FileRoutesByTo
@@ -251,7 +261,6 @@ export interface FileRouteTypes {
     | '/change-password'
     | '/forgot-password'
     | '/login'
-    | '/berita'
     | '/layanan'
     | '/media'
     | '/ppid'
@@ -261,12 +270,14 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/'
     | '/admin'
+    | '/berita/$slug'
     | '/admin/articles/$articleId'
     | '/admin/articles/new'
     | '/admin/events/$eventId'
     | '/admin/events/new'
     | '/admin/taxonomy/categories'
     | '/admin/taxonomy/tags'
+    | '/berita'
     | '/admin/articles'
     | '/admin/events'
   id:
@@ -276,7 +287,6 @@ export interface FileRouteTypes {
     | '/change-password'
     | '/forgot-password'
     | '/login'
-    | '/_public/berita'
     | '/_public/layanan'
     | '/_public/media'
     | '/_public/ppid'
@@ -286,12 +296,14 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/_public/'
     | '/admin/'
+    | '/_public/berita/$slug'
     | '/admin/articles/$articleId'
     | '/admin/articles/new'
     | '/admin/events/$eventId'
     | '/admin/events/new'
     | '/admin/taxonomy/categories'
     | '/admin/taxonomy/tags'
+    | '/_public/berita/'
     | '/admin/articles/'
     | '/admin/events/'
   fileRoutesById: FileRoutesById
@@ -346,13 +358,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof PublicIndexRouteImport
-      parentRoute: typeof PublicRoute
-    }
-    '/_public/berita': {
-      id: '/_public/berita'
-      path: '/berita'
-      fullPath: '/berita'
-      preLoaderRoute: typeof PublicBeritaRouteImport
       parentRoute: typeof PublicRoute
     }
     '/_public/layanan': {
@@ -410,6 +415,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/users'
       preLoaderRoute: typeof AdminUsersRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/_public/berita/': {
+      id: '/_public/berita/'
+      path: '/berita'
+      fullPath: '/berita/'
+      preLoaderRoute: typeof PublicBeritaIndexRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/berita/$slug': {
+      id: '/_public/berita/$slug'
+      path: '/berita/$slug'
+      fullPath: '/berita/$slug'
+      preLoaderRoute: typeof PublicBeritaSlugRouteImport
+      parentRoute: typeof PublicRoute
     }
     '/admin/articles/': {
       id: '/admin/articles/'
@@ -471,23 +490,25 @@ declare module '@tanstack/react-router' {
 }
 
 interface PublicRouteChildren {
-  PublicBeritaRoute: typeof PublicBeritaRoute
   PublicLayananRoute: typeof PublicLayananRoute
   PublicMediaRoute: typeof PublicMediaRoute
   PublicPpidRoute: typeof PublicPpidRoute
   PublicProfilRoute: typeof PublicProfilRoute
   PublicTransparansiRoute: typeof PublicTransparansiRoute
   PublicIndexRoute: typeof PublicIndexRoute
+  PublicBeritaSlugRoute: typeof PublicBeritaSlugRoute
+  PublicBeritaIndexRoute: typeof PublicBeritaIndexRoute
 }
 
 const PublicRouteChildren: PublicRouteChildren = {
-  PublicBeritaRoute: PublicBeritaRoute,
   PublicLayananRoute: PublicLayananRoute,
   PublicMediaRoute: PublicMediaRoute,
   PublicPpidRoute: PublicPpidRoute,
   PublicProfilRoute: PublicProfilRoute,
   PublicTransparansiRoute: PublicTransparansiRoute,
   PublicIndexRoute: PublicIndexRoute,
+  PublicBeritaSlugRoute: PublicBeritaSlugRoute,
+  PublicBeritaIndexRoute: PublicBeritaIndexRoute,
 }
 
 const PublicRouteWithChildren =
