@@ -234,11 +234,51 @@ describe('Admin Portal Navigation workflow', () => {
 		await user.clear(ctaInput);
 		await user.type(ctaInput, 'Hubungi Kami');
 
-		expect(screen.getByTestId('preview-cta')).toHaveTextContent('Hubungi Kami');
+		const preview = screen.getByTestId('navigation-live-preview');
+		expect(within(preview).getByRole('link', { name: 'Hubungi Kami' })).toBeInTheDocument();
 		expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
 
 		await user.click(screen.getByRole('switch', { name: 'Visible' }));
-		expect(screen.queryByTestId('preview-cta')).not.toBeInTheDocument();
+		expect(within(preview).queryByRole('link', { name: 'Hubungi Kami' })).not.toBeInTheDocument();
+	});
+
+	it('switches preview viewports, intercepts link clicks, and opens fullscreen preview', async () => {
+		const user = userEvent.setup();
+		const fetchMock = withAuthSession(adminSession, (req, url) => {
+			if (url.pathname === '/api/v1/admin/navigation' && req.method === 'GET') {
+				return jsonResponse(sampleNavigation, 200);
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		const { router } = renderNavigationApp(fetchMock);
+		await router.load();
+
+		await screen.findByDisplayValue('Lapor & PPID');
+
+		const viewport = screen.getByTestId('navigation-preview-viewport');
+		expect(viewport).toHaveAttribute('data-portal-preview', 'true');
+		expect(viewport).toHaveAttribute('data-viewport-width', '1280');
+		expect(viewport).toHaveClass('@container');
+
+		await user.click(screen.getByRole('button', { name: 'Mobile' }));
+		expect(viewport).toHaveAttribute('data-viewport-width', '390');
+
+		await user.click(screen.getByRole('button', { name: 'Tablet' }));
+		expect(viewport).toHaveAttribute('data-viewport-width', '768');
+
+		await user.click(screen.getByRole('button', { name: 'Large' }));
+		expect(viewport).toHaveAttribute('data-viewport-width', '1440');
+
+		await user.click(within(viewport).getByRole('link', { name: 'Lapor & PPID' }));
+		expect(screen.getByTestId('preview-last-href')).toHaveTextContent(
+			'Would navigate to /ppid#permohonan'
+		);
+
+		await user.click(screen.getByRole('button', { name: 'Expand' }));
+		expect(
+			await screen.findByRole('heading', { name: 'Live Preview — Fullscreen' })
+		).toBeInTheDocument();
 	});
 
 	it('supports 3-level menu CRUD and saves payload with optimistic locking version', async () => {

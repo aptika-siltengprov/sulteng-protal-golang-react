@@ -7,6 +7,7 @@ interface MobileNavDrawerProps {
 	isOpen: boolean;
 	menus: ReadonlyArray<NavMenuItem>;
 	activeHref: string;
+	previewMode?: boolean;
 	onClose: () => void;
 	onNavigateHref: (href: string) => void;
 }
@@ -15,6 +16,7 @@ export function MobileNavDrawer({
 	isOpen,
 	menus,
 	activeHref,
+	previewMode = false,
 	onClose,
 	onNavigateHref
 }: MobileNavDrawerProps) {
@@ -42,7 +44,7 @@ export function MobileNavDrawer({
 			role="dialog"
 			aria-modal="true"
 			aria-label="Navigasi seluler portal"
-			className="nav-overlay-enter bg-portal-bg/98 fixed inset-0 z-50 flex flex-col backdrop-blur-xl md:hidden"
+			className={`nav-overlay-enter bg-portal-bg/98 ${previewMode ? 'absolute' : 'fixed'} inset-0 z-50 flex flex-col backdrop-blur-xl @min-[768px]:hidden`}
 		>
 			<div className="flex h-16 shrink-0 items-center justify-between border-b border-white/10 px-5">
 				<span className="font-display text-portal-fg text-base font-bold tracking-[-0.03em]">

@@ -1,9 +1,19 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { PORTAL_GOOGLE_FONTS_URL, portalCssUrl } from '@/components/portal';
 import { authKeys, isAdministrator } from '@/features/auth';
 import { NavigationAdminPage, adminNavigationQueryOptions } from '@/features/navigation';
+import { PortalHeader } from '@/features/portal';
 
 export const Route = createFileRoute('/admin/navigation')({
 	ssr: false,
+	head: () => ({
+		links: [
+			{ rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+			{ rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
+			{ rel: 'stylesheet', href: PORTAL_GOOGLE_FONTS_URL },
+			{ rel: 'stylesheet', href: portalCssUrl }
+		]
+	}),
 	staticData: {
 		breadcrumb: 'Portal Navigation',
 		title: 'Portal Navigation',
@@ -31,6 +41,16 @@ function AdminNavigationRoute() {
 		<NavigationAdminPage
 			currentStaff={staffMember}
 			client={apiClient}
+			renderPreviewHeader={({ variant, cta, menus, onNavigateHref }) => (
+				<PortalHeader
+					activeRoute="/"
+					variant={variant}
+					cta={cta}
+					menus={menus}
+					previewMode
+					onNavigateHref={onNavigateHref}
+				/>
+			)}
 			onSessionExpired={() => {
 				queryClient.setQueryData(authKeys.me(), null);
 				void navigate({

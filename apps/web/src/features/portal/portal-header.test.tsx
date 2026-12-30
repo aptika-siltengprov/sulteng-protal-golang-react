@@ -256,4 +256,45 @@ describe('PortalHeader', () => {
 		expect(extChild).toHaveAttribute('target', '_blank');
 		expect(extChild).toHaveAttribute('rel', 'noopener noreferrer');
 	});
+
+	it('uses contained overlays and omits skip link when previewMode is enabled', async () => {
+		const user = userEvent.setup();
+		const { rerender } = render(
+			<PortalHeader
+				activeRoute="/"
+				variant="editorial-index"
+				cta={visibleCta}
+				menus={sampleMenus}
+				previewMode
+				onNavigateHref={vi.fn()}
+			/>
+		);
+
+		expect(
+			screen.queryByRole('link', { name: 'Langsung ke konten utama' })
+		).not.toBeInTheDocument();
+		expect(screen.getByTestId('navbar-variant-editorial-index')).toHaveClass('relative');
+		expect(screen.getByTestId('navbar-variant-editorial-index')).not.toHaveClass('sticky');
+
+		await user.click(screen.getByRole('button', { name: /Indeks Menu/i }));
+		const dialog = await screen.findByRole('dialog', { name: /Indeks master navigasi portal/i });
+		expect(dialog).toHaveClass('absolute');
+		expect(dialog).not.toHaveClass('fixed');
+
+		rerender(
+			<PortalHeader
+				activeRoute="/"
+				variant="priority-rail"
+				cta={visibleCta}
+				menus={sampleMenus}
+				previewMode
+				onNavigateHref={vi.fn()}
+			/>
+		);
+
+		await user.click(screen.getByRole('button', { name: 'Buka menu navigasi' }));
+		const drawer = await screen.findByRole('dialog', { name: /Navigasi seluler portal/i });
+		expect(drawer).toHaveClass('absolute');
+		expect(drawer).not.toHaveClass('fixed');
+	});
 });

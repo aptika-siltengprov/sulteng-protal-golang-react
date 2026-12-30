@@ -1,12 +1,9 @@
 import { createFileRoute, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useCallback } from 'react';
-import { portalCssUrl, type PortalNavigateFn } from '@/components/portal';
+import { PORTAL_GOOGLE_FONTS_URL, portalCssUrl, type PortalNavigateFn } from '@/components/portal';
 import { DEFAULT_PORTAL_NAVIGATION, publicNavigationQueryOptions } from '@/features/navigation';
 import { PortalShell, resolvePortalRoute } from '@/features/portal';
 import { DEFAULT_SITE_SETTINGS, siteSettingsQueryOptions } from '@/features/site-settings';
-
-const GOOGLE_FONTS_URL =
-	'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap';
 
 export const Route = createFileRoute('/_public')({
 	loader: async ({ context }) => {
@@ -33,7 +30,7 @@ export const Route = createFileRoute('/_public')({
 		links: [
 			{ rel: 'preconnect', href: 'https://fonts.googleapis.com' },
 			{ rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
-			{ rel: 'stylesheet', href: GOOGLE_FONTS_URL },
+			{ rel: 'stylesheet', href: PORTAL_GOOGLE_FONTS_URL },
 			{ rel: 'stylesheet', href: portalCssUrl }
 		]
 	}),

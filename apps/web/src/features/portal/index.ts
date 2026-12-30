@@ -1,3 +1,4 @@
+export { PortalHeader } from './portal-header';
 export { PortalHomePage } from './portal-home-page';
 export { PortalShell } from './portal-shell';
 export {

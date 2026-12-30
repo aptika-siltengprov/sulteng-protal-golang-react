@@ -21,6 +21,7 @@ interface NavbarVariantPriorityRailProps {
 	activeHref: string;
 	scrollProgress: number;
 	mobileMenuOpen: boolean;
+	previewMode?: boolean;
 	onToggleMobileMenu: () => void;
 	onNavigateHref: (href: string) => void;
 }
@@ -31,6 +32,7 @@ export function NavbarVariantPriorityRail({
 	activeHref,
 	scrollProgress,
 	mobileMenuOpen,
+	previewMode = false,
 	onToggleMobileMenu,
 	onNavigateHref
 }: NavbarVariantPriorityRailProps) {
@@ -125,9 +127,10 @@ export function NavbarVariantPriorityRail({
 		if (!target || !container) return;
 		const targetRect = target.getBoundingClientRect();
 		const containerRect = container.getBoundingClientRect();
+		const scale = container.offsetWidth > 0 ? containerRect.width / container.offsetWidth : 1;
 		setIndicatorStyle({
-			x: targetRect.left - containerRect.left,
-			width: targetRect.width,
+			x: (targetRect.left - containerRect.left) / scale,
+			width: targetRect.width / scale,
 			visible: true
 		});
 	};
@@ -146,9 +149,9 @@ export function NavbarVariantPriorityRail({
 			data-testid="navbar-variant-priority-rail"
 			onMouseLeave={scheduleClose}
 			onMouseEnter={cancelScheduledClose}
-			className="bg-portal-bg/92 sticky top-0 z-40 border-b border-white/10 backdrop-blur-xl"
+			className={`bg-portal-bg/92 ${previewMode ? 'relative' : 'sticky top-0'} z-40 border-b border-white/10 backdrop-blur-xl`}
 		>
-			<div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-6 px-6 lg:px-10">
+			<div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-6 px-6 @min-[1024px]:px-10">
 				<a
 					href="/"
 					onClick={(e) => {
@@ -163,7 +166,7 @@ export function NavbarVariantPriorityRail({
 
 				<div
 					ref={navContainerRef}
-					className="relative hidden h-9 flex-1 items-center justify-center md:flex"
+					className="relative hidden h-9 flex-1 items-center justify-center @min-[768px]:flex"
 				>
 					<div
 						aria-hidden="true"
@@ -322,7 +325,7 @@ export function NavbarVariantPriorityRail({
 						aria-expanded={mobileMenuOpen}
 						aria-controls="portal-mobile-nav"
 						onClick={onToggleMobileMenu}
-						className="text-portal-fg inline-flex h-11 w-11 cursor-pointer items-center justify-center border border-white/15 transition-colors hover:border-white/35 md:hidden"
+						className="text-portal-fg inline-flex h-11 w-11 cursor-pointer items-center justify-center border border-white/15 transition-colors hover:border-white/35 @min-[768px]:hidden"
 					>
 						{mobileMenuOpen ? (
 							<RiCloseLine className="h-5 w-5" aria-hidden="true" />
@@ -345,9 +348,11 @@ export function NavbarVariantPriorityRail({
 					key={activeOpenMenu.id}
 					role="region"
 					aria-label={`Panel menu ${activeOpenMenu.label}`}
-					className="nav-panel-enter bg-portal-surface/98 absolute inset-x-0 top-full z-50 hidden border-b border-white/15 shadow-2xl shadow-black/75 backdrop-blur-2xl md:block"
+					className="nav-panel-enter bg-portal-surface/98 absolute inset-x-0 top-full z-50 hidden border-b border-white/15 shadow-2xl shadow-black/75 backdrop-blur-2xl @min-[768px]:block"
 				>
-					<div className="mx-auto max-h-[calc(100vh-5rem)] max-w-[1440px] overflow-y-auto px-6 py-7 lg:px-10">
+					<div
+						className={`mx-auto ${previewMode ? 'max-h-[440px]' : 'max-h-[calc(100vh-5rem)]'} max-w-[1440px] overflow-y-auto px-6 py-7 @min-[1024px]:px-10`}
+					>
 						{activeOpenMenu.type === 'mega' ? (
 							<div className="grid grid-cols-12 gap-8">
 								<div
@@ -521,9 +526,11 @@ export function NavbarVariantPriorityRail({
 				<div
 					role="region"
 					aria-label="Menu tambahan Priority Plus"
-					className="nav-panel-enter bg-portal-surface/98 absolute inset-x-0 top-full z-50 hidden border-b border-white/15 shadow-2xl shadow-black/75 backdrop-blur-2xl md:block"
+					className="nav-panel-enter bg-portal-surface/98 absolute inset-x-0 top-full z-50 hidden border-b border-white/15 shadow-2xl shadow-black/75 backdrop-blur-2xl @min-[768px]:block"
 				>
-					<div className="mx-auto max-h-[calc(100vh-5rem)] max-w-[1440px] overflow-y-auto px-6 py-6 lg:px-10">
+					<div
+						className={`mx-auto ${previewMode ? 'max-h-[440px]' : 'max-h-[calc(100vh-5rem)]'} max-w-[1440px] overflow-y-auto px-6 py-6 @min-[1024px]:px-10`}
+					>
 						<div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
 							<p className="text-portal-fg-muted font-mono text-xs">
 								Menu Lainnya ({partition.overflow.length} kanal tambahan otomatis disesuaikan dengan

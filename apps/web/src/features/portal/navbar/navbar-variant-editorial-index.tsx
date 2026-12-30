@@ -20,6 +20,7 @@ interface NavbarVariantEditorialIndexProps {
 	activeHref: string;
 	scrollProgress: number;
 	mobileMenuOpen: boolean;
+	previewMode?: boolean;
 	onToggleMobileMenu: () => void;
 	onNavigateHref: (href: string) => void;
 }
@@ -30,6 +31,7 @@ export function NavbarVariantEditorialIndex({
 	activeHref,
 	scrollProgress,
 	mobileMenuOpen,
+	previewMode = false,
 	onToggleMobileMenu,
 	onNavigateHref
 }: NavbarVariantEditorialIndexProps) {
@@ -81,9 +83,9 @@ export function NavbarVariantEditorialIndex({
 		<>
 			<header
 				data-testid="navbar-variant-editorial-index"
-				className="bg-portal-bg/95 sticky top-0 z-40 border-b border-white/10 backdrop-blur-xl"
+				className={`bg-portal-bg/95 ${previewMode ? 'relative' : 'sticky top-0'} z-40 border-b border-white/10 backdrop-blur-xl`}
 			>
-				<div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-6 px-6 lg:px-10">
+				<div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-6 px-6 @min-[1024px]:px-10">
 					<div className="flex shrink-0 items-center gap-6">
 						<a
 							href="/"
@@ -102,7 +104,7 @@ export function NavbarVariantEditorialIndex({
 							aria-expanded={overlayOpen}
 							aria-controls="editorial-master-index"
 							onClick={() => (overlayOpen ? setOverlayOpen(false) : openIndexFor())}
-							className={`hidden h-10 shrink-0 cursor-pointer items-center gap-2.5 border px-3.5 text-xs font-semibold whitespace-nowrap transition-colors md:inline-flex ${
+							className={`hidden h-10 shrink-0 cursor-pointer items-center gap-2.5 border px-3.5 text-xs font-semibold whitespace-nowrap transition-colors @min-[768px]:inline-flex ${
 								overlayOpen
 									? 'border-portal-accent bg-portal-accent text-portal-bg'
 									: 'bg-portal-elevated text-portal-fg hover:border-portal-accent border-white/15'
@@ -126,7 +128,10 @@ export function NavbarVariantEditorialIndex({
 						</button>
 					</div>
 
-					<nav aria-label="Navigasi portal utama" className="hidden items-center gap-7 lg:flex">
+					<nav
+						aria-label="Navigasi portal utama"
+						className="hidden items-center gap-7 @min-[1024px]:flex"
+					>
 						{quickTopMenus.map((menu, idx) => {
 							const isCurrent = activeHref === menu.href;
 							if (menu.type === 'link' && isExternalUrl(menu.href)) {
@@ -194,7 +199,7 @@ export function NavbarVariantEditorialIndex({
 							aria-expanded={mobileMenuOpen}
 							aria-controls="portal-mobile-nav"
 							onClick={onToggleMobileMenu}
-							className="text-portal-fg inline-flex h-11 w-11 cursor-pointer items-center justify-center border border-white/15 md:hidden"
+							className="text-portal-fg inline-flex h-11 w-11 cursor-pointer items-center justify-center border border-white/15 @min-[768px]:hidden"
 						>
 							{mobileMenuOpen ? (
 								<RiCloseLine className="h-5 w-5" aria-hidden="true" />
@@ -219,10 +224,10 @@ export function NavbarVariantEditorialIndex({
 					role="dialog"
 					aria-modal="true"
 					aria-label="Indeks master navigasi portal"
-					className="nav-overlay-enter bg-portal-bg/98 fixed inset-x-0 top-16 bottom-0 z-50 hidden flex-col backdrop-blur-2xl md:flex"
+					className={`nav-overlay-enter bg-portal-bg/98 ${previewMode ? 'absolute' : 'fixed'} inset-x-0 top-16 bottom-0 z-50 hidden flex-col backdrop-blur-2xl @min-[768px]:flex`}
 				>
 					<div className="border-b border-white/10">
-						<div className="mx-auto flex max-w-[1440px] items-center justify-between gap-6 px-6 py-4 lg:px-10">
+						<div className="mx-auto flex max-w-[1440px] items-center justify-between gap-6 px-6 py-4 @min-[1024px]:px-10">
 							<div className="relative max-w-xl flex-1">
 								<RiSearchLine
 									className="text-portal-accent pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2"
@@ -255,7 +260,7 @@ export function NavbarVariantEditorialIndex({
 						</div>
 					</div>
 
-					<div className="mx-auto flex w-full max-w-[1440px] flex-1 overflow-hidden px-6 lg:px-10">
+					<div className="mx-auto flex w-full max-w-[1440px] flex-1 overflow-hidden px-6 @min-[1024px]:px-10">
 						{query.trim() ? (
 							<div className="w-full overflow-y-auto py-8">
 								<p className="text-portal-muted mb-5 font-mono text-xs">

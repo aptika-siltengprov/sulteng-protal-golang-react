@@ -12,3 +12,4 @@ export {
 } from './model';
 export { adminNavigationQueryOptions, publicNavigationQueryOptions } from './queries';
 export { NavigationAdminPage, type NavigationAdminPageProps } from './admin/navigation-admin-page';
+export type { NavigationPreviewHeaderProps } from './admin/navigation-preview';

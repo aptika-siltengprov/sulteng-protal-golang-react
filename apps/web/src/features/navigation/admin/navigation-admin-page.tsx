@@ -26,17 +26,20 @@ import {
 } from '../queries';
 import { MenuTreeBuilder } from './menu-tree-builder';
 import { NavigationJsonTab } from './navigation-json-tab';
-import { NavigationPreview } from './navigation-preview';
+import { NavigationPreview, type NavigationPreviewHeaderProps } from './navigation-preview';
+import type { ReactNode } from 'react';
 
 export interface NavigationAdminPageProps {
 	currentStaff: StaffMember;
 	client?: typeof defaultApiClient;
+	renderPreviewHeader: (props: NavigationPreviewHeaderProps) => ReactNode;
 	onSessionExpired?: () => void;
 }
 
 export function NavigationAdminPage({
 	currentStaff,
 	client = defaultApiClient,
+	renderPreviewHeader,
 	onSessionExpired
 }: NavigationAdminPageProps) {
 	const isAdministrator = hasAdministratorRole(currentStaff.roles);
@@ -93,6 +96,7 @@ export function NavigationAdminPage({
 			key={`${navQuery.data.version}:${navQuery.data.updatedAt}`}
 			initialNavigation={navQuery.data}
 			client={client}
+			renderPreviewHeader={renderPreviewHeader}
 			saveNotice={saveNotice}
 			onSaveNoticeChange={setSaveNotice}
 			onReloadLatest={() => {
@@ -107,6 +111,7 @@ export function NavigationAdminPage({
 interface NavigationEditorProps {
 	initialNavigation: AdminPortalNavigation;
 	client: typeof defaultApiClient;
+	renderPreviewHeader: (props: NavigationPreviewHeaderProps) => ReactNode;
 	saveNotice: string | null;
 	onSaveNoticeChange: (notice: string | null) => void;
 	onReloadLatest: () => Promise<unknown>;
@@ -116,6 +121,7 @@ interface NavigationEditorProps {
 function NavigationEditor({
 	initialNavigation,
 	client,
+	renderPreviewHeader,
 	saveNotice,
 	onSaveNoticeChange,
 	onReloadLatest,
@@ -310,7 +316,12 @@ function NavigationEditor({
 
 					<section className="grid gap-3">
 						<h2 className="font-semibold">Live Preview</h2>
-						<NavigationPreview variant={draft.variant} cta={draft.cta} menus={draft.menus} />
+						<NavigationPreview
+							variant={draft.variant}
+							cta={draft.cta}
+							menus={draft.menus}
+							renderHeader={renderPreviewHeader}
+						/>
 					</section>
 
 					<section className="grid gap-3">

@@ -132,7 +132,7 @@ export function PortalShell({
 
 	return (
 		<div
-			className="portal-theme bg-portal-bg text-portal-fg min-h-screen"
+			className="portal-theme bg-portal-bg text-portal-fg @container min-h-screen"
 			data-text-scale={textScale}
 		>
 			<PortalHeader
