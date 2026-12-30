@@ -34,7 +34,7 @@ export function SubItemCard({
 	};
 
 	return (
-		<div className="border-border bg-card grid gap-2 rounded-md border p-2.5">
+		<div className="grid gap-2.5 py-3 first:pt-1 last:pb-1">
 			<div className="flex flex-wrap items-center gap-2">
 				<Input
 					aria-label="Sub-item label"
@@ -82,7 +82,7 @@ export function SubItemCard({
 				/>
 			</div>
 
-			<div className="border-border grid gap-1.5 border-l-2 pl-3">
+			<div className="border-border ml-2 grid gap-1.5 border-l border-dashed pl-4">
 				{(item.children ?? []).map((child) => (
 					<NestedChildRow
 						key={child.id}
@@ -92,7 +92,7 @@ export function SubItemCard({
 						onDelete={() => onDeleteChild(child.id)}
 					/>
 				))}
-				<div className="flex flex-wrap items-center gap-2">
+				<div className="flex flex-wrap items-center gap-2 pt-1">
 					<Input
 						aria-label={`New child under ${item.label}`}
 						value={newChildLabel}

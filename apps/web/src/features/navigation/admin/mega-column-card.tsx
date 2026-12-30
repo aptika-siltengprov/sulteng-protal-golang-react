@@ -48,13 +48,14 @@ export function MegaColumnCard({
 	};
 
 	return (
-		<div className="border-border bg-muted/20 grid gap-3 rounded-lg border p-3">
+		<div className="grid gap-3 py-4 first:pt-1 last:pb-1">
 			<div className="flex items-center gap-2">
 				<Input
 					aria-label="Column title"
 					value={column.title}
 					disabled={disabled}
 					onChange={(e) => onUpdateTitle(e.target.value)}
+					className="font-medium"
 				/>
 				<Button
 					type="button"
@@ -69,48 +70,50 @@ export function MegaColumnCard({
 				</Button>
 			</div>
 
-			<div className="grid gap-2">
-				{column.items.map((item) => (
-					<SubItemCard
-						key={item.id}
-						item={item}
-						disabled={disabled}
-						onUpdate={(patch) => onUpdateItem(item.id, patch)}
-						onDelete={() => onDeleteItem(item.id)}
-						onAddChild={(child) => onAddChild(item.id, child)}
-						onUpdateChild={(childId, patch) => onUpdateChild(item.id, childId, patch)}
-						onDeleteChild={(childId) => onDeleteChild(item.id, childId)}
-					/>
-				))}
-			</div>
+			<div className="border-border ml-2 grid gap-2 border-l border-dashed pl-4">
+				<div className="divide-border divide-y divide-dashed">
+					{column.items.map((item) => (
+						<SubItemCard
+							key={item.id}
+							item={item}
+							disabled={disabled}
+							onUpdate={(patch) => onUpdateItem(item.id, patch)}
+							onDelete={() => onDeleteItem(item.id)}
+							onAddChild={(child) => onAddChild(item.id, child)}
+							onUpdateChild={(childId, patch) => onUpdateChild(item.id, childId, patch)}
+							onDeleteChild={(childId) => onDeleteChild(item.id, childId)}
+						/>
+					))}
+				</div>
 
-			<div className="flex flex-wrap items-end gap-2">
-				<Input
-					aria-label={`New item in ${column.title}`}
-					value={newItemLabel}
-					onChange={(e) => setNewItemLabel(e.target.value)}
-					placeholder="Item label"
-					className="min-w-[140px] flex-1"
-					disabled={disabled}
-				/>
-				<Input
-					aria-label={`New item href in ${column.title}`}
-					value={newItemHref}
-					onChange={(e) => setNewItemHref(e.target.value)}
-					placeholder="/path"
-					className="w-36"
-					disabled={disabled}
-				/>
-				<Button
-					type="button"
-					variant="secondary"
-					size="sm"
-					disabled={disabled}
-					onClick={handleAddItem}
-				>
-					<RiAddLine />
-					Add item
-				</Button>
+				<div className="border-border flex flex-wrap items-end gap-2 border-t border-dashed pt-2.5">
+					<Input
+						aria-label={`New item in ${column.title}`}
+						value={newItemLabel}
+						onChange={(e) => setNewItemLabel(e.target.value)}
+						placeholder="Item label"
+						className="min-w-[140px] flex-1"
+						disabled={disabled}
+					/>
+					<Input
+						aria-label={`New item href in ${column.title}`}
+						value={newItemHref}
+						onChange={(e) => setNewItemHref(e.target.value)}
+						placeholder="/path"
+						className="w-36"
+						disabled={disabled}
+					/>
+					<Button
+						type="button"
+						variant="secondary"
+						size="sm"
+						disabled={disabled}
+						onClick={handleAddItem}
+					>
+						<RiAddLine />
+						Add item
+					</Button>
+				</div>
 			</div>
 		</div>
 	);

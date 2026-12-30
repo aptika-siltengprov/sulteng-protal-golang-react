@@ -12,7 +12,7 @@ export interface SpotlightEditorProps {
 export function SpotlightEditor({ spotlight, disabled, onChange }: SpotlightEditorProps) {
 	if (!spotlight) {
 		return (
-			<div className="border-border flex items-center justify-between gap-3 rounded-lg border p-3">
+			<div className="border-border flex items-center justify-between gap-3 border-t border-dashed pt-4">
 				<div>
 					<h3 className="text-foreground text-sm font-semibold">Spotlight Card</h3>
 					<p className="text-muted-foreground text-xs">
@@ -44,7 +44,7 @@ export function SpotlightEditor({ spotlight, disabled, onChange }: SpotlightEdit
 	const patch = (next: Partial<NavMegaSpotlight>) => onChange({ ...spotlight, ...next });
 
 	return (
-		<div className="border-border grid gap-3 rounded-lg border p-3">
+		<div className="border-border grid gap-3 border-t border-dashed pt-4">
 			<div className="flex items-center justify-between gap-2">
 				<h3 className="text-foreground text-sm font-semibold">Spotlight Card</h3>
 				<Button

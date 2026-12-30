@@ -308,16 +308,37 @@ describe('Admin Portal Navigation workflow', () => {
 
 		await screen.findByDisplayValue('Lapor & PPID');
 
-		await user.type(screen.getByLabelText('Menu label'), 'Transparansi');
 		await user.click(screen.getByRole('button', { name: 'Add menu' }));
+		const addDialog = await screen.findByRole('dialog');
+		await user.type(within(addDialog).getByLabelText('Menu label'), 'Transparansi');
+		await user.click(within(addDialog).getByRole('button', { name: 'Create menu' }));
 
 		const preview = screen.getByTestId('navigation-live-preview');
 		expect(within(preview).getByText('Transparansi')).toBeInTheDocument();
 
-		const childInput = screen.getByPlaceholderText('Add level-3 link');
+		await user.click(screen.getByRole('button', { name: 'Edit Transparansi' }));
+		const editDialog = await screen.findByRole('dialog');
+		expect(
+			within(editDialog).getByRole('heading', { name: 'Edit menu: Transparansi' })
+		).toBeInTheDocument();
+		expect(within(editDialog).queryByText(/Columns \(Level 2/i)).not.toBeInTheDocument();
+		expect(within(editDialog).queryByPlaceholderText('Add level-3 link')).not.toBeInTheDocument();
+		await user.click(within(editDialog).getByRole('button', { name: 'Done' }));
+
+		await user.click(screen.getByRole('button', { name: 'Edit mega-menu for Profil & Daerah' }));
+		const megaDialog = await screen.findByRole('dialog');
+		const childInput = within(megaDialog).getByPlaceholderText('Add level-3 link');
 		await user.type(childInput, 'Laporan APBD');
-		await user.click(screen.getByRole('button', { name: 'Add child' }));
-		expect(screen.getByDisplayValue('Laporan APBD')).toBeInTheDocument();
+		await user.click(within(megaDialog).getByRole('button', { name: 'Add child' }));
+		expect(within(megaDialog).getByDisplayValue('Laporan APBD')).toBeInTheDocument();
+		await user.click(within(megaDialog).getByRole('button', { name: 'Done' }));
+
+		await user.click(
+			screen.getByRole('button', { name: 'Edit dropdown items for Berita & Agenda' })
+		);
+		const dropdownDialog = await screen.findByRole('dialog');
+		expect(within(dropdownDialog).getByDisplayValue('Siaran Pers')).toBeInTheDocument();
+		await user.click(within(dropdownDialog).getByRole('button', { name: 'Done' }));
 
 		await user.click(screen.getByRole('button', { name: 'Toggle visibility for Transparansi' }));
 		await user.click(screen.getByRole('button', { name: 'Move Transparansi up' }));
@@ -352,28 +373,33 @@ describe('Admin Portal Navigation workflow', () => {
 
 		await screen.findByDisplayValue('Lapor & PPID');
 
-		const colTitleInput = screen.getByRole('textbox', { name: 'Column title' });
+		await user.click(screen.getByRole('button', { name: 'Edit mega-menu for Profil & Daerah' }));
+		const megaDialog = await screen.findByRole('dialog');
+
+		const colTitleInput = within(megaDialog).getByRole('textbox', { name: 'Column title' });
 		await user.clear(colTitleInput);
 		expect(colTitleInput).toHaveValue('');
 		await user.type(colTitleInput, 'Layanan Utama');
 		expect(colTitleInput).toHaveValue('Layanan Utama');
 
-		await user.type(screen.getByLabelText('New column title'), 'Publikasi');
-		await user.click(screen.getByRole('button', { name: 'Add column' }));
-		expect(screen.getByDisplayValue('Publikasi')).toBeInTheDocument();
+		await user.type(within(megaDialog).getByLabelText('New column title'), 'Publikasi');
+		await user.click(within(megaDialog).getByRole('button', { name: 'Add column' }));
+		expect(within(megaDialog).getByDisplayValue('Publikasi')).toBeInTheDocument();
 
-		await user.type(screen.getByLabelText('New item in Publikasi'), 'Dokumen Resmi');
-		await user.type(screen.getByLabelText('New item href in Publikasi'), '/dokumen');
-		const addItemButtons = screen.getAllByRole('button', { name: 'Add item' });
+		await user.type(within(megaDialog).getByLabelText('New item in Publikasi'), 'Dokumen Resmi');
+		await user.type(within(megaDialog).getByLabelText('New item href in Publikasi'), '/dokumen');
+		const addItemButtons = within(megaDialog).getAllByRole('button', { name: 'Add item' });
 		const lastAddItemButton = addItemButtons.at(-1);
 		if (!lastAddItemButton) throw new Error('Expected an Add item button for Publikasi column');
 		await user.click(lastAddItemButton);
-		expect(screen.getByDisplayValue('Dokumen Resmi')).toBeInTheDocument();
+		expect(within(megaDialog).getByDisplayValue('Dokumen Resmi')).toBeInTheDocument();
 
-		const spotlightTitle = screen.getByLabelText('Title');
+		const spotlightTitle = within(megaDialog).getByLabelText('Title');
 		await user.clear(spotlightTitle);
 		await user.type(spotlightTitle, 'Portal Satu Data');
 		expect(spotlightTitle).toHaveValue('Portal Satu Data');
+
+		await user.click(within(megaDialog).getByRole('button', { name: 'Done' }));
 
 		expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
 	});
