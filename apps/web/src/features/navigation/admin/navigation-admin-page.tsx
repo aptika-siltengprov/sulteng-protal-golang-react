@@ -1,4 +1,4 @@
-import { RiCheckLine, RiErrorWarningLine, RiRefreshLine, RiSaveLine } from '@remixicon/react';
+import { RiCheckLine, RiErrorWarningLine, RiRefreshLine, RiResetLeftLine, RiSave3Fill } from '@remixicon/react';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { useState } from 'react';
@@ -229,11 +229,12 @@ function NavigationEditor({
 						disabled={updateMutation.isPending}
 						onClick={handleDiscard}
 					>
+            <RiResetLeftLine />
 						Discard
 					</Button>
 				) : null}
 				<Button type="button" disabled={updateMutation.isPending || !isDirty} onClick={handleSave}>
-					<RiSaveLine />
+					<RiSave3Fill />
 					{updateMutation.isPending ? 'Saving...' : 'Save'}
 				</Button>
 			</HeaderActions>
