@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import type { PortalNavigateFn, PortalRoute } from '@/components/portal';
+import type { PortalNavigateFn, PortalNavigateTarget, PortalRoute } from '@/components/portal';
 import { resolveArticleSlugFromPath } from '@/features/articles';
 import { resolveEventSlugFromPath } from '@/features/events';
 import {
@@ -23,6 +23,28 @@ const KNOWN_PORTAL_ROUTES: ReadonlyArray<PortalRoute> = [
 	'/transparansi',
 	'/ppid'
 ];
+
+const ALLOWED_SEARCH_KEYS: ReadonlySet<keyof NonNullable<PortalNavigateTarget['search']>> = new Set(
+	['type', 'video', 'photo', 'service', 'reg', 'sector', 'umkm', 'doc']
+);
+
+function parseKnownSearchParams(
+	queryPart: string
+): { allKnown: true; search: NonNullable<PortalNavigateTarget['search']> } | { allKnown: false } {
+	const params = new URLSearchParams(queryPart);
+	const search: NonNullable<PortalNavigateTarget['search']> = {};
+	for (const [key, value] of params.entries()) {
+		if (!ALLOWED_SEARCH_KEYS.has(key as keyof NonNullable<PortalNavigateTarget['search']>)) {
+			return { allKnown: false };
+		}
+		search[key as keyof NonNullable<PortalNavigateTarget['search']>] = value;
+	}
+	return { allKnown: true, search };
+}
+
+function isSafeRelativePath(href: string): boolean {
+	return href.startsWith('/') && !href.startsWith('//');
+}
 
 interface PortalShellProps {
 	activeRoute: PortalRoute;
@@ -61,7 +83,7 @@ export function PortalShell({
 		}
 
 		const [pathAndQuery = '/', hashPart] = trimmed.split('#');
-		const [pathPart = '/'] = pathAndQuery.split('?');
+		const [pathPart = '/', queryPart] = pathAndQuery.split('?');
 
 		const articleSlug = resolveArticleSlugFromPath(pathPart);
 		if (articleSlug) {
@@ -76,10 +98,25 @@ export function PortalShell({
 		}
 
 		if (KNOWN_PORTAL_ROUTES.includes(pathPart as PortalRoute)) {
-			onNavigate({
-				to: pathPart as PortalRoute,
-				hash: hashPart || undefined
-			});
+			if (queryPart) {
+				const parsed = parseKnownSearchParams(queryPart);
+				if (!parsed.allKnown) {
+					if (isSafeRelativePath(trimmed)) {
+						window.location.assign(trimmed);
+					}
+					return;
+				}
+				onNavigate({
+					to: pathPart as PortalRoute,
+					hash: hashPart || undefined,
+					search: parsed.search
+				});
+			} else {
+				onNavigate({
+					to: pathPart as PortalRoute,
+					hash: hashPart || undefined
+				});
+			}
 			if (hashPart) {
 				window.setTimeout(() => {
 					document.getElementById(hashPart)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -88,7 +125,9 @@ export function PortalShell({
 			return;
 		}
 
-		window.location.assign(trimmed);
+		if (isSafeRelativePath(trimmed)) {
+			window.location.assign(trimmed);
+		}
 	};
 
 	return (

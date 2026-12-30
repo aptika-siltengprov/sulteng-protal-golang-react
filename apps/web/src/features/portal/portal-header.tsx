@@ -10,7 +10,7 @@ interface PortalHeaderProps {
 	variant: NavVariantId;
 	cta: NavCta;
 	menus: ReadonlyArray<NavMenuItem>;
-	onNavigateHref: (href: string, label?: string) => void;
+	onNavigateHref: (href: string) => void;
 }
 
 export function PortalHeader({
@@ -30,9 +30,9 @@ export function PortalHeader({
 		scrollProgress,
 		mobileMenuOpen,
 		onToggleMobileMenu: () => setMobileMenuOpen((open) => !open),
-		onNavigateHref: (href: string, label?: string) => {
+		onNavigateHref: (href: string) => {
 			setMobileMenuOpen(false);
-			onNavigateHref(href, label);
+			onNavigateHref(href);
 		}
 	};
 

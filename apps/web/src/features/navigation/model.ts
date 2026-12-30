@@ -939,6 +939,18 @@ export function addSubMenuItem(
 	});
 }
 
+function applyLinkPatch<T extends { label: string; href: string }>(
+	item: T,
+	patch: NoInfer<Partial<T>>
+): T {
+	return {
+		...item,
+		...patch,
+		label: patch.label !== undefined ? patch.label.trim() || item.label : item.label,
+		href: patch.href !== undefined ? patch.href.trim() || '/' : item.href
+	};
+}
+
 export function updateSubMenuItem(
 	menus: ReadonlyArray<NavMenuItem>,
 	menuId: string,
@@ -950,14 +962,7 @@ export function updateSubMenuItem(
 		return {
 			...menu,
 			items: (menu.items ?? []).map((sub) =>
-				sub.id === subItemId
-					? {
-							...sub,
-							...patch,
-							label: patch.label !== undefined ? patch.label.trim() || sub.label : sub.label,
-							href: patch.href !== undefined ? patch.href.trim() || '/' : sub.href
-						}
-					: sub
+				sub.id === subItemId ? applyLinkPatch(sub, patch) : sub
 			)
 		};
 	});
@@ -1081,17 +1086,7 @@ export function updateMegaColumnItem(
 				col.id === columnId
 					? {
 							...col,
-							items: col.items.map((sub) =>
-								sub.id === itemId
-									? {
-											...sub,
-											...patch,
-											label:
-												patch.label !== undefined ? patch.label.trim() || sub.label : sub.label,
-											href: patch.href !== undefined ? patch.href.trim() || '/' : sub.href
-										}
-									: sub
-							)
+							items: col.items.map((sub) => (sub.id === itemId ? applyLinkPatch(sub, patch) : sub))
 						}
 					: col
 			)
@@ -1171,13 +1166,7 @@ export function updateNestedChildItem(
 	columnId?: string
 ): NavMenuItem[] {
 	const applyPatch = (c: NavNestedChild): NavNestedChild =>
-		c.id === childId
-			? {
-					...c,
-					label: patch.label !== undefined ? patch.label.trim() || c.label : c.label,
-					href: patch.href !== undefined ? patch.href.trim() || '/' : c.href
-				}
-			: c;
+		c.id === childId ? applyLinkPatch(c, patch) : c;
 
 	return menus.map((menu) => {
 		if (menu.id !== menuId) return menu;

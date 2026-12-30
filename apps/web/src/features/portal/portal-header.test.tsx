@@ -113,7 +113,7 @@ describe('PortalHeader', () => {
 		expect(ctaLink).not.toHaveAttribute('target');
 
 		await user.click(ctaLink);
-		expect(onNavigateHref).toHaveBeenCalledWith('/ppid#permohonan', 'Aduan Warga');
+		expect(onNavigateHref).toHaveBeenCalledWith('/ppid#permohonan');
 	});
 
 	it('renders Editorial Master Index variant and supports external primary CTA', () => {
@@ -214,6 +214,10 @@ describe('PortalHeader', () => {
 
 		await user.click(screen.getByRole('button', { name: /Indeks Menu/i }));
 		const dialog = await screen.findByRole('dialog', { name: /Indeks master navigasi portal/i });
+
+		const indexExternalLink = within(dialog).getByRole('link', { name: /Portal Eksternal/i });
+		expect(indexExternalLink).toHaveAttribute('target', '_blank');
+		expect(indexExternalLink).toHaveAttribute('rel', 'noopener noreferrer');
 
 		await user.click(within(dialog).getByRole('button', { name: /Layanan/i }));
 		const spotlightCta = within(dialog).getByRole('link', { name: 'Kunjungi Situs' });

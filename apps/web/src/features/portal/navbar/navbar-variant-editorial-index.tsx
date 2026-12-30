@@ -12,7 +12,7 @@ import {
 	type NavCta,
 	type NavMenuItem
 } from '@/features/navigation';
-import { PortalNavLink } from './portal-nav-link';
+import { isNavHrefActive, PortalNavLink } from './portal-nav-link';
 
 interface NavbarVariantEditorialIndexProps {
 	menus: ReadonlyArray<NavMenuItem>;
@@ -21,7 +21,7 @@ interface NavbarVariantEditorialIndexProps {
 	scrollProgress: number;
 	mobileMenuOpen: boolean;
 	onToggleMobileMenu: () => void;
-	onNavigateHref: (href: string, label?: string) => void;
+	onNavigateHref: (href: string) => void;
 }
 
 export function NavbarVariantEditorialIndex({
@@ -69,14 +69,13 @@ export function NavbarVariantEditorialIndex({
 		setOverlayOpen(true);
 	};
 
-	const handleGo = (href: string, label?: string) => {
+	const handleGo = (href: string) => {
 		setOverlayOpen(false);
 		setQuery('');
-		onNavigateHref(href, label);
+		onNavigateHref(href);
 	};
 
-	const ctaPath = cta.href.split('#')[0]?.split('?')[0] ?? cta.href;
-	const isCtaActive = activeHref === ctaPath;
+	const isCtaActive = isNavHrefActive(activeHref, cta.href);
 
 	return (
 		<>
@@ -90,7 +89,7 @@ export function NavbarVariantEditorialIndex({
 							href="/"
 							onClick={(e) => {
 								e.preventDefault();
-								handleGo('/', 'Beranda');
+								handleGo('/');
 							}}
 							aria-current={activeHref === '/' ? 'page' : undefined}
 							className="font-display text-portal-fg shrink-0 text-lg font-bold tracking-[-0.03em] whitespace-nowrap transition-colors hover:text-white"
@@ -135,7 +134,6 @@ export function NavbarVariantEditorialIndex({
 									<PortalNavLink
 										key={menu.id}
 										href={menu.href}
-										label={menu.label}
 										onNavigateHref={handleGo}
 										className={`group inline-flex shrink-0 cursor-pointer items-baseline gap-2 py-1 text-sm font-medium whitespace-nowrap transition-colors ${
 											isCurrent ? 'text-portal-fg' : 'text-portal-muted hover:text-portal-fg'
@@ -155,7 +153,7 @@ export function NavbarVariantEditorialIndex({
 									aria-current={isCurrent ? 'page' : undefined}
 									onClick={() => {
 										if (menu.type === 'link') {
-											handleGo(menu.href, menu.label);
+											handleGo(menu.href);
 										} else {
 											openIndexFor(menu.id);
 										}
@@ -177,7 +175,6 @@ export function NavbarVariantEditorialIndex({
 						{cta.visible && (
 							<PortalNavLink
 								href={cta.href}
-								label={cta.label}
 								onNavigateHref={handleGo}
 								ariaCurrent={isCtaActive ? 'page' : undefined}
 								className={`inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-4 text-xs font-semibold tracking-wide whitespace-nowrap transition-colors ${
@@ -275,7 +272,6 @@ export function NavbarVariantEditorialIndex({
 											<PortalNavLink
 												key={hit.id}
 												href={hit.href}
-												label={hit.label}
 												onNavigateHref={handleGo}
 												className="group bg-portal-elevated hover:border-portal-accent block cursor-pointer border border-white/10 p-4 text-left transition-colors"
 											>
@@ -309,21 +305,11 @@ export function NavbarVariantEditorialIndex({
 													? (menu.columns ?? []).reduce((sum, c) => sum + c.items.length, 0)
 													: (menu.items?.length ?? 0);
 
-											return (
-												<button
-													key={menu.id}
-													type="button"
-													onMouseEnter={() => setSelectedMenuId(menu.id)}
-													onClick={() => {
-														setSelectedMenuId(menu.id);
-														if (menu.type === 'link') {
-															handleGo(menu.href, menu.label);
-														}
-													}}
-													className={`group flex w-full cursor-pointer items-center justify-between py-3.5 text-left transition-colors ${
-														isSelected ? 'text-portal-fg' : 'text-portal-muted hover:text-portal-fg'
-													}`}
-												>
+											const rowClassName = `group flex w-full cursor-pointer items-center justify-between py-3.5 text-left transition-colors ${
+												isSelected ? 'text-portal-fg' : 'text-portal-muted hover:text-portal-fg'
+											}`;
+											const rowContent = (
+												<>
 													<div className="flex min-w-0 items-baseline gap-3.5">
 														<span
 															className={`font-mono text-xs tabular-nums ${
@@ -351,6 +337,32 @@ export function NavbarVariantEditorialIndex({
 															aria-hidden="true"
 														/>
 													</div>
+												</>
+											);
+
+											if (menu.type === 'link') {
+												return (
+													<div key={menu.id} onMouseEnter={() => setSelectedMenuId(menu.id)}>
+														<PortalNavLink
+															href={menu.href}
+															onNavigateHref={handleGo}
+															className={rowClassName}
+														>
+															{rowContent}
+														</PortalNavLink>
+													</div>
+												);
+											}
+
+											return (
+												<button
+													key={menu.id}
+													type="button"
+													onMouseEnter={() => setSelectedMenuId(menu.id)}
+													onClick={() => setSelectedMenuId(menu.id)}
+													className={rowClassName}
+												>
+													{rowContent}
 												</button>
 											);
 										})}
@@ -380,7 +392,6 @@ export function NavbarVariantEditorialIndex({
 												</div>
 												<PortalNavLink
 													href={activeDetailMenu.href}
-													label={activeDetailMenu.label}
 													onNavigateHref={handleGo}
 													className="bg-portal-fg text-portal-bg hover:bg-portal-accent inline-flex h-10 shrink-0 items-center gap-2 px-4 text-xs font-semibold transition-colors"
 												>
@@ -408,7 +419,6 @@ export function NavbarVariantEditorialIndex({
 																		<li key={item.id} className="space-y-1.5">
 																			<PortalNavLink
 																				href={item.href}
-																				label={item.label}
 																				onNavigateHref={handleGo}
 																				className="group block"
 																			>
@@ -431,7 +441,6 @@ export function NavbarVariantEditorialIndex({
 																						<li key={nest.id}>
 																							<PortalNavLink
 																								href={nest.href}
-																								label={nest.label}
 																								onNavigateHref={handleGo}
 																								className="text-portal-fg-muted hover:text-portal-accent text-xs"
 																							>
@@ -463,7 +472,6 @@ export function NavbarVariantEditorialIndex({
 															</div>
 															<PortalNavLink
 																href={activeDetailMenu.spotlight.href}
-																label={activeDetailMenu.spotlight.ctaLabel}
 																onNavigateHref={handleGo}
 																className="bg-portal-accent text-portal-bg hover:bg-portal-accent-hover inline-flex h-10 shrink-0 items-center gap-1.5 px-4 text-xs font-semibold"
 															>
@@ -484,7 +492,6 @@ export function NavbarVariantEditorialIndex({
 														>
 															<PortalNavLink
 																href={sub.href}
-																label={sub.label}
 																onNavigateHref={handleGo}
 																className="group block"
 															>
@@ -509,7 +516,6 @@ export function NavbarVariantEditorialIndex({
 																		<PortalNavLink
 																			key={nest.id}
 																			href={nest.href}
-																			label={nest.label}
 																			onNavigateHref={handleGo}
 																			className="text-portal-fg-muted hover:text-portal-accent block text-xs"
 																		>

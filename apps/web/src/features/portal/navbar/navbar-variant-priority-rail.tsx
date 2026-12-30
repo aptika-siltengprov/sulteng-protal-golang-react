@@ -13,7 +13,7 @@ import {
 	type NavCta,
 	type NavMenuItem
 } from '@/features/navigation';
-import { PortalNavLink } from './portal-nav-link';
+import { isNavHrefActive, PortalNavLink } from './portal-nav-link';
 
 interface NavbarVariantPriorityRailProps {
 	menus: ReadonlyArray<NavMenuItem>;
@@ -22,7 +22,7 @@ interface NavbarVariantPriorityRailProps {
 	scrollProgress: number;
 	mobileMenuOpen: boolean;
 	onToggleMobileMenu: () => void;
-	onNavigateHref: (href: string, label?: string) => void;
+	onNavigateHref: (href: string) => void;
 }
 
 export function NavbarVariantPriorityRail({
@@ -132,14 +132,13 @@ export function NavbarVariantPriorityRail({
 		});
 	};
 
-	const handleLinkAction = (href: string, label?: string) => {
+	const handleLinkAction = (href: string) => {
 		setOpenMenuId(null);
 		setOverflowOpen(false);
-		onNavigateHref(href, label);
+		onNavigateHref(href);
 	};
 
-	const ctaPath = cta.href.split('#')[0]?.split('?')[0] ?? cta.href;
-	const isCtaActive = activeHref === ctaPath;
+	const isCtaActive = isNavHrefActive(activeHref, cta.href);
 
 	return (
 		<header
@@ -154,7 +153,7 @@ export function NavbarVariantPriorityRail({
 					href="/"
 					onClick={(e) => {
 						e.preventDefault();
-						handleLinkAction('/', 'Beranda');
+						handleLinkAction('/');
 					}}
 					aria-current={activeHref === '/' ? 'page' : undefined}
 					className="font-display text-portal-fg focus-visible:outline-portal-accent shrink-0 text-lg font-bold tracking-[-0.03em] whitespace-nowrap transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4"
@@ -245,7 +244,6 @@ export function NavbarVariantPriorityRail({
 									) : (
 										<PortalNavLink
 											href={menu.href}
-											label={menu.label}
 											onNavigateHref={handleLinkAction}
 											ariaCurrent={isCurrent ? 'page' : undefined}
 											className={`focus-visible:outline-portal-accent relative inline-flex h-9 shrink-0 items-center px-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 ${
@@ -305,7 +303,6 @@ export function NavbarVariantPriorityRail({
 					{cta.visible && (
 						<PortalNavLink
 							href={cta.href}
-							label={cta.label}
 							onNavigateHref={handleLinkAction}
 							ariaCurrent={isCtaActive ? 'page' : undefined}
 							className={`focus-visible:outline-portal-fg inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-4 text-xs font-semibold tracking-wide whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 ${
@@ -378,7 +375,6 @@ export function NavbarVariantPriorityRail({
 													<li key={item.id} className="space-y-1.5">
 														<PortalNavLink
 															href={item.href}
-															label={item.label}
 															onNavigateHref={handleLinkAction}
 															className="group block py-0.5 transition-colors"
 														>
@@ -401,7 +397,6 @@ export function NavbarVariantPriorityRail({
 																	<li key={nest.id}>
 																		<PortalNavLink
 																			href={nest.href}
-																			label={nest.label}
 																			onNavigateHref={handleLinkAction}
 																			className="text-portal-fg-muted hover:text-portal-accent inline-flex items-center gap-1.5 py-0.5 text-xs transition-colors"
 																		>
@@ -438,7 +433,6 @@ export function NavbarVariantPriorityRail({
 										<div className="mt-6 border-t border-white/10 pt-4">
 											<PortalNavLink
 												href={activeOpenMenu.spotlight.href}
-												label={activeOpenMenu.spotlight.ctaLabel}
 												onNavigateHref={handleLinkAction}
 												className="group text-portal-fg hover:text-portal-accent inline-flex items-center gap-2 text-xs font-semibold transition-colors"
 											>
@@ -466,7 +460,6 @@ export function NavbarVariantPriorityRail({
 									)}
 									<PortalNavLink
 										href={activeOpenMenu.href}
-										label={activeOpenMenu.label}
 										onNavigateHref={handleLinkAction}
 										className="text-portal-accent hover:text-portal-accent-hover inline-flex items-center gap-1.5 pt-2 text-xs font-semibold"
 									>
@@ -483,7 +476,6 @@ export function NavbarVariantPriorityRail({
 										>
 											<PortalNavLink
 												href={sub.href}
-												label={sub.label}
 												onNavigateHref={handleLinkAction}
 												className="group block"
 											>
@@ -508,7 +500,6 @@ export function NavbarVariantPriorityRail({
 														<PortalNavLink
 															key={nest.id}
 															href={nest.href}
-															label={nest.label}
 															onNavigateHref={handleLinkAction}
 															className="text-portal-fg-muted hover:text-portal-accent text-xs"
 														>
@@ -563,7 +554,6 @@ export function NavbarVariantPriorityRail({
 										<div className="flex items-start justify-between gap-2">
 											<PortalNavLink
 												href={item.href}
-												label={item.label}
 												onNavigateHref={handleLinkAction}
 												className="group flex-1"
 											>
@@ -601,7 +591,6 @@ export function NavbarVariantPriorityRail({
 														<PortalNavLink
 															key={sub.id}
 															href={sub.href}
-															label={sub.label}
 															onNavigateHref={handleLinkAction}
 															className="text-portal-fg-secondary hover:text-portal-accent flex items-center justify-between py-1 text-xs"
 														>
@@ -619,7 +608,6 @@ export function NavbarVariantPriorityRail({
 																<PortalNavLink
 																	key={sub.id}
 																	href={sub.href}
-																	label={sub.label}
 																	onNavigateHref={handleLinkAction}
 																	className="text-portal-fg-secondary hover:text-portal-accent flex items-center justify-between py-0.5 text-xs"
 																>

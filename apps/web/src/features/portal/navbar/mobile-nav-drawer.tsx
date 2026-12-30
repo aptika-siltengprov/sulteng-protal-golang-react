@@ -8,7 +8,7 @@ interface MobileNavDrawerProps {
 	menus: ReadonlyArray<NavMenuItem>;
 	activeHref: string;
 	onClose: () => void;
-	onNavigateHref: (href: string, label?: string) => void;
+	onNavigateHref: (href: string) => void;
 }
 
 export function MobileNavDrawer({
@@ -30,10 +30,10 @@ export function MobileNavDrawer({
 		setExpandedMenuIds((prev) => ({ ...prev, [id]: !prev[id] }));
 	};
 
-	const handleGo = (href: string, label?: string) => {
+	const handleGo = (href: string) => {
 		setQuery('');
 		onClose();
-		onNavigateHref(href, label);
+		onNavigateHref(href);
 	};
 
 	return (
@@ -90,7 +90,6 @@ export function MobileNavDrawer({
 								<PortalNavLink
 									key={hit.id}
 									href={hit.href}
-									label={hit.label}
 									onNavigateHref={handleGo}
 									className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 border-b border-white/10 py-3 text-left"
 								>
@@ -120,7 +119,6 @@ export function MobileNavDrawer({
 									<div className="flex min-h-12 items-center justify-between gap-2">
 										<PortalNavLink
 											href={menu.href}
-											label={menu.label}
 											onNavigateHref={handleGo}
 											ariaCurrent={isCurrent ? 'page' : undefined}
 											className={`font-display flex-1 py-2.5 text-base font-semibold transition-colors ${
@@ -159,7 +157,6 @@ export function MobileNavDrawer({
 													<div key={sub.id} className="space-y-1.5">
 														<PortalNavLink
 															href={sub.href}
-															label={sub.label}
 															onNavigateHref={handleGo}
 															className="text-portal-fg hover:text-portal-accent block py-1 text-sm font-medium"
 														>
@@ -176,7 +173,6 @@ export function MobileNavDrawer({
 																	<PortalNavLink
 																		key={nest.id}
 																		href={nest.href}
-																		label={nest.label}
 																		onNavigateHref={handleGo}
 																		className="text-portal-fg-muted hover:text-portal-accent flex min-h-9 items-center gap-2 text-xs"
 																	>
@@ -200,7 +196,6 @@ export function MobileNavDrawer({
 																<div key={sub.id} className="space-y-1">
 																	<PortalNavLink
 																		href={sub.href}
-																		label={sub.label}
 																		onNavigateHref={handleGo}
 																		className="text-portal-fg hover:text-portal-accent block py-1 text-sm font-medium"
 																	>
@@ -212,7 +207,6 @@ export function MobileNavDrawer({
 																				<PortalNavLink
 																					key={nest.id}
 																					href={nest.href}
-																					label={nest.label}
 																					onNavigateHref={handleGo}
 																					className="text-portal-fg-muted hover:text-portal-accent flex min-h-9 items-center gap-2 text-xs"
 																				>

@@ -1,18 +1,21 @@
 import type { ReactNode } from 'react';
 import { isExternalUrl } from '@/features/navigation';
 
+export function isNavHrefActive(activeHref: string, href: string): boolean {
+	const targetPath = href.split('#')[0]?.split('?')[0] ?? href;
+	return activeHref === targetPath;
+}
+
 interface PortalNavLinkProps {
 	href: string;
-	label?: string;
 	className?: string;
 	ariaCurrent?: 'page';
-	onNavigateHref: (href: string, label?: string) => void;
+	onNavigateHref: (href: string) => void;
 	children: ReactNode;
 }
 
 export function PortalNavLink({
 	href,
-	label,
 	className,
 	ariaCurrent,
 	onNavigateHref,
@@ -31,7 +34,7 @@ export function PortalNavLink({
 			href={href}
 			onClick={(e) => {
 				e.preventDefault();
-				onNavigateHref(href, label);
+				onNavigateHref(href);
 			}}
 			aria-current={ariaCurrent}
 			className={className}
