@@ -771,6 +771,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/navigation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get public Portal Navigation
+         * @description Returns the active Navigation Mode, CTA button, and visible top-level portal menus. Always reads directly from PostgreSQL with Cache-Control no-cache.
+         */
+        get: operations["getPublicNavigation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/navigation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get full Portal Navigation for administration
+         * @description Returns the full Portal Navigation tree including hidden top-level menus, optimistic locking version, and last actor metadata. Requires an active administrator Role.
+         */
+        get: operations["getAdminNavigation"];
+        /**
+         * Replace Portal Navigation
+         * @description Performs a full validated replacement of the global Portal Navigation using optimistic locking. Requires an active administrator Role.
+         */
+        put: operations["updateAdminNavigation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1197,6 +1241,80 @@ export interface components {
             standardsNote: string;
             hotlines: components["schemas"]["EmergencyHotline"][];
             socialLinks: components["schemas"]["SocialLink"][];
+        };
+        /** @enum {string} */
+        NavVariantId: "priority-rail" | "editorial-index";
+        /** @enum {string} */
+        NavMenuType: "link" | "dropdown" | "mega";
+        NavCta: {
+            label: string;
+            href: string;
+            visible: boolean;
+        };
+        NavNestedChild: {
+            id: string;
+            label: string;
+            href: string;
+        };
+        NavSubItem: {
+            id: string;
+            label: string;
+            href: string;
+            description?: string;
+            badge?: string;
+            children?: components["schemas"]["NavNestedChild"][];
+        };
+        NavMegaColumn: {
+            id: string;
+            title: string;
+            items: components["schemas"]["NavSubItem"][];
+        };
+        NavSpotlight: {
+            kicker: string;
+            title: string;
+            description: string;
+            ctaLabel: string;
+            href: string;
+        };
+        NavMenuItem: {
+            id: string;
+            label: string;
+            href: string;
+            type: components["schemas"]["NavMenuType"];
+            visible: boolean;
+            description?: string;
+            items?: components["schemas"]["NavSubItem"][];
+            columns?: components["schemas"]["NavMegaColumn"][];
+            spotlight?: components["schemas"]["NavSpotlight"];
+        };
+        PortalNavigationActor: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+        };
+        PublicPortalNavigation: {
+            variant: components["schemas"]["NavVariantId"];
+            cta: components["schemas"]["NavCta"];
+            menus: components["schemas"]["NavMenuItem"][];
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AdminPortalNavigation: {
+            variant: components["schemas"]["NavVariantId"];
+            cta: components["schemas"]["NavCta"];
+            menus: components["schemas"]["NavMenuItem"][];
+            /** Format: int32 */
+            version: number;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedBy?: components["schemas"]["PortalNavigationActor"] | null;
+        };
+        UpdatePortalNavigationRequest: {
+            variant: components["schemas"]["NavVariantId"];
+            cta: components["schemas"]["NavCta"];
+            menus: components["schemas"]["NavMenuItem"][];
+            /** Format: int32 */
+            version: number;
         };
         HealthResponse: {
             /**
@@ -3795,6 +3913,144 @@ export interface operations {
             };
             /** @description Validation error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getPublicNavigation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current public Portal Navigation */
+            200: {
+                headers: {
+                    /** @description Cache control directive (no-cache) */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicPortalNavigation"];
+                };
+            };
+        };
+    };
+    getAdminNavigation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current full Portal Navigation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPortalNavigation"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden (administrator Role required or password change required) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    updateAdminNavigation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePortalNavigationRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated Portal Navigation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPortalNavigation"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden (administrator Role required or password change required) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Optimistic locking version conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not implemented */
+            501: {
                 headers: {
                     [name: string]: unknown;
                 };

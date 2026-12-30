@@ -157,6 +157,15 @@ func (c *composedServer) GetHealth(context.Context, openapi.GetHealthRequestObje
 func (c *composedServer) GetSiteSettings(context.Context, openapi.GetSiteSettingsRequestObject) (openapi.GetSiteSettingsResponseObject, error) {
 	return openapi.GetSiteSettings200JSONResponse{}, nil
 }
+func (c *composedServer) GetPublicNavigation(context.Context, openapi.GetPublicNavigationRequestObject) (openapi.GetPublicNavigationResponseObject, error) {
+	return openapi.GetPublicNavigation200JSONResponse{}, nil
+}
+func (c *composedServer) GetAdminNavigation(context.Context, openapi.GetAdminNavigationRequestObject) (openapi.GetAdminNavigationResponseObject, error) {
+	return openapi.GetAdminNavigation200JSONResponse{}, nil
+}
+func (c *composedServer) UpdateAdminNavigation(context.Context, openapi.UpdateAdminNavigationRequestObject) (openapi.UpdateAdminNavigationResponseObject, error) {
+	return openapi.UpdateAdminNavigation501ApplicationProblemPlusJSONResponse{}, nil
+}
 func (c *composedServer) UpdateSiteSettings(context.Context, openapi.UpdateSiteSettingsRequestObject) (openapi.UpdateSiteSettingsResponseObject, error) {
 	return openapi.UpdateSiteSettings200JSONResponse{}, nil
 }

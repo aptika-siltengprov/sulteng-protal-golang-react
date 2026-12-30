@@ -23,6 +23,8 @@ tags:
     description: Article management and public read endpoints
   - name: SiteSettings
     description: Global public portal Site Settings endpoints
+  - name: Navigation
+    description: Portal Navigation configuration and public read endpoints
 paths:
   /health:
     get:
@@ -2160,6 +2162,106 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
+  /navigation:
+    get:
+      operationId: getPublicNavigation
+      summary: Get public Portal Navigation
+      description: Returns the active Navigation Mode, CTA button, and visible top-level portal menus. Always reads directly from PostgreSQL with Cache-Control no-cache.
+      tags:
+        - Navigation
+      responses:
+        "200":
+          description: Current public Portal Navigation
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: Cache control directive (no-cache)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicPortalNavigation"
+  /admin/navigation:
+    get:
+      operationId: getAdminNavigation
+      summary: Get full Portal Navigation for administration
+      description: Returns the full Portal Navigation tree including hidden top-level menus, optimistic locking version, and last actor metadata. Requires an active administrator Role.
+      tags:
+        - Navigation
+      responses:
+        "200":
+          description: Current full Portal Navigation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPortalNavigation"
+        "401":
+          description: Unauthenticated
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "403":
+          description: Forbidden (administrator Role required or password change required)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    put:
+      operationId: updateAdminNavigation
+      summary: Replace Portal Navigation
+      description: Performs a full validated replacement of the global Portal Navigation using optimistic locking. Requires an active administrator Role.
+      tags:
+        - Navigation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePortalNavigationRequest"
+      responses:
+        "200":
+          description: Updated Portal Navigation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPortalNavigation"
+        "401":
+          description: Unauthenticated
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "403":
+          description: Forbidden (administrator Role required or password change required)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "409":
+          description: Optimistic locking version conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "422":
+          description: Validation error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "501":
+          description: Not implemented
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
 components:
   schemas:
     LoginRequest:
@@ -3387,6 +3489,205 @@ components:
           maxItems: 10
           items:
             $ref: "#/components/schemas/SocialLink"
+    NavVariantId:
+      type: string
+      enum:
+        - priority-rail
+        - editorial-index
+    NavMenuType:
+      type: string
+      enum:
+        - link
+        - dropdown
+        - mega
+    NavCta:
+      type: object
+      required:
+        - label
+        - href
+        - visible
+      properties:
+        label:
+          type: string
+        href:
+          type: string
+        visible:
+          type: boolean
+    NavNestedChild:
+      type: object
+      required:
+        - id
+        - label
+        - href
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        href:
+          type: string
+    NavSubItem:
+      type: object
+      required:
+        - id
+        - label
+        - href
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        href:
+          type: string
+        description:
+          type: string
+        badge:
+          type: string
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/NavNestedChild"
+    NavMegaColumn:
+      type: object
+      required:
+        - id
+        - title
+        - items
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/NavSubItem"
+    NavSpotlight:
+      type: object
+      required:
+        - kicker
+        - title
+        - description
+        - ctaLabel
+        - href
+      properties:
+        kicker:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        ctaLabel:
+          type: string
+        href:
+          type: string
+    NavMenuItem:
+      type: object
+      required:
+        - id
+        - label
+        - href
+        - type
+        - visible
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        href:
+          type: string
+        type:
+          $ref: "#/components/schemas/NavMenuType"
+        visible:
+          type: boolean
+        description:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/NavSubItem"
+        columns:
+          type: array
+          items:
+            $ref: "#/components/schemas/NavMegaColumn"
+        spotlight:
+          $ref: "#/components/schemas/NavSpotlight"
+    PortalNavigationActor:
+      type: object
+      required:
+        - id
+        - displayName
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+    PublicPortalNavigation:
+      type: object
+      required:
+        - variant
+        - cta
+        - menus
+        - updatedAt
+      properties:
+        variant:
+          $ref: "#/components/schemas/NavVariantId"
+        cta:
+          $ref: "#/components/schemas/NavCta"
+        menus:
+          type: array
+          items:
+            $ref: "#/components/schemas/NavMenuItem"
+        updatedAt:
+          type: string
+          format: date-time
+    AdminPortalNavigation:
+      type: object
+      required:
+        - variant
+        - cta
+        - menus
+        - version
+        - updatedAt
+      properties:
+        variant:
+          $ref: "#/components/schemas/NavVariantId"
+        cta:
+          $ref: "#/components/schemas/NavCta"
+        menus:
+          type: array
+          items:
+            $ref: "#/components/schemas/NavMenuItem"
+        version:
+          type: integer
+          format: int32
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          allOf:
+            - $ref: "#/components/schemas/PortalNavigationActor"
+          nullable: true
+    UpdatePortalNavigationRequest:
+      type: object
+      required:
+        - variant
+        - cta
+        - menus
+        - version
+      properties:
+        variant:
+          $ref: "#/components/schemas/NavVariantId"
+        cta:
+          $ref: "#/components/schemas/NavCta"
+        menus:
+          type: array
+          items:
+            $ref: "#/components/schemas/NavMenuItem"
+        version:
+          type: integer
+          format: int32
     HealthResponse:
       type: object
       required:

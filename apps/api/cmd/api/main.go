@@ -14,6 +14,7 @@ import (
 	"gov-portal/api/internal/modules/auth"
 	"gov-portal/api/internal/modules/events"
 	"gov-portal/api/internal/modules/health"
+	"gov-portal/api/internal/modules/navigation"
 	"gov-portal/api/internal/modules/settings"
 	"gov-portal/api/internal/modules/staff"
 	"gov-portal/api/internal/modules/taxonomy"
@@ -27,13 +28,14 @@ import (
 )
 
 type (
-	healthHandler   = health.Handler
-	authHandler     = auth.Handler
-	staffHandler    = staff.Handler
-	taxonomyHandler = taxonomy.Handler
-	eventsHandler   = events.Handler
-	articlesHandler = articles.Handler
-	settingsHandler = settings.Handler
+	healthHandler     = health.Handler
+	authHandler       = auth.Handler
+	staffHandler      = staff.Handler
+	taxonomyHandler   = taxonomy.Handler
+	eventsHandler     = events.Handler
+	articlesHandler   = articles.Handler
+	settingsHandler   = settings.Handler
+	navigationHandler = navigation.Handler
 )
 
 // apiServer composes module handlers implementing openapi.StrictServerInterface.
@@ -45,6 +47,7 @@ type apiServer struct {
 	*eventsHandler
 	*articlesHandler
 	*settingsHandler
+	*navigationHandler
 }
 
 func main() {
@@ -121,6 +124,8 @@ func run(ctx context.Context) error {
 	)
 	settingsRepo := settings.NewRepository(pool)
 	settingsSvc := settings.NewService(settingsRepo, settingsStaffAuthAdapter{repo: staffRepo})
+	navigationRepo := navigation.NewRepository(pool)
+	navigationSvc := navigation.NewService(navigationRepo, navigationStaffAuthAdapter{repo: staffRepo})
 
 	server := &apiServer{
 		healthHandler: health.NewHandler(pool, cfg.AppVersion),
@@ -130,11 +135,12 @@ func run(ctx context.Context) error {
 			auth.WithSessionLifetime(cfg.SessionLifetime()),
 			auth.WithLoginRecorder(staffAdapter),
 		),
-		staffHandler:    staff.NewHandler(staffSvc, sessionMgr),
-		taxonomyHandler: taxonomy.NewHandler(taxonomySvc, sessionMgr),
-		eventsHandler:   events.NewHandler(eventsSvc, sessionMgr),
-		articlesHandler: articles.NewHandler(articlesSvc, sessionMgr),
-		settingsHandler: settings.NewHandler(settingsSvc, sessionMgr),
+		staffHandler:      staff.NewHandler(staffSvc, sessionMgr),
+		taxonomyHandler:   taxonomy.NewHandler(taxonomySvc, sessionMgr),
+		eventsHandler:     events.NewHandler(eventsSvc, sessionMgr),
+		articlesHandler:   articles.NewHandler(articlesSvc, sessionMgr),
+		settingsHandler:   settings.NewHandler(settingsSvc, sessionMgr),
+		navigationHandler: navigation.NewHandler(navigationSvc, sessionMgr),
 	}
 
 	router := httpserver.NewRouter(httpserver.Options{

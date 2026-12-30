@@ -214,6 +214,20 @@ func (settingsStubHandler) UpdateSiteSettings(context.Context, openapi.UpdateSit
 	return openapi.UpdateSiteSettings200JSONResponse{}, nil
 }
 
+type navigationStubHandler struct{}
+
+func (navigationStubHandler) GetPublicNavigation(context.Context, openapi.GetPublicNavigationRequestObject) (openapi.GetPublicNavigationResponseObject, error) {
+	return openapi.GetPublicNavigation200JSONResponse{}, nil
+}
+
+func (navigationStubHandler) GetAdminNavigation(context.Context, openapi.GetAdminNavigationRequestObject) (openapi.GetAdminNavigationResponseObject, error) {
+	return openapi.GetAdminNavigation200JSONResponse{}, nil
+}
+
+func (navigationStubHandler) UpdateAdminNavigation(context.Context, openapi.UpdateAdminNavigationRequestObject) (openapi.UpdateAdminNavigationResponseObject, error) {
+	return openapi.UpdateAdminNavigation501ApplicationProblemPlusJSONResponse{}, nil
+}
+
 type articlesStubHandler struct{}
 
 func (articlesStubHandler) ListArticles(context.Context, openapi.ListArticlesRequestObject) (openapi.ListArticlesResponseObject, error) {
@@ -286,6 +300,7 @@ func setupEventsTestServer(t *testing.T) testEnv {
 		eventsHandler
 		articlesStubHandler
 		settingsStubHandler
+		navigationStubHandler
 	}{
 		authHandler:     authHandler{Handler: auth.NewHandler(authSvc, sm)},
 		staffHandler:    staffHandler{Handler: staff.NewHandler(staffSvc, sm)},

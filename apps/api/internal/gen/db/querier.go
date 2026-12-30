@@ -50,6 +50,7 @@ type Querier interface {
 	GetCategoryByContentTypeAndSlug(ctx context.Context, arg GetCategoryByContentTypeAndSlugParams) (Category, error)
 	GetCategoryByID(ctx context.Context, id pgtype.UUID) (Category, error)
 	GetEventByID(ctx context.Context, id pgtype.UUID) (Event, error)
+	GetPortalNavigation(ctx context.Context) (GetPortalNavigationRow, error)
 	GetPublicArticleBySlug(ctx context.Context, slug string) (Article, error)
 	GetPublicEventBySlug(ctx context.Context, slug string) (Event, error)
 	GetRoleByName(ctx context.Context, name string) (Role, error)

@@ -90,6 +90,19 @@ const (
 	HotlineIconWhatsapp        HotlineIcon = "whatsapp"
 )
 
+// Defines values for NavMenuType.
+const (
+	Dropdown NavMenuType = "dropdown"
+	Link     NavMenuType = "link"
+	Mega     NavMenuType = "mega"
+)
+
+// Defines values for NavVariantId.
+const (
+	EditorialIndex NavVariantId = "editorial-index"
+	PriorityRail   NavVariantId = "priority-rail"
+)
+
 // Defines values for SocialIcon.
 const (
 	SocialIconBroadcast SocialIcon = "broadcast"
@@ -148,6 +161,16 @@ const (
 	TagStatusFilterAll      TagStatusFilter = "all"
 	TagStatusFilterArchived TagStatusFilter = "archived"
 )
+
+// AdminPortalNavigation defines model for AdminPortalNavigation.
+type AdminPortalNavigation struct {
+	Cta       NavCta                 `json:"cta"`
+	Menus     []NavMenuItem          `json:"menus"`
+	UpdatedAt time.Time              `json:"updatedAt"`
+	UpdatedBy *PortalNavigationActor `json:"updatedBy"`
+	Variant   NavVariantId           `json:"variant"`
+	Version   int32                  `json:"version"`
+}
 
 // Article defines model for Article.
 type Article struct {
@@ -385,6 +408,71 @@ type LoginRequest struct {
 	StayLoggedIn *bool  `json:"stayLoggedIn,omitempty"`
 }
 
+// NavCta defines model for NavCta.
+type NavCta struct {
+	Href    string `json:"href"`
+	Label   string `json:"label"`
+	Visible bool   `json:"visible"`
+}
+
+// NavMegaColumn defines model for NavMegaColumn.
+type NavMegaColumn struct {
+	Id    string       `json:"id"`
+	Items []NavSubItem `json:"items"`
+	Title string       `json:"title"`
+}
+
+// NavMenuItem defines model for NavMenuItem.
+type NavMenuItem struct {
+	Columns     *[]NavMegaColumn `json:"columns,omitempty"`
+	Description *string          `json:"description,omitempty"`
+	Href        string           `json:"href"`
+	Id          string           `json:"id"`
+	Items       *[]NavSubItem    `json:"items,omitempty"`
+	Label       string           `json:"label"`
+	Spotlight   *NavSpotlight    `json:"spotlight,omitempty"`
+	Type        NavMenuType      `json:"type"`
+	Visible     bool             `json:"visible"`
+}
+
+// NavMenuType defines model for NavMenuType.
+type NavMenuType string
+
+// NavNestedChild defines model for NavNestedChild.
+type NavNestedChild struct {
+	Href  string `json:"href"`
+	Id    string `json:"id"`
+	Label string `json:"label"`
+}
+
+// NavSpotlight defines model for NavSpotlight.
+type NavSpotlight struct {
+	CtaLabel    string `json:"ctaLabel"`
+	Description string `json:"description"`
+	Href        string `json:"href"`
+	Kicker      string `json:"kicker"`
+	Title       string `json:"title"`
+}
+
+// NavSubItem defines model for NavSubItem.
+type NavSubItem struct {
+	Badge       *string           `json:"badge,omitempty"`
+	Children    *[]NavNestedChild `json:"children,omitempty"`
+	Description *string           `json:"description,omitempty"`
+	Href        string            `json:"href"`
+	Id          string            `json:"id"`
+	Label       string            `json:"label"`
+}
+
+// NavVariantId defines model for NavVariantId.
+type NavVariantId string
+
+// PortalNavigationActor defines model for PortalNavigationActor.
+type PortalNavigationActor struct {
+	DisplayName string             `json:"displayName"`
+	Id          openapi_types.UUID `json:"id"`
+}
+
 // ProblemDetails RFC 9457 Problem Details error response
 type ProblemDetails struct {
 	Detail   *string `json:"detail,omitempty"`
@@ -392,6 +480,14 @@ type ProblemDetails struct {
 	Status   int32   `json:"status"`
 	Title    string  `json:"title"`
 	Type     string  `json:"type"`
+}
+
+// PublicPortalNavigation defines model for PublicPortalNavigation.
+type PublicPortalNavigation struct {
+	Cta       NavCta        `json:"cta"`
+	Menus     []NavMenuItem `json:"menus"`
+	UpdatedAt time.Time     `json:"updatedAt"`
+	Variant   NavVariantId  `json:"variant"`
 }
 
 // ResetStaffPasswordRequest defines model for ResetStaffPasswordRequest.
@@ -558,6 +654,14 @@ type UpdateEventRequest struct {
 	VenueName       jsonfield.NullableString `json:"venueName,omitzero"`
 }
 
+// UpdatePortalNavigationRequest defines model for UpdatePortalNavigationRequest.
+type UpdatePortalNavigationRequest struct {
+	Cta     NavCta        `json:"cta"`
+	Menus   []NavMenuItem `json:"menus"`
+	Variant NavVariantId  `json:"variant"`
+	Version int32         `json:"version"`
+}
+
 // UpdateSiteSettingsRequest defines model for UpdateSiteSettingsRequest.
 type UpdateSiteSettingsRequest struct {
 	AgencyName        string              `json:"agencyName"`
@@ -666,6 +770,9 @@ type ListTagsParams struct {
 	Search *string          `form:"search,omitempty" json:"search,omitempty"`
 }
 
+// UpdateAdminNavigationJSONRequestBody defines body for UpdateAdminNavigation for application/json ContentType.
+type UpdateAdminNavigationJSONRequestBody = UpdatePortalNavigationRequest
+
 // CreateArticleJSONRequestBody defines body for CreateArticle for application/json ContentType.
 type CreateArticleJSONRequestBody = CreateArticleRequest
 
@@ -710,6 +817,12 @@ type UpdateTagJSONRequestBody = UpdateTagRequest
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// Get full Portal Navigation for administration
+	// (GET /admin/navigation)
+	GetAdminNavigation(w http.ResponseWriter, r *http.Request)
+	// Replace Portal Navigation
+	// (PUT /admin/navigation)
+	UpdateAdminNavigation(w http.ResponseWriter, r *http.Request)
 	// List Articles (admin)
 	// (GET /articles)
 	ListArticles(w http.ResponseWriter, r *http.Request, params ListArticlesParams)
@@ -782,6 +895,9 @@ type ServerInterface interface {
 	// Service health check
 	// (GET /health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
+	// Get public Portal Navigation
+	// (GET /navigation)
+	GetPublicNavigation(w http.ResponseWriter, r *http.Request)
 	// List public Articles
 	// (GET /public/articles)
 	ListPublicArticles(w http.ResponseWriter, r *http.Request, params ListPublicArticlesParams)
@@ -865,6 +981,18 @@ type ServerInterface interface {
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
 
 type Unimplemented struct{}
+
+// Get full Portal Navigation for administration
+// (GET /admin/navigation)
+func (_ Unimplemented) GetAdminNavigation(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Replace Portal Navigation
+// (PUT /admin/navigation)
+func (_ Unimplemented) UpdateAdminNavigation(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
 
 // List Articles (admin)
 // (GET /articles)
@@ -1007,6 +1135,12 @@ func (_ Unimplemented) RestoreEvent(w http.ResponseWriter, r *http.Request, id o
 // Service health check
 // (GET /health)
 func (_ Unimplemented) GetHealth(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Get public Portal Navigation
+// (GET /navigation)
+func (_ Unimplemented) GetPublicNavigation(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1174,6 +1308,34 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// GetAdminNavigation operation middleware
+func (siw *ServerInterfaceWrapper) GetAdminNavigation(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAdminNavigation(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAdminNavigation operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAdminNavigation(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAdminNavigation(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // ListArticles operation middleware
 func (siw *ServerInterfaceWrapper) ListArticles(w http.ResponseWriter, r *http.Request) {
@@ -1788,6 +1950,20 @@ func (siw *ServerInterfaceWrapper) GetHealth(w http.ResponseWriter, r *http.Requ
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetHealth(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPublicNavigation operation middleware
+func (siw *ServerInterfaceWrapper) GetPublicNavigation(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPublicNavigation(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2666,6 +2842,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	}
 
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/admin/navigation", wrapper.GetAdminNavigation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/admin/navigation", wrapper.UpdateAdminNavigation)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/articles", wrapper.ListArticles)
 	})
 	r.Group(func(r chi.Router) {
@@ -2736,6 +2918,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/health", wrapper.GetHealth)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/navigation", wrapper.GetPublicNavigation)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/public/articles", wrapper.ListPublicArticles)
@@ -2817,6 +3002,111 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 
 	return r
+}
+
+type GetAdminNavigationRequestObject struct {
+}
+
+type GetAdminNavigationResponseObject interface {
+	VisitGetAdminNavigationResponse(w http.ResponseWriter) error
+}
+
+type GetAdminNavigation200JSONResponse AdminPortalNavigation
+
+func (response GetAdminNavigation200JSONResponse) VisitGetAdminNavigationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetAdminNavigation401ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response GetAdminNavigation401ApplicationProblemPlusJSONResponse) VisitGetAdminNavigationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetAdminNavigation403ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response GetAdminNavigation403ApplicationProblemPlusJSONResponse) VisitGetAdminNavigationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateAdminNavigationRequestObject struct {
+	Body *UpdateAdminNavigationJSONRequestBody
+}
+
+type UpdateAdminNavigationResponseObject interface {
+	VisitUpdateAdminNavigationResponse(w http.ResponseWriter) error
+}
+
+type UpdateAdminNavigation200JSONResponse AdminPortalNavigation
+
+func (response UpdateAdminNavigation200JSONResponse) VisitUpdateAdminNavigationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateAdminNavigation401ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response UpdateAdminNavigation401ApplicationProblemPlusJSONResponse) VisitUpdateAdminNavigationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateAdminNavigation403ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response UpdateAdminNavigation403ApplicationProblemPlusJSONResponse) VisitUpdateAdminNavigationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateAdminNavigation409ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response UpdateAdminNavigation409ApplicationProblemPlusJSONResponse) VisitUpdateAdminNavigationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateAdminNavigation422ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response UpdateAdminNavigation422ApplicationProblemPlusJSONResponse) VisitUpdateAdminNavigationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateAdminNavigation500ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response UpdateAdminNavigation500ApplicationProblemPlusJSONResponse) VisitUpdateAdminNavigationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateAdminNavigation501ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response UpdateAdminNavigation501ApplicationProblemPlusJSONResponse) VisitUpdateAdminNavigationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(501)
+
+	return json.NewEncoder(w).Encode(response)
 }
 
 type ListArticlesRequestObject struct {
@@ -3925,6 +4215,30 @@ func (response GetHealth503ApplicationProblemPlusJSONResponse) VisitGetHealthRes
 	w.WriteHeader(503)
 
 	return json.NewEncoder(w).Encode(response)
+}
+
+type GetPublicNavigationRequestObject struct {
+}
+
+type GetPublicNavigationResponseObject interface {
+	VisitGetPublicNavigationResponse(w http.ResponseWriter) error
+}
+
+type GetPublicNavigation200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetPublicNavigation200JSONResponse struct {
+	Body    PublicPortalNavigation
+	Headers GetPublicNavigation200ResponseHeaders
+}
+
+func (response GetPublicNavigation200JSONResponse) VisitGetPublicNavigationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type ListPublicArticlesRequestObject struct {
@@ -5083,6 +5397,12 @@ func (response RestoreTag404ApplicationProblemPlusJSONResponse) VisitRestoreTagR
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// Get full Portal Navigation for administration
+	// (GET /admin/navigation)
+	GetAdminNavigation(ctx context.Context, request GetAdminNavigationRequestObject) (GetAdminNavigationResponseObject, error)
+	// Replace Portal Navigation
+	// (PUT /admin/navigation)
+	UpdateAdminNavigation(ctx context.Context, request UpdateAdminNavigationRequestObject) (UpdateAdminNavigationResponseObject, error)
 	// List Articles (admin)
 	// (GET /articles)
 	ListArticles(ctx context.Context, request ListArticlesRequestObject) (ListArticlesResponseObject, error)
@@ -5155,6 +5475,9 @@ type StrictServerInterface interface {
 	// Service health check
 	// (GET /health)
 	GetHealth(ctx context.Context, request GetHealthRequestObject) (GetHealthResponseObject, error)
+	// Get public Portal Navigation
+	// (GET /navigation)
+	GetPublicNavigation(ctx context.Context, request GetPublicNavigationRequestObject) (GetPublicNavigationResponseObject, error)
 	// List public Articles
 	// (GET /public/articles)
 	ListPublicArticles(ctx context.Context, request ListPublicArticlesRequestObject) (ListPublicArticlesResponseObject, error)
@@ -5262,6 +5585,61 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// GetAdminNavigation operation middleware
+func (sh *strictHandler) GetAdminNavigation(w http.ResponseWriter, r *http.Request) {
+	var request GetAdminNavigationRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetAdminNavigation(ctx, request.(GetAdminNavigationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAdminNavigation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAdminNavigationResponseObject); ok {
+		if err := validResponse.VisitGetAdminNavigationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAdminNavigation operation middleware
+func (sh *strictHandler) UpdateAdminNavigation(w http.ResponseWriter, r *http.Request) {
+	var request UpdateAdminNavigationRequestObject
+
+	var body UpdateAdminNavigationJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateAdminNavigation(ctx, request.(UpdateAdminNavigationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAdminNavigation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateAdminNavigationResponseObject); ok {
+		if err := validResponse.VisitUpdateAdminNavigationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // ListArticles operation middleware
@@ -5921,6 +6299,30 @@ func (sh *strictHandler) GetHealth(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetHealthResponseObject); ok {
 		if err := validResponse.VisitGetHealthResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPublicNavigation operation middleware
+func (sh *strictHandler) GetPublicNavigation(w http.ResponseWriter, r *http.Request) {
+	var request GetPublicNavigationRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetPublicNavigation(ctx, request.(GetPublicNavigationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPublicNavigation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPublicNavigationResponseObject); ok {
+		if err := validResponse.VisitGetPublicNavigationResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -76,6 +76,16 @@ type EventTag struct {
 	TagID   pgtype.UUID `json:"tag_id"`
 }
 
+type PortalNavigation struct {
+	ID        int16              `json:"id"`
+	Variant   string             `json:"variant"`
+	Cta       []byte             `json:"cta"`
+	Menus     []byte             `json:"menus"`
+	Version   int32              `json:"version"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy pgtype.UUID        `json:"updated_by"`
+}
+
 type Role struct {
 	ID          pgtype.UUID `json:"id"`
 	Name        string      `json:"name"`

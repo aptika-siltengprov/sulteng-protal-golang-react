@@ -8,6 +8,7 @@ import (
 	"gov-portal/api/internal/modules/articles"
 	"gov-portal/api/internal/modules/auth"
 	"gov-portal/api/internal/modules/events"
+	"gov-portal/api/internal/modules/navigation"
 	"gov-portal/api/internal/modules/settings"
 	"gov-portal/api/internal/modules/staff"
 	"gov-portal/api/internal/modules/taxonomy"
@@ -358,6 +359,21 @@ func (a settingsStaffAuthAdapter) GetByID(ctx context.Context, id string) (setti
 			return settings.StaffIdentity{}, settings.ErrNotFound
 		}
 		return settings.StaffIdentity{}, err
+	}
+	return toPlatformStaffIdentity(member), nil
+}
+
+type navigationStaffAuthAdapter struct {
+	repo *staff.Repository
+}
+
+func (a navigationStaffAuthAdapter) GetByID(ctx context.Context, id string) (navigation.StaffIdentity, error) {
+	member, err := a.repo.GetByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, staff.ErrNotFound) {
+			return navigation.StaffIdentity{}, navigation.ErrNotFound
+		}
+		return navigation.StaffIdentity{}, err
 	}
 	return toPlatformStaffIdentity(member), nil
 }
