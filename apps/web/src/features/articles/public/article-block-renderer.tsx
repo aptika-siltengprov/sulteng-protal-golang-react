@@ -16,13 +16,15 @@ interface ArticleBlockRendererProps {
 	onOpenLightbox: (imageId: string) => void;
 	onOpenEvent?: (eventId: string) => void;
 	onNavigateEventsIndex?: () => void;
+	organizerEmail?: string;
 }
 
 export function ArticleBlockRenderer({
 	blocks,
 	onOpenLightbox,
 	onOpenEvent,
-	onNavigateEventsIndex
+	onNavigateEventsIndex,
+	organizerEmail
 }: ArticleBlockRendererProps) {
 	return (
 		<div className="space-y-9 sm:space-y-11" data-testid="article-blocks-container">
@@ -65,6 +67,7 @@ export function ArticleBlockRenderer({
 								block={block}
 								onOpenEvent={onOpenEvent}
 								onNavigateEventsIndex={onNavigateEventsIndex}
+								organizerEmail={organizerEmail}
 							/>
 						);
 					default:

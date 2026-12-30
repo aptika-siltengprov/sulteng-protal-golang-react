@@ -204,6 +204,16 @@ func (healthHandler) GetHealth(context.Context, openapi.GetHealthRequestObject) 
 	return openapi.GetHealth200JSONResponse{}, nil
 }
 
+type settingsStubHandler struct{}
+
+func (settingsStubHandler) GetSiteSettings(context.Context, openapi.GetSiteSettingsRequestObject) (openapi.GetSiteSettingsResponseObject, error) {
+	return openapi.GetSiteSettings200JSONResponse{}, nil
+}
+
+func (settingsStubHandler) UpdateSiteSettings(context.Context, openapi.UpdateSiteSettingsRequestObject) (openapi.UpdateSiteSettingsResponseObject, error) {
+	return openapi.UpdateSiteSettings200JSONResponse{}, nil
+}
+
 type articlesStubHandler struct{}
 
 func (articlesStubHandler) ListArticles(context.Context, openapi.ListArticlesRequestObject) (openapi.ListArticlesResponseObject, error) {
@@ -275,6 +285,7 @@ func setupEventsTestServer(t *testing.T) testEnv {
 		taxonomyHandler
 		eventsHandler
 		articlesStubHandler
+		settingsStubHandler
 	}{
 		authHandler:     authHandler{Handler: auth.NewHandler(authSvc, sm)},
 		staffHandler:    staffHandler{Handler: staff.NewHandler(staffSvc, sm)},

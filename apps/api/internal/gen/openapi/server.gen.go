@@ -76,6 +76,19 @@ const (
 	Ok       HealthResponseStatus = "ok"
 )
 
+// Defines values for SocialPlatform.
+const (
+	Facebook  SocialPlatform = "facebook"
+	Instagram SocialPlatform = "instagram"
+	Linkedin  SocialPlatform = "linkedin"
+	Telegram  SocialPlatform = "telegram"
+	Tiktok    SocialPlatform = "tiktok"
+	Website   SocialPlatform = "website"
+	Whatsapp  SocialPlatform = "whatsapp"
+	X         SocialPlatform = "x"
+	Youtube   SocialPlatform = "youtube"
+)
+
 // Defines values for StaffRole.
 const (
 	Administrator StaffRole = "administrator"
@@ -241,6 +254,18 @@ type CreateTagRequest struct {
 	Slug        *string `json:"slug"`
 }
 
+// EmergencyHotline defines model for EmergencyHotline.
+type EmergencyHotline struct {
+	Id           string `json:"id"`
+	Label        string `json:"label"`
+	Note         string `json:"note"`
+	Number       string `json:"number"`
+	ShortLabel   string `json:"shortLabel"`
+	ShowInFooter bool   `json:"showInFooter"`
+	ShowInTopBar bool   `json:"showInTopBar"`
+	SortOrder    int32  `json:"sortOrder"`
+}
+
 // Event defines model for Event.
 type Event struct {
 	ArchivedAt         *time.Time          `json:"archivedAt"`
@@ -336,6 +361,48 @@ type ProblemDetails struct {
 type ResetStaffPasswordRequest struct {
 	TemporaryPassword string `json:"temporaryPassword"`
 }
+
+// SiteSettings defines model for SiteSettings.
+type SiteSettings struct {
+	AgencyName    string `json:"agencyName"`
+	CopyrightText string `json:"copyrightText"`
+
+	// HelpdeskWhatsapp Normalized digits-only WhatsApp number with country code (e.g. 628114500112)
+	HelpdeskWhatsapp  *string             `json:"helpdeskWhatsapp"`
+	Hotlines          []EmergencyHotline  `json:"hotlines"`
+	OfficeAddress     string              `json:"officeAddress"`
+	OfficeMapsUrl     *string             `json:"officeMapsUrl"`
+	OfficeName        string              `json:"officeName"`
+	OfficePhone       string              `json:"officePhone"`
+	OfficialEmail     openapi_types.Email `json:"officialEmail"`
+	PortalDescription string              `json:"portalDescription"`
+	PortalDomain      string              `json:"portalDomain"`
+	PortalName        string              `json:"portalName"`
+	ServiceHoursLabel *string             `json:"serviceHoursLabel"`
+	SocialLinks       []SocialLink        `json:"socialLinks"`
+	StandardsNote     string              `json:"standardsNote"`
+	TrustNote         string              `json:"trustNote"`
+	UpdatedAt         time.Time           `json:"updatedAt"`
+	UpdatedBy         *SiteSettingsActor  `json:"updatedBy"`
+}
+
+// SiteSettingsActor defines model for SiteSettingsActor.
+type SiteSettingsActor struct {
+	DisplayName string             `json:"displayName"`
+	Id          openapi_types.UUID `json:"id"`
+}
+
+// SocialLink defines model for SocialLink.
+type SocialLink struct {
+	Id        string         `json:"id"`
+	Label     string         `json:"label"`
+	Platform  SocialPlatform `json:"platform"`
+	SortOrder int32          `json:"sortOrder"`
+	Url       string         `json:"url"`
+}
+
+// SocialPlatform defines model for SocialPlatform.
+type SocialPlatform string
 
 // StaffMember defines model for StaffMember.
 type StaffMember struct {
@@ -450,6 +517,26 @@ type UpdateEventRequest struct {
 	VenueName       jsonfield.NullableString `json:"venueName,omitzero"`
 }
 
+// UpdateSiteSettingsRequest defines model for UpdateSiteSettingsRequest.
+type UpdateSiteSettingsRequest struct {
+	AgencyName        string              `json:"agencyName"`
+	CopyrightText     string              `json:"copyrightText"`
+	HelpdeskWhatsapp  *string             `json:"helpdeskWhatsapp"`
+	Hotlines          []EmergencyHotline  `json:"hotlines"`
+	OfficeAddress     string              `json:"officeAddress"`
+	OfficeMapsUrl     *string             `json:"officeMapsUrl"`
+	OfficeName        string              `json:"officeName"`
+	OfficePhone       string              `json:"officePhone"`
+	OfficialEmail     openapi_types.Email `json:"officialEmail"`
+	PortalDescription string              `json:"portalDescription"`
+	PortalDomain      string              `json:"portalDomain"`
+	PortalName        string              `json:"portalName"`
+	ServiceHoursLabel *string             `json:"serviceHoursLabel"`
+	SocialLinks       []SocialLink        `json:"socialLinks"`
+	StandardsNote     string              `json:"standardsNote"`
+	TrustNote         string              `json:"trustNote"`
+}
+
 // UpdateStaffMemberRequest defines model for UpdateStaffMemberRequest.
 type UpdateStaffMemberRequest struct {
 	DisplayName *string              `json:"displayName,omitempty"`
@@ -561,6 +648,9 @@ type CreateEventJSONRequestBody = CreateEventRequest
 
 // UpdateEventJSONRequestBody defines body for UpdateEvent for application/json ContentType.
 type UpdateEventJSONRequestBody = UpdateEventRequest
+
+// UpdateSiteSettingsJSONRequestBody defines body for UpdateSiteSettings for application/json ContentType.
+type UpdateSiteSettingsJSONRequestBody = UpdateSiteSettingsRequest
 
 // CreateStaffMemberJSONRequestBody defines body for CreateStaffMember for application/json ContentType.
 type CreateStaffMemberJSONRequestBody = CreateStaffMemberRequest
@@ -675,6 +765,12 @@ type ServerInterface interface {
 	// Get public Tag by slug
 	// (GET /public/tags/{slug})
 	GetPublicTagBySlug(w http.ResponseWriter, r *http.Request, slug string)
+	// Get public Site Settings
+	// (GET /site-settings)
+	GetSiteSettings(w http.ResponseWriter, r *http.Request)
+	// Replace Site Settings
+	// (PUT /site-settings)
+	UpdateSiteSettings(w http.ResponseWriter, r *http.Request)
 	// List Staff Members
 	// (GET /staff-members)
 	ListStaffMembers(w http.ResponseWriter, r *http.Request, params ListStaffMembersParams)
@@ -918,6 +1014,18 @@ func (_ Unimplemented) ListPublicTags(w http.ResponseWriter, r *http.Request, pa
 // Get public Tag by slug
 // (GET /public/tags/{slug})
 func (_ Unimplemented) GetPublicTagBySlug(w http.ResponseWriter, r *http.Request, slug string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Get public Site Settings
+// (GET /site-settings)
+func (_ Unimplemented) GetSiteSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Replace Site Settings
+// (PUT /site-settings)
+func (_ Unimplemented) UpdateSiteSettings(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1953,6 +2061,34 @@ func (siw *ServerInterfaceWrapper) GetPublicTagBySlug(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// GetSiteSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetSiteSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSiteSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateSiteSettings operation middleware
+func (siw *ServerInterfaceWrapper) UpdateSiteSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateSiteSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListStaffMembers operation middleware
 func (siw *ServerInterfaceWrapper) ListStaffMembers(w http.ResponseWriter, r *http.Request) {
 
@@ -2583,6 +2719,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/public/tags/{slug}", wrapper.GetPublicTagBySlug)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/site-settings", wrapper.GetSiteSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/site-settings", wrapper.UpdateSiteSettings)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/staff-members", wrapper.ListStaffMembers)
@@ -3962,6 +4104,74 @@ func (response GetPublicTagBySlug422ApplicationProblemPlusJSONResponse) VisitGet
 	return json.NewEncoder(w).Encode(response)
 }
 
+type GetSiteSettingsRequestObject struct {
+}
+
+type GetSiteSettingsResponseObject interface {
+	VisitGetSiteSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetSiteSettings200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetSiteSettings200JSONResponse struct {
+	Body    SiteSettings
+	Headers GetSiteSettings200ResponseHeaders
+}
+
+func (response GetSiteSettings200JSONResponse) VisitGetSiteSettingsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type UpdateSiteSettingsRequestObject struct {
+	Body *UpdateSiteSettingsJSONRequestBody
+}
+
+type UpdateSiteSettingsResponseObject interface {
+	VisitUpdateSiteSettingsResponse(w http.ResponseWriter) error
+}
+
+type UpdateSiteSettings200JSONResponse SiteSettings
+
+func (response UpdateSiteSettings200JSONResponse) VisitUpdateSiteSettingsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateSiteSettings401ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response UpdateSiteSettings401ApplicationProblemPlusJSONResponse) VisitUpdateSiteSettingsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateSiteSettings403ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response UpdateSiteSettings403ApplicationProblemPlusJSONResponse) VisitUpdateSiteSettingsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateSiteSettings422ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response UpdateSiteSettings422ApplicationProblemPlusJSONResponse) VisitUpdateSiteSettingsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 type ListStaffMembersRequestObject struct {
 	Params ListStaffMembersParams
 }
@@ -4928,6 +5138,12 @@ type StrictServerInterface interface {
 	// Get public Tag by slug
 	// (GET /public/tags/{slug})
 	GetPublicTagBySlug(ctx context.Context, request GetPublicTagBySlugRequestObject) (GetPublicTagBySlugResponseObject, error)
+	// Get public Site Settings
+	// (GET /site-settings)
+	GetSiteSettings(ctx context.Context, request GetSiteSettingsRequestObject) (GetSiteSettingsResponseObject, error)
+	// Replace Site Settings
+	// (PUT /site-settings)
+	UpdateSiteSettings(ctx context.Context, request UpdateSiteSettingsRequestObject) (UpdateSiteSettingsResponseObject, error)
 	// List Staff Members
 	// (GET /staff-members)
 	ListStaffMembers(ctx context.Context, request ListStaffMembersRequestObject) (ListStaffMembersResponseObject, error)
@@ -5873,6 +6089,61 @@ func (sh *strictHandler) GetPublicTagBySlug(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetPublicTagBySlugResponseObject); ok {
 		if err := validResponse.VisitGetPublicTagBySlugResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSiteSettings operation middleware
+func (sh *strictHandler) GetSiteSettings(w http.ResponseWriter, r *http.Request) {
+	var request GetSiteSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetSiteSettings(ctx, request.(GetSiteSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSiteSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSiteSettingsResponseObject); ok {
+		if err := validResponse.VisitGetSiteSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateSiteSettings operation middleware
+func (sh *strictHandler) UpdateSiteSettings(w http.ResponseWriter, r *http.Request) {
+	var request UpdateSiteSettingsRequestObject
+
+	var body UpdateSiteSettingsJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateSiteSettings(ctx, request.(UpdateSiteSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateSiteSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateSiteSettingsResponseObject); ok {
+		if err := validResponse.VisitUpdateSiteSettingsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

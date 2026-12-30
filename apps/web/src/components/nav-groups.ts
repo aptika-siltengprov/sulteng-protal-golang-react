@@ -8,6 +8,7 @@ import {
 	RiGroupLine,
 	RiHashtag,
 	RiPriceTag3Line,
+	RiSettings3Line,
 	RiUserLine
 } from '@remixicon/react';
 import type { NavGroup } from '@/components/sidebar-nav';
@@ -59,6 +60,12 @@ export const navGroups: NavGroup[] = [
 				title: 'User Management',
 				url: '/admin/users',
 				icon: RiGroupLine,
+				adminOnly: true
+			},
+			{
+				title: 'Site Settings',
+				url: '/admin/settings',
+				icon: RiSettings3Line,
 				adminOnly: true
 			},
 			{

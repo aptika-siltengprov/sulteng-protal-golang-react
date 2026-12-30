@@ -37,13 +37,15 @@ export interface PortalArticleDetailPageProps {
 	onNavigate: PortalNavigateFn;
 	onOpenArticle: (articleId: string) => void;
 	onOpenEvent: (eventId: string) => void;
+	organizerEmail?: string;
 }
 
 export function PortalArticleDetailPage({
 	slug,
 	onNavigate,
 	onOpenArticle,
-	onOpenEvent
+	onOpenEvent,
+	organizerEmail
 }: PortalArticleDetailPageProps) {
 	const goToRequestForm = (requestType?: string) => {
 		onNavigate({
@@ -146,6 +148,7 @@ export function PortalArticleDetailPage({
 								onOpenLightbox={(imgId) => setLightboxImageId(imgId)}
 								onOpenEvent={onOpenEvent}
 								onNavigateEventsIndex={() => onNavigate('/acara')}
+								organizerEmail={organizerEmail}
 							/>
 						</div>
 

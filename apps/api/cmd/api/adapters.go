@@ -8,6 +8,7 @@ import (
 	"gov-portal/api/internal/modules/articles"
 	"gov-portal/api/internal/modules/auth"
 	"gov-portal/api/internal/modules/events"
+	"gov-portal/api/internal/modules/settings"
 	"gov-portal/api/internal/modules/staff"
 	"gov-portal/api/internal/modules/taxonomy"
 )
@@ -355,4 +356,27 @@ func (c compositeUsageChecker) CountByTagIDs(ctx context.Context, tagIDs []strin
 		}
 	}
 	return total, nil
+}
+
+type settingsStaffAuthAdapter struct {
+	repo *staff.Repository
+}
+
+func (a settingsStaffAuthAdapter) GetByID(ctx context.Context, id string) (settings.StaffIdentity, error) {
+	member, err := a.repo.GetByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, staff.ErrNotFound) {
+			return settings.StaffIdentity{}, settings.ErrNotFound
+		}
+		return settings.StaffIdentity{}, err
+	}
+	return settings.StaffIdentity{
+		ID:                    member.ID,
+		IsActive:              member.IsActive,
+		DeletedAt:             member.DeletedAt,
+		MustChangePassword:    member.MustChangePassword,
+		TempPasswordExpiresAt: member.TempPasswordExpiresAt,
+		SessionVersion:        member.SessionVersion,
+		Roles:                 member.Roles,
+	}, nil
 }

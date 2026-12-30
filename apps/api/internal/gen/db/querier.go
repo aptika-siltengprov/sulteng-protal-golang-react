@@ -53,6 +53,7 @@ type Querier interface {
 	GetPublicArticleBySlug(ctx context.Context, slug string) (Article, error)
 	GetPublicEventBySlug(ctx context.Context, slug string) (Event, error)
 	GetRoleByName(ctx context.Context, name string) (Role, error)
+	GetSiteSettings(ctx context.Context) (GetSiteSettingsRow, error)
 	GetStaffMemberByEmail(ctx context.Context, email string) (GetStaffMemberByEmailRow, error)
 	GetStaffMemberByID(ctx context.Context, id pgtype.UUID) (GetStaffMemberByIDRow, error)
 	GetStaffMemberByIDForUpdate(ctx context.Context, id pgtype.UUID) (GetStaffMemberByIDForUpdateRow, error)
@@ -84,6 +85,7 @@ type Querier interface {
 	UpdateArticle(ctx context.Context, arg UpdateArticleParams) (Article, error)
 	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (Category, error)
 	UpdateEvent(ctx context.Context, arg UpdateEventParams) (Event, error)
+	UpdateSiteSettings(ctx context.Context, arg UpdateSiteSettingsParams) (int16, error)
 	UpdateStaffMemberDetails(ctx context.Context, arg UpdateStaffMemberDetailsParams) (UpdateStaffMemberDetailsRow, error)
 	UpdateStaffMemberLastLogin(ctx context.Context, arg UpdateStaffMemberLastLoginParams) error
 	UpdateTag(ctx context.Context, arg UpdateTagParams) (Tag, error)

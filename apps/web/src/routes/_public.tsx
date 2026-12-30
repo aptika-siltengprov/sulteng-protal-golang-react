@@ -2,12 +2,27 @@ import { createFileRoute, Outlet, useNavigate, useRouterState } from '@tanstack/
 import { useCallback } from 'react';
 import { portalCssUrl, type PortalNavigateFn } from '@/components/portal';
 import { PortalShell, resolvePortalRoute } from '@/features/portal';
+import { DEFAULT_SITE_SETTINGS, siteSettingsQueryOptions } from '@/features/site-settings';
 
 const GOOGLE_FONTS_URL =
 	'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap';
 
 export const Route = createFileRoute('/_public')({
-	head: () => ({
+	loader: async ({ context }) => {
+		try {
+			const siteSettings = await context.queryClient.fetchQuery({
+				...siteSettingsQueryOptions(context.apiClient),
+				staleTime: 0
+			});
+			return { siteSettings };
+		} catch {
+			return { siteSettings: DEFAULT_SITE_SETTINGS };
+		}
+	},
+	head: ({ loaderData }) => ({
+		meta: loaderData?.siteSettings.portalName
+			? [{ title: loaderData.siteSettings.portalName }]
+			: [],
 		links: [
 			{ rel: 'preconnect', href: 'https://fonts.googleapis.com' },
 			{ rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
@@ -19,6 +34,7 @@ export const Route = createFileRoute('/_public')({
 });
 
 function PublicLayout() {
+	const { siteSettings } = Route.useLoaderData();
 	const navigate = useNavigate();
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
 	const activeRoute = resolvePortalRoute(pathname);
@@ -90,6 +106,7 @@ function PublicLayout() {
 	return (
 		<PortalShell
 			activeRoute={activeRoute}
+			siteSettings={siteSettings}
 			onNavigate={handleNavigate}
 			onOpenArticle={handleOpenArticle}
 			onOpenEvent={handleOpenEvent}

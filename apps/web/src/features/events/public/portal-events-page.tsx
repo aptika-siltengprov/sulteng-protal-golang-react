@@ -14,9 +14,14 @@ import { EventsSpotlightSection } from './events-spotlight-section';
 interface PortalEventsPageProps {
 	onNavigate: PortalNavigateFn;
 	onOpenEvent: (eventId: string) => void;
+	organizerEmail?: string;
 }
 
-export function PortalEventsPage({ onNavigate, onOpenEvent }: PortalEventsPageProps) {
+export function PortalEventsPage({
+	onNavigate,
+	onOpenEvent,
+	organizerEmail
+}: PortalEventsPageProps) {
 	const goToRequestForm = (requestType?: string) => {
 		onNavigate({
 			to: '/ppid',
@@ -53,7 +58,7 @@ export function PortalEventsPage({ onNavigate, onOpenEvent }: PortalEventsPagePr
 	};
 
 	const handleSaveIcs = (event: PortalEvent) => {
-		downloadEventIcs(event);
+		downloadEventIcs(event, organizerEmail);
 		setSavedIcsId(event.id);
 		window.setTimeout(() => {
 			setSavedIcsId((curr) => (curr === event.id ? null : curr));

@@ -747,6 +747,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/site-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get public Site Settings
+         * @description Returns the portal's public identity, official contact details, compliance notes, Emergency Hotlines, and Social Links. Always reads directly from PostgreSQL with Cache-Control no-cache.
+         */
+        get: operations["getSiteSettings"];
+        /**
+         * Replace Site Settings
+         * @description Performs a full validated replacement of the global Site Settings. Requires an active administrator Role.
+         */
+        put: operations["updateSiteSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1096,6 +1120,77 @@ export interface components {
             categoryId?: string | null;
             tagIds?: string[];
             status?: components["schemas"]["ArticleStatus"];
+        };
+        /** @enum {string} */
+        SocialPlatform: "instagram" | "youtube" | "facebook" | "x" | "tiktok" | "whatsapp" | "telegram" | "linkedin" | "website";
+        EmergencyHotline: {
+            id: string;
+            label: string;
+            shortLabel: string;
+            number: string;
+            note: string;
+            showInTopBar: boolean;
+            showInFooter: boolean;
+            /** Format: int32 */
+            sortOrder: number;
+        };
+        SocialLink: {
+            id: string;
+            platform: components["schemas"]["SocialPlatform"];
+            label: string;
+            /** Format: uri */
+            url: string;
+            /** Format: int32 */
+            sortOrder: number;
+        };
+        SiteSettingsActor: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+        };
+        SiteSettings: {
+            portalName: string;
+            portalDomain: string;
+            agencyName: string;
+            portalDescription: string;
+            copyrightText: string;
+            officeName: string;
+            officeAddress: string;
+            officePhone: string;
+            /** Format: email */
+            officialEmail: string;
+            serviceHoursLabel?: string | null;
+            /** @description Normalized digits-only WhatsApp number with country code (e.g. 628114500112) */
+            helpdeskWhatsapp?: string | null;
+            /** Format: uri */
+            officeMapsUrl?: string | null;
+            trustNote: string;
+            standardsNote: string;
+            hotlines: components["schemas"]["EmergencyHotline"][];
+            socialLinks: components["schemas"]["SocialLink"][];
+            /** Format: date-time */
+            updatedAt: string;
+            updatedBy?: components["schemas"]["SiteSettingsActor"] | null;
+        };
+        UpdateSiteSettingsRequest: {
+            portalName: string;
+            portalDomain: string;
+            agencyName: string;
+            portalDescription: string;
+            copyrightText: string;
+            officeName: string;
+            officeAddress: string;
+            officePhone: string;
+            /** Format: email */
+            officialEmail: string;
+            serviceHoursLabel?: string | null;
+            helpdeskWhatsapp?: string | null;
+            /** Format: uri */
+            officeMapsUrl?: string | null;
+            trustNote: string;
+            standardsNote: string;
+            hotlines: components["schemas"]["EmergencyHotline"][];
+            socialLinks: components["schemas"]["SocialLink"][];
         };
         HealthResponse: {
             /**
@@ -3621,6 +3716,79 @@ export interface operations {
             };
             /** @description Article not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getSiteSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current Site Settings */
+            200: {
+                headers: {
+                    /** @description Cache control directive (no-cache) */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettings"];
+                };
+            };
+        };
+    };
+    updateSiteSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSiteSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated Site Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettings"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden (administrator Role required or password change required) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation error */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

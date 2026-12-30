@@ -7,11 +7,18 @@ import {
 	RiShieldCheckLine
 } from '@remixicon/react';
 import { useState } from 'react';
+import {
+	DEFAULT_SITE_SETTINGS,
+	buildTelHref,
+	getTopBarHotlines,
+	type SiteSettings
+} from '@/features/site-settings';
 import { ACTIVE_EMERGENCY_ALERT } from './model.mock';
 import type { PortalTextScale } from './model';
 
 interface PortalTrustAlertBarProps {
 	showEmergencyBanner?: boolean;
+	siteSettings?: SiteSettings;
 	textScale: PortalTextScale;
 	onChangeTextScale: (scale: PortalTextScale) => void;
 	onOpenComplaint: () => void;
@@ -19,11 +26,13 @@ interface PortalTrustAlertBarProps {
 
 export function PortalTrustAlertBar({
 	showEmergencyBanner = false,
+	siteSettings = DEFAULT_SITE_SETTINGS,
 	textScale,
 	onChangeTextScale,
 	onOpenComplaint
 }: PortalTrustAlertBarProps) {
 	const [alertExpanded, setAlertExpanded] = useState(false);
+	const topBarHotlines = getTopBarHotlines(siteSettings);
 
 	return (
 		<div className="bg-portal-surface border-b border-white/10">
@@ -31,16 +40,14 @@ export function PortalTrustAlertBar({
 				<div className="text-portal-fg-muted flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-[11px]">
 					<span className="text-portal-fg inline-flex items-center gap-1.5">
 						<RiLockLine className="text-portal-accent h-3 w-3 shrink-0" aria-hidden="true" />
-						<span>Situs Resmi Pemprov Sulteng</span>
+						<span>Situs Resmi {siteSettings.portalName}</span>
 					</span>
 					<span aria-hidden="true">·</span>
-					<span>sultengprov.go.id</span>
+					<span>{siteSettings.portalDomain}</span>
 					<span aria-hidden="true" className="hidden md:inline">
 						·
 					</span>
-					<span className="hidden md:inline">
-						Tanpa Wajib Login · Dilindungi UU PDP No. 27/2022
-					</span>
+					<span className="hidden md:inline">{siteSettings.trustNote}</span>
 				</div>
 
 				<div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end sm:gap-4">
@@ -75,15 +82,30 @@ export function PortalTrustAlertBar({
 						</button>
 					</div>
 
-					<a
-						href="tel:112"
-						aria-label="Darurat 112 dan Medis 119"
-						className="text-portal-fg hover:text-portal-accent inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] font-medium whitespace-nowrap transition-colors"
-					>
-						<RiPhoneLine className="text-portal-accent h-3 w-3" aria-hidden="true" />
-						<span className="sm:hidden">112 · 119</span>
-						<span className="hidden sm:inline">Darurat 112 · Medis 119</span>
-					</a>
+					{topBarHotlines.length > 0 ? (
+						<div className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] font-medium whitespace-nowrap">
+							<RiPhoneLine className="text-portal-accent h-3 w-3 shrink-0" aria-hidden="true" />
+							{topBarHotlines.map((hotline, index) => (
+								<span key={hotline.id} className="inline-flex items-center gap-1.5">
+									{index > 0 ? (
+										<span aria-hidden="true" className="text-portal-muted">
+											·
+										</span>
+									) : null}
+									<a
+										href={buildTelHref(hotline.number)}
+										aria-label={`${hotline.label} ${hotline.number}`}
+										className="text-portal-fg hover:text-portal-accent transition-colors"
+									>
+										<span className="sm:hidden">{hotline.number}</span>
+										<span className="hidden sm:inline">
+											{hotline.shortLabel} {hotline.number}
+										</span>
+									</a>
+								</span>
+							))}
+						</div>
+					) : null}
 				</div>
 			</div>
 

@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { PortalNavigateFn, PortalRoute } from '@/components/portal';
 import { resolveArticleSlugFromPath } from '@/features/articles';
 import { resolveEventSlugFromPath } from '@/features/events';
+import { DEFAULT_SITE_SETTINGS, type SiteSettings } from '@/features/site-settings';
 import type { PortalTextScale } from './model';
 import {
 	DEFAULT_PORTAL_MENUS,
@@ -79,6 +80,7 @@ function getServerVariantSnapshot(): NavVariantId {
 
 interface PortalShellProps {
 	activeRoute: PortalRoute;
+	siteSettings?: SiteSettings;
 	onNavigate: PortalNavigateFn;
 	onOpenArticle: (articleId: string) => void;
 	onOpenEvent: (eventId: string) => void;
@@ -87,6 +89,7 @@ interface PortalShellProps {
 
 export function PortalShell({
 	activeRoute,
+	siteSettings = DEFAULT_SITE_SETTINGS,
 	onNavigate,
 	onOpenArticle,
 	onOpenEvent,
@@ -182,6 +185,7 @@ export function PortalShell({
 
 			<PortalTrustAlertBar
 				showEmergencyBanner={activeRoute === '/'}
+				siteSettings={siteSettings}
 				textScale={textScale}
 				onChangeTextScale={setTextScale}
 				onOpenComplaint={goToComplaintForm}
@@ -189,7 +193,7 @@ export function PortalShell({
 
 			<main id="portal-main-content">{children}</main>
 
-			<PortalFooter />
+			<PortalFooter siteSettings={siteSettings} />
 
 			<FloatingNavbarSwitcher
 				activeVariant={navVariant}

@@ -14,6 +14,7 @@ import (
 	"gov-portal/api/internal/modules/auth"
 	"gov-portal/api/internal/modules/events"
 	"gov-portal/api/internal/modules/health"
+	"gov-portal/api/internal/modules/settings"
 	"gov-portal/api/internal/modules/staff"
 	"gov-portal/api/internal/modules/taxonomy"
 	platformauth "gov-portal/api/internal/platform/auth"
@@ -32,6 +33,7 @@ type (
 	taxonomyHandler = taxonomy.Handler
 	eventsHandler   = events.Handler
 	articlesHandler = articles.Handler
+	settingsHandler = settings.Handler
 )
 
 // apiServer composes module handlers implementing openapi.StrictServerInterface.
@@ -42,6 +44,7 @@ type apiServer struct {
 	*taxonomyHandler
 	*eventsHandler
 	*articlesHandler
+	*settingsHandler
 }
 
 func main() {
@@ -116,6 +119,8 @@ func run(ctx context.Context) error {
 		taxonomyStaffAuthAdapter{repo: staffRepo},
 		compositeUsageChecker{checkers: []taxonomy.UsageChecker{eventsRepo, articlesRepo}},
 	)
+	settingsRepo := settings.NewRepository(pool)
+	settingsSvc := settings.NewService(settingsRepo, settingsStaffAuthAdapter{repo: staffRepo})
 
 	server := &apiServer{
 		healthHandler: health.NewHandler(pool, cfg.AppVersion),
@@ -129,6 +134,7 @@ func run(ctx context.Context) error {
 		taxonomyHandler: taxonomy.NewHandler(taxonomySvc, sessionMgr),
 		eventsHandler:   events.NewHandler(eventsSvc, sessionMgr),
 		articlesHandler: articles.NewHandler(articlesSvc, sessionMgr),
+		settingsHandler: settings.NewHandler(settingsSvc, sessionMgr),
 	}
 
 	router := httpserver.NewRouter(httpserver.Options{

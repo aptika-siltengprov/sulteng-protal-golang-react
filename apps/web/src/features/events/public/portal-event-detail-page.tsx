@@ -13,13 +13,15 @@ export interface PortalEventDetailPageProps {
 	onNavigate: PortalNavigateFn;
 	onOpenEvent: (eventId: string) => void;
 	onOpenArticle: (articleId: string) => void;
+	organizerEmail?: string;
 }
 
 export function PortalEventDetailPage({
 	slug,
 	onNavigate,
 	onOpenEvent,
-	onOpenArticle
+	onOpenArticle,
+	organizerEmail
 }: PortalEventDetailPageProps) {
 	const eventRegistrations = useEventRegistrations();
 
@@ -62,7 +64,7 @@ export function PortalEventDetailPage({
 
 	const handleDownloadIcs = () => {
 		if (!event) return;
-		downloadEventIcs(event);
+		downloadEventIcs(event, organizerEmail);
 		setIcsDownloaded(true);
 		window.setTimeout(() => setIcsDownloaded(false), 2400);
 	};

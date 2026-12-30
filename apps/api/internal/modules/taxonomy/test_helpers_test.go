@@ -154,6 +154,12 @@ type composedServer struct {
 func (c *composedServer) GetHealth(context.Context, openapi.GetHealthRequestObject) (openapi.GetHealthResponseObject, error) {
 	return openapi.GetHealth200JSONResponse{}, nil
 }
+func (c *composedServer) GetSiteSettings(context.Context, openapi.GetSiteSettingsRequestObject) (openapi.GetSiteSettingsResponseObject, error) {
+	return openapi.GetSiteSettings200JSONResponse{}, nil
+}
+func (c *composedServer) UpdateSiteSettings(context.Context, openapi.UpdateSiteSettingsRequestObject) (openapi.UpdateSiteSettingsResponseObject, error) {
+	return openapi.UpdateSiteSettings200JSONResponse{}, nil
+}
 func (c *composedServer) PostAuthLogin(ctx context.Context, r openapi.PostAuthLoginRequestObject) (openapi.PostAuthLoginResponseObject, error) {
 	return c.authHandler.PostAuthLogin(ctx, r)
 }

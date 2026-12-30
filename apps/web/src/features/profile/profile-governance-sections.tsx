@@ -1,4 +1,10 @@
 import {
+	DEFAULT_SITE_SETTINGS,
+	buildTelHref,
+	getFooterHotlines,
+	type SiteSettings
+} from '@/features/site-settings';
+import {
 	ACCESSIBILITY_COMMITMENT,
 	HISTORY_MILESTONES,
 	OFFLINE_SERVICE_COUNTERS,
@@ -39,7 +45,13 @@ export function ProfileHistorySection() {
 	);
 }
 
-export function ProfileOfflineCountersSection() {
+export function ProfileOfflineCountersSection({
+	siteSettings = DEFAULT_SITE_SETTINGS
+}: {
+	siteSettings?: SiteSettings;
+}) {
+	const hotlines = getFooterHotlines(siteSettings);
+
 	return (
 		<section
 			id="loket-luring"
@@ -59,8 +71,25 @@ export function ProfileOfflineCountersSection() {
 							Loket luring bagi warga tanpa internet atau butuh pendampingan.
 						</h2>
 					</div>
-					<p className="text-portal-muted font-mono text-xs">
-						Darurat 112 · Medis 119 · Telepon Kantor (0451) 421111
+					<p className="text-portal-muted font-mono text-xs tabular-nums">
+						{hotlines.map((hotline) => (
+							<span key={hotline.id}>
+								<a
+									href={buildTelHref(hotline.number)}
+									className="hover:text-portal-fg transition-colors"
+								>
+									{hotline.shortLabel} {hotline.number}
+								</a>
+								<span aria-hidden="true"> · </span>
+							</span>
+						))}
+						Telepon Kantor{' '}
+						<a
+							href={buildTelHref(siteSettings.officePhone)}
+							className="hover:text-portal-fg transition-colors"
+						>
+							{siteSettings.officePhone}
+						</a>
 					</p>
 				</div>
 
@@ -93,7 +122,11 @@ export function ProfileOfflineCountersSection() {
 	);
 }
 
-export function ProfilePrivacySection() {
+export function ProfilePrivacySection({
+	siteSettings = DEFAULT_SITE_SETTINGS
+}: {
+	siteSettings?: SiteSettings;
+}) {
 	return (
 		<section
 			id="privasi-aksesibilitas"
@@ -143,7 +176,22 @@ export function ProfilePrivacySection() {
 							))}
 						</ul>
 						<p className="text-portal-muted text-xs leading-relaxed">
-							{ACCESSIBILITY_COMMITMENT.alternativeFormatContact}
+							Membutuhkan dokumen dalam format suara, huruf besar, atau pendampingan? Hubungi{' '}
+							{siteSettings.agencyName} di{' '}
+							<a
+								href={buildTelHref(siteSettings.officePhone)}
+								className="text-portal-fg hover:text-portal-accent font-mono transition-colors"
+							>
+								{siteSettings.officePhone}
+							</a>{' '}
+							atau{' '}
+							<a
+								href={`mailto:${siteSettings.officialEmail}`}
+								className="text-portal-fg hover:text-portal-accent font-mono transition-colors"
+							>
+								{siteSettings.officialEmail}
+							</a>
+							.
 						</p>
 					</div>
 				</div>

@@ -1,5 +1,6 @@
 import { RiArrowRightUpLine } from '@remixicon/react';
 import { PortalPageHero, type PortalRoute } from '@/components/portal';
+import type { SiteSettings } from '@/features/site-settings';
 import {
 	ProfileHistorySection,
 	ProfileOfflineCountersSection,
@@ -11,9 +12,10 @@ import { ProfileVisionSection } from './profile-vision-section';
 
 interface PortalProfilePageProps {
 	onNavigate: (to: PortalRoute) => void;
+	siteSettings?: SiteSettings;
 }
 
-export function PortalProfilePage({ onNavigate }: PortalProfilePageProps) {
+export function PortalProfilePage({ onNavigate, siteSettings }: PortalProfilePageProps) {
 	return (
 		<div className="bg-portal-bg">
 			<PortalPageHero
@@ -48,8 +50,8 @@ export function PortalProfilePage({ onNavigate }: PortalProfilePageProps) {
 			<ProfileVisionSection />
 			<ProfileOpdSection onOpenServices={() => onNavigate('/layanan')} />
 			<ProfileHistorySection />
-			<ProfileOfflineCountersSection />
-			<ProfilePrivacySection />
+			<ProfileOfflineCountersSection siteSettings={siteSettings} />
+			<ProfilePrivacySection siteSettings={siteSettings} />
 		</div>
 	);
 }

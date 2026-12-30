@@ -16,12 +16,14 @@ interface ArticleEventBlockViewProps {
 	block: ArticleEventBlock;
 	onOpenEvent?: (eventId: string) => void;
 	onNavigateEventsIndex?: () => void;
+	organizerEmail?: string;
 }
 
 export function ArticleEventBlockView({
 	block,
 	onOpenEvent,
-	onNavigateEventsIndex
+	onNavigateEventsIndex,
+	organizerEmail
 }: ArticleEventBlockViewProps) {
 	const [savedIcsId, setSavedIcsId] = useState<string | null>(null);
 	const events = resolveEventsByIds(block.eventIds);
@@ -31,7 +33,7 @@ export function ArticleEventBlockView({
 	}
 
 	const handleSaveCalendar = (event: PublicPortalEvent) => {
-		downloadEventIcs(event);
+		downloadEventIcs(event, organizerEmail);
 		setSavedIcsId(event.id);
 		window.setTimeout(() => {
 			setSavedIcsId((curr) => (curr === event.id ? null : curr));

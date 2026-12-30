@@ -24,6 +24,7 @@ import { Route as PublicProfilRouteImport } from './routes/_public/profil'
 import { Route as PublicTransparansiRouteImport } from './routes/_public/transparansi'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminProfileRouteImport } from './routes/admin/profile'
+import { Route as AdminSettingsRouteImport } from './routes/admin/settings'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as PublicAcaraIndexRouteImport } from './routes/_public/acara/index'
 import { Route as PublicAcaraSlugRouteImport } from './routes/_public/acara/$slug'
@@ -112,6 +113,11 @@ const AdminProfileRoute = AdminProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminSettingsRoute = AdminSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminUsersRoute = AdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -192,6 +198,7 @@ export interface FileRoutesByFullPath {
   '/profil': typeof PublicProfilRoute
   '/transparansi': typeof PublicTransparansiRoute
   '/admin/profile': typeof AdminProfileRoute
+  '/admin/settings': typeof AdminSettingsRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/': typeof AdminIndexRoute
   '/acara/$slug': typeof PublicAcaraSlugRoute
@@ -219,6 +226,7 @@ export interface FileRoutesByTo {
   '/profil': typeof PublicProfilRoute
   '/transparansi': typeof PublicTransparansiRoute
   '/admin/profile': typeof AdminProfileRoute
+  '/admin/settings': typeof AdminSettingsRoute
   '/admin/users': typeof AdminUsersRoute
   '/': typeof PublicIndexRoute
   '/admin': typeof AdminIndexRoute
@@ -250,6 +258,7 @@ export interface FileRoutesById {
   '/_public/profil': typeof PublicProfilRoute
   '/_public/transparansi': typeof PublicTransparansiRoute
   '/admin/profile': typeof AdminProfileRoute
+  '/admin/settings': typeof AdminSettingsRoute
   '/admin/users': typeof AdminUsersRoute
   '/_public/': typeof PublicIndexRoute
   '/admin/': typeof AdminIndexRoute
@@ -282,6 +291,7 @@ export interface FileRouteTypes {
     | '/profil'
     | '/transparansi'
     | '/admin/profile'
+    | '/admin/settings'
     | '/admin/users'
     | '/admin/'
     | '/acara/$slug'
@@ -309,6 +319,7 @@ export interface FileRouteTypes {
     | '/profil'
     | '/transparansi'
     | '/admin/profile'
+    | '/admin/settings'
     | '/admin/users'
     | '/'
     | '/admin'
@@ -339,6 +350,7 @@ export interface FileRouteTypes {
     | '/_public/profil'
     | '/_public/transparansi'
     | '/admin/profile'
+    | '/admin/settings'
     | '/admin/users'
     | '/_public/'
     | '/admin/'
@@ -471,6 +483,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminProfileRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/settings': {
+      id: '/admin/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AdminSettingsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/users': {
       id: '/admin/users'
       path: '/users'
@@ -600,6 +619,7 @@ const PublicRouteWithChildren =
 
 interface AdminRouteChildren {
   AdminProfileRoute: typeof AdminProfileRoute
+  AdminSettingsRoute: typeof AdminSettingsRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminArticlesArticleIdRoute: typeof AdminArticlesArticleIdRoute
@@ -614,6 +634,7 @@ interface AdminRouteChildren {
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminProfileRoute: AdminProfileRoute,
+  AdminSettingsRoute: AdminSettingsRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminArticlesArticleIdRoute: AdminArticlesArticleIdRoute,

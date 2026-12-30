@@ -88,6 +88,28 @@ type Session struct {
 	Expiry pgtype.Timestamptz `json:"expiry"`
 }
 
+type SiteSetting struct {
+	ID                int16              `json:"id"`
+	PortalName        string             `json:"portal_name"`
+	PortalDomain      string             `json:"portal_domain"`
+	AgencyName        string             `json:"agency_name"`
+	PortalDescription string             `json:"portal_description"`
+	CopyrightText     string             `json:"copyright_text"`
+	OfficeName        string             `json:"office_name"`
+	OfficeAddress     string             `json:"office_address"`
+	OfficePhone       string             `json:"office_phone"`
+	OfficialEmail     string             `json:"official_email"`
+	ServiceHoursLabel pgtype.Text        `json:"service_hours_label"`
+	HelpdeskWhatsapp  pgtype.Text        `json:"helpdesk_whatsapp"`
+	OfficeMapsUrl     pgtype.Text        `json:"office_maps_url"`
+	TrustNote         string             `json:"trust_note"`
+	StandardsNote     string             `json:"standards_note"`
+	Hotlines          []byte             `json:"hotlines"`
+	SocialLinks       []byte             `json:"social_links"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy         pgtype.UUID        `json:"updated_by"`
+}
+
 type StaffAuditLog struct {
 	ID                  pgtype.UUID        `json:"id"`
 	ActorID             pgtype.UUID        `json:"actor_id"`

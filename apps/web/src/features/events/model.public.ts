@@ -171,7 +171,10 @@ function formatIsoToIcsUtc(isoDate: string): string {
 	return `${y}${m}${d}T${hh}${mm}${ss}Z`;
 }
 
-export function buildEventIcsContent(event: PortalEvent): string {
+export function buildEventIcsContent(
+	event: PortalEvent,
+	organizerEmail = 'ppid@sultengprov.go.id'
+): string {
 	const dtStart = formatIsoToIcsUtc(event.isoStart);
 	const dtEnd = formatIsoToIcsUtc(event.isoEnd);
 	const dtStamp = '20261228T120000Z';
@@ -198,7 +201,7 @@ export function buildEventIcsContent(event: PortalEvent): string {
 		`SUMMARY:${escapeIcsText(event.title)}`,
 		`LOCATION:${escapeIcsText(location)}`,
 		`DESCRIPTION:${escapeIcsText(description)}`,
-		`ORGANIZER;CN=${escapeIcsText(event.organizer)}:mailto:ppid@sultengprov.go.id`,
+		`ORGANIZER;CN=${escapeIcsText(event.organizer)}:mailto:${organizerEmail}`,
 		'END:VEVENT',
 		'END:VCALENDAR'
 	].join('\r\n');
@@ -219,8 +222,8 @@ export function resolveEventsByIds(
 	return resolved;
 }
 
-export function downloadEventIcs(event: PortalEvent): void {
-	const ics = buildEventIcsContent(event);
+export function downloadEventIcs(event: PortalEvent, organizerEmail?: string): void {
+	const ics = buildEventIcsContent(event, organizerEmail);
 	const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
 	const url = URL.createObjectURL(blob);
 	const link = document.createElement('a');

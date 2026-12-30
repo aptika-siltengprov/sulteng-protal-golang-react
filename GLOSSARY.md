@@ -88,3 +88,15 @@ _Avoid_: Department, unit, office
 **Page Block**:
 A reusable content section that can be previewed in the block catalog or assembled into a dynamic portal page.
 _Avoid_: Widget, module, component
+
+**Site Settings**:
+The global configuration describing the portal's public identity, official address and contact details, compliance notices, **Emergency Hotlines**, and **Social Links** shown across public pages. Distinct from **Agency Profile**, which covers institutional leadership, vision, Regional Agencies (OPD), and individual MPP counters.
+_Avoid_: Portal config, footer config, app settings
+
+**Emergency Hotline**:
+An official public emergency or rapid-response contact number (such as 112 or 119) published within **Site Settings** for display in the portal's top bar and footer.
+_Avoid_: Helpline, alert number, crisis contact
+
+**Social Link**:
+An official external social media or communication channel profile published within **Site Settings**.
+_Avoid_: Social handle, external link

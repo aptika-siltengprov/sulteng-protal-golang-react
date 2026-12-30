@@ -1,7 +1,9 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useCallback } from 'react';
 import type { PortalNavigateFn } from '@/components/portal';
 import { NEWS_ARTICLES, PortalArticleDetailPage } from '@/features/articles';
+
+const publicRouteApi = getRouteApi('/_public');
 
 export const Route = createFileRoute('/_public/berita/$slug')({
 	head: ({ params }) => {
@@ -26,6 +28,7 @@ export const Route = createFileRoute('/_public/berita/$slug')({
 });
 
 function ArticleDetailRoute() {
+	const { siteSettings } = publicRouteApi.useLoaderData();
 	const { slug } = Route.useParams();
 	const navigate = useNavigate();
 
@@ -65,6 +68,7 @@ function ArticleDetailRoute() {
 			onNavigate={handleNavigate}
 			onOpenArticle={handleOpenArticle}
 			onOpenEvent={handleOpenEvent}
+			organizerEmail={siteSettings.officialEmail}
 		/>
 	);
 }

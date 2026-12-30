@@ -1,6 +1,56 @@
+import {
+	RiArrowRightUpLine,
+	RiFacebookLine,
+	RiGlobalLine,
+	RiInstagramLine,
+	RiLinkedinLine,
+	RiTelegramLine,
+	RiTiktokLine,
+	RiTwitterXLine,
+	RiWhatsappLine,
+	RiYoutubeLine
+} from '@remixicon/react';
 import { Link } from '@tanstack/react-router';
+import {
+	DEFAULT_SITE_SETTINGS,
+	buildTelHref,
+	buildWhatsappUrl,
+	formatWhatsappDisplay,
+	getFooterHotlines,
+	type SiteSettings,
+	type SocialPlatform
+} from '@/features/site-settings';
 
-export function PortalFooter() {
+function SocialPlatformIcon({ platform }: { platform: SocialPlatform }) {
+	switch (platform) {
+		case 'instagram':
+			return <RiInstagramLine className="h-3.5 w-3.5" aria-hidden="true" />;
+		case 'youtube':
+			return <RiYoutubeLine className="h-3.5 w-3.5" aria-hidden="true" />;
+		case 'facebook':
+			return <RiFacebookLine className="h-3.5 w-3.5" aria-hidden="true" />;
+		case 'x':
+			return <RiTwitterXLine className="h-3.5 w-3.5" aria-hidden="true" />;
+		case 'tiktok':
+			return <RiTiktokLine className="h-3.5 w-3.5" aria-hidden="true" />;
+		case 'whatsapp':
+			return <RiWhatsappLine className="h-3.5 w-3.5" aria-hidden="true" />;
+		case 'telegram':
+			return <RiTelegramLine className="h-3.5 w-3.5" aria-hidden="true" />;
+		case 'linkedin':
+			return <RiLinkedinLine className="h-3.5 w-3.5" aria-hidden="true" />;
+		case 'website':
+			return <RiGlobalLine className="h-3.5 w-3.5" aria-hidden="true" />;
+	}
+}
+
+interface PortalFooterProps {
+	siteSettings?: SiteSettings;
+}
+
+export function PortalFooter({ siteSettings = DEFAULT_SITE_SETTINGS }: PortalFooterProps) {
+	const footerHotlines = getFooterHotlines(siteSettings);
+
 	return (
 		<footer className="bg-portal-bg border-t border-white/10">
 			<div className="mx-auto max-w-[1440px]">
@@ -10,27 +60,108 @@ export function PortalFooter() {
 							to="/"
 							className="font-display text-portal-fg hover:text-portal-accent inline-block text-lg font-bold tracking-[-0.03em] transition-colors"
 						>
-							sultengprov.go.id
+							{siteSettings.portalDomain}
 						</Link>
 						<p className="text-portal-muted max-w-sm text-xs leading-relaxed">
-							Portal Resmi Pemerintah Provinsi Sulawesi Tengah — Mengintegrasikan profil kelembagaan
-							13 kab/kota &amp; 49 OPD, pelayanan publik SPBE, liputan foto &amp; video kegiatan
-							daerah, transparansi APBD, serta layanan PPID &amp; LaporSulteng.
+							{siteSettings.portalDescription}
 						</p>
 						<dl className="text-portal-muted space-y-1.5 pt-2 text-xs">
 							<div>
 								<dt className="sr-only">Alamat</dt>
-								<dd>Kantor Gubernur Sulawesi Tengah: Jl. Dr. Sam Ratulangi No. 101, Palu</dd>
+								<dd>
+									{siteSettings.officeName}: {siteSettings.officeAddress}
+									{siteSettings.officeMapsUrl ? (
+										<>
+											{' '}
+											<a
+												href={siteSettings.officeMapsUrl}
+												target="_blank"
+												rel="noopener noreferrer"
+												className="text-portal-accent hover:text-portal-fg inline-flex items-center gap-0.5 font-mono text-[11px] transition-colors"
+											>
+												<span>Peta</span>
+												<RiArrowRightUpLine className="h-3 w-3" aria-hidden="true" />
+											</a>
+										</>
+									) : null}
+								</dd>
 							</div>
+							{siteSettings.serviceHoursLabel ? (
+								<div className="text-portal-subtle font-mono text-[11px]">
+									<dt className="sr-only">Jam Layanan</dt>
+									<dd>{siteSettings.serviceHoursLabel}</dd>
+								</div>
+							) : null}
 							<div className="font-mono tabular-nums">
 								<dt className="sr-only">Kontak</dt>
-								<dd>Darurat 112 · Medis 119 · (0451) 421111 · ppid@sultengprov.go.id</dd>
+								<dd className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+									{footerHotlines.map((hotline) => (
+										<span key={hotline.id} className="inline-flex items-center gap-1.5">
+											<a
+												href={buildTelHref(hotline.number)}
+												className="hover:text-portal-fg transition-colors"
+											>
+												{hotline.shortLabel} {hotline.number}
+											</a>
+											<span aria-hidden="true">·</span>
+										</span>
+									))}
+									<a
+										href={buildTelHref(siteSettings.officePhone)}
+										className="hover:text-portal-fg transition-colors"
+									>
+										{siteSettings.officePhone}
+									</a>
+									<span aria-hidden="true">·</span>
+									<a
+										href={`mailto:${siteSettings.officialEmail}`}
+										className="hover:text-portal-fg transition-colors"
+									>
+										{siteSettings.officialEmail}
+									</a>
+									{siteSettings.helpdeskWhatsapp ? (
+										<>
+											<span aria-hidden="true">·</span>
+											<a
+												href={buildWhatsappUrl(siteSettings.helpdeskWhatsapp)}
+												target="_blank"
+												rel="noopener noreferrer"
+												className="hover:text-portal-fg inline-flex items-center gap-1 transition-colors"
+											>
+												<RiWhatsappLine className="h-3 w-3" aria-hidden="true" />
+												<span>{formatWhatsappDisplay(siteSettings.helpdeskWhatsapp)}</span>
+											</a>
+										</>
+									) : null}
+								</dd>
 							</div>
 							<div className="text-portal-subtle font-mono text-[11px]">
 								<dt className="sr-only">Standar</dt>
-								<dd>WCAG 2.2 AA · UU PDP No. 27/2022 · UU KIP No. 14/2008</dd>
+								<dd>{siteSettings.standardsNote}</dd>
 							</div>
 						</dl>
+
+						{siteSettings.socialLinks.length > 0 ? (
+							<ul
+								aria-label="Kanal media sosial resmi"
+								className="flex flex-wrap items-center gap-2 pt-2"
+							>
+								{siteSettings.socialLinks.map((link) => (
+									<li key={link.id}>
+										<a
+											href={link.url}
+											target="_blank"
+											rel="noopener noreferrer"
+											aria-label={link.label}
+											title={link.label}
+											className="text-portal-muted hover:border-portal-accent hover:text-portal-fg inline-flex h-8 w-8 items-center justify-center border border-white/15 transition-colors"
+										>
+											<SocialPlatformIcon platform={link.platform} />
+										</a>
+									</li>
+								))}
+							</ul>
+						) : null}
 					</div>
 
 					<div className="grid grid-cols-2 gap-8 sm:grid-cols-4 lg:col-span-8">
@@ -164,10 +295,7 @@ export function PortalFooter() {
 				</div>
 
 				<div className="text-portal-subtle flex flex-col justify-between gap-4 px-6 py-6 text-xs sm:flex-row sm:items-center lg:px-10">
-					<p className="font-mono">
-						© 2026 Dinas Komunikasi, Informatika, Persandian &amp; Statistik Provinsi Sulawesi
-						Tengah
-					</p>
+					<p className="font-mono">{siteSettings.copyrightText}</p>
 					<button
 						type="button"
 						onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}

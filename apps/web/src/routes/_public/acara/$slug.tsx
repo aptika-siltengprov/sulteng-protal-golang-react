@@ -1,7 +1,9 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useCallback } from 'react';
 import type { PortalNavigateFn } from '@/components/portal';
 import { PORTAL_EVENTS, PortalEventDetailPage } from '@/features/events';
+
+const publicRouteApi = getRouteApi('/_public');
 
 export const Route = createFileRoute('/_public/acara/$slug')({
 	head: ({ params }) => {
@@ -26,6 +28,7 @@ export const Route = createFileRoute('/_public/acara/$slug')({
 });
 
 function EventDetailRoute() {
+	const { siteSettings } = publicRouteApi.useLoaderData();
 	const { slug } = Route.useParams();
 	const navigate = useNavigate();
 
@@ -57,6 +60,7 @@ function EventDetailRoute() {
 			onNavigate={handleNavigate}
 			onOpenEvent={handleOpenEvent}
 			onOpenArticle={handleOpenArticle}
+			organizerEmail={siteSettings.officialEmail}
 		/>
 	);
 }
