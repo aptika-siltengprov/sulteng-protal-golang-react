@@ -27,6 +27,79 @@ func (q *Queries) AddEventTag(ctx context.Context, arg AddEventTagParams) error 
 	return err
 }
 
+const adjustEventRegisteredCount = `-- name: AdjustEventRegisteredCount :one
+UPDATE events
+SET
+    registered_count = registered_count + $1::int,
+    updated_by = $2,
+    updated_at = NOW()
+WHERE id = $3
+    AND registered_count + $1::int >= 0
+    AND (capacity IS NULL OR registered_count + $1::int <= capacity)
+RETURNING id, title, slug, summary, description,
+    starts_at, ends_at, is_all_day, timezone,
+    attendance_mode, venue_name, venue_address, online_url,
+    organizer, cover_image_url, contact_info, registration_url,
+    category_id, status, published_at, cancelled_at, cancellation_reason,
+    archived_at, created_by, updated_by, created_at, updated_at,
+    featured, fee_label, regency, image_alt,
+    capacity, registered_count,
+    rundown, speakers, requirements, benefits,
+    related_article_id
+`
+
+type AdjustEventRegisteredCountParams struct {
+	Delta     int32       `json:"delta"`
+	UpdatedBy pgtype.UUID `json:"updated_by"`
+	ID        pgtype.UUID `json:"id"`
+}
+
+func (q *Queries) AdjustEventRegisteredCount(ctx context.Context, arg AdjustEventRegisteredCountParams) (Event, error) {
+	row := q.db.QueryRow(ctx, adjustEventRegisteredCount, arg.Delta, arg.UpdatedBy, arg.ID)
+	var i Event
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.Slug,
+		&i.Summary,
+		&i.Description,
+		&i.StartsAt,
+		&i.EndsAt,
+		&i.IsAllDay,
+		&i.Timezone,
+		&i.AttendanceMode,
+		&i.VenueName,
+		&i.VenueAddress,
+		&i.OnlineUrl,
+		&i.Organizer,
+		&i.CoverImageUrl,
+		&i.ContactInfo,
+		&i.RegistrationUrl,
+		&i.CategoryID,
+		&i.Status,
+		&i.PublishedAt,
+		&i.CancelledAt,
+		&i.CancellationReason,
+		&i.ArchivedAt,
+		&i.CreatedBy,
+		&i.UpdatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Featured,
+		&i.FeeLabel,
+		&i.Regency,
+		&i.ImageAlt,
+		&i.Capacity,
+		&i.RegisteredCount,
+		&i.Rundown,
+		&i.Speakers,
+		&i.Requirements,
+		&i.Benefits,
+		&i.RelatedArticleID,
+	)
+	return i, err
+}
+
 const archiveEvent = `-- name: ArchiveEvent :one
 UPDATE events
 SET
@@ -39,7 +112,11 @@ RETURNING id, title, slug, summary, description,
     attendance_mode, venue_name, venue_address, online_url,
     organizer, cover_image_url, contact_info, registration_url,
     category_id, status, published_at, cancelled_at, cancellation_reason,
-    archived_at, created_by, updated_by, created_at, updated_at
+    archived_at, created_by, updated_by, created_at, updated_at,
+    featured, fee_label, regency, image_alt,
+    capacity, registered_count,
+    rundown, speakers, requirements, benefits,
+    related_article_id
 `
 
 type ArchiveEventParams struct {
@@ -78,6 +155,17 @@ func (q *Queries) ArchiveEvent(ctx context.Context, arg ArchiveEventParams) (Eve
 		&i.UpdatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Featured,
+		&i.FeeLabel,
+		&i.Regency,
+		&i.ImageAlt,
+		&i.Capacity,
+		&i.RegisteredCount,
+		&i.Rundown,
+		&i.Speakers,
+		&i.Requirements,
+		&i.Benefits,
+		&i.RelatedArticleID,
 	)
 	return i, err
 }
@@ -265,6 +353,10 @@ INSERT INTO events (
     starts_at, ends_at, is_all_day, timezone,
     attendance_mode, venue_name, venue_address, online_url,
     organizer, cover_image_url, contact_info, registration_url,
+    featured, fee_label, regency, image_alt,
+    capacity, registered_count,
+    rundown, speakers, requirements, benefits,
+    related_article_id,
     category_id, status, published_at, cancelled_at, cancellation_reason,
     created_by, updated_by
 )
@@ -273,15 +365,23 @@ VALUES (
     $6, $7, $8, $9,
     $10, $11, $12, $13,
     $14, $15, $16, $17,
-    $18, $19, $20, $21, $22,
-    $23, $24
+    $18, $19, $20, $21,
+    $22, $23,
+    $24, $25, $26, $27,
+    $28,
+    $29, $30, $31, $32, $33,
+    $34, $35
 )
 RETURNING id, title, slug, summary, description,
     starts_at, ends_at, is_all_day, timezone,
     attendance_mode, venue_name, venue_address, online_url,
     organizer, cover_image_url, contact_info, registration_url,
     category_id, status, published_at, cancelled_at, cancellation_reason,
-    archived_at, created_by, updated_by, created_at, updated_at
+    archived_at, created_by, updated_by, created_at, updated_at,
+    featured, fee_label, regency, image_alt,
+    capacity, registered_count,
+    rundown, speakers, requirements, benefits,
+    related_article_id
 `
 
 type CreateEventParams struct {
@@ -302,6 +402,17 @@ type CreateEventParams struct {
 	CoverImageUrl      pgtype.Text        `json:"cover_image_url"`
 	ContactInfo        pgtype.Text        `json:"contact_info"`
 	RegistrationUrl    pgtype.Text        `json:"registration_url"`
+	Featured           bool               `json:"featured"`
+	FeeLabel           pgtype.Text        `json:"fee_label"`
+	Regency            pgtype.Text        `json:"regency"`
+	ImageAlt           pgtype.Text        `json:"image_alt"`
+	Capacity           pgtype.Int4        `json:"capacity"`
+	RegisteredCount    int32              `json:"registered_count"`
+	Rundown            []byte             `json:"rundown"`
+	Speakers           []byte             `json:"speakers"`
+	Requirements       []byte             `json:"requirements"`
+	Benefits           []byte             `json:"benefits"`
+	RelatedArticleID   pgtype.UUID        `json:"related_article_id"`
 	CategoryID         pgtype.UUID        `json:"category_id"`
 	Status             string             `json:"status"`
 	PublishedAt        pgtype.Timestamptz `json:"published_at"`
@@ -330,6 +441,17 @@ func (q *Queries) CreateEvent(ctx context.Context, arg CreateEventParams) (Event
 		arg.CoverImageUrl,
 		arg.ContactInfo,
 		arg.RegistrationUrl,
+		arg.Featured,
+		arg.FeeLabel,
+		arg.Regency,
+		arg.ImageAlt,
+		arg.Capacity,
+		arg.RegisteredCount,
+		arg.Rundown,
+		arg.Speakers,
+		arg.Requirements,
+		arg.Benefits,
+		arg.RelatedArticleID,
 		arg.CategoryID,
 		arg.Status,
 		arg.PublishedAt,
@@ -367,6 +489,17 @@ func (q *Queries) CreateEvent(ctx context.Context, arg CreateEventParams) (Event
 		&i.UpdatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Featured,
+		&i.FeeLabel,
+		&i.Regency,
+		&i.ImageAlt,
+		&i.Capacity,
+		&i.RegisteredCount,
+		&i.Rundown,
+		&i.Speakers,
+		&i.Requirements,
+		&i.Benefits,
+		&i.RelatedArticleID,
 	)
 	return i, err
 }
@@ -387,7 +520,11 @@ SELECT id, title, slug, summary, description,
     attendance_mode, venue_name, venue_address, online_url,
     organizer, cover_image_url, contact_info, registration_url,
     category_id, status, published_at, cancelled_at, cancellation_reason,
-    archived_at, created_by, updated_by, created_at, updated_at
+    archived_at, created_by, updated_by, created_at, updated_at,
+    featured, fee_label, regency, image_alt,
+    capacity, registered_count,
+    rundown, speakers, requirements, benefits,
+    related_article_id
 FROM events
 WHERE id = $1
 `
@@ -423,6 +560,78 @@ func (q *Queries) GetEventByID(ctx context.Context, id pgtype.UUID) (Event, erro
 		&i.UpdatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Featured,
+		&i.FeeLabel,
+		&i.Regency,
+		&i.ImageAlt,
+		&i.Capacity,
+		&i.RegisteredCount,
+		&i.Rundown,
+		&i.Speakers,
+		&i.Requirements,
+		&i.Benefits,
+		&i.RelatedArticleID,
+	)
+	return i, err
+}
+
+const getEventBySlug = `-- name: GetEventBySlug :one
+SELECT id, title, slug, summary, description,
+    starts_at, ends_at, is_all_day, timezone,
+    attendance_mode, venue_name, venue_address, online_url,
+    organizer, cover_image_url, contact_info, registration_url,
+    category_id, status, published_at, cancelled_at, cancellation_reason,
+    archived_at, created_by, updated_by, created_at, updated_at,
+    featured, fee_label, regency, image_alt,
+    capacity, registered_count,
+    rundown, speakers, requirements, benefits,
+    related_article_id
+FROM events
+WHERE slug = $1
+`
+
+func (q *Queries) GetEventBySlug(ctx context.Context, slug string) (Event, error) {
+	row := q.db.QueryRow(ctx, getEventBySlug, slug)
+	var i Event
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.Slug,
+		&i.Summary,
+		&i.Description,
+		&i.StartsAt,
+		&i.EndsAt,
+		&i.IsAllDay,
+		&i.Timezone,
+		&i.AttendanceMode,
+		&i.VenueName,
+		&i.VenueAddress,
+		&i.OnlineUrl,
+		&i.Organizer,
+		&i.CoverImageUrl,
+		&i.ContactInfo,
+		&i.RegistrationUrl,
+		&i.CategoryID,
+		&i.Status,
+		&i.PublishedAt,
+		&i.CancelledAt,
+		&i.CancellationReason,
+		&i.ArchivedAt,
+		&i.CreatedBy,
+		&i.UpdatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Featured,
+		&i.FeeLabel,
+		&i.Regency,
+		&i.ImageAlt,
+		&i.Capacity,
+		&i.RegisteredCount,
+		&i.Rundown,
+		&i.Speakers,
+		&i.Requirements,
+		&i.Benefits,
+		&i.RelatedArticleID,
 	)
 	return i, err
 }
@@ -433,7 +642,11 @@ SELECT id, title, slug, summary, description,
     attendance_mode, venue_name, venue_address, online_url,
     organizer, cover_image_url, contact_info, registration_url,
     category_id, status, published_at, cancelled_at, cancellation_reason,
-    archived_at, created_by, updated_by, created_at, updated_at
+    archived_at, created_by, updated_by, created_at, updated_at,
+    featured, fee_label, regency, image_alt,
+    capacity, registered_count,
+    rundown, speakers, requirements, benefits,
+    related_article_id
 FROM events
 WHERE slug = $1
     AND archived_at IS NULL
@@ -471,6 +684,17 @@ func (q *Queries) GetPublicEventBySlug(ctx context.Context, slug string) (Event,
 		&i.UpdatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Featured,
+		&i.FeeLabel,
+		&i.Regency,
+		&i.ImageAlt,
+		&i.Capacity,
+		&i.RegisteredCount,
+		&i.Rundown,
+		&i.Speakers,
+		&i.Requirements,
+		&i.Benefits,
+		&i.RelatedArticleID,
 	)
 	return i, err
 }
@@ -481,7 +705,11 @@ SELECT e.id, e.title, e.slug, e.summary, e.description,
     e.attendance_mode, e.venue_name, e.venue_address, e.online_url,
     e.organizer, e.cover_image_url, e.contact_info, e.registration_url,
     e.category_id, e.status, e.published_at, e.cancelled_at, e.cancellation_reason,
-    e.archived_at, e.created_by, e.updated_by, e.created_at, e.updated_at
+    e.archived_at, e.created_by, e.updated_by, e.created_at, e.updated_at,
+    e.featured, e.fee_label, e.regency, e.image_alt,
+    e.capacity, e.registered_count,
+    e.rundown, e.speakers, e.requirements, e.benefits,
+    e.related_article_id
 FROM events e
 WHERE (
         ($1::boolean = TRUE AND e.archived_at IS NOT NULL)
@@ -555,6 +783,17 @@ func (q *Queries) ListAdminEvents(ctx context.Context, arg ListAdminEventsParams
 			&i.UpdatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Featured,
+			&i.FeeLabel,
+			&i.Regency,
+			&i.ImageAlt,
+			&i.Capacity,
+			&i.RegisteredCount,
+			&i.Rundown,
+			&i.Speakers,
+			&i.Requirements,
+			&i.Benefits,
+			&i.RelatedArticleID,
 		); err != nil {
 			return nil, err
 		}
@@ -599,7 +838,11 @@ SELECT e.id, e.title, e.slug, e.summary, e.description,
     e.attendance_mode, e.venue_name, e.venue_address, e.online_url,
     e.organizer, e.cover_image_url, e.contact_info, e.registration_url,
     e.category_id, e.status, e.published_at, e.cancelled_at, e.cancellation_reason,
-    e.archived_at, e.created_by, e.updated_by, e.created_at, e.updated_at
+    e.archived_at, e.created_by, e.updated_by, e.created_at, e.updated_at,
+    e.featured, e.fee_label, e.regency, e.image_alt,
+    e.capacity, e.registered_count,
+    e.rundown, e.speakers, e.requirements, e.benefits,
+    e.related_article_id
 FROM events e
 WHERE e.archived_at IS NULL
     AND e.status IN ('published', 'cancelled')
@@ -687,6 +930,17 @@ func (q *Queries) ListPublicEvents(ctx context.Context, arg ListPublicEventsPara
 			&i.UpdatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Featured,
+			&i.FeeLabel,
+			&i.Regency,
+			&i.ImageAlt,
+			&i.Capacity,
+			&i.RegisteredCount,
+			&i.Rundown,
+			&i.Speakers,
+			&i.Requirements,
+			&i.Benefits,
+			&i.RelatedArticleID,
 		); err != nil {
 			return nil, err
 		}
@@ -710,7 +964,11 @@ RETURNING id, title, slug, summary, description,
     attendance_mode, venue_name, venue_address, online_url,
     organizer, cover_image_url, contact_info, registration_url,
     category_id, status, published_at, cancelled_at, cancellation_reason,
-    archived_at, created_by, updated_by, created_at, updated_at
+    archived_at, created_by, updated_by, created_at, updated_at,
+    featured, fee_label, regency, image_alt,
+    capacity, registered_count,
+    rundown, speakers, requirements, benefits,
+    related_article_id
 `
 
 type RestoreEventParams struct {
@@ -749,6 +1007,17 @@ func (q *Queries) RestoreEvent(ctx context.Context, arg RestoreEventParams) (Eve
 		&i.UpdatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Featured,
+		&i.FeeLabel,
+		&i.Regency,
+		&i.ImageAlt,
+		&i.Capacity,
+		&i.RegisteredCount,
+		&i.Rundown,
+		&i.Speakers,
+		&i.Requirements,
+		&i.Benefits,
+		&i.RelatedArticleID,
 	)
 	return i, err
 }
@@ -772,20 +1041,35 @@ SET
     cover_image_url = CASE WHEN $27::boolean THEN $28 ELSE cover_image_url END,
     contact_info = CASE WHEN $29::boolean THEN $30 ELSE contact_info END,
     registration_url = CASE WHEN $31::boolean THEN $32 ELSE registration_url END,
-    category_id = CASE WHEN $33::boolean THEN $34 ELSE category_id END,
-    status = CASE WHEN $35::boolean THEN $36 ELSE status END,
-    published_at = CASE WHEN $37::boolean THEN $38 ELSE published_at END,
-    cancelled_at = CASE WHEN $39::boolean THEN $40 ELSE cancelled_at END,
-    cancellation_reason = CASE WHEN $41::boolean THEN $42 ELSE cancellation_reason END,
-    updated_by = $43,
+    featured = CASE WHEN $33::boolean THEN $34 ELSE featured END,
+    fee_label = CASE WHEN $35::boolean THEN $36 ELSE fee_label END,
+    regency = CASE WHEN $37::boolean THEN $38 ELSE regency END,
+    image_alt = CASE WHEN $39::boolean THEN $40 ELSE image_alt END,
+    capacity = CASE WHEN $41::boolean THEN $42 ELSE capacity END,
+    registered_count = CASE WHEN $43::boolean THEN $44 ELSE registered_count END,
+    rundown = CASE WHEN $45::boolean THEN $46 ELSE rundown END,
+    speakers = CASE WHEN $47::boolean THEN $48 ELSE speakers END,
+    requirements = CASE WHEN $49::boolean THEN $50 ELSE requirements END,
+    benefits = CASE WHEN $51::boolean THEN $52 ELSE benefits END,
+    related_article_id = CASE WHEN $53::boolean THEN $54 ELSE related_article_id END,
+    category_id = CASE WHEN $55::boolean THEN $56 ELSE category_id END,
+    status = CASE WHEN $57::boolean THEN $58 ELSE status END,
+    published_at = CASE WHEN $59::boolean THEN $60 ELSE published_at END,
+    cancelled_at = CASE WHEN $61::boolean THEN $62 ELSE cancelled_at END,
+    cancellation_reason = CASE WHEN $63::boolean THEN $64 ELSE cancellation_reason END,
+    updated_by = $65,
     updated_at = NOW()
-WHERE id = $44
+WHERE id = $66
 RETURNING id, title, slug, summary, description,
     starts_at, ends_at, is_all_day, timezone,
     attendance_mode, venue_name, venue_address, online_url,
     organizer, cover_image_url, contact_info, registration_url,
     category_id, status, published_at, cancelled_at, cancellation_reason,
-    archived_at, created_by, updated_by, created_at, updated_at
+    archived_at, created_by, updated_by, created_at, updated_at,
+    featured, fee_label, regency, image_alt,
+    capacity, registered_count,
+    rundown, speakers, requirements, benefits,
+    related_article_id
 `
 
 type UpdateEventParams struct {
@@ -821,6 +1105,28 @@ type UpdateEventParams struct {
 	ContactInfo           pgtype.Text        `json:"contact_info"`
 	SetRegistrationUrl    bool               `json:"set_registration_url"`
 	RegistrationUrl       pgtype.Text        `json:"registration_url"`
+	SetFeatured           bool               `json:"set_featured"`
+	Featured              bool               `json:"featured"`
+	SetFeeLabel           bool               `json:"set_fee_label"`
+	FeeLabel              pgtype.Text        `json:"fee_label"`
+	SetRegency            bool               `json:"set_regency"`
+	Regency               pgtype.Text        `json:"regency"`
+	SetImageAlt           bool               `json:"set_image_alt"`
+	ImageAlt              pgtype.Text        `json:"image_alt"`
+	SetCapacity           bool               `json:"set_capacity"`
+	Capacity              pgtype.Int4        `json:"capacity"`
+	SetRegisteredCount    bool               `json:"set_registered_count"`
+	RegisteredCount       int32              `json:"registered_count"`
+	SetRundown            bool               `json:"set_rundown"`
+	Rundown               []byte             `json:"rundown"`
+	SetSpeakers           bool               `json:"set_speakers"`
+	Speakers              []byte             `json:"speakers"`
+	SetRequirements       bool               `json:"set_requirements"`
+	Requirements          []byte             `json:"requirements"`
+	SetBenefits           bool               `json:"set_benefits"`
+	Benefits              []byte             `json:"benefits"`
+	SetRelatedArticleID   bool               `json:"set_related_article_id"`
+	RelatedArticleID      pgtype.UUID        `json:"related_article_id"`
 	SetCategoryID         bool               `json:"set_category_id"`
 	CategoryID            pgtype.UUID        `json:"category_id"`
 	SetStatus             bool               `json:"set_status"`
@@ -869,6 +1175,28 @@ func (q *Queries) UpdateEvent(ctx context.Context, arg UpdateEventParams) (Event
 		arg.ContactInfo,
 		arg.SetRegistrationUrl,
 		arg.RegistrationUrl,
+		arg.SetFeatured,
+		arg.Featured,
+		arg.SetFeeLabel,
+		arg.FeeLabel,
+		arg.SetRegency,
+		arg.Regency,
+		arg.SetImageAlt,
+		arg.ImageAlt,
+		arg.SetCapacity,
+		arg.Capacity,
+		arg.SetRegisteredCount,
+		arg.RegisteredCount,
+		arg.SetRundown,
+		arg.Rundown,
+		arg.SetSpeakers,
+		arg.Speakers,
+		arg.SetRequirements,
+		arg.Requirements,
+		arg.SetBenefits,
+		arg.Benefits,
+		arg.SetRelatedArticleID,
+		arg.RelatedArticleID,
 		arg.SetCategoryID,
 		arg.CategoryID,
 		arg.SetStatus,
@@ -911,6 +1239,17 @@ func (q *Queries) UpdateEvent(ctx context.Context, arg UpdateEventParams) (Event
 		&i.UpdatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Featured,
+		&i.FeeLabel,
+		&i.Regency,
+		&i.ImageAlt,
+		&i.Capacity,
+		&i.RegisteredCount,
+		&i.Rundown,
+		&i.Speakers,
+		&i.Requirements,
+		&i.Benefits,
+		&i.RelatedArticleID,
 	)
 	return i, err
 }

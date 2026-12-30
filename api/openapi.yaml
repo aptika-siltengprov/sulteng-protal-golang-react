@@ -1650,6 +1650,57 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
+  /events/{id}/registered-count:
+    post:
+      operationId: adjustEventRegisteredCount
+      summary: Adjust Event registered count
+      description: Atomically adjusts an Event's registered count by delta while enforcing 0 <= registeredCount <= capacity.
+      tags:
+        - Events
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdjustEventRegisteredCountRequest"
+      responses:
+        "200":
+          description: Event registered count updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "401":
+          description: Unauthenticated
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "403":
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "404":
+          description: Event not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "422":
+          description: Out of bounds or invalid delta
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
   /public/events:
     get:
       operationId: listPublicEvents
@@ -2681,6 +2732,55 @@ components:
           type: string
         status:
           $ref: "#/components/schemas/CategoryStatus"
+    EventRundownItem:
+      type: object
+      required:
+        - time
+        - title
+      properties:
+        time:
+          type: string
+        title:
+          type: string
+        speaker:
+          type: string
+        note:
+          type: string
+    EventSpeaker:
+      type: object
+      required:
+        - name
+        - role
+        - institution
+      properties:
+        name:
+          type: string
+        role:
+          type: string
+        institution:
+          type: string
+    EventRelatedArticleRef:
+      type: object
+      required:
+        - id
+        - slug
+        - title
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        title:
+          type: string
+    AdjustEventRegisteredCountRequest:
+      type: object
+      required:
+        - delta
+      properties:
+        delta:
+          type: integer
+          format: int32
     Event:
       type: object
       required:
@@ -2691,6 +2791,12 @@ components:
         - isAllDay
         - timezone
         - attendanceMode
+        - featured
+        - registeredCount
+        - rundown
+        - speakers
+        - requirements
+        - benefits
         - status
         - tags
         - createdAt
@@ -2744,6 +2850,52 @@ components:
         registrationUrl:
           type: string
           nullable: true
+        featured:
+          type: boolean
+        feeLabel:
+          type: string
+          nullable: true
+        regency:
+          type: string
+          nullable: true
+        imageAlt:
+          type: string
+          nullable: true
+        capacity:
+          type: integer
+          format: int32
+          nullable: true
+          minimum: 0
+        registeredCount:
+          type: integer
+          format: int32
+          minimum: 0
+        rundown:
+          type: array
+          items:
+            $ref: "#/components/schemas/EventRundownItem"
+        speakers:
+          type: array
+          items:
+            $ref: "#/components/schemas/EventSpeaker"
+        requirements:
+          type: array
+          items:
+            type: string
+        benefits:
+          type: array
+          items:
+            type: string
+        relatedArticleId:
+          type: string
+          format: uuid
+          nullable: true
+        relatedArticle:
+          nullable: true
+          x-oapi-codegen-extra-tags:
+            json: relatedArticle
+          allOf:
+            - $ref: "#/components/schemas/EventRelatedArticleRef"
         categoryId:
           type: string
           format: uuid
@@ -2861,6 +3013,46 @@ components:
           nullable: true
         registrationUrl:
           type: string
+          nullable: true
+        featured:
+          type: boolean
+        feeLabel:
+          type: string
+          nullable: true
+        regency:
+          type: string
+          nullable: true
+        imageAlt:
+          type: string
+          nullable: true
+        capacity:
+          type: integer
+          format: int32
+          nullable: true
+          minimum: 0
+        registeredCount:
+          type: integer
+          format: int32
+          minimum: 0
+        rundown:
+          type: array
+          items:
+            $ref: "#/components/schemas/EventRundownItem"
+        speakers:
+          type: array
+          items:
+            $ref: "#/components/schemas/EventSpeaker"
+        requirements:
+          type: array
+          items:
+            type: string
+        benefits:
+          type: array
+          items:
+            type: string
+        relatedArticleId:
+          type: string
+          format: uuid
           nullable: true
         categoryId:
           type: string
@@ -3008,6 +3200,76 @@ components:
           x-go-type-skip-optional-pointer: true
           x-oapi-codegen-extra-tags:
             json: registrationUrl,omitzero
+        featured:
+          type: boolean
+        feeLabel:
+          type: string
+          nullable: true
+          x-go-type: jsonfield.NullableString
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: feeLabel,omitzero
+        regency:
+          type: string
+          nullable: true
+          x-go-type: jsonfield.NullableString
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: regency,omitzero
+        imageAlt:
+          type: string
+          nullable: true
+          x-go-type: jsonfield.NullableString
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: imageAlt,omitzero
+        capacity:
+          type: integer
+          format: int32
+          nullable: true
+          minimum: 0
+          x-go-type: jsonfield.NullableInt
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: capacity,omitzero
+        registeredCount:
+          type: integer
+          format: int32
+          minimum: 0
+        rundown:
+          type: array
+          items:
+            $ref: "#/components/schemas/EventRundownItem"
+        speakers:
+          type: array
+          items:
+            $ref: "#/components/schemas/EventSpeaker"
+        requirements:
+          type: array
+          items:
+            type: string
+        benefits:
+          type: array
+          items:
+            type: string
+        relatedArticleId:
+          type: string
+          format: uuid
+          nullable: true
+          x-go-type: jsonfield.NullableString
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: relatedArticleId,omitzero
         categoryId:
           type: string
           format: uuid

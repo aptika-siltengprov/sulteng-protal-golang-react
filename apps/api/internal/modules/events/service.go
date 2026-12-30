@@ -14,16 +14,31 @@ type Service struct {
 	store    Store
 	staff    StaffAuthenticator
 	taxonomy TaxonomyReader
+	articles ArticleReader
 	now      func() time.Time
 }
 
-func NewService(store Store, staff StaffAuthenticator, taxonomy TaxonomyReader) *Service {
-	return &Service{
+type ServiceOption func(*Service)
+
+func WithArticleReader(reader ArticleReader) ServiceOption {
+	return func(s *Service) {
+		s.articles = reader
+	}
+}
+
+func NewService(store Store, staff StaffAuthenticator, taxonomy TaxonomyReader, opts ...ServiceOption) *Service {
+	s := &Service{
 		store:    store,
 		staff:    staff,
 		taxonomy: taxonomy,
 		now:      func() time.Time { return time.Now().UTC() },
 	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(s)
+		}
+	}
+	return s
 }
 
 func (s *Service) Authenticate(ctx context.Context, staffID string, sessionVersion int) (StaffIdentity, error) {

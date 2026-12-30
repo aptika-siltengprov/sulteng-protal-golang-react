@@ -110,6 +110,7 @@ func run(ctx context.Context) error {
 		eventsRepo,
 		eventsStaffAuthAdapter{repo: staffRepo},
 		eventsTaxonomyAdapter{repo: taxonomyRepo},
+		events.WithArticleReader(eventsArticleAdapter{repo: articlesRepo}),
 	)
 	articlesSvc := articles.NewService(
 		articlesRepo,

@@ -75,27 +75,60 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (Event, error) 
 		return Event{}, err
 	}
 
+	var registeredCount int32
+	if input.RegisteredCount != nil {
+		registeredCount = *input.RegisteredCount
+	}
+	if err := validateSeatCounts(input.Capacity, registeredCount); err != nil {
+		return Event{}, err
+	}
+	rundown, err := normalizeAndValidateRundown(input.Rundown)
+	if err != nil {
+		return Event{}, err
+	}
+	speakers, err := normalizeAndValidateSpeakers(input.Speakers)
+	if err != nil {
+		return Event{}, err
+	}
+	requirements := normalizeStringList(input.Requirements)
+	benefits := normalizeStringList(input.Benefits)
+
 	ev := Event{
-		Title:           title,
-		Slug:            slug,
-		Summary:         trimOptionalString(input.Summary),
-		Description:     description,
-		StartsAt:        startsAt,
-		EndsAt:          endsAt,
-		IsAllDay:        input.IsAllDay,
-		Timezone:        timezone,
-		AttendanceMode:  attendanceMode,
-		VenueName:       trimOptionalString(input.VenueName),
-		VenueAddress:    trimOptionalString(input.VenueAddress),
-		OnlineUrl:       trimOptionalString(input.OnlineUrl),
-		Organizer:       trimOptionalString(input.Organizer),
-		CoverImageUrl:   trimOptionalString(input.CoverImageUrl),
-		ContactInfo:     trimOptionalString(input.ContactInfo),
-		RegistrationUrl: trimOptionalString(input.RegistrationUrl),
-		CategoryID:      trimOptionalString(input.CategoryID),
-		Status:          status,
-		CreatedBy:       trimOptionalString(&input.ActorID),
-		UpdatedBy:       trimOptionalString(&input.ActorID),
+		Title:            title,
+		Slug:             slug,
+		Summary:          trimOptionalString(input.Summary),
+		Description:      description,
+		StartsAt:         startsAt,
+		EndsAt:           endsAt,
+		IsAllDay:         input.IsAllDay,
+		Timezone:         timezone,
+		AttendanceMode:   attendanceMode,
+		VenueName:        trimOptionalString(input.VenueName),
+		VenueAddress:     trimOptionalString(input.VenueAddress),
+		OnlineUrl:        trimOptionalString(input.OnlineUrl),
+		Organizer:        trimOptionalString(input.Organizer),
+		CoverImageUrl:    trimOptionalString(input.CoverImageUrl),
+		ContactInfo:      trimOptionalString(input.ContactInfo),
+		RegistrationUrl:  trimOptionalString(input.RegistrationUrl),
+		Featured:         input.Featured,
+		FeeLabel:         trimOptionalString(input.FeeLabel),
+		Regency:          trimOptionalString(input.Regency),
+		ImageAlt:         trimOptionalString(input.ImageAlt),
+		Capacity:         input.Capacity,
+		RegisteredCount:  registeredCount,
+		Rundown:          rundown,
+		Speakers:         speakers,
+		Requirements:     requirements,
+		Benefits:         benefits,
+		RelatedArticleID: trimOptionalString(input.RelatedArticleID),
+		CategoryID:       trimOptionalString(input.CategoryID),
+		Status:           status,
+		CreatedBy:        trimOptionalString(&input.ActorID),
+		UpdatedBy:        trimOptionalString(&input.ActorID),
+	}
+
+	if err := s.validateRelatedArticle(ctx, ev.RelatedArticleID); err != nil {
+		return Event{}, err
 	}
 
 	if err := validateURLs(ev); err != nil {
@@ -126,7 +159,7 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (Event, error) 
 	if err != nil {
 		return Event{}, err
 	}
-	return s.hydrateOne(ctx, created)
+	return s.hydrateOne(ctx, created, false)
 }
 
 func (s *Service) Update(ctx context.Context, input UpdateInput) (Event, error) {
@@ -255,6 +288,76 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) (Event, error) 
 		ev.RegistrationUrl = v
 		patch.RegistrationUrl = OptionalString{Set: true, Value: v}
 	}
+	if input.Featured != nil {
+		ev.Featured = *input.Featured
+		patch.Featured = input.Featured
+	}
+	if input.FeeLabel.Set {
+		v := trimOptionalString(input.FeeLabel.Value)
+		ev.FeeLabel = v
+		patch.FeeLabel = OptionalString{Set: true, Value: v}
+	}
+	if input.Regency.Set {
+		v := trimOptionalString(input.Regency.Value)
+		ev.Regency = v
+		patch.Regency = OptionalString{Set: true, Value: v}
+	}
+	if input.ImageAlt.Set {
+		v := trimOptionalString(input.ImageAlt.Value)
+		ev.ImageAlt = v
+		patch.ImageAlt = OptionalString{Set: true, Value: v}
+	}
+	if input.Capacity.Set {
+		ev.Capacity = input.Capacity.Value
+		patch.Capacity = input.Capacity
+	}
+	if input.RegisteredCount != nil {
+		ev.RegisteredCount = *input.RegisteredCount
+		patch.RegisteredCount = input.RegisteredCount
+	}
+	if input.Capacity.Set || input.RegisteredCount != nil {
+		if err := validateSeatCounts(ev.Capacity, ev.RegisteredCount); err != nil {
+			return Event{}, err
+		}
+	}
+	if input.RundownSet {
+		rundown, err := normalizeAndValidateRundown(input.Rundown)
+		if err != nil {
+			return Event{}, err
+		}
+		ev.Rundown = rundown
+		patch.RundownSet = true
+		patch.Rundown = rundown
+	}
+	if input.SpeakersSet {
+		speakers, err := normalizeAndValidateSpeakers(input.Speakers)
+		if err != nil {
+			return Event{}, err
+		}
+		ev.Speakers = speakers
+		patch.SpeakersSet = true
+		patch.Speakers = speakers
+	}
+	if input.RequirementsSet {
+		reqs := normalizeStringList(input.Requirements)
+		ev.Requirements = reqs
+		patch.RequirementsSet = true
+		patch.Requirements = reqs
+	}
+	if input.BenefitsSet {
+		bens := normalizeStringList(input.Benefits)
+		ev.Benefits = bens
+		patch.BenefitsSet = true
+		patch.Benefits = bens
+	}
+	if input.RelatedArticleID.Set {
+		v := trimOptionalString(input.RelatedArticleID.Value)
+		if err := s.validateRelatedArticle(ctx, v); err != nil {
+			return Event{}, err
+		}
+		ev.RelatedArticleID = v
+		patch.RelatedArticleID = OptionalString{Set: true, Value: v}
+	}
 	if input.CategoryID.Set {
 		v := trimOptionalString(input.CategoryID.Value)
 		ev.CategoryID = v
@@ -327,7 +430,18 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) (Event, error) 
 	if err != nil {
 		return Event{}, err
 	}
-	return s.hydrateOne(ctx, updated)
+	return s.hydrateOne(ctx, updated, false)
+}
+
+func (s *Service) AdjustRegisteredCount(ctx context.Context, id string, delta int32, actorID string) (Event, error) {
+	ev, err := s.store.AdjustRegisteredCount(ctx, id, delta, actorID)
+	if err != nil {
+		if errors.Is(err, ErrRegisteredCountBounds) {
+			return Event{}, ValidationError{Detail: "registeredCount must remain between 0 and capacity."}
+		}
+		return Event{}, err
+	}
+	return s.hydrateOne(ctx, ev, false)
 }
 
 func (s *Service) Archive(ctx context.Context, id string, actorID string) (Event, error) {
@@ -335,7 +449,7 @@ func (s *Service) Archive(ctx context.Context, id string, actorID string) (Event
 	if err != nil {
 		return Event{}, err
 	}
-	return s.hydrateOne(ctx, ev)
+	return s.hydrateOne(ctx, ev, false)
 }
 
 func (s *Service) Restore(ctx context.Context, id string, actorID string) (Event, error) {
@@ -343,5 +457,18 @@ func (s *Service) Restore(ctx context.Context, id string, actorID string) (Event
 	if err != nil {
 		return Event{}, err
 	}
-	return s.hydrateOne(ctx, ev)
+	return s.hydrateOne(ctx, ev, false)
+}
+
+func (s *Service) validateRelatedArticle(ctx context.Context, articleID *string) error {
+	if articleID == nil || s.articles == nil {
+		return nil
+	}
+	if _, err := s.articles.GetByID(ctx, *articleID); err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return ValidationError{Detail: "Selected related article does not exist."}
+		}
+		return err
+	}
+	return nil
 }

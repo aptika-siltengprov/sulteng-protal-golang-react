@@ -43,8 +43,32 @@ func (h *Handler) CreateEvent(ctx context.Context, request openapi.CreateEventRe
 		CoverImageUrl:      body.CoverImageUrl,
 		ContactInfo:        body.ContactInfo,
 		RegistrationUrl:    body.RegistrationUrl,
+		FeeLabel:           body.FeeLabel,
+		Regency:            body.Regency,
+		ImageAlt:           body.ImageAlt,
+		Capacity:           body.Capacity,
+		RegisteredCount:    body.RegisteredCount,
 		CancellationReason: body.CancellationReason,
 		ActorID:            identity.ID,
+	}
+	if body.Featured != nil {
+		input.Featured = *body.Featured
+	}
+	if body.Rundown != nil {
+		input.Rundown = fromRundownDTOs(*body.Rundown)
+	}
+	if body.Speakers != nil {
+		input.Speakers = fromSpeakerDTOs(*body.Speakers)
+	}
+	if body.Requirements != nil {
+		input.Requirements = *body.Requirements
+	}
+	if body.Benefits != nil {
+		input.Benefits = *body.Benefits
+	}
+	if body.RelatedArticleId != nil {
+		s := body.RelatedArticleId.String()
+		input.RelatedArticleID = &s
 	}
 	if body.IsAllDay != nil {
 		input.IsAllDay = *body.IsAllDay
@@ -123,9 +147,32 @@ func (h *Handler) UpdateEvent(ctx context.Context, request openapi.UpdateEventRe
 		CoverImageUrl:      toOptionalString(body.CoverImageUrl),
 		ContactInfo:        toOptionalString(body.ContactInfo),
 		RegistrationUrl:    toOptionalString(body.RegistrationUrl),
+		Featured:           body.Featured,
+		FeeLabel:           toOptionalString(body.FeeLabel),
+		Regency:            toOptionalString(body.Regency),
+		ImageAlt:           toOptionalString(body.ImageAlt),
+		Capacity:           toOptionalInt32(body.Capacity),
+		RegisteredCount:    body.RegisteredCount,
+		RelatedArticleID:   toOptionalString(body.RelatedArticleId),
 		CategoryID:         toOptionalString(body.CategoryId),
 		CancellationReason: toOptionalString(body.CancellationReason),
 		ActorID:            identity.ID,
+	}
+	if body.Rundown != nil {
+		input.RundownSet = true
+		input.Rundown = fromRundownDTOs(*body.Rundown)
+	}
+	if body.Speakers != nil {
+		input.SpeakersSet = true
+		input.Speakers = fromSpeakerDTOs(*body.Speakers)
+	}
+	if body.Requirements != nil {
+		input.RequirementsSet = true
+		input.Requirements = *body.Requirements
+	}
+	if body.Benefits != nil {
+		input.BenefitsSet = true
+		input.Benefits = *body.Benefits
 	}
 
 	if body.StartsAt.Set {
@@ -243,4 +290,44 @@ func (h *Handler) RestoreEvent(ctx context.Context, request openapi.RestoreEvent
 		}
 	}
 	return openapi.RestoreEvent200JSONResponse(dto), nil
+}
+
+func (h *Handler) AdjustEventRegisteredCount(ctx context.Context, request openapi.AdjustEventRegisteredCountRequestObject) (openapi.AdjustEventRegisteredCountResponseObject, error) {
+	identity, prob, err := h.requireEditor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if prob != nil {
+		if prob.Status == 403 {
+			return openapi.AdjustEventRegisteredCount403ApplicationProblemPlusJSONResponse(*prob), nil
+		}
+		return openapi.AdjustEventRegisteredCount401ApplicationProblemPlusJSONResponse(*prob), nil
+	}
+	idStr := request.Id.String()
+	instance := "/api/v1/events/" + idStr + "/registered-count"
+	if request.Body == nil {
+		return openapi.AdjustEventRegisteredCount422ApplicationProblemPlusJSONResponse(
+			httpserver.ValidationProblem("Request body is required.", instance),
+		), nil
+	}
+
+	ev, err := h.service.AdjustRegisteredCount(ctx, idStr, request.Body.Delta, identity.ID)
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return openapi.AdjustEventRegisteredCount404ApplicationProblemPlusJSONResponse(notFoundProblem(instance)), nil
+		}
+		var valErr ValidationError
+		if errors.As(err, &valErr) {
+			return openapi.AdjustEventRegisteredCount422ApplicationProblemPlusJSONResponse(
+				httpserver.ValidationProblem(valErr.Detail, instance),
+			), nil
+		}
+		return nil, err
+	}
+
+	dto, err := toEventDTO(ev)
+	if err != nil {
+		return nil, err
+	}
+	return openapi.AdjustEventRegisteredCount200JSONResponse(dto), nil
 }

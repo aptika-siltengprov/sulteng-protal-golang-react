@@ -10,7 +10,8 @@ Managing Categories and Tags (Taxonomy) or Staff Member Roles (Staff).
 
 ## What it can do
 
-- Schedule Events and edit attendance details.
+- Schedule Events and edit attendance details, metadata (`featured`, `feeLabel`, `regency`, `imageAlt`), seat counts, structured schedules (`rundown`, `speakers`, `requirements`, `benefits`), and optional linked Articles.
+- Atomically adjust Event `registeredCount` via `POST /events/{id}/registered-count`.
 - Publish, cancel, archive and restore Events.
 - List public Events by timeframe, Category or Tag.
 
@@ -28,8 +29,14 @@ Managing Categories and Tags (Taxonomy) or Staff Member Roles (Staff).
 - Keep existing archived Categories and Tags, but reject new assignments to them.\
   Why: Past classifications remain intact when an Event is edited.\
   Test: `TestEventsTaxonomyRulesAndUsageCounts`
+- Seat counts enforce `capacity >= 0`, `registeredCount >= 0`, and `registeredCount <= capacity` when `capacity` is set; delta adjustments run atomically in SQL.\
+  Why: Prevents overselling or negative counts under concurrent updates.\
+  Test: `TestEventsExtendedFieldsAndSeatBounds`, `TestEventsAdjustRegisteredCount`, `TestValidateSeatCounts`
+- Public endpoints populate `relatedArticle` only when the linked Article is published and non-archived; otherwise `null`.\
+  Why: Draft or archived Articles must not leak through public Event responses.\
+  Test: `TestPublicEventsRelatedArticleVisibility`
 
 ## Connections
 
-- Uses Staff for identity and Roles and Taxonomy for Categories and Tags.
+- Uses Staff for identity and Roles, Taxonomy for Categories and Tags, and Articles for optional `relatedArticle` visibility hydration.
 - Provides Taxonomy with usage counts, including archived Events.

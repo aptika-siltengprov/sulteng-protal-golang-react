@@ -42,6 +42,60 @@ func toOptionalString(n jsonfield.NullableString) OptionalString {
 	return OptionalString{Set: n.Set, Value: n.Pointer()}
 }
 
+func toOptionalInt32(n jsonfield.NullableInt) OptionalInt32 {
+	return OptionalInt32{Set: n.Set, Value: n.Pointer()}
+}
+
+func fromRundownDTOs(items []openapi.EventRundownItem) []RundownItem {
+	out := make([]RundownItem, 0, len(items))
+	for _, item := range items {
+		out = append(out, RundownItem{
+			Time:    item.Time,
+			Title:   item.Title,
+			Speaker: item.Speaker,
+			Note:    item.Note,
+		})
+	}
+	return out
+}
+
+func toRundownDTOs(items []RundownItem) []openapi.EventRundownItem {
+	out := make([]openapi.EventRundownItem, 0, len(items))
+	for _, item := range items {
+		out = append(out, openapi.EventRundownItem{
+			Time:    item.Time,
+			Title:   item.Title,
+			Speaker: item.Speaker,
+			Note:    item.Note,
+		})
+	}
+	return out
+}
+
+func fromSpeakerDTOs(items []openapi.EventSpeaker) []Speaker {
+	out := make([]Speaker, 0, len(items))
+	for _, item := range items {
+		out = append(out, Speaker{
+			Name:        item.Name,
+			Role:        item.Role,
+			Institution: item.Institution,
+		})
+	}
+	return out
+}
+
+func toSpeakerDTOs(items []Speaker) []openapi.EventSpeaker {
+	out := make([]openapi.EventSpeaker, 0, len(items))
+	for _, item := range items {
+		out = append(out, openapi.EventSpeaker{
+			Name:        item.Name,
+			Role:        item.Role,
+			Institution: item.Institution,
+		})
+	}
+	return out
+}
+
 func parseOptionalTime(n jsonfield.NullableString) (OptionalTime, error) {
 	if !n.Set {
 		return OptionalTime{}, nil
@@ -80,6 +134,10 @@ func toEventDTO(ev Event) (openapi.Event, error) {
 	if err != nil {
 		return openapi.Event{}, err
 	}
+	relatedArticleID, err := httpserver.ParseOptionalUUID(ev.RelatedArticleID, "relatedArticle uuid")
+	if err != nil {
+		return openapi.Event{}, err
+	}
 	createdBy, err := httpserver.ParseOptionalUUID(ev.CreatedBy, "createdBy uuid")
 	if err != nil {
 		return openapi.Event{}, err
@@ -111,6 +169,17 @@ func toEventDTO(ev Event) (openapi.Event, error) {
 		CoverImageUrl:      ev.CoverImageUrl,
 		ContactInfo:        ev.ContactInfo,
 		RegistrationUrl:    ev.RegistrationUrl,
+		Featured:           ev.Featured,
+		FeeLabel:           ev.FeeLabel,
+		Regency:            ev.Regency,
+		ImageAlt:           ev.ImageAlt,
+		Capacity:           ev.Capacity,
+		RegisteredCount:    ev.RegisteredCount,
+		Rundown:            toRundownDTOs(ev.Rundown),
+		Speakers:           toSpeakerDTOs(ev.Speakers),
+		Requirements:       ev.Requirements,
+		Benefits:           ev.Benefits,
+		RelatedArticleId:   relatedArticleID,
 		CategoryId:         categoryID,
 		Tags:               tags,
 		Status:             openapi.EventStatus(ev.Status),
@@ -122,6 +191,23 @@ func toEventDTO(ev Event) (openapi.Event, error) {
 		UpdatedBy:          updatedBy,
 		CreatedAt:          ev.CreatedAt,
 		UpdatedAt:          ev.UpdatedAt,
+	}
+	if dto.Requirements == nil {
+		dto.Requirements = []string{}
+	}
+	if dto.Benefits == nil {
+		dto.Benefits = []string{}
+	}
+	if ev.RelatedArticle != nil {
+		artUUID, parseErr := httpserver.ParseUUID(ev.RelatedArticle.ID, "relatedArticle uuid")
+		if parseErr != nil {
+			return openapi.Event{}, parseErr
+		}
+		dto.RelatedArticle = &openapi.EventRelatedArticleRef{
+			Id:    artUUID,
+			Slug:  ev.RelatedArticle.Slug,
+			Title: ev.RelatedArticle.Title,
+		}
 	}
 	if ev.Category != nil {
 		ref, parseErr := toTaxonomyRefDTO(*ev.Category)

@@ -96,6 +96,25 @@ func (r *Repository) GetByID(ctx context.Context, id string) (Article, error) {
 	return items[0], nil
 }
 
+func (r *Repository) ListByIDs(ctx context.Context, ids []string) ([]Article, error) {
+	pgIDs := make([]pgtype.UUID, 0, len(ids))
+	for _, raw := range ids {
+		id, err := platformdb.ParseUUID(raw)
+		if err != nil {
+			continue
+		}
+		pgIDs = append(pgIDs, id)
+	}
+	if len(pgIDs) == 0 {
+		return []Article{}, nil
+	}
+	rows, err := r.q.ListArticlesByIDs(ctx, pgIDs)
+	if err != nil {
+		return nil, fmt.Errorf("list articles by ids: %w", err)
+	}
+	return r.hydrate(ctx, rows)
+}
+
 func (r *Repository) GetPublicBySlug(ctx context.Context, slug string) (Article, error) {
 	row, err := r.q.GetPublicArticleBySlug(ctx, slug)
 	if err != nil {

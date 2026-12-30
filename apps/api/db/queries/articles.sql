@@ -20,6 +20,13 @@ SELECT id, title, slug, excerpt, body, cover_image_url,
 FROM articles
 WHERE id = sqlc.arg(id);
 
+-- name: ListArticlesByIDs :many
+SELECT id, title, slug, excerpt, body, cover_image_url,
+    category_id, status, published_at,
+    archived_at, created_by, updated_by, created_at, updated_at
+FROM articles
+WHERE id = ANY(sqlc.arg(ids)::uuid[]);
+
 -- name: GetPublicArticleBySlug :one
 SELECT id, title, slug, excerpt, body, cover_image_url,
     category_id, status, published_at,

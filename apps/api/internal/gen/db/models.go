@@ -69,6 +69,17 @@ type Event struct {
 	UpdatedBy          pgtype.UUID        `json:"updated_by"`
 	CreatedAt          pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
+	Featured           bool               `json:"featured"`
+	FeeLabel           pgtype.Text        `json:"fee_label"`
+	Regency            pgtype.Text        `json:"regency"`
+	ImageAlt           pgtype.Text        `json:"image_alt"`
+	Capacity           pgtype.Int4        `json:"capacity"`
+	RegisteredCount    int32              `json:"registered_count"`
+	Rundown            []byte             `json:"rundown"`
+	Speakers           []byte             `json:"speakers"`
+	Requirements       []byte             `json:"requirements"`
+	Benefits           []byte             `json:"benefits"`
+	RelatedArticleID   pgtype.UUID        `json:"related_article_id"`
 }
 
 type EventTag struct {

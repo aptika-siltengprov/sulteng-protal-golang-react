@@ -2,6 +2,7 @@ package events
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -103,6 +104,17 @@ func (r *Repository) hydrate(ctx context.Context, rows []db.Event) ([]Event, err
 			CoverImageUrl:      platformdb.FromPgText(row.CoverImageUrl),
 			ContactInfo:        platformdb.FromPgText(row.ContactInfo),
 			RegistrationUrl:    platformdb.FromPgText(row.RegistrationUrl),
+			Featured:           row.Featured,
+			FeeLabel:           platformdb.FromPgText(row.FeeLabel),
+			Regency:            platformdb.FromPgText(row.Regency),
+			ImageAlt:           platformdb.FromPgText(row.ImageAlt),
+			Capacity:           fromPgInt4(row.Capacity),
+			RegisteredCount:    row.RegisteredCount,
+			Rundown:            unmarshalRundown(row.Rundown),
+			Speakers:           unmarshalSpeakers(row.Speakers),
+			Requirements:       unmarshalStringSlice(row.Requirements),
+			Benefits:           unmarshalStringSlice(row.Benefits),
+			RelatedArticleID:   platformdb.FromNullUUID(row.RelatedArticleID),
 			CategoryID:         platformdb.FromNullUUID(row.CategoryID),
 			TagIDs:             tagMap[idStr],
 			Tags:               []TaxonomyRef{},
@@ -133,10 +145,78 @@ func mapPGError(err error) error {
 				return ErrSlugTaken
 			}
 		case "23514":
-			if pgErr.ConstraintName == "events_ends_at_after_starts_at" {
+			switch pgErr.ConstraintName {
+			case "events_ends_at_after_starts_at":
 				return ValidationError{Detail: "endsAt must be greater than or equal to startsAt."}
+			case "events_capacity_check":
+				return ValidationError{Detail: "capacity must be greater than or equal to 0."}
+			case "events_registered_count_bounds":
+				return ValidationError{Detail: "registeredCount must be between 0 and capacity."}
+			}
+		case "23503":
+			if pgErr.ConstraintName == "events_related_article_id_fkey" {
+				return ValidationError{Detail: "Selected related article does not exist."}
 			}
 		}
 	}
 	return err
+}
+
+func toPgInt4(v *int32) pgtype.Int4 {
+	if v == nil {
+		return pgtype.Int4{}
+	}
+	return pgtype.Int4{Int32: *v, Valid: true}
+}
+
+func fromPgInt4(v pgtype.Int4) *int32 {
+	if !v.Valid {
+		return nil
+	}
+	val := v.Int32
+	return &val
+}
+
+func marshalJSONArray(v any) ([]byte, error) {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	if string(b) == "null" {
+		return []byte("[]"), nil
+	}
+	return b, nil
+}
+
+func unmarshalRundown(data []byte) []RundownItem {
+	if len(data) == 0 {
+		return []RundownItem{}
+	}
+	var out []RundownItem
+	if err := json.Unmarshal(data, &out); err != nil || out == nil {
+		return []RundownItem{}
+	}
+	return out
+}
+
+func unmarshalSpeakers(data []byte) []Speaker {
+	if len(data) == 0 {
+		return []Speaker{}
+	}
+	var out []Speaker
+	if err := json.Unmarshal(data, &out); err != nil || out == nil {
+		return []Speaker{}
+	}
+	return out
+}
+
+func unmarshalStringSlice(data []byte) []string {
+	if len(data) == 0 {
+		return []string{}
+	}
+	var out []string
+	if err := json.Unmarshal(data, &out); err != nil || out == nil {
+		return []string{}
+	}
+	return out
 }

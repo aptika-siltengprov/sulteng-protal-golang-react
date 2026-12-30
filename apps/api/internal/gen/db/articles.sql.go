@@ -460,6 +460,49 @@ func (q *Queries) ListArticleTagIDsByArticleIDs(ctx context.Context, articleIds 
 	return items, nil
 }
 
+const listArticlesByIDs = `-- name: ListArticlesByIDs :many
+SELECT id, title, slug, excerpt, body, cover_image_url,
+    category_id, status, published_at,
+    archived_at, created_by, updated_by, created_at, updated_at
+FROM articles
+WHERE id = ANY($1::uuid[])
+`
+
+func (q *Queries) ListArticlesByIDs(ctx context.Context, ids []pgtype.UUID) ([]Article, error) {
+	rows, err := q.db.Query(ctx, listArticlesByIDs, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Article{}
+	for rows.Next() {
+		var i Article
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Slug,
+			&i.Excerpt,
+			&i.Body,
+			&i.CoverImageUrl,
+			&i.CategoryID,
+			&i.Status,
+			&i.PublishedAt,
+			&i.ArchivedAt,
+			&i.CreatedBy,
+			&i.UpdatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPublicArticles = `-- name: ListPublicArticles :many
 SELECT a.id, a.title, a.slug, a.excerpt, a.body, a.cover_image_url,
     a.category_id, a.status, a.published_at,

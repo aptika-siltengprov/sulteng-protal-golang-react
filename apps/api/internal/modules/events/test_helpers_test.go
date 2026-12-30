@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"gov-portal/api/internal/gen/openapi"
+	"gov-portal/api/internal/modules/articles"
 	"gov-portal/api/internal/modules/auth"
 	"gov-portal/api/internal/modules/events"
 	"gov-portal/api/internal/modules/staff"
@@ -260,10 +261,50 @@ type staffHandler struct{ *staff.Handler }
 type taxonomyHandler struct{ *taxonomy.Handler }
 type eventsHandler struct{ *events.Handler }
 
+type eventsArticleAdapter struct {
+	repo *articles.Repository
+}
+
+func (a eventsArticleAdapter) GetByID(ctx context.Context, id string) (events.ArticleInfo, error) {
+	art, err := a.repo.GetByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, articles.ErrNotFound) {
+			return events.ArticleInfo{}, events.ErrNotFound
+		}
+		return events.ArticleInfo{}, err
+	}
+	return events.ArticleInfo{
+		ID:         art.ID,
+		Slug:       art.Slug,
+		Title:      art.Title,
+		Status:     art.Status,
+		ArchivedAt: art.ArchivedAt,
+	}, nil
+}
+
+func (a eventsArticleAdapter) ListByIDs(ctx context.Context, ids []string) ([]events.ArticleInfo, error) {
+	arts, err := a.repo.ListByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]events.ArticleInfo, 0, len(arts))
+	for _, art := range arts {
+		out = append(out, events.ArticleInfo{
+			ID:         art.ID,
+			Slug:       art.Slug,
+			Title:      art.Title,
+			Status:     art.Status,
+			ArchivedAt: art.ArchivedAt,
+		})
+	}
+	return out, nil
+}
+
 type testEnv struct {
-	router      http.Handler
-	eventsRepo  *events.Repository
-	loginAsRole func(email, role string) (*http.Cookie, string)
+	router       http.Handler
+	eventsRepo   *events.Repository
+	articlesRepo *articles.Repository
+	loginAsRole  func(email, role string) (*http.Cookie, string)
 }
 
 func setupEventsTestServer(t *testing.T) testEnv {
@@ -289,7 +330,13 @@ func setupEventsTestServer(t *testing.T) testEnv {
 	authSvc := auth.NewService(authStaffAdapter{repo: staffRepo}, hasher)
 	taxonomyRepo := taxonomy.NewRepository(tx)
 	eventsRepo := events.NewRepository(tx)
-	eventsSvc := events.NewService(eventsRepo, eventsStaffAuthAdapter{repo: staffRepo}, eventsTaxonomyAdapter{repo: taxonomyRepo})
+	articlesRepo := articles.NewRepository(tx)
+	eventsSvc := events.NewService(
+		eventsRepo,
+		eventsStaffAuthAdapter{repo: staffRepo},
+		eventsTaxonomyAdapter{repo: taxonomyRepo},
+		events.WithArticleReader(eventsArticleAdapter{repo: articlesRepo}),
+	)
 	taxonomySvc := taxonomy.NewService(taxonomyRepo, taxonomyStaffAuthAdapter{repo: staffRepo}, eventsRepo)
 
 	srv := struct {
@@ -339,9 +386,10 @@ func setupEventsTestServer(t *testing.T) testEnv {
 	}
 
 	return testEnv{
-		router:      router,
-		eventsRepo:  eventsRepo,
-		loginAsRole: loginAsRole,
+		router:       router,
+		eventsRepo:   eventsRepo,
+		articlesRepo: articlesRepo,
+		loginAsRole:  loginAsRole,
 	}
 }
 

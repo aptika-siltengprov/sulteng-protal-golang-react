@@ -12,7 +12,7 @@ func (s *Service) GetByID(ctx context.Context, id string) (Event, error) {
 	if err != nil {
 		return Event{}, err
 	}
-	return s.hydrateOne(ctx, ev)
+	return s.hydrateOne(ctx, ev, false)
 }
 
 func (s *Service) GetPublicBySlug(ctx context.Context, slug string) (Event, error) {
@@ -24,7 +24,7 @@ func (s *Service) GetPublicBySlug(ctx context.Context, slug string) (Event, erro
 	if err != nil {
 		return Event{}, err
 	}
-	return s.hydrateOne(ctx, ev)
+	return s.hydrateOne(ctx, ev, true)
 }
 
 func (s *Service) ListAdmin(ctx context.Context, filter AdminListFilter) (ListResult, error) {
@@ -40,7 +40,7 @@ func (s *Service) ListAdmin(ctx context.Context, filter AdminListFilter) (ListRe
 	if err != nil {
 		return ListResult{}, err
 	}
-	hydrated, err := s.hydrateMany(ctx, items)
+	hydrated, err := s.hydrateMany(ctx, items, false)
 	if err != nil {
 		return ListResult{}, err
 	}
@@ -90,7 +90,7 @@ func (s *Service) ListPublic(ctx context.Context, filter PublicListFilter) (List
 	if err != nil {
 		return ListResult{}, err
 	}
-	hydrated, err := s.hydrateMany(ctx, items)
+	hydrated, err := s.hydrateMany(ctx, items, true)
 	if err != nil {
 		return ListResult{}, err
 	}
@@ -103,28 +103,33 @@ func (s *Service) ListPublic(ctx context.Context, filter PublicListFilter) (List
 	}, nil
 }
 
-func (s *Service) hydrateOne(ctx context.Context, ev Event) (Event, error) {
-	items, err := s.hydrateMany(ctx, []Event{ev})
+func (s *Service) hydrateOne(ctx context.Context, ev Event, publicOnly bool) (Event, error) {
+	items, err := s.hydrateMany(ctx, []Event{ev}, publicOnly)
 	if err != nil {
 		return Event{}, err
 	}
 	return items[0], nil
 }
 
-func (s *Service) hydrateMany(ctx context.Context, items []Event) ([]Event, error) {
+func (s *Service) hydrateMany(ctx context.Context, items []Event, publicOnly bool) ([]Event, error) {
 	if len(items) == 0 {
 		return items, nil
 	}
 	catIDs := make([]string, 0)
 	tagIDs := make([]string, 0)
+	articleIDs := make([]string, 0)
 	for _, ev := range items {
 		if ev.CategoryID != nil {
 			catIDs = append(catIDs, *ev.CategoryID)
+		}
+		if ev.RelatedArticleID != nil {
+			articleIDs = append(articleIDs, *ev.RelatedArticleID)
 		}
 		tagIDs = append(tagIDs, ev.TagIDs...)
 	}
 	catIDs = dedupeStrings(catIDs)
 	tagIDs = dedupeStrings(tagIDs)
+	articleIDs = dedupeStrings(articleIDs)
 
 	catMap := make(map[string]TaxonomyRef, len(catIDs))
 	if len(catIDs) > 0 {
@@ -148,6 +153,17 @@ func (s *Service) hydrateMany(ctx context.Context, items []Event) ([]Event, erro
 		}
 	}
 
+	articleMap := make(map[string]ArticleInfo, len(articleIDs))
+	if s.articles != nil && len(articleIDs) > 0 {
+		arts, err := s.articles.ListByIDs(ctx, articleIDs)
+		if err != nil {
+			return nil, err
+		}
+		for _, a := range arts {
+			articleMap[a.ID] = a
+		}
+	}
+
 	out := make([]Event, len(items))
 	for i, ev := range items {
 		if ev.CategoryID != nil {
@@ -155,6 +171,27 @@ func (s *Service) hydrateMany(ctx context.Context, items []Event) ([]Event, erro
 				refCopy := ref
 				ev.Category = &refCopy
 			}
+		}
+		if ev.RelatedArticleID != nil {
+			if art, ok := articleMap[*ev.RelatedArticleID]; ok && (!publicOnly || art.IsPublic()) {
+				ev.RelatedArticle = &ArticleRef{
+					ID:    art.ID,
+					Slug:  art.Slug,
+					Title: art.Title,
+				}
+			}
+		}
+		if ev.Rundown == nil {
+			ev.Rundown = []RundownItem{}
+		}
+		if ev.Speakers == nil {
+			ev.Speakers = []Speaker{}
+		}
+		if ev.Requirements == nil {
+			ev.Requirements = []string{}
+		}
+		if ev.Benefits == nil {
+			ev.Benefits = []string{}
 		}
 		ev.Tags = make([]TaxonomyRef, 0, len(ev.TagIDs))
 		for _, tid := range ev.TagIDs {

@@ -20,6 +20,26 @@ func (r *Repository) Create(ctx context.Context, event Event, tagIDs []string) (
 	if err != nil {
 		return Event{}, fmt.Errorf("parse category id: %w", err)
 	}
+	relatedArticleID, err := platformdb.ToNullUUID(event.RelatedArticleID)
+	if err != nil {
+		return Event{}, fmt.Errorf("parse related article id: %w", err)
+	}
+	rundownJSON, err := marshalJSONArray(event.Rundown)
+	if err != nil {
+		return Event{}, fmt.Errorf("marshal rundown: %w", err)
+	}
+	speakersJSON, err := marshalJSONArray(event.Speakers)
+	if err != nil {
+		return Event{}, fmt.Errorf("marshal speakers: %w", err)
+	}
+	requirementsJSON, err := marshalJSONArray(event.Requirements)
+	if err != nil {
+		return Event{}, fmt.Errorf("marshal requirements: %w", err)
+	}
+	benefitsJSON, err := marshalJSONArray(event.Benefits)
+	if err != nil {
+		return Event{}, fmt.Errorf("marshal benefits: %w", err)
+	}
 	createdBy, err := platformdb.ToNullUUID(event.CreatedBy)
 	if err != nil {
 		return Event{}, fmt.Errorf("parse created_by id: %w", err)
@@ -49,6 +69,17 @@ func (r *Repository) Create(ctx context.Context, event Event, tagIDs []string) (
 			CoverImageUrl:      platformdb.ToPgText(event.CoverImageUrl),
 			ContactInfo:        platformdb.ToPgText(event.ContactInfo),
 			RegistrationUrl:    platformdb.ToPgText(event.RegistrationUrl),
+			Featured:           event.Featured,
+			FeeLabel:           platformdb.ToPgText(event.FeeLabel),
+			Regency:            platformdb.ToPgText(event.Regency),
+			ImageAlt:           platformdb.ToPgText(event.ImageAlt),
+			Capacity:           toPgInt4(event.Capacity),
+			RegisteredCount:    event.RegisteredCount,
+			Rundown:            rundownJSON,
+			Speakers:           speakersJSON,
+			Requirements:       requirementsJSON,
+			Benefits:           benefitsJSON,
+			RelatedArticleID:   relatedArticleID,
 			CategoryID:         catID,
 			Status:             event.Status,
 			PublishedAt:        platformdb.ToNullTimestamptz(event.PublishedAt),
@@ -80,6 +111,10 @@ func (r *Repository) Update(ctx context.Context, patch UpdatePatch, replaceTags 
 	catID, err := platformdb.ToNullUUID(patch.CategoryID.Value)
 	if err != nil {
 		return Event{}, fmt.Errorf("parse category id: %w", err)
+	}
+	relatedArticleID, err := platformdb.ToNullUUID(patch.RelatedArticleID.Value)
+	if err != nil {
+		return Event{}, fmt.Errorf("parse related article id: %w", err)
 	}
 	updatedBy, err := platformdb.ToNullUUID(patch.UpdatedBy)
 	if err != nil {
@@ -113,6 +148,22 @@ func (r *Repository) Update(ctx context.Context, patch UpdatePatch, replaceTags 
 		ContactInfo:           platformdb.ToPgText(patch.ContactInfo.Value),
 		SetRegistrationUrl:    patch.RegistrationUrl.Set,
 		RegistrationUrl:       platformdb.ToPgText(patch.RegistrationUrl.Value),
+		SetFeatured:           patch.Featured != nil,
+		SetFeeLabel:           patch.FeeLabel.Set,
+		FeeLabel:              platformdb.ToPgText(patch.FeeLabel.Value),
+		SetRegency:            patch.Regency.Set,
+		Regency:               platformdb.ToPgText(patch.Regency.Value),
+		SetImageAlt:           patch.ImageAlt.Set,
+		ImageAlt:              platformdb.ToPgText(patch.ImageAlt.Value),
+		SetCapacity:           patch.Capacity.Set,
+		Capacity:              toPgInt4(patch.Capacity.Value),
+		SetRegisteredCount:    patch.RegisteredCount != nil,
+		SetRundown:            patch.RundownSet,
+		SetSpeakers:           patch.SpeakersSet,
+		SetRequirements:       patch.RequirementsSet,
+		SetBenefits:           patch.BenefitsSet,
+		SetRelatedArticleID:   patch.RelatedArticleID.Set,
+		RelatedArticleID:      relatedArticleID,
 		SetCategoryID:         patch.CategoryID.Set,
 		CategoryID:            catID,
 		SetStatus:             patch.Status != nil,
@@ -142,6 +193,40 @@ func (r *Repository) Update(ctx context.Context, patch UpdatePatch, replaceTags 
 	if params.SetAttendanceMode {
 		params.AttendanceMode = *patch.AttendanceMode
 	}
+	if params.SetFeatured {
+		params.Featured = *patch.Featured
+	}
+	if params.SetRegisteredCount {
+		params.RegisteredCount = *patch.RegisteredCount
+	}
+	if params.SetRundown {
+		b, marshalErr := marshalJSONArray(patch.Rundown)
+		if marshalErr != nil {
+			return Event{}, fmt.Errorf("marshal rundown: %w", marshalErr)
+		}
+		params.Rundown = b
+	}
+	if params.SetSpeakers {
+		b, marshalErr := marshalJSONArray(patch.Speakers)
+		if marshalErr != nil {
+			return Event{}, fmt.Errorf("marshal speakers: %w", marshalErr)
+		}
+		params.Speakers = b
+	}
+	if params.SetRequirements {
+		b, marshalErr := marshalJSONArray(patch.Requirements)
+		if marshalErr != nil {
+			return Event{}, fmt.Errorf("marshal requirements: %w", marshalErr)
+		}
+		params.Requirements = b
+	}
+	if params.SetBenefits {
+		b, marshalErr := marshalJSONArray(patch.Benefits)
+		if marshalErr != nil {
+			return Event{}, fmt.Errorf("marshal benefits: %w", marshalErr)
+		}
+		params.Benefits = b
+	}
 	if params.SetStatus {
 		params.Status = *patch.Status
 	}
@@ -167,6 +252,39 @@ func (r *Repository) Update(ctx context.Context, patch UpdatePatch, replaceTags 
 		return Event{}, err
 	}
 	items, err := r.hydrate(ctx, []db.Event{updated})
+	if err != nil {
+		return Event{}, err
+	}
+	return items[0], nil
+}
+
+func (r *Repository) AdjustRegisteredCount(ctx context.Context, id string, delta int32, actorID string) (Event, error) {
+	pgID, err := platformdb.ParseUUID(id)
+	if err != nil {
+		return Event{}, ErrNotFound
+	}
+	actor, err := platformdb.ToNullUUID(&actorID)
+	if err != nil {
+		return Event{}, fmt.Errorf("parse actor id: %w", err)
+	}
+	row, err := r.q.AdjustEventRegisteredCount(ctx, db.AdjustEventRegisteredCountParams{
+		ID:        pgID,
+		Delta:     delta,
+		UpdatedBy: actor,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			if _, lookupErr := r.q.GetEventByID(ctx, pgID); lookupErr != nil {
+				if errors.Is(lookupErr, pgx.ErrNoRows) {
+					return Event{}, ErrNotFound
+				}
+				return Event{}, fmt.Errorf("lookup event after registered count adjustment: %w", lookupErr)
+			}
+			return Event{}, ErrRegisteredCountBounds
+		}
+		return Event{}, mapPGError(err)
+	}
+	items, err := r.hydrate(ctx, []db.Event{row})
 	if err != nil {
 		return Event{}, err
 	}

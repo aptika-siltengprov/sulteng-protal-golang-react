@@ -27,7 +27,7 @@ OAPI_CODEGEN_VERSION  ?= v2.4.1
 AIR_VERSION           ?= v1.61.7
 GOLANGCI_LINT_VERSION ?= v2.1.6
 
-.PHONY: help tools gen gen-api gen-db gen-web db-up db-down db-refresh db-fresh migrate-up migrate-down migrate-status seed seed-taxonomy dev-api dev-web test test-api test-web lint lint-api lint-web build
+.PHONY: help tools gen gen-api gen-db gen-web db-up db-down db-refresh db-fresh migrate-up migrate-down migrate-status seed seed-taxonomy seed-events dev-api dev-web test test-api test-web lint lint-api lint-web build
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(firstword $(MAKEFILE_LIST)) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -88,6 +88,9 @@ seed: ## Seed one Staff Member per role (uses SEED_STAFF_PASSWORD)
 
 seed-taxonomy: ## Seed default Categories and Tags
 	cd $(API_DIR) && DATABASE_URL="$(DATABASE_URL)" go run ./cmd/seed-taxonomy
+
+seed-events: ## Seed public portal Events and their Categories and Tags
+	cd $(API_DIR) && DATABASE_URL="$(DATABASE_URL)" go run ./cmd/seed-events
 
 dev-api: ## Run backend API with Air hot reload
 	cd $(API_DIR) && $(AIR) -c .air.toml

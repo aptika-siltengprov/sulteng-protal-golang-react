@@ -162,6 +162,11 @@ const (
 	TagStatusFilterArchived TagStatusFilter = "archived"
 )
 
+// AdjustEventRegisteredCountRequest defines model for AdjustEventRegisteredCountRequest.
+type AdjustEventRegisteredCountRequest struct {
+	Delta int32 `json:"delta"`
+}
+
 // AdminPortalNavigation defines model for AdminPortalNavigation.
 type AdminPortalNavigation struct {
 	Cta       NavCta                 `json:"cta"`
@@ -272,27 +277,38 @@ type CreateCategoryRequest struct {
 // CreateEventRequest defines model for CreateEventRequest.
 type CreateEventRequest struct {
 	AttendanceMode     *EventAttendanceMode `json:"attendanceMode,omitempty"`
+	Benefits           *[]string            `json:"benefits,omitempty"`
 	CancellationReason *string              `json:"cancellationReason"`
+	Capacity           *int32               `json:"capacity"`
 	CategoryId         *openapi_types.UUID  `json:"categoryId"`
 	ContactInfo        *string              `json:"contactInfo"`
 	CoverImageUrl      *string              `json:"coverImageUrl"`
 
 	// Description Rich text HTML content (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null.
-	Description     *string               `json:"description"`
-	EndsAt          *time.Time            `json:"endsAt"`
-	IsAllDay        *bool                 `json:"isAllDay,omitempty"`
-	OnlineUrl       *string               `json:"onlineUrl"`
-	Organizer       *string               `json:"organizer"`
-	RegistrationUrl *string               `json:"registrationUrl"`
-	Slug            *string               `json:"slug"`
-	StartsAt        time.Time             `json:"startsAt"`
-	Status          *EventStatus          `json:"status,omitempty"`
-	Summary         *string               `json:"summary"`
-	TagIds          *[]openapi_types.UUID `json:"tagIds,omitempty"`
-	Timezone        *string               `json:"timezone,omitempty"`
-	Title           string                `json:"title"`
-	VenueAddress    *string               `json:"venueAddress"`
-	VenueName       *string               `json:"venueName"`
+	Description      *string               `json:"description"`
+	EndsAt           *time.Time            `json:"endsAt"`
+	Featured         *bool                 `json:"featured,omitempty"`
+	FeeLabel         *string               `json:"feeLabel"`
+	ImageAlt         *string               `json:"imageAlt"`
+	IsAllDay         *bool                 `json:"isAllDay,omitempty"`
+	OnlineUrl        *string               `json:"onlineUrl"`
+	Organizer        *string               `json:"organizer"`
+	Regency          *string               `json:"regency"`
+	RegisteredCount  *int32                `json:"registeredCount,omitempty"`
+	RegistrationUrl  *string               `json:"registrationUrl"`
+	RelatedArticleId *openapi_types.UUID   `json:"relatedArticleId"`
+	Requirements     *[]string             `json:"requirements,omitempty"`
+	Rundown          *[]EventRundownItem   `json:"rundown,omitempty"`
+	Slug             *string               `json:"slug"`
+	Speakers         *[]EventSpeaker       `json:"speakers,omitempty"`
+	StartsAt         time.Time             `json:"startsAt"`
+	Status           *EventStatus          `json:"status,omitempty"`
+	Summary          *string               `json:"summary"`
+	TagIds           *[]openapi_types.UUID `json:"tagIds,omitempty"`
+	Timezone         *string               `json:"timezone,omitempty"`
+	Title            string                `json:"title"`
+	VenueAddress     *string               `json:"venueAddress"`
+	VenueName        *string               `json:"venueName"`
 }
 
 // CreateStaffMemberRequest defines model for CreateStaffMemberRequest.
@@ -327,8 +343,10 @@ type EmergencyHotline struct {
 type Event struct {
 	ArchivedAt         *time.Time          `json:"archivedAt"`
 	AttendanceMode     EventAttendanceMode `json:"attendanceMode"`
+	Benefits           []string            `json:"benefits"`
 	CancellationReason *string             `json:"cancellationReason"`
 	CancelledAt        *time.Time          `json:"cancelledAt"`
+	Capacity           *int32              `json:"capacity"`
 	Category           *EventTaxonomyRef   `json:"category,omitempty"`
 	CategoryId         *openapi_types.UUID `json:"categoryId"`
 	ContactInfo        *string             `json:"contactInfo"`
@@ -337,25 +355,35 @@ type Event struct {
 	CreatedBy          *openapi_types.UUID `json:"createdBy"`
 
 	// Description Server-sanitized HTML content (strict allowlist). Empty markup is normalized to null.
-	Description     *string             `json:"description"`
-	EndsAt          *time.Time          `json:"endsAt"`
-	Id              openapi_types.UUID  `json:"id"`
-	IsAllDay        bool                `json:"isAllDay"`
-	OnlineUrl       *string             `json:"onlineUrl"`
-	Organizer       *string             `json:"organizer"`
-	PublishedAt     *time.Time          `json:"publishedAt"`
-	RegistrationUrl *string             `json:"registrationUrl"`
-	Slug            string              `json:"slug"`
-	StartsAt        time.Time           `json:"startsAt"`
-	Status          EventStatus         `json:"status"`
-	Summary         *string             `json:"summary"`
-	Tags            []EventTaxonomyRef  `json:"tags"`
-	Timezone        string              `json:"timezone"`
-	Title           string              `json:"title"`
-	UpdatedAt       time.Time           `json:"updatedAt"`
-	UpdatedBy       *openapi_types.UUID `json:"updatedBy"`
-	VenueAddress    *string             `json:"venueAddress"`
-	VenueName       *string             `json:"venueName"`
+	Description      *string                 `json:"description"`
+	EndsAt           *time.Time              `json:"endsAt"`
+	Featured         bool                    `json:"featured"`
+	FeeLabel         *string                 `json:"feeLabel"`
+	Id               openapi_types.UUID      `json:"id"`
+	ImageAlt         *string                 `json:"imageAlt"`
+	IsAllDay         bool                    `json:"isAllDay"`
+	OnlineUrl        *string                 `json:"onlineUrl"`
+	Organizer        *string                 `json:"organizer"`
+	PublishedAt      *time.Time              `json:"publishedAt"`
+	Regency          *string                 `json:"regency"`
+	RegisteredCount  int32                   `json:"registeredCount"`
+	RegistrationUrl  *string                 `json:"registrationUrl"`
+	RelatedArticle   *EventRelatedArticleRef `json:"relatedArticle"`
+	RelatedArticleId *openapi_types.UUID     `json:"relatedArticleId"`
+	Requirements     []string                `json:"requirements"`
+	Rundown          []EventRundownItem      `json:"rundown"`
+	Slug             string                  `json:"slug"`
+	Speakers         []EventSpeaker          `json:"speakers"`
+	StartsAt         time.Time               `json:"startsAt"`
+	Status           EventStatus             `json:"status"`
+	Summary          *string                 `json:"summary"`
+	Tags             []EventTaxonomyRef      `json:"tags"`
+	Timezone         string                  `json:"timezone"`
+	Title            string                  `json:"title"`
+	UpdatedAt        time.Time               `json:"updatedAt"`
+	UpdatedBy        *openapi_types.UUID     `json:"updatedBy"`
+	VenueAddress     *string                 `json:"venueAddress"`
+	VenueName        *string                 `json:"venueName"`
 }
 
 // EventAttendanceMode defines model for EventAttendanceMode.
@@ -368,6 +396,28 @@ type EventListResponse struct {
 	PageSize   int32   `json:"pageSize"`
 	TotalItems int64   `json:"totalItems"`
 	TotalPages int32   `json:"totalPages"`
+}
+
+// EventRelatedArticleRef defines model for EventRelatedArticleRef.
+type EventRelatedArticleRef struct {
+	Id    openapi_types.UUID `json:"id"`
+	Slug  string             `json:"slug"`
+	Title string             `json:"title"`
+}
+
+// EventRundownItem defines model for EventRundownItem.
+type EventRundownItem struct {
+	Note    *string `json:"note,omitempty"`
+	Speaker *string `json:"speaker,omitempty"`
+	Time    string  `json:"time"`
+	Title   string  `json:"title"`
+}
+
+// EventSpeaker defines model for EventSpeaker.
+type EventSpeaker struct {
+	Institution string `json:"institution"`
+	Name        string `json:"name"`
+	Role        string `json:"role"`
 }
 
 // EventStatus defines model for EventStatus.
@@ -633,27 +683,38 @@ type UpdateCategoryRequest struct {
 // UpdateEventRequest defines model for UpdateEventRequest.
 type UpdateEventRequest struct {
 	AttendanceMode     *EventAttendanceMode     `json:"attendanceMode,omitempty"`
+	Benefits           *[]string                `json:"benefits,omitempty"`
 	CancellationReason jsonfield.NullableString `json:"cancellationReason,omitzero"`
+	Capacity           jsonfield.NullableInt    `json:"capacity,omitzero"`
 	CategoryId         jsonfield.NullableString `json:"categoryId,omitzero"`
 	ContactInfo        jsonfield.NullableString `json:"contactInfo,omitzero"`
 	CoverImageUrl      jsonfield.NullableString `json:"coverImageUrl,omitzero"`
 
 	// Description Rich text HTML content (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null.
-	Description     jsonfield.NullableString `json:"description,omitzero"`
-	EndsAt          jsonfield.NullableString `json:"endsAt,omitzero"`
-	IsAllDay        *bool                    `json:"isAllDay,omitempty"`
-	OnlineUrl       jsonfield.NullableString `json:"onlineUrl,omitzero"`
-	Organizer       jsonfield.NullableString `json:"organizer,omitzero"`
-	RegistrationUrl jsonfield.NullableString `json:"registrationUrl,omitzero"`
-	Slug            jsonfield.NullableString `json:"slug,omitzero"`
-	StartsAt        jsonfield.NullableString `json:"startsAt,omitzero"`
-	Status          *EventStatus             `json:"status,omitempty"`
-	Summary         jsonfield.NullableString `json:"summary,omitzero"`
-	TagIds          *[]openapi_types.UUID    `json:"tagIds,omitempty"`
-	Timezone        jsonfield.NullableString `json:"timezone,omitzero"`
-	Title           jsonfield.NullableString `json:"title,omitzero"`
-	VenueAddress    jsonfield.NullableString `json:"venueAddress,omitzero"`
-	VenueName       jsonfield.NullableString `json:"venueName,omitzero"`
+	Description      jsonfield.NullableString `json:"description,omitzero"`
+	EndsAt           jsonfield.NullableString `json:"endsAt,omitzero"`
+	Featured         *bool                    `json:"featured,omitempty"`
+	FeeLabel         jsonfield.NullableString `json:"feeLabel,omitzero"`
+	ImageAlt         jsonfield.NullableString `json:"imageAlt,omitzero"`
+	IsAllDay         *bool                    `json:"isAllDay,omitempty"`
+	OnlineUrl        jsonfield.NullableString `json:"onlineUrl,omitzero"`
+	Organizer        jsonfield.NullableString `json:"organizer,omitzero"`
+	Regency          jsonfield.NullableString `json:"regency,omitzero"`
+	RegisteredCount  *int32                   `json:"registeredCount,omitempty"`
+	RegistrationUrl  jsonfield.NullableString `json:"registrationUrl,omitzero"`
+	RelatedArticleId jsonfield.NullableString `json:"relatedArticleId,omitzero"`
+	Requirements     *[]string                `json:"requirements,omitempty"`
+	Rundown          *[]EventRundownItem      `json:"rundown,omitempty"`
+	Slug             jsonfield.NullableString `json:"slug,omitzero"`
+	Speakers         *[]EventSpeaker          `json:"speakers,omitempty"`
+	StartsAt         jsonfield.NullableString `json:"startsAt,omitzero"`
+	Status           *EventStatus             `json:"status,omitempty"`
+	Summary          jsonfield.NullableString `json:"summary,omitzero"`
+	TagIds           *[]openapi_types.UUID    `json:"tagIds,omitempty"`
+	Timezone         jsonfield.NullableString `json:"timezone,omitzero"`
+	Title            jsonfield.NullableString `json:"title,omitzero"`
+	VenueAddress     jsonfield.NullableString `json:"venueAddress,omitzero"`
+	VenueName        jsonfield.NullableString `json:"venueName,omitzero"`
 }
 
 // UpdatePortalNavigationRequest defines model for UpdatePortalNavigationRequest.
@@ -799,6 +860,9 @@ type CreateEventJSONRequestBody = CreateEventRequest
 // UpdateEventJSONRequestBody defines body for UpdateEvent for application/json ContentType.
 type UpdateEventJSONRequestBody = UpdateEventRequest
 
+// AdjustEventRegisteredCountJSONRequestBody defines body for AdjustEventRegisteredCount for application/json ContentType.
+type AdjustEventRegisteredCountJSONRequestBody = AdjustEventRegisteredCountRequest
+
 // UpdateSiteSettingsJSONRequestBody defines body for UpdateSiteSettings for application/json ContentType.
 type UpdateSiteSettingsJSONRequestBody = UpdateSiteSettingsRequest
 
@@ -891,6 +955,9 @@ type ServerInterface interface {
 	// Archive an Event
 	// (POST /events/{id}/archive)
 	ArchiveEvent(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// Adjust Event registered count
+	// (POST /events/{id}/registered-count)
+	AdjustEventRegisteredCount(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// Restore an Archived Event
 	// (POST /events/{id}/restore)
 	RestoreEvent(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -1125,6 +1192,12 @@ func (_ Unimplemented) UpdateEvent(w http.ResponseWriter, r *http.Request, id op
 // Archive an Event
 // (POST /events/{id}/archive)
 func (_ Unimplemented) ArchiveEvent(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Adjust Event registered count
+// (POST /events/{id}/registered-count)
+func (_ Unimplemented) AdjustEventRegisteredCount(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1913,6 +1986,31 @@ func (siw *ServerInterfaceWrapper) ArchiveEvent(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ArchiveEvent(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AdjustEventRegisteredCount operation middleware
+func (siw *ServerInterfaceWrapper) AdjustEventRegisteredCount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AdjustEventRegisteredCount(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2914,6 +3012,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/events/{id}/archive", wrapper.ArchiveEvent)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/events/{id}/registered-count", wrapper.AdjustEventRegisteredCount)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/events/{id}/restore", wrapper.RestoreEvent)
@@ -4128,6 +4229,60 @@ type ArchiveEvent404ApplicationProblemPlusJSONResponse ProblemDetails
 func (response ArchiveEvent404ApplicationProblemPlusJSONResponse) VisitArchiveEventResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type AdjustEventRegisteredCountRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *AdjustEventRegisteredCountJSONRequestBody
+}
+
+type AdjustEventRegisteredCountResponseObject interface {
+	VisitAdjustEventRegisteredCountResponse(w http.ResponseWriter) error
+}
+
+type AdjustEventRegisteredCount200JSONResponse Event
+
+func (response AdjustEventRegisteredCount200JSONResponse) VisitAdjustEventRegisteredCountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type AdjustEventRegisteredCount401ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response AdjustEventRegisteredCount401ApplicationProblemPlusJSONResponse) VisitAdjustEventRegisteredCountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type AdjustEventRegisteredCount403ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response AdjustEventRegisteredCount403ApplicationProblemPlusJSONResponse) VisitAdjustEventRegisteredCountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type AdjustEventRegisteredCount404ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response AdjustEventRegisteredCount404ApplicationProblemPlusJSONResponse) VisitAdjustEventRegisteredCountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type AdjustEventRegisteredCount422ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response AdjustEventRegisteredCount422ApplicationProblemPlusJSONResponse) VisitAdjustEventRegisteredCountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
 
 	return json.NewEncoder(w).Encode(response)
 }
@@ -5453,6 +5608,9 @@ type StrictServerInterface interface {
 	// Archive an Event
 	// (POST /events/{id}/archive)
 	ArchiveEvent(ctx context.Context, request ArchiveEventRequestObject) (ArchiveEventResponseObject, error)
+	// Adjust Event registered count
+	// (POST /events/{id}/registered-count)
+	AdjustEventRegisteredCount(ctx context.Context, request AdjustEventRegisteredCountRequestObject) (AdjustEventRegisteredCountResponseObject, error)
 	// Restore an Archived Event
 	// (POST /events/{id}/restore)
 	RestoreEvent(ctx context.Context, request RestoreEventRequestObject) (RestoreEventResponseObject, error)
@@ -6233,6 +6391,39 @@ func (sh *strictHandler) ArchiveEvent(w http.ResponseWriter, r *http.Request, id
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ArchiveEventResponseObject); ok {
 		if err := validResponse.VisitArchiveEventResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AdjustEventRegisteredCount operation middleware
+func (sh *strictHandler) AdjustEventRegisteredCount(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request AdjustEventRegisteredCountRequestObject
+
+	request.Id = id
+
+	var body AdjustEventRegisteredCountJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AdjustEventRegisteredCount(ctx, request.(AdjustEventRegisteredCountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AdjustEventRegisteredCount")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AdjustEventRegisteredCountResponseObject); ok {
+		if err := validResponse.VisitAdjustEventRegisteredCountResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

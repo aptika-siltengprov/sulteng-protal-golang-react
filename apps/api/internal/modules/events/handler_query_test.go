@@ -1,6 +1,7 @@
 package events_test
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"testing"
@@ -10,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"gov-portal/api/internal/gen/openapi"
+	"gov-portal/api/internal/modules/articles"
 )
 
 func TestPublicEventsEndpoints(t *testing.T) {
@@ -159,4 +161,105 @@ func TestPublicEventsEndpoints(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, doJSON(env.router, http.MethodGet, "/api/v1/public/events/secret-draft", nil, nil).Code)
 	assert.Equal(t, http.StatusNotFound, doJSON(env.router, http.MethodGet, "/api/v1/public/events/archived-public", nil, nil).Code)
 	assert.Equal(t, http.StatusNotFound, doJSON(env.router, http.MethodGet, "/api/v1/public/events/does-not-exist", nil, nil).Code)
+}
+
+func TestPublicEventsRelatedArticleVisibility(t *testing.T) {
+	env := setupEventsTestServer(t)
+	adminCookie, adminID := env.loginAsRole("admin-rel@events.test", "administrator")
+	ctx := context.Background()
+	now := time.Now().UTC()
+
+	pubArt, err := env.articlesRepo.Create(ctx, articles.Article{
+		Title:       "Published Related Article",
+		Slug:        "published-related-article",
+		Status:      articles.StatusPublished,
+		PublishedAt: &now,
+		CreatedBy:   &adminID,
+		UpdatedBy:   &adminID,
+	}, nil)
+	require.NoError(t, err)
+
+	draftArt, err := env.articlesRepo.Create(ctx, articles.Article{
+		Title:     "Draft Related Article",
+		Slug:      "draft-related-article",
+		Status:    articles.StatusDraft,
+		CreatedBy: &adminID,
+		UpdatedBy: &adminID,
+	}, nil)
+	require.NoError(t, err)
+
+	archArt, err := env.articlesRepo.Create(ctx, articles.Article{
+		Title:       "Archived Related Article",
+		Slug:        "archived-related-article",
+		Status:      articles.StatusPublished,
+		PublishedAt: &now,
+		CreatedBy:   &adminID,
+		UpdatedBy:   &adminID,
+	}, nil)
+	require.NoError(t, err)
+	_, err = env.articlesRepo.Archive(ctx, archArt.ID, adminID)
+	require.NoError(t, err)
+
+	startsAt := now.Add(48 * time.Hour).Format(time.RFC3339)
+	createLinked := func(slug string, articleID string) openapi.Event {
+		rec := doJSON(env.router, http.MethodPost, "/api/v1/events", map[string]any{
+			"title":            "Event " + slug,
+			"slug":             slug,
+			"startsAt":         startsAt,
+			"attendanceMode":   "online",
+			"onlineUrl":        "https://meet.example.go.id/" + slug,
+			"status":           "published",
+			"relatedArticleId": articleID,
+		}, adminCookie)
+		require.Equal(t, http.StatusCreated, rec.Code)
+		var ev openapi.Event
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &ev))
+		return ev
+	}
+
+	evPub := createLinked("ev-pub-art", pubArt.ID)
+	evDraft := createLinked("ev-draft-art", draftArt.ID)
+	createLinked("ev-arch-art", archArt.ID)
+
+	// Admin GET exposes relatedArticle even when linked article is draft
+	adminGet := doJSON(env.router, http.MethodGet, "/api/v1/events/"+evDraft.Id.String(), nil, adminCookie)
+	require.Equal(t, http.StatusOK, adminGet.Code)
+	var adminEv openapi.Event
+	require.NoError(t, json.Unmarshal(adminGet.Body.Bytes(), &adminEv))
+	require.NotNil(t, adminEv.RelatedArticle)
+	assert.Equal(t, draftArt.Slug, adminEv.RelatedArticle.Slug)
+
+	// Public detail: published article visible
+	pubDetail := doJSON(env.router, http.MethodGet, "/api/v1/public/events/"+evPub.Slug, nil, nil)
+	require.Equal(t, http.StatusOK, pubDetail.Code)
+	var pubEv openapi.Event
+	require.NoError(t, json.Unmarshal(pubDetail.Body.Bytes(), &pubEv))
+	require.NotNil(t, pubEv.RelatedArticle)
+	assert.Equal(t, pubArt.ID, pubEv.RelatedArticle.Id.String())
+	assert.Equal(t, pubArt.Slug, pubEv.RelatedArticle.Slug)
+	assert.Equal(t, pubArt.Title, pubEv.RelatedArticle.Title)
+
+	// Public detail: draft article hidden as explicit null
+	draftDetail := doJSON(env.router, http.MethodGet, "/api/v1/public/events/ev-draft-art", nil, nil)
+	require.Equal(t, http.StatusOK, draftDetail.Code)
+	var rawDraft map[string]any
+	require.NoError(t, json.Unmarshal(draftDetail.Body.Bytes(), &rawDraft))
+	val, exists := rawDraft["relatedArticle"]
+	assert.True(t, exists, "relatedArticle key must be present")
+	assert.Nil(t, val)
+
+	// Public list: only published non-archived article populated
+	listRec := doJSON(env.router, http.MethodGet, "/api/v1/public/events", nil, nil)
+	require.Equal(t, http.StatusOK, listRec.Code)
+	var listResp openapi.EventListResponse
+	require.NoError(t, json.Unmarshal(listRec.Body.Bytes(), &listResp))
+	require.Len(t, listResp.Items, 3)
+	bySlug := make(map[string]openapi.Event, len(listResp.Items))
+	for _, item := range listResp.Items {
+		bySlug[item.Slug] = item
+	}
+	require.NotNil(t, bySlug["ev-pub-art"].RelatedArticle)
+	assert.Equal(t, pubArt.Slug, bySlug["ev-pub-art"].RelatedArticle.Slug)
+	assert.Nil(t, bySlug["ev-draft-art"].RelatedArticle)
+	assert.Nil(t, bySlug["ev-arch-art"].RelatedArticle)
 }

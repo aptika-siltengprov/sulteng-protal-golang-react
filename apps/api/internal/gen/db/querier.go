@@ -14,6 +14,7 @@ type Querier interface {
 	AcquireStaffAdminLock(ctx context.Context) error
 	AddArticleTag(ctx context.Context, arg AddArticleTagParams) error
 	AddEventTag(ctx context.Context, arg AddEventTagParams) error
+	AdjustEventRegisteredCount(ctx context.Context, arg AdjustEventRegisteredCountParams) (Event, error)
 	ArchiveArticle(ctx context.Context, arg ArchiveArticleParams) (Article, error)
 	ArchiveCategory(ctx context.Context, id pgtype.UUID) (Category, error)
 	ArchiveEvent(ctx context.Context, arg ArchiveEventParams) (Event, error)
@@ -50,6 +51,7 @@ type Querier interface {
 	GetCategoryByContentTypeAndSlug(ctx context.Context, arg GetCategoryByContentTypeAndSlugParams) (Category, error)
 	GetCategoryByID(ctx context.Context, id pgtype.UUID) (Category, error)
 	GetEventByID(ctx context.Context, id pgtype.UUID) (Event, error)
+	GetEventBySlug(ctx context.Context, slug string) (Event, error)
 	GetPortalNavigation(ctx context.Context) (GetPortalNavigationRow, error)
 	GetPublicArticleBySlug(ctx context.Context, slug string) (Article, error)
 	GetPublicEventBySlug(ctx context.Context, slug string) (Event, error)
@@ -64,6 +66,7 @@ type Querier interface {
 	ListAdminArticles(ctx context.Context, arg ListAdminArticlesParams) ([]Article, error)
 	ListAdminEvents(ctx context.Context, arg ListAdminEventsParams) ([]Event, error)
 	ListArticleTagIDsByArticleIDs(ctx context.Context, articleIds []pgtype.UUID) ([]ArticleTag, error)
+	ListArticlesByIDs(ctx context.Context, ids []pgtype.UUID) ([]Article, error)
 	ListCategories(ctx context.Context, arg ListCategoriesParams) ([]Category, error)
 	ListCategoriesByIDs(ctx context.Context, ids []pgtype.UUID) ([]Category, error)
 	ListEventTagIDsByEventIDs(ctx context.Context, eventIds []pgtype.UUID) ([]EventTag, error)

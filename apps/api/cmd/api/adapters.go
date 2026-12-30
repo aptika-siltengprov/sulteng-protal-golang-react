@@ -189,6 +189,45 @@ func (a eventsTaxonomyAdapter) ListTagsByIDs(ctx context.Context, ids []string) 
 	return out, nil
 }
 
+type eventsArticleAdapter struct {
+	repo *articles.Repository
+}
+
+func (a eventsArticleAdapter) GetByID(ctx context.Context, id string) (events.ArticleInfo, error) {
+	art, err := a.repo.GetByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, articles.ErrNotFound) {
+			return events.ArticleInfo{}, events.ErrNotFound
+		}
+		return events.ArticleInfo{}, err
+	}
+	return events.ArticleInfo{
+		ID:         art.ID,
+		Slug:       art.Slug,
+		Title:      art.Title,
+		Status:     art.Status,
+		ArchivedAt: art.ArchivedAt,
+	}, nil
+}
+
+func (a eventsArticleAdapter) ListByIDs(ctx context.Context, ids []string) ([]events.ArticleInfo, error) {
+	arts, err := a.repo.ListByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]events.ArticleInfo, 0, len(arts))
+	for _, art := range arts {
+		out = append(out, events.ArticleInfo{
+			ID:         art.ID,
+			Slug:       art.Slug,
+			Title:      art.Title,
+			Status:     art.Status,
+			ArchivedAt: art.ArchivedAt,
+		})
+	}
+	return out, nil
+}
+
 type articlesStaffAuthAdapter struct {
 	repo *staff.Repository
 }

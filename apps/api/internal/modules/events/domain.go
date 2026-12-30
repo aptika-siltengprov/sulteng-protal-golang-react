@@ -36,6 +36,7 @@ const (
 var (
 	ErrNotFound               = errors.New("event not found")
 	ErrSlugTaken              = errors.New("event slug is already in use")
+	ErrRegisteredCountBounds  = errors.New("registered count must be between 0 and capacity")
 	ErrUnauthorized           = errors.New("unauthorized")
 	ErrForbidden              = errors.New("forbidden")
 	ErrPasswordChangeRequired = errors.New("password change required before accessing this resource")
@@ -47,6 +48,37 @@ type ValidationError struct {
 
 func (e ValidationError) Error() string {
 	return e.Detail
+}
+
+type RundownItem struct {
+	Time    string  `json:"time"`
+	Title   string  `json:"title"`
+	Speaker *string `json:"speaker,omitempty"`
+	Note    *string `json:"note,omitempty"`
+}
+
+type Speaker struct {
+	Name        string `json:"name"`
+	Role        string `json:"role"`
+	Institution string `json:"institution"`
+}
+
+type ArticleRef struct {
+	ID    string
+	Slug  string
+	Title string
+}
+
+type ArticleInfo struct {
+	ID         string
+	Slug       string
+	Title      string
+	Status     string
+	ArchivedAt *time.Time
+}
+
+func (a ArticleInfo) IsPublic() bool {
+	return a.Status == "published" && a.ArchivedAt == nil
 }
 
 type TaxonomyRef struct {
@@ -89,6 +121,18 @@ type Event struct {
 	CoverImageUrl      *string
 	ContactInfo        *string
 	RegistrationUrl    *string
+	Featured           bool
+	FeeLabel           *string
+	Regency            *string
+	ImageAlt           *string
+	Capacity           *int32
+	RegisteredCount    int32
+	Rundown            []RundownItem
+	Speakers           []Speaker
+	Requirements       []string
+	Benefits           []string
+	RelatedArticleID   *string
+	RelatedArticle     *ArticleRef
 	CategoryID         *string
 	Category           *TaxonomyRef
 	TagIDs             []string
@@ -151,6 +195,17 @@ type CreateInput struct {
 	CoverImageUrl      *string
 	ContactInfo        *string
 	RegistrationUrl    *string
+	Featured           bool
+	FeeLabel           *string
+	Regency            *string
+	ImageAlt           *string
+	Capacity           *int32
+	RegisteredCount    *int32
+	Rundown            []RundownItem
+	Speakers           []Speaker
+	Requirements       []string
+	Benefits           []string
+	RelatedArticleID   *string
 	CategoryID         *string
 	TagIDs             []string
 	Status             *string
@@ -166,6 +221,11 @@ type OptionalString struct {
 type OptionalTime struct {
 	Set   bool
 	Value *time.Time
+}
+
+type OptionalInt32 struct {
+	Set   bool
+	Value *int32
 }
 
 type UpdateInput struct {
@@ -186,6 +246,21 @@ type UpdateInput struct {
 	CoverImageUrl      OptionalString
 	ContactInfo        OptionalString
 	RegistrationUrl    OptionalString
+	Featured           *bool
+	FeeLabel           OptionalString
+	Regency            OptionalString
+	ImageAlt           OptionalString
+	Capacity           OptionalInt32
+	RegisteredCount    *int32
+	RundownSet         bool
+	Rundown            []RundownItem
+	SpeakersSet        bool
+	Speakers           []Speaker
+	RequirementsSet    bool
+	Requirements       []string
+	BenefitsSet        bool
+	Benefits           []string
+	RelatedArticleID   OptionalString
 	CategoryID         OptionalString
 	TagIDsSet          bool
 	TagIDs             []string
@@ -212,6 +287,21 @@ type UpdatePatch struct {
 	CoverImageUrl      OptionalString
 	ContactInfo        OptionalString
 	RegistrationUrl    OptionalString
+	Featured           *bool
+	FeeLabel           OptionalString
+	Regency            OptionalString
+	ImageAlt           OptionalString
+	Capacity           OptionalInt32
+	RegisteredCount    *int32
+	RundownSet         bool
+	Rundown            []RundownItem
+	SpeakersSet        bool
+	Speakers           []Speaker
+	RequirementsSet    bool
+	Requirements       []string
+	BenefitsSet        bool
+	Benefits           []string
+	RelatedArticleID   OptionalString
 	CategoryID         OptionalString
 	Status             *string
 	PublishedAt        OptionalTime
@@ -250,6 +340,11 @@ type TaxonomyReader interface {
 	ListTagsByIDs(ctx context.Context, ids []string) ([]TaxonomyRef, error)
 }
 
+type ArticleReader interface {
+	GetByID(ctx context.Context, id string) (ArticleInfo, error)
+	ListByIDs(ctx context.Context, ids []string) ([]ArticleInfo, error)
+}
+
 type Store interface {
 	Create(ctx context.Context, event Event, tagIDs []string) (Event, error)
 	GetByID(ctx context.Context, id string) (Event, error)
@@ -257,6 +352,7 @@ type Store interface {
 	ListAdmin(ctx context.Context, filter AdminListFilter) ([]Event, int64, error)
 	ListPublic(ctx context.Context, filter PublicListFilter) ([]Event, int64, error)
 	Update(ctx context.Context, patch UpdatePatch, replaceTags bool, tagIDs []string) (Event, error)
+	AdjustRegisteredCount(ctx context.Context, id string, delta int32, actorID string) (Event, error)
 	Archive(ctx context.Context, id string, actorID string) (Event, error)
 	Restore(ctx context.Context, id string, actorID string) (Event, error)
 }
@@ -319,4 +415,83 @@ func trimOptionalString(raw *string) *string {
 		return nil
 	}
 	return &trimmed
+}
+
+func validateSeatCounts(capacity *int32, registered int32) error {
+	if capacity != nil && *capacity < 0 {
+		return ValidationError{Detail: "capacity must be greater than or equal to 0."}
+	}
+	if registered < 0 {
+		return ValidationError{Detail: "registeredCount must be greater than or equal to 0."}
+	}
+	if capacity != nil && registered > *capacity {
+		return ValidationError{Detail: "registeredCount must not exceed capacity."}
+	}
+	return nil
+}
+
+func normalizeAndValidateRundown(items []RundownItem) ([]RundownItem, error) {
+	if len(items) == 0 {
+		return []RundownItem{}, nil
+	}
+	out := make([]RundownItem, 0, len(items))
+	for _, item := range items {
+		t := strings.TrimSpace(item.Time)
+		if t == "" {
+			return nil, ValidationError{Detail: "rundown item time is required."}
+		}
+		title := strings.TrimSpace(item.Title)
+		if title == "" {
+			return nil, ValidationError{Detail: "rundown item title is required."}
+		}
+		out = append(out, RundownItem{
+			Time:    t,
+			Title:   title,
+			Speaker: trimOptionalString(item.Speaker),
+			Note:    trimOptionalString(item.Note),
+		})
+	}
+	return out, nil
+}
+
+func normalizeAndValidateSpeakers(items []Speaker) ([]Speaker, error) {
+	if len(items) == 0 {
+		return []Speaker{}, nil
+	}
+	out := make([]Speaker, 0, len(items))
+	for _, item := range items {
+		name := strings.TrimSpace(item.Name)
+		if name == "" {
+			return nil, ValidationError{Detail: "speaker name is required."}
+		}
+		role := strings.TrimSpace(item.Role)
+		if role == "" {
+			return nil, ValidationError{Detail: "speaker role is required."}
+		}
+		institution := strings.TrimSpace(item.Institution)
+		if institution == "" {
+			return nil, ValidationError{Detail: "speaker institution is required."}
+		}
+		out = append(out, Speaker{
+			Name:        name,
+			Role:        role,
+			Institution: institution,
+		})
+	}
+	return out, nil
+}
+
+func normalizeStringList(items []string) []string {
+	if len(items) == 0 {
+		return []string{}
+	}
+	out := make([]string, 0, len(items))
+	for _, raw := range items {
+		trimmed := strings.TrimSpace(raw)
+		if trimmed == "" {
+			continue
+		}
+		out = append(out, trimmed)
+	}
+	return out
 }

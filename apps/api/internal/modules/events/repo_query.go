@@ -96,6 +96,21 @@ func (r *Repository) GetByID(ctx context.Context, id string) (Event, error) {
 	return items[0], nil
 }
 
+func (r *Repository) GetBySlug(ctx context.Context, slug string) (Event, error) {
+	row, err := r.q.GetEventBySlug(ctx, slug)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Event{}, ErrNotFound
+		}
+		return Event{}, fmt.Errorf("get event by slug: %w", err)
+	}
+	items, err := r.hydrate(ctx, []db.Event{row})
+	if err != nil {
+		return Event{}, err
+	}
+	return items[0], nil
+}
+
 func (r *Repository) GetPublicBySlug(ctx context.Context, slug string) (Event, error) {
 	row, err := r.q.GetPublicEventBySlug(ctx, slug)
 	if err != nil {

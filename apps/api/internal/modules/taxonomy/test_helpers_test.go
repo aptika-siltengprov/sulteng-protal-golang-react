@@ -280,6 +280,9 @@ func (c *composedServer) ArchiveEvent(context.Context, openapi.ArchiveEventReque
 func (c *composedServer) RestoreEvent(context.Context, openapi.RestoreEventRequestObject) (openapi.RestoreEventResponseObject, error) {
 	return openapi.RestoreEvent200JSONResponse{}, nil
 }
+func (c *composedServer) AdjustEventRegisteredCount(context.Context, openapi.AdjustEventRegisteredCountRequestObject) (openapi.AdjustEventRegisteredCountResponseObject, error) {
+	return openapi.AdjustEventRegisteredCount200JSONResponse{}, nil
+}
 func (c *composedServer) ListPublicEvents(context.Context, openapi.ListPublicEventsRequestObject) (openapi.ListPublicEventsResponseObject, error) {
 	return openapi.ListPublicEvents200JSONResponse{}, nil
 }

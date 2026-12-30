@@ -4,6 +4,10 @@ INSERT INTO events (
     starts_at, ends_at, is_all_day, timezone,
     attendance_mode, venue_name, venue_address, online_url,
     organizer, cover_image_url, contact_info, registration_url,
+    featured, fee_label, regency, image_alt,
+    capacity, registered_count,
+    rundown, speakers, requirements, benefits,
+    related_article_id,
     category_id, status, published_at, cancelled_at, cancellation_reason,
     created_by, updated_by
 )
@@ -12,6 +16,10 @@ VALUES (
     sqlc.arg(starts_at), sqlc.narg(ends_at), sqlc.arg(is_all_day), sqlc.arg(timezone),
     sqlc.arg(attendance_mode), sqlc.narg(venue_name), sqlc.narg(venue_address), sqlc.narg(online_url),
     sqlc.narg(organizer), sqlc.narg(cover_image_url), sqlc.narg(contact_info), sqlc.narg(registration_url),
+    sqlc.arg(featured), sqlc.narg(fee_label), sqlc.narg(regency), sqlc.narg(image_alt),
+    sqlc.narg(capacity), sqlc.arg(registered_count),
+    sqlc.arg(rundown), sqlc.arg(speakers), sqlc.arg(requirements), sqlc.arg(benefits),
+    sqlc.narg(related_article_id),
     sqlc.narg(category_id), sqlc.arg(status), sqlc.narg(published_at), sqlc.narg(cancelled_at), sqlc.narg(cancellation_reason),
     sqlc.narg(created_by), sqlc.narg(updated_by)
 )
@@ -20,7 +28,11 @@ RETURNING id, title, slug, summary, description,
     attendance_mode, venue_name, venue_address, online_url,
     organizer, cover_image_url, contact_info, registration_url,
     category_id, status, published_at, cancelled_at, cancellation_reason,
-    archived_at, created_by, updated_by, created_at, updated_at;
+    archived_at, created_by, updated_by, created_at, updated_at,
+    featured, fee_label, regency, image_alt,
+    capacity, registered_count,
+    rundown, speakers, requirements, benefits,
+    related_article_id;
 
 -- name: GetEventByID :one
 SELECT id, title, slug, summary, description,
@@ -28,9 +40,27 @@ SELECT id, title, slug, summary, description,
     attendance_mode, venue_name, venue_address, online_url,
     organizer, cover_image_url, contact_info, registration_url,
     category_id, status, published_at, cancelled_at, cancellation_reason,
-    archived_at, created_by, updated_by, created_at, updated_at
+    archived_at, created_by, updated_by, created_at, updated_at,
+    featured, fee_label, regency, image_alt,
+    capacity, registered_count,
+    rundown, speakers, requirements, benefits,
+    related_article_id
 FROM events
 WHERE id = sqlc.arg(id);
+
+-- name: GetEventBySlug :one
+SELECT id, title, slug, summary, description,
+    starts_at, ends_at, is_all_day, timezone,
+    attendance_mode, venue_name, venue_address, online_url,
+    organizer, cover_image_url, contact_info, registration_url,
+    category_id, status, published_at, cancelled_at, cancellation_reason,
+    archived_at, created_by, updated_by, created_at, updated_at,
+    featured, fee_label, regency, image_alt,
+    capacity, registered_count,
+    rundown, speakers, requirements, benefits,
+    related_article_id
+FROM events
+WHERE slug = sqlc.arg(slug);
 
 -- name: GetPublicEventBySlug :one
 SELECT id, title, slug, summary, description,
@@ -38,7 +68,11 @@ SELECT id, title, slug, summary, description,
     attendance_mode, venue_name, venue_address, online_url,
     organizer, cover_image_url, contact_info, registration_url,
     category_id, status, published_at, cancelled_at, cancellation_reason,
-    archived_at, created_by, updated_by, created_at, updated_at
+    archived_at, created_by, updated_by, created_at, updated_at,
+    featured, fee_label, regency, image_alt,
+    capacity, registered_count,
+    rundown, speakers, requirements, benefits,
+    related_article_id
 FROM events
 WHERE slug = sqlc.arg(slug)
     AND archived_at IS NULL
@@ -63,6 +97,17 @@ SET
     cover_image_url = CASE WHEN sqlc.arg(set_cover_image_url)::boolean THEN sqlc.narg(cover_image_url) ELSE cover_image_url END,
     contact_info = CASE WHEN sqlc.arg(set_contact_info)::boolean THEN sqlc.narg(contact_info) ELSE contact_info END,
     registration_url = CASE WHEN sqlc.arg(set_registration_url)::boolean THEN sqlc.narg(registration_url) ELSE registration_url END,
+    featured = CASE WHEN sqlc.arg(set_featured)::boolean THEN sqlc.arg(featured) ELSE featured END,
+    fee_label = CASE WHEN sqlc.arg(set_fee_label)::boolean THEN sqlc.narg(fee_label) ELSE fee_label END,
+    regency = CASE WHEN sqlc.arg(set_regency)::boolean THEN sqlc.narg(regency) ELSE regency END,
+    image_alt = CASE WHEN sqlc.arg(set_image_alt)::boolean THEN sqlc.narg(image_alt) ELSE image_alt END,
+    capacity = CASE WHEN sqlc.arg(set_capacity)::boolean THEN sqlc.narg(capacity) ELSE capacity END,
+    registered_count = CASE WHEN sqlc.arg(set_registered_count)::boolean THEN sqlc.arg(registered_count) ELSE registered_count END,
+    rundown = CASE WHEN sqlc.arg(set_rundown)::boolean THEN sqlc.arg(rundown) ELSE rundown END,
+    speakers = CASE WHEN sqlc.arg(set_speakers)::boolean THEN sqlc.arg(speakers) ELSE speakers END,
+    requirements = CASE WHEN sqlc.arg(set_requirements)::boolean THEN sqlc.arg(requirements) ELSE requirements END,
+    benefits = CASE WHEN sqlc.arg(set_benefits)::boolean THEN sqlc.arg(benefits) ELSE benefits END,
+    related_article_id = CASE WHEN sqlc.arg(set_related_article_id)::boolean THEN sqlc.narg(related_article_id) ELSE related_article_id END,
     category_id = CASE WHEN sqlc.arg(set_category_id)::boolean THEN sqlc.narg(category_id) ELSE category_id END,
     status = CASE WHEN sqlc.arg(set_status)::boolean THEN sqlc.arg(status) ELSE status END,
     published_at = CASE WHEN sqlc.arg(set_published_at)::boolean THEN sqlc.narg(published_at) ELSE published_at END,
@@ -76,7 +121,31 @@ RETURNING id, title, slug, summary, description,
     attendance_mode, venue_name, venue_address, online_url,
     organizer, cover_image_url, contact_info, registration_url,
     category_id, status, published_at, cancelled_at, cancellation_reason,
-    archived_at, created_by, updated_by, created_at, updated_at;
+    archived_at, created_by, updated_by, created_at, updated_at,
+    featured, fee_label, regency, image_alt,
+    capacity, registered_count,
+    rundown, speakers, requirements, benefits,
+    related_article_id;
+
+-- name: AdjustEventRegisteredCount :one
+UPDATE events
+SET
+    registered_count = registered_count + sqlc.arg(delta)::int,
+    updated_by = sqlc.narg(updated_by),
+    updated_at = NOW()
+WHERE id = sqlc.arg(id)
+    AND registered_count + sqlc.arg(delta)::int >= 0
+    AND (capacity IS NULL OR registered_count + sqlc.arg(delta)::int <= capacity)
+RETURNING id, title, slug, summary, description,
+    starts_at, ends_at, is_all_day, timezone,
+    attendance_mode, venue_name, venue_address, online_url,
+    organizer, cover_image_url, contact_info, registration_url,
+    category_id, status, published_at, cancelled_at, cancellation_reason,
+    archived_at, created_by, updated_by, created_at, updated_at,
+    featured, fee_label, regency, image_alt,
+    capacity, registered_count,
+    rundown, speakers, requirements, benefits,
+    related_article_id;
 
 -- name: ArchiveEvent :one
 UPDATE events
@@ -90,7 +159,11 @@ RETURNING id, title, slug, summary, description,
     attendance_mode, venue_name, venue_address, online_url,
     organizer, cover_image_url, contact_info, registration_url,
     category_id, status, published_at, cancelled_at, cancellation_reason,
-    archived_at, created_by, updated_by, created_at, updated_at;
+    archived_at, created_by, updated_by, created_at, updated_at,
+    featured, fee_label, regency, image_alt,
+    capacity, registered_count,
+    rundown, speakers, requirements, benefits,
+    related_article_id;
 
 -- name: RestoreEvent :one
 UPDATE events
@@ -104,7 +177,11 @@ RETURNING id, title, slug, summary, description,
     attendance_mode, venue_name, venue_address, online_url,
     organizer, cover_image_url, contact_info, registration_url,
     category_id, status, published_at, cancelled_at, cancellation_reason,
-    archived_at, created_by, updated_by, created_at, updated_at;
+    archived_at, created_by, updated_by, created_at, updated_at,
+    featured, fee_label, regency, image_alt,
+    capacity, registered_count,
+    rundown, speakers, requirements, benefits,
+    related_article_id;
 
 -- name: CountAdminEvents :one
 SELECT COUNT(*)::bigint
@@ -128,7 +205,11 @@ SELECT e.id, e.title, e.slug, e.summary, e.description,
     e.attendance_mode, e.venue_name, e.venue_address, e.online_url,
     e.organizer, e.cover_image_url, e.contact_info, e.registration_url,
     e.category_id, e.status, e.published_at, e.cancelled_at, e.cancellation_reason,
-    e.archived_at, e.created_by, e.updated_by, e.created_at, e.updated_at
+    e.archived_at, e.created_by, e.updated_by, e.created_at, e.updated_at,
+    e.featured, e.fee_label, e.regency, e.image_alt,
+    e.capacity, e.registered_count,
+    e.rundown, e.speakers, e.requirements, e.benefits,
+    e.related_article_id
 FROM events e
 WHERE (
         (sqlc.arg(archived)::boolean = TRUE AND e.archived_at IS NOT NULL)
@@ -179,7 +260,11 @@ SELECT e.id, e.title, e.slug, e.summary, e.description,
     e.attendance_mode, e.venue_name, e.venue_address, e.online_url,
     e.organizer, e.cover_image_url, e.contact_info, e.registration_url,
     e.category_id, e.status, e.published_at, e.cancelled_at, e.cancellation_reason,
-    e.archived_at, e.created_by, e.updated_by, e.created_at, e.updated_at
+    e.archived_at, e.created_by, e.updated_by, e.created_at, e.updated_at,
+    e.featured, e.fee_label, e.regency, e.image_alt,
+    e.capacity, e.registered_count,
+    e.rundown, e.speakers, e.requirements, e.benefits,
+    e.related_article_id
 FROM events e
 WHERE e.archived_at IS NULL
     AND e.status IN ('published', 'cancelled')

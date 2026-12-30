@@ -579,6 +579,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/events/{id}/registered-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adjust Event registered count
+         * @description Atomically adjusts an Event's registered count by delta while enforcing 0 <= registeredCount <= capacity.
+         */
+        post: operations["adjustEventRegisteredCount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/events": {
         parameters: {
             query?: never;
@@ -988,6 +1008,27 @@ export interface components {
             slug: string;
             status: components["schemas"]["CategoryStatus"];
         };
+        EventRundownItem: {
+            time: string;
+            title: string;
+            speaker?: string;
+            note?: string;
+        };
+        EventSpeaker: {
+            name: string;
+            role: string;
+            institution: string;
+        };
+        EventRelatedArticleRef: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            title: string;
+        };
+        AdjustEventRegisteredCountRequest: {
+            /** Format: int32 */
+            delta: number;
+        };
         Event: {
             /** Format: uuid */
             id: string;
@@ -1010,6 +1051,21 @@ export interface components {
             coverImageUrl?: string | null;
             contactInfo?: string | null;
             registrationUrl?: string | null;
+            featured: boolean;
+            feeLabel?: string | null;
+            regency?: string | null;
+            imageAlt?: string | null;
+            /** Format: int32 */
+            capacity?: number | null;
+            /** Format: int32 */
+            registeredCount: number;
+            rundown: components["schemas"]["EventRundownItem"][];
+            speakers: components["schemas"]["EventSpeaker"][];
+            requirements: string[];
+            benefits: string[];
+            /** Format: uuid */
+            relatedArticleId?: string | null;
+            relatedArticle?: components["schemas"]["EventRelatedArticleRef"] | null;
             /** Format: uuid */
             categoryId?: string | null;
             category?: components["schemas"]["EventTaxonomyRef"];
@@ -1062,6 +1118,20 @@ export interface components {
             coverImageUrl?: string | null;
             contactInfo?: string | null;
             registrationUrl?: string | null;
+            featured?: boolean;
+            feeLabel?: string | null;
+            regency?: string | null;
+            imageAlt?: string | null;
+            /** Format: int32 */
+            capacity?: number | null;
+            /** Format: int32 */
+            registeredCount?: number;
+            rundown?: components["schemas"]["EventRundownItem"][];
+            speakers?: components["schemas"]["EventSpeaker"][];
+            requirements?: string[];
+            benefits?: string[];
+            /** Format: uuid */
+            relatedArticleId?: string | null;
             /** Format: uuid */
             categoryId?: string | null;
             tagIds?: string[];
@@ -1088,6 +1158,20 @@ export interface components {
             coverImageUrl?: string | null;
             contactInfo?: string | null;
             registrationUrl?: string | null;
+            featured?: boolean;
+            feeLabel?: string | null;
+            regency?: string | null;
+            imageAlt?: string | null;
+            /** Format: int32 */
+            capacity?: number | null;
+            /** Format: int32 */
+            registeredCount?: number;
+            rundown?: components["schemas"]["EventRundownItem"][];
+            speakers?: components["schemas"]["EventSpeaker"][];
+            requirements?: string[];
+            benefits?: string[];
+            /** Format: uuid */
+            relatedArticleId?: string | null;
             /** Format: uuid */
             categoryId?: string | null;
             tagIds?: string[];
@@ -3376,6 +3460,68 @@ export interface operations {
             };
             /** @description Event not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    adjustEventRegisteredCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustEventRegisteredCountRequest"];
+            };
+        };
+        responses: {
+            /** @description Event registered count updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Event not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Out of bounds or invalid delta */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

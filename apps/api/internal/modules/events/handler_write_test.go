@@ -30,6 +30,7 @@ func TestEventsAuthAndRBAC(t *testing.T) {
 		{http.MethodPost, "/api/v1/events", map[string]any{"title": "Test", "startsAt": "2027-01-10T09:00:00Z"}},
 		{http.MethodGet, "/api/v1/events/" + dummyID, nil},
 		{http.MethodPatch, "/api/v1/events/" + dummyID, map[string]any{"title": "Updated"}},
+		{http.MethodPost, "/api/v1/events/" + dummyID + "/registered-count", map[string]any{"delta": 1}},
 		{http.MethodPost, "/api/v1/events/" + dummyID + "/archive", nil},
 		{http.MethodPost, "/api/v1/events/" + dummyID + "/restore", nil},
 	}
@@ -407,4 +408,158 @@ func TestEventsRichTextSanitization(t *testing.T) {
 	var cleared openapi.Event
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &cleared))
 	assert.Nil(t, cleared.Description)
+}
+
+func TestEventsExtendedFieldsAndSeatBounds(t *testing.T) {
+	env := setupEventsTestServer(t)
+	adminCookie, _ := env.loginAsRole("admin-ext@events.test", "administrator")
+
+	// Defaults when optional fields are omitted
+	defRec := doJSON(env.router, http.MethodPost, "/api/v1/events", map[string]any{
+		"title":    "Minimal Event",
+		"startsAt": "2027-06-01T01:00:00Z",
+	}, adminCookie)
+	require.Equal(t, http.StatusCreated, defRec.Code)
+	var defEv openapi.Event
+	require.NoError(t, json.Unmarshal(defRec.Body.Bytes(), &defEv))
+	assert.False(t, defEv.Featured)
+	assert.Nil(t, defEv.FeeLabel)
+	assert.Nil(t, defEv.Regency)
+	assert.Nil(t, defEv.ImageAlt)
+	assert.Nil(t, defEv.Capacity)
+	assert.Equal(t, int32(0), defEv.RegisteredCount)
+	assert.Empty(t, defEv.Rundown)
+	assert.Empty(t, defEv.Speakers)
+	assert.Empty(t, defEv.Requirements)
+	assert.Empty(t, defEv.Benefits)
+	assert.Nil(t, defEv.RelatedArticleId)
+	assert.Nil(t, defEv.RelatedArticle)
+
+	// Full round-trip with trimming
+	createRec := doJSON(env.router, http.MethodPost, "/api/v1/events", map[string]any{
+		"title":           "Workshop Digital",
+		"startsAt":        "2027-06-05T00:30:00Z",
+		"featured":        true,
+		"feeLabel":        "  Gratis (Rp 0)  ",
+		"regency":         "  Kota Palu  ",
+		"imageAlt":        "  Peserta workshop  ",
+		"capacity":        120,
+		"registeredCount": 84,
+		"rundown": []map[string]any{
+			{"time": " 08:30 ", "title": " Registrasi ", "speaker": " Panitia ", "note": "   "},
+		},
+		"speakers": []map[string]any{
+			{"name": " Budi ", "role": " Kepala Dinas ", "institution": " Pemprov Sulteng "},
+		},
+		"requirements": []string{"  KTP-el  ", "   ", "NIB"},
+		"benefits":     []string{"  Sertifikat  ", "Modul"},
+	}, adminCookie)
+	require.Equal(t, http.StatusCreated, createRec.Code)
+	var created openapi.Event
+	require.NoError(t, json.Unmarshal(createRec.Body.Bytes(), &created))
+	assert.True(t, created.Featured)
+	require.NotNil(t, created.FeeLabel)
+	assert.Equal(t, "Gratis (Rp 0)", *created.FeeLabel)
+	require.NotNil(t, created.Regency)
+	assert.Equal(t, "Kota Palu", *created.Regency)
+	require.NotNil(t, created.ImageAlt)
+	assert.Equal(t, "Peserta workshop", *created.ImageAlt)
+	require.NotNil(t, created.Capacity)
+	assert.Equal(t, int32(120), *created.Capacity)
+	assert.Equal(t, int32(84), created.RegisteredCount)
+	require.Len(t, created.Rundown, 1)
+	assert.Equal(t, "08:30", created.Rundown[0].Time)
+	assert.Equal(t, "Registrasi", created.Rundown[0].Title)
+	require.NotNil(t, created.Rundown[0].Speaker)
+	assert.Equal(t, "Panitia", *created.Rundown[0].Speaker)
+	assert.Nil(t, created.Rundown[0].Note)
+	require.Len(t, created.Speakers, 1)
+	assert.Equal(t, "Budi", created.Speakers[0].Name)
+	assert.Equal(t, "Kepala Dinas", created.Speakers[0].Role)
+	assert.Equal(t, "Pemprov Sulteng", created.Speakers[0].Institution)
+	assert.Equal(t, []string{"KTP-el", "NIB"}, created.Requirements)
+	assert.Equal(t, []string{"Sertifikat", "Modul"}, created.Benefits)
+
+	// Reject out-of-bounds seat counts and invalid structured items on create
+	badCreates := []struct {
+		name string
+		body map[string]any
+	}{
+		{"negative capacity", map[string]any{"title": "X", "startsAt": "2027-06-10T01:00:00Z", "capacity": -1}},
+		{"negative registered", map[string]any{"title": "X", "startsAt": "2027-06-10T01:00:00Z", "registeredCount": -1}},
+		{"registered exceeds capacity", map[string]any{"title": "X", "startsAt": "2027-06-10T01:00:00Z", "capacity": 10, "registeredCount": 11}},
+		{"rundown missing title", map[string]any{"title": "X", "startsAt": "2027-06-10T01:00:00Z", "rundown": []map[string]any{{"time": "09:00", "title": "  "}}}},
+		{"speaker missing institution", map[string]any{"title": "X", "startsAt": "2027-06-10T01:00:00Z", "speakers": []map[string]any{{"name": "A", "role": "B", "institution": ""}}}},
+	}
+	for _, tc := range badCreates {
+		rec := doJSON(env.router, http.MethodPost, "/api/v1/events", tc.body, adminCookie)
+		assert.Equal(t, http.StatusUnprocessableEntity, rec.Code, tc.name)
+	}
+
+	// PATCH lowering capacity below registeredCount fails
+	rec := doJSON(env.router, http.MethodPatch, "/api/v1/events/"+created.Id.String(), map[string]any{
+		"capacity": 80,
+	}, adminCookie)
+	assert.Equal(t, http.StatusUnprocessableEntity, rec.Code)
+
+	// PATCH raising registeredCount above capacity fails
+	rec = doJSON(env.router, http.MethodPatch, "/api/v1/events/"+created.Id.String(), map[string]any{
+		"registeredCount": 121,
+	}, adminCookie)
+	assert.Equal(t, http.StatusUnprocessableEntity, rec.Code)
+
+	// PATCH clearing capacity to null allows registeredCount to exceed old capacity
+	rec = doJSON(env.router, http.MethodPatch, "/api/v1/events/"+created.Id.String(), map[string]any{
+		"capacity":        nil,
+		"registeredCount": 150,
+	}, adminCookie)
+	require.Equal(t, http.StatusOK, rec.Code)
+	var patched openapi.Event
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &patched))
+	assert.Nil(t, patched.Capacity)
+	assert.Equal(t, int32(150), patched.RegisteredCount)
+}
+
+func TestEventsAdjustRegisteredCount(t *testing.T) {
+	env := setupEventsTestServer(t)
+	operatorCookie, _ := env.loginAsRole("op-seat@events.test", "operator")
+	editorCookie, _ := env.loginAsRole("ed-seat@events.test", "editor")
+	adminCookie, _ := env.loginAsRole("admin-seat@events.test", "administrator")
+
+	// Missing event returns 404
+	const missingID = "00000000-0000-0000-0000-000000000099"
+	missingRec := doJSON(env.router, http.MethodPost, "/api/v1/events/"+missingID+"/registered-count", map[string]any{"delta": 1}, adminCookie)
+	assert.Equal(t, http.StatusNotFound, missingRec.Code)
+
+	createRec := doJSON(env.router, http.MethodPost, "/api/v1/events", map[string]any{
+		"title":           "Limited Event",
+		"startsAt":        "2027-07-01T01:00:00Z",
+		"capacity":        2,
+		"registeredCount": 1,
+	}, editorCookie)
+	require.Equal(t, http.StatusCreated, createRec.Code)
+	var ev openapi.Event
+	require.NoError(t, json.Unmarshal(createRec.Body.Bytes(), &ev))
+	path := "/api/v1/events/" + ev.Id.String() + "/registered-count"
+
+	assert.Equal(t, http.StatusUnauthorized, doJSON(env.router, http.MethodPost, path, map[string]any{"delta": 1}, nil).Code)
+	assert.Equal(t, http.StatusForbidden, doJSON(env.router, http.MethodPost, path, map[string]any{"delta": 1}, operatorCookie).Code)
+
+	// +1 reaches capacity (2)
+	rec := doJSON(env.router, http.MethodPost, path, map[string]any{"delta": 1}, editorCookie)
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &ev))
+	assert.Equal(t, int32(2), ev.RegisteredCount)
+
+	// +1 exceeds capacity -> 422
+	assert.Equal(t, http.StatusUnprocessableEntity, doJSON(env.router, http.MethodPost, path, map[string]any{"delta": 1}, adminCookie).Code)
+
+	// -2 reaches 0
+	rec = doJSON(env.router, http.MethodPost, path, map[string]any{"delta": -2}, adminCookie)
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &ev))
+	assert.Equal(t, int32(0), ev.RegisteredCount)
+
+	// -1 goes below 0 -> 422
+	assert.Equal(t, http.StatusUnprocessableEntity, doJSON(env.router, http.MethodPost, path, map[string]any{"delta": -1}, editorCookie).Code)
 }
