@@ -23,6 +23,107 @@ export const EVENT_ATTENDANCE_MODE_LABELS: Record<EventAttendanceModeValue, stri
 	hybrid: 'Hybrid'
 };
 
+export const SULTENG_REGENCIES = [
+	'Kabupaten Banggai',
+	'Kabupaten Banggai Kepulauan',
+	'Kabupaten Banggai Laut',
+	'Kabupaten Buol',
+	'Kabupaten Donggala',
+	'Kabupaten Morowali',
+	'Kabupaten Morowali Utara',
+	'Kabupaten Parigi Moutong',
+	'Kabupaten Poso',
+	'Kabupaten Sigi',
+	'Kabupaten Tojo Una-Una',
+	'Kabupaten Tolitoli',
+	'Kota Palu',
+	'13 Kabupaten/Kota (Daring)'
+] as const;
+
+export interface EventRundownDraft {
+	time: string;
+	title: string;
+	speaker: string;
+	note: string;
+}
+
+export interface EventSpeakerDraft {
+	name: string;
+	role: string;
+	institution: string;
+}
+
+export interface NormalizedEventRundownItem {
+	time: string;
+	title: string;
+	speaker?: string;
+	note?: string;
+}
+
+export interface NormalizedEventSpeaker {
+	name: string;
+	role: string;
+	institution: string;
+}
+
+export function normalizeEventRundown(
+	items: readonly EventRundownDraft[]
+): NormalizedEventRundownItem[] {
+	const result: NormalizedEventRundownItem[] = [];
+	for (const item of items) {
+		const time = item.time.trim();
+		const title = item.title.trim();
+		const speaker = item.speaker.trim();
+		const note = item.note.trim();
+		if (time === '' && title === '' && speaker === '' && note === '') {
+			continue;
+		}
+		const normalized: NormalizedEventRundownItem = { time, title };
+		if (speaker !== '') normalized.speaker = speaker;
+		if (note !== '') normalized.note = note;
+		result.push(normalized);
+	}
+	return result;
+}
+
+export function normalizeEventSpeakers(
+	items: readonly EventSpeakerDraft[]
+): NormalizedEventSpeaker[] {
+	const result: NormalizedEventSpeaker[] = [];
+	for (const item of items) {
+		const name = item.name.trim();
+		const role = item.role.trim();
+		const institution = item.institution.trim();
+		if (name === '' && role === '' && institution === '') {
+			continue;
+		}
+		result.push({ name, role, institution });
+	}
+	return result;
+}
+
+export function normalizeEventBenefits(items: readonly string[]): string[] {
+	return items.map((item) => item.trim()).filter((item) => item !== '');
+}
+
+export function parseOptionalNonNegativeInt(raw: string): number | null | 'invalid' {
+	const trimmed = raw.trim();
+	if (trimmed === '') return null;
+	if (!/^\d+$/.test(trimmed)) return 'invalid';
+	const parsed = Number.parseInt(trimmed, 10);
+	if (!Number.isSafeInteger(parsed) || parsed < 0) return 'invalid';
+	return parsed;
+}
+
+export function parseNonNegativeInt(raw: string): number | 'invalid' {
+	const trimmed = raw.trim();
+	if (trimmed === '') return 0;
+	if (!/^\d+$/.test(trimmed)) return 'invalid';
+	const parsed = Number.parseInt(trimmed, 10);
+	if (!Number.isSafeInteger(parsed) || parsed < 0) return 'invalid';
+	return parsed;
+}
+
 export interface EventDirectorySearch {
 	page?: number;
 	pageSize?: number;
@@ -49,6 +150,19 @@ const optionalHttpUrl = z
 		message: 'Must be a valid http:// or https:// URL.'
 	});
 
+const eventRundownDraftSchema = z.object({
+	time: z.string(),
+	title: z.string(),
+	speaker: z.string(),
+	note: z.string()
+});
+
+const eventSpeakerDraftSchema = z.object({
+	name: z.string(),
+	role: z.string(),
+	institution: z.string()
+});
+
 export const eventFormSchema = z
 	.object({
 		title: z.string().trim().min(1, 'Title is required.'),
@@ -67,6 +181,17 @@ export const eventFormSchema = z
 		coverImageUrl: optionalHttpUrl,
 		contactInfo: z.string().trim(),
 		registrationUrl: optionalHttpUrl,
+		featured: z.boolean(),
+		feeLabel: z.string().trim(),
+		regency: z.string().trim(),
+		imageAlt: z.string().trim(),
+		capacity: z.string().trim(),
+		registeredCount: z.string().trim(),
+		rundown: z.array(eventRundownDraftSchema),
+		speakers: z.array(eventSpeakerDraftSchema),
+		requirements: z.array(z.string()),
+		benefits: z.array(z.string()),
+		relatedArticleId: z.string().trim(),
 		categoryId: z.string().trim(),
 		tagIds: z.array(z.string()),
 		status: z.enum(EVENT_STATUSES),
@@ -103,6 +228,34 @@ export const eventFormSchema = z
 					message: 'End date and time must be on or after the start.'
 				});
 			}
+		}
+		const capacity = parseOptionalNonNegativeInt(values.capacity);
+		if (capacity === 'invalid') {
+			ctx.addIssue({
+				code: 'custom',
+				path: ['capacity'],
+				message: 'Capacity must be a whole number of 0 or more.'
+			});
+		}
+		const registeredCount = parseNonNegativeInt(values.registeredCount);
+		if (registeredCount === 'invalid') {
+			ctx.addIssue({
+				code: 'custom',
+				path: ['registeredCount'],
+				message: 'Registered count must be a whole number of 0 or more.'
+			});
+		}
+		if (
+			capacity !== null &&
+			capacity !== 'invalid' &&
+			registeredCount !== 'invalid' &&
+			registeredCount > capacity
+		) {
+			ctx.addIssue({
+				code: 'custom',
+				path: ['registeredCount'],
+				message: 'Registered count cannot exceed capacity.'
+			});
 		}
 		if (values.status === 'published') {
 			if (

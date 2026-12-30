@@ -1,11 +1,13 @@
 import {
+	RiAddLine,
 	RiArchiveLine,
 	RiArrowLeftLine,
 	RiCloseCircleLine,
 	RiDraftLine,
 	RiErrorWarningLine,
 	RiGlobalLine,
-	RiRestartLine
+	RiRestartLine,
+	RiSubtractLine
 } from '@remixicon/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
@@ -16,6 +18,8 @@ import { FormField } from '@/components/common/forms';
 import { RichTextEditor } from '@/components/common/rich-text';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { canManageEvents, type StaffMember } from '@/features/auth';
 import {
@@ -27,14 +31,25 @@ import {
 } from '@/features/taxonomy';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 import {
+	EventRundownEditor,
+	EventSpeakersEditor,
+	EventStringListEditor
+} from './event-structured-editors';
+import {
 	DEFAULT_TIMEZONE,
 	EVENT_ATTENDANCE_MODE_LABELS,
 	EVENT_ATTENDANCE_MODES,
 	EVENT_STATUS_LABELS,
 	EVENT_STATUSES,
+	SULTENG_REGENCIES,
 	eventFormSchema,
 	fromDateTimeLocalValue,
 	isSlugChangeWarningVisible,
+	normalizeEventBenefits,
+	normalizeEventRundown,
+	normalizeEventSpeakers,
+	parseNonNegativeInt,
+	parseOptionalNonNegativeInt,
 	toDateTimeLocalValue,
 	type EventAttendanceModeValue,
 	type EventFormInput,
@@ -42,12 +57,15 @@ import {
 } from '../model';
 import {
 	EventApiError,
+	adjustEventRegisteredCountMutationOptions,
 	archiveEventMutationOptions,
 	createEventMutationOptions,
 	eventKeys,
 	getEventQueryOptions,
+	listEventRelatedArticlesQueryOptions,
 	restoreEventMutationOptions,
 	updateEventMutationOptions,
+	type EventRelatedArticleRef,
 	type PortalEvent
 } from '../queries';
 
@@ -79,6 +97,27 @@ function buildInitialValues(event?: PortalEvent): EventFormInput {
 		coverImageUrl: event?.coverImageUrl ?? '',
 		contactInfo: event?.contactInfo ?? '',
 		registrationUrl: event?.registrationUrl ?? '',
+		featured: event?.featured ?? false,
+		feeLabel: event?.feeLabel ?? '',
+		regency: event?.regency ?? '',
+		imageAlt: event?.imageAlt ?? '',
+		capacity:
+			event?.capacity !== null && event?.capacity !== undefined ? String(event.capacity) : '',
+		registeredCount: String(event?.registeredCount ?? 0),
+		rundown: (event?.rundown ?? []).map((item) => ({
+			time: item.time,
+			title: item.title,
+			speaker: item.speaker ?? '',
+			note: item.note ?? ''
+		})),
+		speakers: (event?.speakers ?? []).map((speaker) => ({
+			name: speaker.name,
+			role: speaker.role,
+			institution: speaker.institution
+		})),
+		requirements: [...(event?.requirements ?? [])],
+		benefits: [...(event?.benefits ?? [])],
+		relatedArticleId: event?.relatedArticleId ?? '',
 		categoryId: event?.categoryId ?? '',
 		tagIds: event?.tags.map((tag) => tag.id) ?? [],
 		status: event?.status ?? 'draft',
@@ -91,6 +130,8 @@ function buildBaseEventPayload(
 	startsAtIso: string,
 	endsAtIso: string | null
 ) {
+	const parsedCapacity = parseOptionalNonNegativeInt(data.capacity);
+	const parsedRegistered = parseNonNegativeInt(data.registeredCount);
 	return {
 		title: data.title,
 		summary: data.summary || null,
@@ -107,6 +148,17 @@ function buildBaseEventPayload(
 		coverImageUrl: data.coverImageUrl || null,
 		contactInfo: data.contactInfo || null,
 		registrationUrl: data.registrationUrl || null,
+		featured: data.featured,
+		feeLabel: data.feeLabel || null,
+		regency: data.regency || null,
+		imageAlt: data.imageAlt || null,
+		capacity: parsedCapacity === 'invalid' ? null : parsedCapacity,
+		registeredCount: parsedRegistered === 'invalid' ? 0 : parsedRegistered,
+		rundown: normalizeEventRundown(data.rundown),
+		speakers: normalizeEventSpeakers(data.speakers),
+		requirements: normalizeEventBenefits(data.requirements),
+		benefits: normalizeEventBenefits(data.benefits),
+		relatedArticleId: data.relatedArticleId || null,
 		categoryId: data.categoryId || null,
 		tagIds: data.tagIds,
 		status: data.status
@@ -173,6 +225,21 @@ export function EventFormPage({
 				return await tagsBaseOptions.queryFn!(ctx);
 			} catch (err) {
 				if (err instanceof TaxonomyApiError && err.status === 401) {
+					onSessionExpired?.();
+				}
+				throw err;
+			}
+		}
+	});
+	const relatedArticlesBaseOptions = listEventRelatedArticlesQueryOptions(client);
+	const relatedArticlesQuery = useQuery({
+		...relatedArticlesBaseOptions,
+		enabled: allowed,
+		queryFn: async (ctx) => {
+			try {
+				return await relatedArticlesBaseOptions.queryFn!(ctx);
+			} catch (err) {
+				if (err instanceof EventApiError && err.status === 401) {
 					onSessionExpired?.();
 				}
 				throw err;
@@ -262,6 +329,13 @@ export function EventFormPage({
 				initialEvent={eventQuery.data}
 				categories={categoriesQuery.data?.items ?? []}
 				tags={tagsQuery.data?.items ?? []}
+				articles={
+					relatedArticlesQuery.data?.items.map((a) => ({
+						id: a.id,
+						slug: a.slug,
+						title: a.title
+					})) ?? []
+				}
 				client={client}
 				onBack={onBack}
 				onSaved={onSaved}
@@ -275,6 +349,7 @@ interface EventFormInnerProps {
 	initialEvent?: PortalEvent;
 	categories: TaxonomyOptionSource[];
 	tags: TaxonomyOptionSource[];
+	articles: EventRelatedArticleRef[];
 	client: typeof defaultApiClient;
 	onBack: () => void;
 	onSaved: (event: PortalEvent) => void;
@@ -285,6 +360,7 @@ function EventFormInner({
 	initialEvent,
 	categories,
 	tags,
+	articles,
 	client,
 	onBack,
 	onSaved,
@@ -301,11 +377,15 @@ function EventFormInner({
 	const updateMutation = useMutation(updateEventMutationOptions(client));
 	const archiveMutation = useMutation(archiveEventMutationOptions(client));
 	const restoreMutation = useMutation(restoreEventMutationOptions(client));
+	const adjustRegisteredCountMutation = useMutation(
+		adjustEventRegisteredCountMutationOptions(client)
+	);
 	const isSaving =
 		createMutation.isPending ||
 		updateMutation.isPending ||
 		archiveMutation.isPending ||
-		restoreMutation.isPending;
+		restoreMutation.isPending ||
+		adjustRegisteredCountMutation.isPending;
 
 	const categoryOptions = useMemo(
 		() => mergeTaxonomyOptions(categories, initialEvent?.category ? [initialEvent.category] : []),
@@ -316,6 +396,37 @@ function EventFormInner({
 		() => mergeTaxonomyOptions(tags, initialEvent?.tags ?? []),
 		[initialEvent, tags]
 	);
+
+	const articleOptions = useMemo(() => {
+		const map = new Map<string, EventRelatedArticleRef>();
+		for (const article of articles) {
+			map.set(article.id, article);
+		}
+		if (initialEvent?.relatedArticle && !map.has(initialEvent.relatedArticle.id)) {
+			map.set(initialEvent.relatedArticle.id, initialEvent.relatedArticle);
+		}
+		return Array.from(map.values()).map((article) => ({
+			value: article.id,
+			label: article.title
+		}));
+	}, [articles, initialEvent]);
+
+	const parsedCapacityForStep = parseOptionalNonNegativeInt(values.capacity);
+	const parsedRegisteredForStep = parseNonNegativeInt(values.registeredCount);
+	const hasValidCapacityBound =
+		parsedCapacityForStep !== null && parsedCapacityForStep !== 'invalid';
+	const disableStepDecrement =
+		!isEdit ||
+		isArchived ||
+		isSaving ||
+		parsedRegisteredForStep === 'invalid' ||
+		parsedRegisteredForStep <= 0;
+	const disableStepIncrement =
+		!isEdit ||
+		isArchived ||
+		isSaving ||
+		parsedRegisteredForStep === 'invalid' ||
+		(hasValidCapacityBound && parsedRegisteredForStep >= parsedCapacityForStep);
 
 	const showSlugWarning = isSlugChangeWarningVisible(
 		initialEvent?.status,
@@ -386,6 +497,21 @@ function EventFormInner({
 			} else {
 				await archiveMutation.mutateAsync(initialEvent.id);
 			}
+			void queryClient.invalidateQueries({ queryKey: eventKeys.all });
+		} catch (error) {
+			handleMutationError(error);
+		}
+	}
+
+	async function handleAdjustRegisteredCount(delta: number) {
+		if (!initialEvent) return;
+		setServerError(null);
+		try {
+			const updated = await adjustRegisteredCountMutation.mutateAsync({
+				id: initialEvent.id,
+				delta
+			});
+			updateField('registeredCount', String(updated.registeredCount));
 			void queryClient.invalidateQueries({ queryKey: eventKeys.all });
 		} catch (error) {
 			handleMutationError(error);
@@ -629,6 +755,148 @@ function EventFormInner({
 							value={values.coverImageUrl}
 							onValueChange={(value) => updateField('coverImageUrl', value)}
 							error={fieldErrors.coverImageUrl}
+						/>
+						<FormField
+							id="event-image-alt"
+							label="Cover image alt text"
+							placeholder="Accessible description of the banner image"
+							value={values.imageAlt}
+							onValueChange={(value) => updateField('imageAlt', value)}
+							error={fieldErrors.imageAlt}
+						/>
+						<FormField
+							id="event-fee-label"
+							label="Fee label"
+							placeholder="e.g. Gratis, Terbuka untuk umum"
+							value={values.feeLabel}
+							onValueChange={(value) => updateField('feeLabel', value)}
+							error={fieldErrors.feeLabel}
+						/>
+						<Field data-invalid={Boolean(fieldErrors.regency)}>
+							<FieldLabel htmlFor="event-regency">Regency / City</FieldLabel>
+							<Input
+								id="event-regency"
+								list="sulteng-regencies-list"
+								placeholder="Select or type a regency/city"
+								value={values.regency}
+								onChange={(e) => updateField('regency', e.target.value)}
+							/>
+							<datalist id="sulteng-regencies-list">
+								{SULTENG_REGENCIES.map((regency) => (
+									<option key={regency} value={regency} />
+								))}
+							</datalist>
+							{fieldErrors.regency ? <FieldError>{fieldErrors.regency}</FieldError> : null}
+						</Field>
+						<FormField
+							type="switch"
+							id="event-featured"
+							label="Featured event"
+							className="pt-6"
+							checked={values.featured}
+							onCheckedChange={(checked) => updateField('featured', checked)}
+						/>
+						<FormField
+							id="event-capacity"
+							label="Capacity"
+							type="number"
+							min={0}
+							step={1}
+							optional
+							placeholder="Leave blank for unlimited"
+							value={values.capacity}
+							onValueChange={(value) => updateField('capacity', value)}
+							error={fieldErrors.capacity}
+						/>
+						<Field data-invalid={Boolean(fieldErrors.registeredCount)}>
+							<FieldLabel htmlFor="event-registered-count">Registered count</FieldLabel>
+							<div className="flex items-center gap-2">
+								<Input
+									id="event-registered-count"
+									type="number"
+									min={0}
+									step={1}
+									value={values.registeredCount}
+									onChange={(e) => updateField('registeredCount', e.target.value)}
+								/>
+								{isEdit && initialEvent ? (
+									<>
+										<Button
+											type="button"
+											variant="outline"
+											size="icon"
+											aria-label="Decrease registered count"
+											disabled={disableStepDecrement}
+											onClick={() => void handleAdjustRegisteredCount(-1)}
+										>
+											<RiSubtractLine className="size-4" />
+										</Button>
+										<Button
+											type="button"
+											variant="outline"
+											size="icon"
+											aria-label="Increase registered count"
+											disabled={disableStepIncrement}
+											onClick={() => void handleAdjustRegisteredCount(1)}
+										>
+											<RiAddLine className="size-4" />
+										</Button>
+									</>
+								) : null}
+							</div>
+							{fieldErrors.registeredCount ? (
+								<FieldError>{fieldErrors.registeredCount}</FieldError>
+							) : null}
+						</Field>
+						<FormField
+							type="select"
+							id="event-related-article"
+							label="Related article"
+							clearable
+							placeholder="No related article"
+							className="md:col-span-2"
+							value={values.relatedArticleId}
+							options={articleOptions}
+							onValueChange={(value) => updateField('relatedArticleId', value)}
+							error={fieldErrors.relatedArticleId}
+						/>
+					</CardContent>
+				</Card>
+
+				<Card>
+					<CardHeader>
+						<CardTitle>Program &amp; participant info</CardTitle>
+					</CardHeader>
+					<CardContent className="space-y-6">
+						<EventRundownEditor
+							items={values.rundown}
+							disabled={isSaving}
+							onChange={(items) => updateField('rundown', items)}
+						/>
+						<EventSpeakersEditor
+							items={values.speakers}
+							disabled={isSaving}
+							onChange={(items) => updateField('speakers', items)}
+						/>
+						<EventStringListEditor
+							label="Requirements"
+							itemLabel="Requirement"
+							addLabel="Add requirement"
+							emptyText="No requirements added."
+							placeholder="e.g. Bring valid government ID"
+							items={values.requirements}
+							disabled={isSaving}
+							onChange={(items) => updateField('requirements', items)}
+						/>
+						<EventStringListEditor
+							label="Benefits"
+							itemLabel="Benefit"
+							addLabel="Add benefit"
+							emptyText="No benefits added."
+							placeholder="e.g. E-certificate"
+							items={values.benefits}
+							disabled={isSaving}
+							onChange={(items) => updateField('benefits', items)}
 						/>
 					</CardContent>
 				</Card>

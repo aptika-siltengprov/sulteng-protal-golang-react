@@ -26,6 +26,7 @@ import { EventsToolbar } from './events-toolbar';
 import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE, type EventDirectorySearch } from '../model';
 import {
 	EventApiError,
+	adjustEventRegisteredCountMutationOptions,
 	archiveEventMutationOptions,
 	eventKeys,
 	listEventsQueryOptions,
@@ -126,6 +127,14 @@ export function EventsManagementPage({
 	const updateMutation = useMutation(updateEventMutationOptions(client));
 	const archiveMutation = useMutation(archiveEventMutationOptions(client));
 	const restoreMutation = useMutation(restoreEventMutationOptions(client));
+	const adjustRegisteredCountMutation = useMutation(
+		adjustEventRegisteredCountMutationOptions(client)
+	);
+	const { mutateAsync: updateEventAsync } = updateMutation;
+	const { mutateAsync: archiveEventAsync } = archiveMutation;
+	const { mutateAsync: restoreEventAsync } = restoreMutation;
+	const { mutateAsync: adjustRegisteredCountAsync } = adjustRegisteredCountMutation;
+	const [adjustingEventId, setAdjustingEventId] = useState<string | null>(null);
 
 	const handleError = useCallback(
 		(error: unknown) => {
@@ -146,7 +155,7 @@ export function EventsManagementPage({
 		async (event: PortalEvent, status: 'published' | 'draft' | 'cancelled', reason?: string) => {
 			setActionError(null);
 			try {
-				await updateMutation.mutateAsync({
+				await updateEventAsync({
 					id: event.id,
 					body: {
 						status,
@@ -160,33 +169,49 @@ export function EventsManagementPage({
 				handleError(error);
 			}
 		},
-		[handleError, invalidate, updateMutation]
+		[handleError, invalidate, updateEventAsync]
 	);
 
 	const handleArchive = useCallback(
 		async (event: PortalEvent) => {
 			setActionError(null);
 			try {
-				await archiveMutation.mutateAsync(event.id);
+				await archiveEventAsync(event.id);
 				invalidate();
 			} catch (error) {
 				handleError(error);
 			}
 		},
-		[archiveMutation, handleError, invalidate]
+		[archiveEventAsync, handleError, invalidate]
 	);
 
 	const handleRestore = useCallback(
 		async (event: PortalEvent) => {
 			setActionError(null);
 			try {
-				await restoreMutation.mutateAsync(event.id);
+				await restoreEventAsync(event.id);
 				invalidate();
 			} catch (error) {
 				handleError(error);
 			}
 		},
-		[handleError, invalidate, restoreMutation]
+		[handleError, invalidate, restoreEventAsync]
+	);
+
+	const handleAdjustRegisteredCount = useCallback(
+		async (event: PortalEvent, delta: number) => {
+			setActionError(null);
+			setAdjustingEventId(event.id);
+			try {
+				await adjustRegisteredCountAsync({ id: event.id, delta });
+				invalidate();
+			} catch (error) {
+				handleError(error);
+			} finally {
+				setAdjustingEventId(null);
+			}
+		},
+		[adjustRegisteredCountAsync, handleError, invalidate]
 	);
 
 	const columns = useMemo(
@@ -200,9 +225,18 @@ export function EventsManagementPage({
 				},
 				onSetDraft: (event) => void handleStatusChange(event, 'draft'),
 				onArchive: (event) => void handleArchive(event),
-				onRestore: (event) => void handleRestore(event)
+				onRestore: (event) => void handleRestore(event),
+				onAdjustRegisteredCount: (event, delta) => void handleAdjustRegisteredCount(event, delta),
+				adjustingEventId
 			}),
-		[handleArchive, handleRestore, handleStatusChange, onEditEvent]
+		[
+			adjustingEventId,
+			handleAdjustRegisteredCount,
+			handleArchive,
+			handleRestore,
+			handleStatusChange,
+			onEditEvent
+		]
 	);
 
 	if (!allowed) {

@@ -45,6 +45,18 @@ const sampleEvent: PortalEvent = {
 	coverImageUrl: null,
 	contactInfo: null,
 	registrationUrl: null,
+	featured: false,
+	feeLabel: 'Gratis',
+	regency: 'Kota Palu',
+	imageAlt: 'Digital Public Briefing banner',
+	capacity: 100,
+	registeredCount: 40,
+	rundown: [],
+	speakers: [],
+	requirements: [],
+	benefits: [],
+	relatedArticleId: null,
+	relatedArticle: null,
 	categoryId: 'cat-archived-id',
 	category: {
 		id: 'cat-archived-id',
@@ -504,5 +516,294 @@ describe('Events management table and forms', () => {
 		).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: /restore event/i })).toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: /set draft/i })).not.toBeInTheDocument();
+	});
+
+	it('displays seat counts in the list and adjusts them with +1 / -1 controls', async () => {
+		const user = userEvent.setup();
+		const unlimitedEvent: PortalEvent = {
+			...sampleEvent,
+			id: '22222222-bbbb-2222-bbbb-222222222222',
+			title: 'Open Community Forum',
+			slug: 'open-community-forum',
+			capacity: null,
+			registeredCount: 0
+		};
+		let currentLimitedCount = 99;
+		const postedDeltas: Array<{ id: string; delta: number }> = [];
+
+		const fetchMock = withAuthSession(editorSession, async (req, url) => {
+			if (url.pathname === '/api/v1/categories') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/events' && req.method === 'GET') {
+				return jsonResponse({
+					items: [{ ...sampleEvent, registeredCount: currentLimitedCount }, unlimitedEvent],
+					page: 1,
+					pageSize: 10,
+					totalItems: 2,
+					totalPages: 1
+				});
+			}
+			const match = /^\/api\/v1\/events\/([^/]+)\/registered-count$/.exec(url.pathname);
+			if (match && req.method === 'POST') {
+				const body = (await req.json()) as { delta: number };
+				postedDeltas.push({ id: match[1]!, delta: body.delta });
+				if (match[1] === sampleEvent.id) {
+					currentLimitedCount += body.delta;
+					return jsonResponse({ ...sampleEvent, registeredCount: currentLimitedCount });
+				}
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		renderEventsApp('/admin/events', fetchMock);
+		expect(await screen.findByText('99 / 100')).toBeInTheDocument();
+
+		const unlimitedRow = screen.getByText('Open Community Forum').closest('tr')!;
+		expect(within(unlimitedRow).getByText('0')).toBeInTheDocument();
+		expect(
+			within(unlimitedRow).getByRole('button', { name: /decrease registered count/i })
+		).toBeDisabled();
+
+		const limitedRow = screen.getByText('Digital Public Briefing').closest('tr')!;
+		await user.click(
+			within(limitedRow).getByRole('button', { name: /increase registered count/i })
+		);
+
+		await waitFor(() => expect(postedDeltas).toEqual([{ id: sampleEvent.id, delta: 1 }]));
+		expect(await screen.findByText('100 / 100')).toBeInTheDocument();
+		expect(
+			within(limitedRow).getByRole('button', { name: /increase registered count/i })
+		).toBeDisabled();
+	});
+
+	it('surfaces 422 error when adjusting registered count fails in the list', async () => {
+		const user = userEvent.setup();
+		const fetchMock = withAuthSession(editorSession, async (req, url) => {
+			if (url.pathname === '/api/v1/categories') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/events' && req.method === 'GET') {
+				return jsonResponse({
+					items: [sampleEvent],
+					page: 1,
+					pageSize: 10,
+					totalItems: 1,
+					totalPages: 1
+				});
+			}
+			if (
+				url.pathname === `/api/v1/events/${sampleEvent.id}/registered-count` &&
+				req.method === 'POST'
+			) {
+				return jsonResponse(
+					{
+						type: 'https://gov-portal.local/problems/validation',
+						title: 'Validation Error',
+						status: 422,
+						detail: 'Event is already at capacity.'
+					},
+					422
+				);
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		renderEventsApp('/admin/events', fetchMock);
+		const row = (await screen.findByText('Digital Public Briefing')).closest('tr')!;
+		await user.click(within(row).getByRole('button', { name: /increase registered count/i }));
+
+		expect(await screen.findByText('Event is already at capacity.')).toBeInTheDocument();
+	});
+
+	it('redirects to login on 401 when adjusting registered count in the list', async () => {
+		const user = userEvent.setup();
+		let unauthorizedTriggered = false;
+		const fetchMock = withAuthSession(editorSession, async (req, url) => {
+			if (unauthorizedTriggered && url.pathname === '/api/v1/auth/me') {
+				return jsonResponse({ title: 'Unauthorized', status: 401 }, 401);
+			}
+			if (url.pathname === '/api/v1/categories') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/events' && req.method === 'GET') {
+				return jsonResponse({
+					items: [sampleEvent],
+					page: 1,
+					pageSize: 10,
+					totalItems: 1,
+					totalPages: 1
+				});
+			}
+			if (
+				url.pathname === `/api/v1/events/${sampleEvent.id}/registered-count` &&
+				req.method === 'POST'
+			) {
+				unauthorizedTriggered = true;
+				return jsonResponse({ title: 'Unauthorized', status: 401 }, 401);
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		const { router } = renderEventsApp('/admin/events', fetchMock);
+		const row = (await screen.findByText('Digital Public Briefing')).closest('tr')!;
+		await user.click(within(row).getByRole('button', { name: /increase registered count/i }));
+
+		await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+	});
+
+	it('submits create form with public portal fields, structured repeatable items, and related article', async () => {
+		const user = userEvent.setup();
+		let postBody: Record<string, unknown> | null = null;
+		const articleId = '33333333-cccc-3333-cccc-333333333333';
+
+		const fetchMock = withAuthSession(adminSession, async (req, url) => {
+			if (url.pathname === '/api/v1/categories') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/tags') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/articles') {
+				return jsonResponse({
+					items: [
+						{
+							id: articleId,
+							title: 'Digital Governance Report',
+							slug: 'digital-governance-report',
+							status: 'published',
+							tags: [],
+							createdAt: '2027-01-01T00:00:00Z',
+							updatedAt: '2027-01-01T00:00:00Z'
+						}
+					],
+					page: 1,
+					pageSize: 100,
+					totalItems: 1,
+					totalPages: 1
+				});
+			}
+			if (url.pathname === '/api/v1/events' && req.method === 'POST') {
+				postBody = (await req.json()) as Record<string, unknown>;
+				return jsonResponse(
+					{
+						...sampleEvent,
+						id: 'created-full-id',
+						title: 'Sulteng Digital Summit',
+						featured: true,
+						feeLabel: 'Gratis',
+						regency: 'Kota Palu',
+						imageAlt: 'Summit banner',
+						capacity: 50,
+						registeredCount: 5,
+						relatedArticleId: articleId
+					},
+					201
+				);
+			}
+			if (url.pathname === '/api/v1/events/created-full-id' && req.method === 'GET') {
+				return jsonResponse({
+					...sampleEvent,
+					id: 'created-full-id',
+					title: 'Sulteng Digital Summit'
+				});
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		renderEventsApp('/admin/events/new', fetchMock);
+		await user.type(await screen.findByLabelText('Title'), 'Sulteng Digital Summit');
+		await user.type(screen.getByLabelText('Starts at'), '2027-06-01T09:00');
+		await user.click(screen.getByRole('switch', { name: /featured event/i }));
+		await user.type(screen.getByLabelText('Fee label'), 'Gratis');
+		await user.type(screen.getByLabelText('Regency / City'), 'Kota Palu');
+		await user.type(screen.getByLabelText('Cover image alt text'), 'Summit banner');
+		await user.type(screen.getByLabelText(/capacity/i), '50');
+		const regInput = screen.getByLabelText('Registered count');
+		await user.clear(regInput);
+		await user.type(regInput, '5');
+
+		const relatedTrigger = await screen.findByLabelText('Related article');
+		await user.click(relatedTrigger);
+		await user.click(await screen.findByRole('option', { name: 'Digital Governance Report' }));
+
+		await user.click(screen.getByRole('button', { name: /add rundown item/i }));
+		await user.type(screen.getByLabelText('Rundown item 1 time'), '09:00');
+		await user.type(screen.getByLabelText('Rundown item 1 title'), 'Opening');
+		await user.click(screen.getByRole('button', { name: /add rundown item/i }));
+		await user.type(screen.getByLabelText('Rundown item 2 time'), '08:30');
+		await user.type(screen.getByLabelText('Rundown item 2 title'), 'Registration');
+		await user.click(screen.getByRole('button', { name: 'Move rundown item 2 up' }));
+
+		await user.click(screen.getByRole('button', { name: /add speaker/i }));
+		await user.type(screen.getByLabelText('Speaker 1 name'), 'Budi Santoso');
+		await user.type(screen.getByLabelText('Speaker 1 role'), 'Keynote');
+		await user.type(screen.getByLabelText('Speaker 1 institution'), 'Diskominfo');
+
+		await user.click(screen.getByRole('button', { name: /add requirement/i }));
+		await user.type(screen.getByLabelText('Requirement 1'), 'Bring ID card');
+		await user.click(screen.getByRole('button', { name: /add requirement/i }));
+		await user.type(screen.getByLabelText('Requirement 2'), 'Remove me');
+		await user.click(screen.getByRole('button', { name: 'Remove requirement 2' }));
+
+		await user.click(screen.getByRole('button', { name: /add benefit/i }));
+		await user.type(screen.getByLabelText('Benefit 1'), 'Certificate');
+
+		await user.click(screen.getByRole('button', { name: /create event/i }));
+
+		await waitFor(() => expect(postBody).not.toBeNull());
+		expect(postBody).toMatchObject({
+			title: 'Sulteng Digital Summit',
+			featured: true,
+			feeLabel: 'Gratis',
+			regency: 'Kota Palu',
+			imageAlt: 'Summit banner',
+			capacity: 50,
+			registeredCount: 5,
+			relatedArticleId: articleId,
+			rundown: [
+				{ time: '08:30', title: 'Registration' },
+				{ time: '09:00', title: 'Opening' }
+			],
+			speakers: [{ name: 'Budi Santoso', role: 'Keynote', institution: 'Diskominfo' }],
+			requirements: ['Bring ID card'],
+			benefits: ['Certificate']
+		});
+	});
+
+	it('adjusts registered count on the edit form and handles boundary and 422 states', async () => {
+		const user = userEvent.setup();
+		let currentCount = 99;
+		let failNext = false;
+
+		const fetchMock = withAuthSession(adminSession, async (req, url) => {
+			if (url.pathname === `/api/v1/events/${sampleEvent.id}` && req.method === 'GET') {
+				return jsonResponse({ ...sampleEvent, capacity: 100, registeredCount: currentCount });
+			}
+			if (url.pathname === '/api/v1/categories') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/tags') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/articles') {
+				return jsonResponse({ items: [], page: 1, pageSize: 100, totalItems: 0, totalPages: 0 });
+			}
+			if (
+				url.pathname === `/api/v1/events/${sampleEvent.id}/registered-count` &&
+				req.method === 'POST'
+			) {
+				if (failNext) {
+					return jsonResponse(
+						{ title: 'Validation Error', status: 422, detail: 'Capacity reached.' },
+						422
+					);
+				}
+				const body = (await req.json()) as { delta: number };
+				currentCount += body.delta;
+				return jsonResponse({ ...sampleEvent, capacity: 100, registeredCount: currentCount });
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		renderEventsApp(`/admin/events/${sampleEvent.id}`, fetchMock);
+		expect(await screen.findByDisplayValue('Digital Public Briefing')).toBeInTheDocument();
+
+		const incBtn = screen.getByRole('button', { name: /increase registered count/i });
+		const decBtn = screen.getByRole('button', { name: /decrease registered count/i });
+
+		await user.click(incBtn);
+		await waitFor(() => expect(screen.getByLabelText('Registered count')).toHaveValue(100));
+		expect(incBtn).toBeDisabled();
+
+		failNext = true;
+		await user.click(decBtn);
+		expect(await screen.findByText('Capacity reached.')).toBeInTheDocument();
 	});
 });

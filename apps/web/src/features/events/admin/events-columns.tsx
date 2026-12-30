@@ -1,14 +1,17 @@
 import {
+	RiAddLine,
 	RiArchiveLine,
 	RiCloseCircleLine,
 	RiDraftLine,
 	RiEditLine,
 	RiGlobalLine,
-	RiRestartLine
+	RiRestartLine,
+	RiSubtractLine
 } from '@remixicon/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { TableActions, type TableAction } from '@/components/common/table-actions';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { EVENT_ATTENDANCE_MODE_LABELS, EVENT_STATUS_LABELS, formatEventSchedule } from '../model';
 import type { PortalEvent } from '../queries';
 
@@ -19,6 +22,8 @@ export interface EventColumnHandlers {
 	onSetDraft: (event: PortalEvent) => void;
 	onArchive: (event: PortalEvent) => void;
 	onRestore: (event: PortalEvent) => void;
+	onAdjustRegisteredCount: (event: PortalEvent, delta: number) => void;
+	adjustingEventId?: string | null;
 }
 
 function statusBadgeVariant(status: PortalEvent['status']) {
@@ -68,6 +73,56 @@ export function getEventColumns(handlers: EventColumnHandlers): ColumnDef<Portal
 			cell: ({ row }) => (
 				<Badge variant="outline">{EVENT_ATTENDANCE_MODE_LABELS[row.original.attendanceMode]}</Badge>
 			)
+		},
+		{
+			id: 'seats',
+			header: 'Seats',
+			cell: ({ row }) => {
+				const event = row.original;
+				const hasCapacity = event.capacity !== null && event.capacity !== undefined;
+				const label = hasCapacity
+					? `${event.registeredCount} / ${event.capacity}`
+					: String(event.registeredCount);
+				const isBusy = handlers.adjustingEventId === event.id;
+				const disableDecrement = isBusy || Boolean(event.archivedAt) || event.registeredCount <= 0;
+				const disableIncrement =
+					isBusy ||
+					Boolean(event.archivedAt) ||
+					(hasCapacity && event.registeredCount >= event.capacity!);
+				return (
+					<div className="flex items-center gap-1.5 whitespace-nowrap">
+						<span className="min-w-12 font-mono text-xs tabular-nums">{label}</span>
+						<div className="flex items-center gap-1">
+							<Button
+								type="button"
+								variant="outline"
+								size="icon-xs"
+								aria-label="Decrease registered count"
+								disabled={disableDecrement}
+								onClick={(e) => {
+									e.stopPropagation();
+									handlers.onAdjustRegisteredCount(event, -1);
+								}}
+							>
+								<RiSubtractLine className="size-3.5" />
+							</Button>
+							<Button
+								type="button"
+								variant="outline"
+								size="icon-xs"
+								aria-label="Increase registered count"
+								disabled={disableIncrement}
+								onClick={(e) => {
+									e.stopPropagation();
+									handlers.onAdjustRegisteredCount(event, 1);
+								}}
+							>
+								<RiAddLine className="size-3.5" />
+							</Button>
+						</div>
+					</div>
+				);
+			}
 		},
 		{
 			id: 'category',

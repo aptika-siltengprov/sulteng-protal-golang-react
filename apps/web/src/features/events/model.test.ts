@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { RICH_TEXT_MAX_BYTES } from '@/lib/rich-text';
 import {
+	SULTENG_REGENCIES,
 	eventFormSchema,
 	formatEventSchedule,
 	fromDateTimeLocalValue,
+	normalizeEventBenefits,
+	normalizeEventRundown,
+	normalizeEventSpeakers,
 	toDateTimeLocalValue
 } from './model';
 
@@ -59,6 +63,17 @@ describe('eventFormSchema rich text rules', () => {
 		coverImageUrl: '',
 		contactInfo: '',
 		registrationUrl: '',
+		featured: false,
+		feeLabel: '',
+		regency: '',
+		imageAlt: '',
+		capacity: '',
+		registeredCount: '0',
+		rundown: [],
+		speakers: [],
+		requirements: [],
+		benefits: [],
+		relatedArticleId: '',
 		categoryId: '',
 		tagIds: [],
 		status: 'draft' as const,
@@ -72,5 +87,68 @@ describe('eventFormSchema rich text rules', () => {
 		if (!result.success) {
 			expect(result.error.issues[0]?.message).toBe('Description must not exceed 256 KB.');
 		}
+	});
+
+	it('validates capacity and registeredCount bounds', () => {
+		expect(
+			eventFormSchema.safeParse({ ...baseValues, capacity: '', registeredCount: '25' }).success
+		).toBe(true);
+		expect(
+			eventFormSchema.safeParse({ ...baseValues, capacity: '0', registeredCount: '0' }).success
+		).toBe(true);
+		expect(
+			eventFormSchema.safeParse({ ...baseValues, capacity: '10', registeredCount: '10' }).success
+		).toBe(true);
+
+		const negativeCapacity = eventFormSchema.safeParse({
+			...baseValues,
+			capacity: '-1',
+			registeredCount: '0'
+		});
+		expect(negativeCapacity.success).toBe(false);
+
+		const negativeRegistered = eventFormSchema.safeParse({
+			...baseValues,
+			capacity: '10',
+			registeredCount: '-1'
+		});
+		expect(negativeRegistered.success).toBe(false);
+
+		const exceedsCapacity = eventFormSchema.safeParse({
+			...baseValues,
+			capacity: '10',
+			registeredCount: '11'
+		});
+		expect(exceedsCapacity.success).toBe(false);
+		if (!exceedsCapacity.success) {
+			expect(exceedsCapacity.error.issues[0]?.path[0]).toBe('registeredCount');
+		}
+	});
+
+	it('normalizes and trims rundown, speakers, and string lists', () => {
+		expect(
+			normalizeEventRundown([
+				{ time: ' 09:00 ', title: ' Opening ', speaker: '  ', note: ' Main hall ' },
+				{ time: '   ', title: '   ', speaker: '', note: '' }
+			])
+		).toEqual([{ time: '09:00', title: 'Opening', note: 'Main hall' }]);
+
+		expect(
+			normalizeEventSpeakers([
+				{ name: ' Budi ', role: ' Keynote ', institution: ' Diskominfo ' },
+				{ name: '', role: ' ', institution: '' }
+			])
+		).toEqual([{ name: 'Budi', role: 'Keynote', institution: 'Diskominfo' }]);
+
+		expect(normalizeEventBenefits([' Certificate ', '', '  Lunch  ', '   '])).toEqual([
+			'Certificate',
+			'Lunch'
+		]);
+	});
+
+	it('includes all 13 regencies/cities and the online option', () => {
+		expect(SULTENG_REGENCIES).toHaveLength(14);
+		expect(SULTENG_REGENCIES).toContain('Kota Palu');
+		expect(SULTENG_REGENCIES).toContain('13 Kabupaten/Kota (Daring)');
 	});
 });

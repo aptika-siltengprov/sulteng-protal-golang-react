@@ -8,6 +8,11 @@ export type EventListResponse = components['schemas']['EventListResponse'];
 export type EventStatus = components['schemas']['EventStatus'];
 export type EventAttendanceMode = components['schemas']['EventAttendanceMode'];
 export type EventTaxonomyRef = components['schemas']['EventTaxonomyRef'];
+export type EventRundownItem = components['schemas']['EventRundownItem'];
+export type EventSpeaker = components['schemas']['EventSpeaker'];
+export type EventRelatedArticleRef = components['schemas']['EventRelatedArticleRef'];
+export type AdjustEventRegisteredCountRequest =
+	components['schemas']['AdjustEventRegisteredCountRequest'];
 export type CreateEventRequest = components['schemas']['CreateEventRequest'];
 export type UpdateEventRequest = components['schemas']['UpdateEventRequest'];
 
@@ -26,7 +31,8 @@ export const eventKeys = {
 	lists: () => [...eventKeys.all, 'list'] as const,
 	list: (params: ListEventsParams) => [...eventKeys.lists(), params] as const,
 	details: () => [...eventKeys.all, 'detail'] as const,
-	detail: (id: string) => [...eventKeys.details(), id] as const
+	detail: (id: string) => [...eventKeys.details(), id] as const,
+	relatedArticles: () => [...eventKeys.all, 'related-articles'] as const
 };
 
 export class EventApiError extends Error {
@@ -153,6 +159,44 @@ export function restoreEventMutationOptions(client: typeof defaultApiClient = de
 				client.POST('/events/{id}/restore', { params: { path: { id } } })
 			);
 			return unwrapEventResponse(res, 'Failed to restore event.');
+		}
+	});
+}
+
+export function adjustEventRegisteredCountMutationOptions(
+	client: typeof defaultApiClient = defaultApiClient
+) {
+	return mutationOptions({
+		mutationFn: async ({ id, delta }: { id: string; delta: number }) => {
+			const res = await sendRequest(() =>
+				client.POST('/events/{id}/registered-count', {
+					params: { path: { id } },
+					body: { delta }
+				})
+			);
+			return unwrapEventResponse(res, 'Failed to update registered count.');
+		}
+	});
+}
+
+export function listEventRelatedArticlesQueryOptions(
+	client: typeof defaultApiClient = defaultApiClient
+) {
+	return queryOptions({
+		queryKey: eventKeys.relatedArticles(),
+		queryFn: async () => {
+			const res = await sendRequest(() =>
+				client.GET('/articles', {
+					params: {
+						query: {
+							archived: false,
+							page: 1,
+							pageSize: 100
+						}
+					}
+				})
+			);
+			return unwrapEventResponse(res, 'Failed to load articles.');
 		}
 	});
 }
