@@ -44,11 +44,13 @@ export {
 	buildPublicEventIcsContent,
 	computeEventCapacityStats,
 	computePublicEventCapacityStats,
+	derivePublicEventPresentation,
 	derivePublicEventStatus,
 	downloadEventIcs,
 	downloadPublicEventIcs,
 	filterEvents,
 	formatPublicEventDisplay,
+	formatPublicEventLocation,
 	generateEventRegistrationCode,
 	resolveEventsByIds,
 	resolveEventSlugFromPath,
@@ -62,6 +64,7 @@ export {
 	type EventTimeFilter,
 	type PublicEventAttendanceMode,
 	type PublicEventData,
+	type PublicEventPresentation,
 	type PublicEventStatusLabel,
 	type PublicEventTimeframe
 } from './model.public';

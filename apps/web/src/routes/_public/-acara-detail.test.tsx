@@ -94,8 +94,22 @@ const CANCELLED_EVENT = makeEvent({
 	status: 'cancelled',
 	cancellationReason: 'Penyesuaian jadwal karena cuaca ekstrem.'
 });
+const PAST_EVENT = makeEvent({
+	id: '00000000-0000-0000-0000-000000000005',
+	slug: 'acara-selesai',
+	title: 'Forum Evaluasi Kinerja OPD 2025',
+	startsAt: '2025-01-10T01:00:00Z',
+	endsAt: '2025-01-10T05:00:00Z',
+	registrationUrl: 'https://daftar.sultengprov.go.id/evaluasi'
+});
 
-const ALL_EVENTS = [FULL_EVENT, OPEN_MINIMAL_EVENT, FULL_CAPACITY_EVENT, CANCELLED_EVENT];
+const ALL_EVENTS = [
+	FULL_EVENT,
+	OPEN_MINIMAL_EVENT,
+	FULL_CAPACITY_EVENT,
+	CANCELLED_EVENT,
+	PAST_EVENT
+];
 
 function createDetailFetchMock(events: PortalEvent[] = ALL_EVENTS) {
 	return vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
@@ -226,6 +240,17 @@ describe('Public event detail route (/acara/$slug)', () => {
 		const aside = screen.getByRole('complementary', { name: /Pendaftaran peserta acara/i });
 		expect(within(aside).getByText('Kuota Penuh')).toBeInTheDocument();
 		expect(within(aside).queryByRole('link', { name: /Daftar Sekarang/i })).not.toBeInTheDocument();
+	});
+
+	it('shows Acara Telah Selesai notice and hides registration CTA for past events with registrationUrl', async () => {
+		renderPortalApp(`/acara/${PAST_EVENT.slug}`, {
+			fetchMock: createDetailFetchMock()
+		});
+
+		expect(await screen.findByTestId('event-detail-page')).toBeInTheDocument();
+		const aside = screen.getByRole('complementary', { name: /Pendaftaran peserta acara/i });
+		expect(within(aside).getByText('Acara Telah Selesai')).toBeInTheDocument();
+		expect(screen.queryByRole('link', { name: /Daftar Sekarang/i })).not.toBeInTheDocument();
 	});
 
 	it('shows cancellation banner and hides registration CTA and .ics download for cancelled events', async () => {

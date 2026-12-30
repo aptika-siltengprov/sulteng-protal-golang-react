@@ -1,5 +1,6 @@
 import { RiArrowRightUpLine, RiErrorWarningLine, RiInformationLine } from '@remixicon/react';
 import {
+	derivePublicEventPresentation,
 	formatPublicEventDisplay,
 	PUBLIC_ATTENDANCE_MODE_LABELS,
 	type EventCapacityStats
@@ -56,9 +57,8 @@ export function EventRegistrationAside({
 	onOpenArticle,
 	onOpenEvent
 }: EventRegistrationAsideProps) {
-	const isCancelled = event.status === 'cancelled';
+	const { isCancelled, isPast, hasRegistrationUrl } = derivePublicEventPresentation(event);
 	const isFull = capacityStats?.isFull ?? false;
-	const hasRegistrationUrl = Boolean(event.registrationUrl && event.registrationUrl.trim() !== '');
 
 	return (
 		<aside
@@ -71,19 +71,30 @@ export function EventRegistrationAside({
 					<div className="space-y-1.5">
 						<p className="text-portal-accent font-mono text-xs">Pendaftaran Kehadiran</p>
 						<h2 className="font-display text-portal-fg text-2xl font-bold tracking-[-0.02em]">
-							{isCancelled ? 'Pendaftaran ditutup' : 'Status keikutsertaan'}
+							{isCancelled || isPast ? 'Pendaftaran ditutup' : 'Status keikutsertaan'}
 						</h2>
 					</div>
 
 					{isCancelled ? (
-						<div className="border border-red-500/40 bg-red-500/10 p-4 text-xs text-red-100">
-							<div className="flex items-center gap-2 font-mono font-semibold text-red-300">
+						<div className="border-portal-danger/40 bg-portal-danger/10 text-portal-danger border p-4 text-xs">
+							<div className="text-portal-danger flex items-center gap-2 font-mono font-semibold">
 								<RiErrorWarningLine className="h-4 w-4 shrink-0" aria-hidden="true" />
 								<span>Acara Dibatalkan</span>
 							</div>
-							<p className="mt-2 leading-relaxed">
+							<p className="text-portal-danger/90 mt-2 leading-relaxed">
 								{event.cancellationReason?.trim() ||
 									'Pendaftaran tidak tersedia karena acara ini telah dibatalkan.'}
+							</p>
+						</div>
+					) : isPast ? (
+						<div
+							role="status"
+							className="bg-portal-bg text-portal-fg-secondary border border-white/15 p-4 text-xs"
+						>
+							<p className="text-portal-fg font-mono text-sm font-semibold">Acara Telah Selesai</p>
+							<p className="text-portal-muted mt-1.5 leading-relaxed">
+								Pelaksanaan acara ini telah berakhir. Pantau agenda terbaru dari Pemerintah Provinsi
+								Sulawesi Tengah.
 							</p>
 						</div>
 					) : isFull ? (

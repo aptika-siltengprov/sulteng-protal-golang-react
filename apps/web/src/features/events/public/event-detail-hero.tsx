@@ -13,8 +13,9 @@ import {
 } from '@remixicon/react';
 import { ResilientImage } from '@/components/portal';
 import {
-	derivePublicEventStatus,
+	derivePublicEventPresentation,
 	formatPublicEventDisplay,
+	formatPublicEventLocation,
 	PUBLIC_ATTENDANCE_MODE_LABELS,
 	truncateEventBreadcrumb,
 	type EventCapacityStats
@@ -43,12 +44,9 @@ export function EventDetailHero({
 	onCopyLink
 }: EventDetailHeroProps) {
 	const display = formatPublicEventDisplay(event);
-	const statusLabel = derivePublicEventStatus(event);
+	const { statusLabel, isCancelled, canRegister } = derivePublicEventPresentation(event);
 	const modeLabel = PUBLIC_ATTENDANCE_MODE_LABELS[event.attendanceMode];
-	const isCancelled = event.status === 'cancelled';
-	const isFull = capacityStats?.isFull ?? false;
-	const hasRegistrationUrl = Boolean(event.registrationUrl && event.registrationUrl.trim() !== '');
-	const locationPrimary = event.venueName ?? event.regency ?? (event.onlineUrl ? 'Daring' : null);
+	const locationPrimary = formatPublicEventLocation(event);
 
 	return (
 		<>
@@ -144,18 +142,18 @@ export function EventDetailHero({
 				<div
 					role="alert"
 					data-testid="event-cancellation-banner"
-					className="border-b border-red-500/40 bg-red-500/10"
+					className="border-portal-danger/40 bg-portal-danger/10 border-b"
 				>
-					<div className="mx-auto flex max-w-[1440px] items-start gap-3 px-6 py-4 text-sm text-red-200 lg:px-10">
+					<div className="text-portal-danger mx-auto flex max-w-[1440px] items-start gap-3 px-6 py-4 text-sm lg:px-10">
 						<RiErrorWarningLine
-							className="mt-0.5 h-5 w-5 shrink-0 text-red-400"
+							className="text-portal-danger mt-0.5 h-5 w-5 shrink-0"
 							aria-hidden="true"
 						/>
 						<div className="space-y-1">
-							<p className="font-mono text-xs font-semibold text-red-300">
+							<p className="text-portal-danger font-mono text-xs font-semibold">
 								Acara Ini Telah Dibatalkan
 							</p>
-							<p className="text-xs leading-relaxed text-red-100/90">
+							<p className="text-portal-danger/90 text-xs leading-relaxed">
 								{event.cancellationReason?.trim() ||
 									'Pelaksanaan acara ini telah dibatalkan oleh penyelenggara resmi.'}
 							</p>
@@ -180,7 +178,7 @@ export function EventDetailHero({
 								<span
 									className={
 										isCancelled
-											? 'border border-red-500/40 bg-red-500/10 px-1.5 py-0.5 text-red-300'
+											? 'border-portal-danger/40 bg-portal-danger/10 text-portal-danger border px-1.5 py-0.5'
 											: undefined
 									}
 								>
@@ -274,7 +272,7 @@ export function EventDetailHero({
 								)}
 							</dl>
 
-							{!isCancelled && !isFull && hasRegistrationUrl && (
+							{canRegister && (
 								<a
 									href={event.registrationUrl!}
 									target="_blank"
@@ -292,7 +290,7 @@ export function EventDetailHero({
 						<div className="bg-portal-elevated mt-10 aspect-[16/9] max-h-[520px] w-full overflow-hidden border border-white/10">
 							<ResilientImage
 								src={event.coverImageUrl}
-								alt={event.imageAlt ?? event.title}
+								alt={event.imageAlt?.trim() || event.title}
 								title={event.title}
 								priority
 								className="h-full w-full"

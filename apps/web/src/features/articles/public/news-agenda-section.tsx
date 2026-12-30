@@ -4,6 +4,7 @@ import {
 	computePublicEventCapacityStats,
 	derivePublicEventStatus,
 	formatPublicEventDisplay,
+	formatPublicEventLocation,
 	type PortalEvent
 } from '@/features/events';
 import { filterNewsByCategory } from '../model.public';
@@ -57,8 +58,14 @@ function AgendaRow({ event, onSelect }: { event: PortalEvent; onSelect: (slug: s
 	const display = formatPublicEventDisplay(event);
 	const cap = computePublicEventCapacityStats(event.capacity, event.registeredCount);
 	const statusLabel = derivePublicEventStatus(event);
-	const locationLabel = event.venueName ?? event.regency ?? (event.onlineUrl ? 'Daring' : '—');
-	const metaLabel = cap ? `Sisa ${cap.remaining} kursi` : statusLabel;
+	const isCancelled = event.status === 'cancelled';
+	const locationLabel = formatPublicEventLocation(event) ?? '—';
+	const metaLabel =
+		isCancelled || statusLabel === 'Selesai' || statusLabel === 'Kuota Penuh'
+			? statusLabel
+			: cap
+				? `${statusLabel} · Sisa ${cap.remaining} kursi`
+				: statusLabel;
 
 	return (
 		<button
@@ -78,7 +85,8 @@ function AgendaRow({ event, onSelect }: { event: PortalEvent; onSelect: (slug: s
 					{event.title}
 				</p>
 				<p className="text-portal-muted text-xs">
-					{locationLabel} · {metaLabel}
+					{locationLabel} ·{' '}
+					<span className={isCancelled ? 'text-portal-danger' : undefined}>{metaLabel}</span>
 				</p>
 			</div>
 

@@ -4,6 +4,7 @@ import {
 	computePublicEventCapacityStats,
 	derivePublicEventStatus,
 	formatPublicEventDisplay,
+	formatPublicEventLocation,
 	PUBLIC_ATTENDANCE_MODE_LABELS
 } from '../model.public';
 import type { PortalEvent } from '../queries';
@@ -25,7 +26,7 @@ export function EventsSpotlightSection({
 	const display = formatPublicEventDisplay(event);
 	const statusLabel = derivePublicEventStatus(event);
 	const modeLabel = PUBLIC_ATTENDANCE_MODE_LABELS[event.attendanceMode];
-	const locationLabel = event.venueName ?? event.regency ?? (event.onlineUrl ? 'Daring' : '—');
+	const locationLabel = formatPublicEventLocation(event) ?? '—';
 	const isCancelled = event.status === 'cancelled';
 
 	return (
@@ -39,7 +40,7 @@ export function EventsSpotlightSection({
 					<div className="bg-portal-elevated relative min-h-[260px] overflow-hidden border-b border-white/10 lg:col-span-5 lg:border-r lg:border-b-0">
 						<ResilientImage
 							src={event.coverImageUrl ?? ''}
-							alt={event.imageAlt ?? event.title}
+							alt={event.imageAlt?.trim() || event.title}
 							title={event.title}
 							priority
 							className="h-full w-full"

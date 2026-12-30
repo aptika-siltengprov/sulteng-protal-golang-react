@@ -103,6 +103,7 @@ function EventDetailRoute() {
 			event={detailQuery.data ?? null}
 			allEvents={listQuery.data?.items ?? []}
 			isNotFound={isNotFound}
+			isLoading={detailQuery.isLoading}
 			isError={detailQuery.isError && !isNotFound}
 			onRetry={() => {
 				void detailQuery.refetch();

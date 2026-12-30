@@ -14,6 +14,7 @@ import {
 	computePublicEventCapacityStats,
 	derivePublicEventStatus,
 	formatPublicEventDisplay,
+	formatPublicEventLocation,
 	PUBLIC_ATTENDANCE_MODE_LABELS,
 	type PublicEventAttendanceMode,
 	type PublicEventTimeframe
@@ -56,7 +57,7 @@ function EventRowCard({
 	const display = formatPublicEventDisplay(event);
 	const statusLabel = derivePublicEventStatus(event);
 	const modeLabel = PUBLIC_ATTENDANCE_MODE_LABELS[event.attendanceMode];
-	const locationLabel = event.venueName ?? event.regency ?? (event.onlineUrl ? 'Daring' : '—');
+	const locationLabel = formatPublicEventLocation(event) ?? '—';
 	const isCancelled = event.status === 'cancelled';
 
 	return (
@@ -95,7 +96,7 @@ function EventRowCard({
 									<span
 										className={
 											isCancelled
-												? 'border border-red-500/40 bg-red-500/10 px-1.5 py-0.5 text-red-300'
+												? 'border-portal-danger/40 bg-portal-danger/10 text-portal-danger border px-1.5 py-0.5'
 												: undefined
 										}
 									>

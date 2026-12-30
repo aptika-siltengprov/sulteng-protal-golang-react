@@ -5,6 +5,7 @@ import {
 	computePublicEventCapacityStats,
 	derivePublicEventStatus,
 	formatPublicEventDisplay,
+	formatPublicEventLocation,
 	PUBLIC_ATTENDANCE_MODE_LABELS
 } from '../model.public';
 import type { PortalEvent } from '../queries';
@@ -32,7 +33,7 @@ function HomeEventCard({
 	const display = formatPublicEventDisplay(event);
 	const statusLabel = derivePublicEventStatus(event);
 	const modeLabel = PUBLIC_ATTENDANCE_MODE_LABELS[event.attendanceMode];
-	const locationLabel = event.venueName ?? event.regency ?? (event.onlineUrl ? 'Daring' : '—');
+	const locationLabel = formatPublicEventLocation(event) ?? '—';
 	const isCancelled = event.status === 'cancelled';
 
 	return (
@@ -54,7 +55,7 @@ function HomeEventCard({
 					<div className="text-portal-muted text-right font-mono text-[11px]">
 						<p className="text-portal-fg-secondary">{modeLabel}</p>
 						{isCancelled ? (
-							<p className="text-red-300">{statusLabel}</p>
+							<p className="text-portal-danger">{statusLabel}</p>
 						) : (
 							event.feeLabel && <p className="tabular-nums">{event.feeLabel}</p>
 						)}
@@ -91,13 +92,17 @@ function HomeEventCard({
 			</div>
 
 			<div className="flex items-center justify-between gap-3 border-t border-white/10 pt-4">
-				{cap ? (
-					<span className="text-portal-muted font-mono text-[11px] tabular-nums">
-						Sisa {cap.remaining} kursi
-					</span>
-				) : (
-					<span className="text-portal-muted font-mono text-[11px]">{statusLabel}</span>
-				)}
+				<span
+					className={`font-mono text-[11px] tabular-nums ${
+						isCancelled ? 'text-portal-danger' : 'text-portal-muted'
+					}`}
+				>
+					{isCancelled
+						? statusLabel
+						: cap
+							? `${statusLabel} · Sisa ${cap.remaining} kursi`
+							: statusLabel}
+				</span>
 				<button
 					type="button"
 					onClick={() => onOpenEvent(event.slug)}

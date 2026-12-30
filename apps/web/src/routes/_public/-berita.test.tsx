@@ -300,4 +300,23 @@ describe('Public news, agenda, and policy consultation page (/berita)', () => {
 		renderPortalApp('/berita', { fetchMock: fetchError });
 		expect(await screen.findByTestId('news-agenda-error')).toBeInTheDocument();
 	});
+
+	it('still displays Dibatalkan badge in the news sidebar agenda when a cancelled event has capacity set', async () => {
+		const cancelledWithCapacity: PortalEvent = {
+			...TEST_AGENDA_EVENT,
+			id: 'ev-agenda-cancelled',
+			slug: 'agenda-dibatalkan',
+			title: 'Sosialisasi Dibatalkan',
+			status: 'cancelled',
+			capacity: 100,
+			registeredCount: 25
+		};
+		renderPortalApp('/berita', {
+			fetchMock: createBeritaEventsFetchMock([cancelledWithCapacity])
+		});
+
+		const agendaBtn = await screen.findByRole('button', { name: /Sosialisasi Dibatalkan/i });
+		expect(within(agendaBtn).getByText('Dibatalkan')).toBeInTheDocument();
+		expect(within(agendaBtn).queryByText(/Sisa/i)).not.toBeInTheDocument();
+	});
 });

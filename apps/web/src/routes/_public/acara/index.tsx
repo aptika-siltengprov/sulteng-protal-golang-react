@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useCallback } from 'react';
+import { z } from 'zod';
 import type { PortalNavigateFn } from '@/components/portal';
 import {
 	listPublicEventCategoriesQueryOptions,
@@ -13,32 +14,30 @@ import {
 
 const publicRouteApi = getRouteApi('/_public');
 
-interface AcaraSearch {
-	q?: string;
-	category?: string;
-	mode?: EventAttendanceMode;
-	timeframe?: EventTimeframe;
-}
+const UPCOMING_EVENTS_PARAMS: ListPublicEventsParams = {
+	timeframe: 'upcoming',
+	page: 1,
+	pageSize: 50
+};
 
-const VALID_MODES = new Set<string>(['in_person', 'online', 'hybrid']);
-const VALID_TIMEFRAMES = new Set<string>(['all', 'upcoming', 'past']);
+const acaraSearchSchema = z.object({
+	q: z
+		.string()
+		.trim()
+		.transform((value) => value || undefined)
+		.optional()
+		.catch(undefined),
+	category: z
+		.string()
+		.trim()
+		.transform((value) => value || undefined)
+		.optional()
+		.catch(undefined),
+	mode: z.enum(['in_person', 'online', 'hybrid']).optional().catch(undefined),
+	timeframe: z.enum(['all', 'upcoming', 'past']).optional().catch(undefined)
+});
 
-function validateAcaraSearch(search: Record<string, unknown>): AcaraSearch {
-	const q = typeof search.q === 'string' && search.q.trim() !== '' ? search.q.trim() : undefined;
-	const category =
-		typeof search.category === 'string' && search.category.trim() !== ''
-			? search.category.trim()
-			: undefined;
-	const mode =
-		typeof search.mode === 'string' && VALID_MODES.has(search.mode)
-			? (search.mode as EventAttendanceMode)
-			: undefined;
-	const timeframe =
-		typeof search.timeframe === 'string' && VALID_TIMEFRAMES.has(search.timeframe)
-			? (search.timeframe as EventTimeframe)
-			: undefined;
-	return { q, category, mode, timeframe };
-}
+type AcaraSearch = z.infer<typeof acaraSearchSchema>;
 
 function toListParams(search: AcaraSearch): ListPublicEventsParams {
 	return {
@@ -52,7 +51,7 @@ function toListParams(search: AcaraSearch): ListPublicEventsParams {
 }
 
 export const Route = createFileRoute('/_public/acara/')({
-	validateSearch: validateAcaraSearch,
+	validateSearch: acaraSearchSchema,
 	loaderDeps: ({ search }) => ({
 		q: search.q,
 		category: search.category,
@@ -61,14 +60,13 @@ export const Route = createFileRoute('/_public/acara/')({
 	}),
 	loader: async ({ context, deps }) => {
 		const listParams = toListParams(deps);
-		const upcomingParams: ListPublicEventsParams = { timeframe: 'upcoming', page: 1, pageSize: 50 };
 		await Promise.allSettled([
 			context.queryClient.ensureQueryData(
 				listPublicEventsQueryOptions(listParams, context.apiClient)
 			),
 			context.queryClient.ensureQueryData(listPublicEventCategoriesQueryOptions(context.apiClient)),
 			context.queryClient.ensureQueryData(
-				listPublicEventsQueryOptions(upcomingParams, context.apiClient)
+				listPublicEventsQueryOptions(UPCOMING_EVENTS_PARAMS, context.apiClient)
 			)
 		]);
 	},
@@ -92,11 +90,10 @@ function EventsRoute() {
 	const navigate = useNavigate({ from: Route.fullPath });
 
 	const listParams = toListParams(search);
-	const upcomingParams: ListPublicEventsParams = { timeframe: 'upcoming', page: 1, pageSize: 50 };
 
 	const eventsQuery = useQuery(listPublicEventsQueryOptions(listParams, apiClient));
 	const categoriesQuery = useQuery(listPublicEventCategoriesQueryOptions(apiClient));
-	const spotlightQuery = useQuery(listPublicEventsQueryOptions(upcomingParams, apiClient));
+	const spotlightQuery = useQuery(listPublicEventsQueryOptions(UPCOMING_EVENTS_PARAMS, apiClient));
 
 	const handleNavigate = useCallback<PortalNavigateFn>(
 		(routeOrTarget) => {

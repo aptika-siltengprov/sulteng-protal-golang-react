@@ -341,4 +341,18 @@ describe('portal events model', () => {
 		expect(noEndIcs).toContain('DTSTART:20270301T020000Z');
 		expect(noEndIcs).not.toContain('DTEND');
 	});
+
+	it('formats all-day .ics VALUE=DATE in the event timezone instead of UTC', () => {
+		const stampNow = new Date('2027-01-05T08:30:15Z');
+		const witaAllDay = makeApiEvent({
+			slug: 'hari-jadi-sulteng',
+			timezone: 'Asia/Makassar',
+			startsAt: '2027-01-15T00:00:00+08:00',
+			endsAt: '2027-01-16T00:00:00+08:00',
+			isAllDay: true
+		});
+		const ics = buildPublicEventIcsContent(witaAllDay, 'ppid@sultengprov.go.id', stampNow);
+		expect(ics).toContain('DTSTART;VALUE=DATE:20270115');
+		expect(ics).toContain('DTEND;VALUE=DATE:20270116');
+	});
 });

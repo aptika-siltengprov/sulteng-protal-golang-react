@@ -12,6 +12,7 @@ export interface PortalEventDetailPageProps {
 	event: PortalEvent | null;
 	allEvents: PortalEvent[];
 	isNotFound: boolean;
+	isLoading?: boolean;
 	isError: boolean;
 	onRetry?: () => void;
 	onNavigate: PortalNavigateFn;
@@ -25,6 +26,7 @@ export function PortalEventDetailPage({
 	event,
 	allEvents,
 	isNotFound,
+	isLoading = false,
 	isError,
 	onRetry,
 	onNavigate,
@@ -103,6 +105,22 @@ export function PortalEventDetailPage({
 							</button>
 						</div>
 					</div>
+				</div>
+			</section>
+		);
+	}
+
+	if (!isNotFound && !event && isLoading) {
+		return (
+			<section
+				data-testid="event-detail-loading"
+				aria-busy="true"
+				className="bg-portal-bg border-b border-white/10"
+			>
+				<div className="mx-auto max-w-[1440px] space-y-6 px-6 py-16 lg:px-10 lg:py-24">
+					<div className="bg-portal-surface h-4 w-48 animate-pulse border border-white/10" />
+					<div className="bg-portal-surface h-12 max-w-2xl animate-pulse border border-white/10" />
+					<p className="text-portal-muted font-mono text-xs">Memuat detail acara resmi...</p>
 				</div>
 			</section>
 		);

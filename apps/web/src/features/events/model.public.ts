@@ -313,6 +313,44 @@ export function derivePublicEventStatus(
 	return 'Terbuka untuk Umum';
 }
 
+export interface PublicEventPresentation {
+	statusLabel: PublicEventStatusLabel;
+	capacityStats: EventCapacityStats | null;
+	isCancelled: boolean;
+	isPast: boolean;
+	isFull: boolean;
+	hasRegistrationUrl: boolean;
+	canRegister: boolean;
+}
+
+export function derivePublicEventPresentation(
+	event: PublicEventData,
+	now: Date = new Date()
+): PublicEventPresentation {
+	const statusLabel = derivePublicEventStatus(event, now);
+	const capacityStats = computePublicEventCapacityStats(event.capacity, event.registeredCount);
+	const isCancelled = event.status === 'cancelled';
+	const isPast = statusLabel === 'Selesai';
+	const isFull = capacityStats?.isFull ?? false;
+	const hasRegistrationUrl = Boolean(event.registrationUrl && event.registrationUrl.trim() !== '');
+
+	return {
+		statusLabel,
+		capacityStats,
+		isCancelled,
+		isPast,
+		isFull,
+		hasRegistrationUrl,
+		canRegister: !isCancelled && !isPast && !isFull && hasRegistrationUrl
+	};
+}
+
+export function formatPublicEventLocation(
+	event: Pick<PublicEventData, 'venueName' | 'regency' | 'onlineUrl'>
+): string | null {
+	return event.venueName ?? event.regency ?? (event.onlineUrl ? 'Daring' : null);
+}
+
 export function selectSpotlightEvent<T extends PublicEventData>(
 	events: readonly T[],
 	now: Date = new Date()
@@ -396,15 +434,22 @@ export function formatPublicEventDisplay(event: PublicEventData): {
 	return { dayNumber, monthShort, year, dateRangeLabel, timeRangeLabel };
 }
 
-function formatDateToIcsDate(isoDate: string): string {
+function formatDateToIcsDate(isoDate: string, timeZone?: string): string {
 	const parsed = new Date(isoDate);
 	if (Number.isNaN(parsed.getTime())) {
 		return '19700101';
 	}
-	const y = parsed.getUTCFullYear();
-	const m = String(parsed.getUTCMonth() + 1).padStart(2, '0');
-	const d = String(parsed.getUTCDate()).padStart(2, '0');
-	return `${y}${m}${d}`;
+	const tz = resolveDisplayTimeZone(timeZone);
+	const parts = new Intl.DateTimeFormat('en-CA', {
+		timeZone: tz,
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit'
+	}).formatToParts(parsed);
+	const year = parts.find((part) => part.type === 'year')?.value ?? '1970';
+	const month = parts.find((part) => part.type === 'month')?.value ?? '01';
+	const day = parts.find((part) => part.type === 'day')?.value ?? '01';
+	return `${year}${month}${day}`;
 }
 
 export function buildPublicEventIcsContent(
@@ -439,9 +484,9 @@ export function buildPublicEventIcsContent(
 	];
 
 	if (event.isAllDay) {
-		lines.push(`DTSTART;VALUE=DATE:${formatDateToIcsDate(event.startsAt)}`);
+		lines.push(`DTSTART;VALUE=DATE:${formatDateToIcsDate(event.startsAt, event.timezone)}`);
 		if (event.endsAt) {
-			lines.push(`DTEND;VALUE=DATE:${formatDateToIcsDate(event.endsAt)}`);
+			lines.push(`DTEND;VALUE=DATE:${formatDateToIcsDate(event.endsAt, event.timezone)}`);
 		}
 	} else {
 		lines.push(`DTSTART:${formatIsoToIcsUtc(event.startsAt)}`);
