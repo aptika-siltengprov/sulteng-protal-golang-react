@@ -100,3 +100,11 @@ _Avoid_: Helpline, alert number, crisis contact
 **Social Link**:
 An official external social media or communication channel profile published within **Site Settings**.
 _Avoid_: Social handle, external link
+
+**Portal Navigation**:
+The global navigation configuration published to the public portal, consisting of the active **Navigation Mode**, the primary header call-to-action button, and the ordered hierarchy of top-level links, dropdown menus, and mega-menus. Distinct from **Site Settings**, which covers agency identity, contacts, **Emergency Hotlines**, and **Social Links**.
+_Avoid_: Navbar config, topbar menu, header settings
+
+**Navigation Mode**:
+The active presentation layout of **Portal Navigation** on the public portal—either Priority+ Rail (adaptive horizontal bar with automatic overflow) or Editorial Master Index (minimal top bar with a full-screen searchable directory).
+_Avoid_: Navbar style, header theme, layout variant
