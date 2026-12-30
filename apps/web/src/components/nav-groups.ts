@@ -7,6 +7,7 @@ import {
 	RiExternalLinkLine,
 	RiGroupLine,
 	RiHashtag,
+	RiMenuLine,
 	RiPriceTag3Line,
 	RiSettings3Line,
 	RiUserLine
@@ -66,6 +67,12 @@ export const navGroups: NavGroup[] = [
 				title: 'Site Settings',
 				url: '/admin/settings',
 				icon: RiSettings3Line,
+				adminOnly: true
+			},
+			{
+				title: 'Portal Navigation',
+				url: '/admin/navigation',
+				icon: RiMenuLine,
 				adminOnly: true
 			},
 			{

@@ -46,4 +46,15 @@ export {
 	type OverflowPartition,
 	type PublicPortalNavigation
 } from './model';
-export { NavigationApiError, navigationKeys, publicNavigationQueryOptions } from './queries';
+export {
+	NavigationApiError,
+	adminNavigationQueryOptions,
+	navigationKeys,
+	publicNavigationQueryOptions,
+	updateAdminNavigationMutationOptions,
+	useUpdateAdminNavigationMutation,
+	type AdminPortalNavigation,
+	type PortalNavigationActor,
+	type UpdatePortalNavigationRequest
+} from './queries';
+export { NavigationAdminPage, type NavigationAdminPageProps } from './admin/navigation-admin-page';
