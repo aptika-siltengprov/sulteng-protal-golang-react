@@ -3,23 +3,26 @@ import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { useState } from 'react';
 import { HeaderActions } from '@/components/common/app-shell/header-actions-context';
+import { FormField } from '@/components/common/forms';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { isAdministrator as hasAdministratorRole, type StaffMember } from '@/features/auth';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
-import { NAV_VARIANTS, type NavCta, type NavMenuItem, type NavVariantId } from '../model';
+import {
+	NAV_VARIANTS,
+	toNavigationDraft,
+	type AdminPortalNavigation,
+	type NavVariantMeta,
+	type NavigationDraft
+} from '../model';
 import {
 	NavigationApiError,
 	adminNavigationQueryOptions,
-	useUpdateAdminNavigationMutation,
-	type AdminPortalNavigation
+	useUpdateAdminNavigationMutation
 } from '../queries';
 import { MenuTreeBuilder } from './menu-tree-builder';
 import { NavigationJsonTab } from './navigation-json-tab';
@@ -29,20 +32,6 @@ export interface NavigationAdminPageProps {
 	currentStaff: StaffMember;
 	client?: typeof defaultApiClient;
 	onSessionExpired?: () => void;
-}
-
-interface NavigationDraft {
-	variant: NavVariantId;
-	cta: NavCta;
-	menus: NavMenuItem[];
-}
-
-function toNavigationDraft(data: AdminPortalNavigation): NavigationDraft {
-	return {
-		variant: data.variant,
-		cta: { ...data.cta },
-		menus: structuredClone(data.menus)
-	};
 }
 
 export function NavigationAdminPage({
@@ -133,6 +122,7 @@ function NavigationEditor({
 	onSessionExpired
 }: NavigationEditorProps) {
 	const [draft, setDraft] = useState<NavigationDraft>(() => toNavigationDraft(initialNavigation));
+	const [discardVersion, setDiscardVersion] = useState(0);
 	const [conflictError, setConflictError] = useState<string | null>(null);
 	const [validationError, setValidationError] = useState<string | null>(null);
 	const [serverError, setServerError] = useState<string | null>(null);
@@ -160,6 +150,7 @@ function NavigationEditor({
 
 	const handleDiscard = () => {
 		setDraft(toNavigationDraft(initialNavigation));
+		setDiscardVersion((prev) => prev + 1);
 		clearErrors();
 		onSaveNoticeChange(null);
 	};
@@ -308,35 +299,20 @@ function NavigationEditor({
 						<section className="grid gap-3">
 							<h2 className="font-semibold">Navigation Mode</h2>
 							<div className="grid gap-4 md:grid-cols-2">
-								{NAV_VARIANTS.map((meta) => {
-									const isSelected = draft.variant === meta.id;
-									return (
-										<button
-											key={meta.id}
-											type="button"
-											aria-pressed={isSelected}
-											disabled={updateMutation.isPending}
-											onClick={() => updateDraft((prev) => ({ ...prev, variant: meta.id }))}
-											className={`border-border bg-card hover:bg-accent/40 grid gap-1.5 rounded-lg border p-4 text-left transition-colors ${
-												isSelected ? 'border-primary ring-primary/30 ring-1' : ''
-											}`}
-										>
-											<div className="flex items-center justify-between gap-2">
-												<span className="text-foreground text-sm font-semibold">{meta.name}</span>
-												{isSelected ? (
-													<Badge>Active</Badge>
-												) : (
-													<Badge variant="outline">Select</Badge>
-												)}
-											</div>
-											<p className="text-muted-foreground text-xs">{meta.summary}</p>
-										</button>
-									);
-								})}
+								{NAV_VARIANTS.map((meta) => (
+									<VariantOptionCard
+										key={meta.id}
+										meta={meta}
+										isSelected={draft.variant === meta.id}
+										disabled={updateMutation.isPending}
+										onSelect={() => updateDraft((prev) => ({ ...prev, variant: meta.id }))}
+									/>
+								))}
 							</div>
 						</section>
 
 						<section className="grid gap-3">
+							<h2 className="font-semibold">Live Preview</h2>
 							<NavigationPreview variant={draft.variant} cta={draft.cta} menus={draft.menus} />
 						</section>
 
@@ -351,48 +327,44 @@ function NavigationEditor({
 									</CardDescription>
 								</CardHeader>
 								<CardContent className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-									<div className="grid gap-1.5">
-										<Label htmlFor="cta-label">CTA label</Label>
-										<Input
-											id="cta-label"
-											value={draft.cta.label}
-											disabled={updateMutation.isPending}
-											onChange={(e) =>
-												updateDraft((prev) => ({
-													...prev,
-													cta: { ...prev.cta, label: e.target.value }
-												}))
-											}
-										/>
-									</div>
-									<div className="grid gap-1.5">
-										<Label htmlFor="cta-href">CTA href</Label>
-										<Input
-											id="cta-href"
-											value={draft.cta.href}
-											disabled={updateMutation.isPending}
-											onChange={(e) =>
-												updateDraft((prev) => ({
-													...prev,
-													cta: { ...prev.cta, href: e.target.value }
-												}))
-											}
-										/>
-									</div>
-									<div className="flex items-center gap-2 pb-2">
-										<Switch
-											id="cta-visible"
-											checked={draft.cta.visible}
-											disabled={updateMutation.isPending}
-											onCheckedChange={(checked) =>
-												updateDraft((prev) => ({
-													...prev,
-													cta: { ...prev.cta, visible: checked }
-												}))
-											}
-										/>
-										<Label htmlFor="cta-visible">Visible</Label>
-									</div>
+									<FormField
+										id="cta-label"
+										label="CTA label"
+										value={draft.cta.label}
+										disabled={updateMutation.isPending}
+										onValueChange={(label) =>
+											updateDraft((prev) => ({
+												...prev,
+												cta: { ...prev.cta, label }
+											}))
+										}
+									/>
+									<FormField
+										id="cta-href"
+										label="CTA href"
+										value={draft.cta.href}
+										disabled={updateMutation.isPending}
+										onValueChange={(href) =>
+											updateDraft((prev) => ({
+												...prev,
+												cta: { ...prev.cta, href }
+											}))
+										}
+									/>
+									<FormField
+										id="cta-visible"
+										type="switch"
+										label="Visible"
+										className="w-auto pb-2"
+										checked={draft.cta.visible}
+										disabled={updateMutation.isPending}
+										onCheckedChange={(visible) =>
+											updateDraft((prev) => ({
+												...prev,
+												cta: { ...prev.cta, visible }
+											}))
+										}
+									/>
 								</CardContent>
 							</Card>
 						</section>
@@ -400,6 +372,7 @@ function NavigationEditor({
 						<section className="grid gap-3">
 							<h2 className="font-semibold">Menu Hierarchy</h2>
 							<MenuTreeBuilder
+								key={discardVersion}
 								menus={draft.menus}
 								disabled={updateMutation.isPending}
 								onChange={(nextMenus) => updateDraft((prev) => ({ ...prev, menus: nextMenus }))}
@@ -409,6 +382,7 @@ function NavigationEditor({
 
 					<TabsContent value="json">
 						<NavigationJsonTab
+							key={`${initialNavigation.version}-${discardVersion}`}
 							menus={draft.menus}
 							disabled={updateMutation.isPending}
 							onApplyMenus={(nextMenus) => updateDraft((prev) => ({ ...prev, menus: nextMenus }))}
@@ -417,5 +391,32 @@ function NavigationEditor({
 				</Tabs>
 			</div>
 		</>
+	);
+}
+
+interface VariantOptionCardProps {
+	meta: NavVariantMeta;
+	isSelected: boolean;
+	disabled: boolean;
+	onSelect: () => void;
+}
+
+function VariantOptionCard({ meta, isSelected, disabled, onSelect }: VariantOptionCardProps) {
+	return (
+		<button
+			type="button"
+			aria-pressed={isSelected}
+			disabled={disabled}
+			onClick={onSelect}
+			className={`border-border bg-card hover:bg-accent/40 grid gap-1.5 rounded-lg border p-4 text-left transition-colors ${
+				isSelected ? 'border-primary ring-primary/30 ring-1' : ''
+			}`}
+		>
+			<div className="flex items-center justify-between gap-2">
+				<span className="text-foreground text-sm font-semibold">{meta.name}</span>
+				{isSelected ? <Badge>Active</Badge> : <Badge variant="outline">Select</Badge>}
+			</div>
+			<p className="text-muted-foreground text-xs">{meta.summary}</p>
+		</button>
 	);
 }

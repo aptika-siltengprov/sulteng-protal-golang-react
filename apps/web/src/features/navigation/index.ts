@@ -25,6 +25,7 @@ export {
 	parseMenuConfig,
 	reorderTopMenuItem,
 	serializeMenuConfig,
+	toNavigationDraft,
 	toggleNavVariant,
 	updateMegaColumn,
 	updateMegaColumnItem,
@@ -32,6 +33,7 @@ export {
 	updateNestedChildItem,
 	updateSubMenuItem,
 	updateTopMenuItem,
+	type AdminPortalNavigation,
 	type MenuSearchHit,
 	type MenuStats,
 	type NavCta,
@@ -43,7 +45,9 @@ export {
 	type NavSubItem,
 	type NavVariantId,
 	type NavVariantMeta,
+	type NavigationDraft,
 	type OverflowPartition,
+	type PortalNavigationActor,
 	type PublicPortalNavigation
 } from './model';
 export {
@@ -53,8 +57,6 @@ export {
 	publicNavigationQueryOptions,
 	updateAdminNavigationMutationOptions,
 	useUpdateAdminNavigationMutation,
-	type AdminPortalNavigation,
-	type PortalNavigationActor,
 	type UpdatePortalNavigationRequest
 } from './queries';
 export { NavigationAdminPage, type NavigationAdminPageProps } from './admin/navigation-admin-page';

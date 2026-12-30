@@ -15,7 +15,10 @@ import {
 	estimateItemWidthPx,
 	filterMenuTree,
 	type NavCta,
+	type NavMegaColumn,
 	type NavMenuItem,
+	type NavNestedChild,
+	type NavSubItem,
 	type NavVariantId
 } from '../model';
 
@@ -62,6 +65,18 @@ interface VariantPreviewProps {
 	visibleMenus: ReadonlyArray<NavMenuItem>;
 }
 
+function PreviewCta({ cta }: { cta: NavCta }) {
+	if (!cta.visible) return null;
+	return (
+		<span
+			data-testid="preview-cta"
+			className="bg-primary text-primary-foreground shrink-0 rounded-md px-3 py-1.5 text-xs font-medium"
+		>
+			{cta.label || 'CTA'}
+		</span>
+	);
+}
+
 function PriorityRailPreview({ cta, visibleMenus }: VariantPreviewProps) {
 	const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
 	const [overflowOpen, setOverflowOpen] = useState(false);
@@ -76,26 +91,19 @@ function PriorityRailPreview({ cta, visibleMenus }: VariantPreviewProps) {
 				<div className="flex min-w-0 items-center gap-4">
 					<span className="text-foreground shrink-0 text-sm font-semibold">Portal Brand</span>
 					<nav aria-label="Preview navigation" className="flex flex-wrap items-center gap-1">
-						{visible.map((menu) => {
-							const hasPanel = menu.type !== 'link';
-							const isActive = activeMenuId === menu.id;
-							return (
-								<button
-									key={menu.id}
-									type="button"
-									onClick={() => {
-										setOverflowOpen(false);
-										setActiveMenuId(isActive || !hasPanel ? null : menu.id);
-									}}
-									className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
-										isActive ? 'bg-accent text-accent-foreground' : 'text-foreground hover:bg-muted'
-									}`}
-								>
-									<span>{menu.label}</span>
-									{hasPanel ? <RiArrowDownSLine className="size-3.5 opacity-70" /> : null}
-								</button>
-							);
-						})}
+						{visible.map((menu) => (
+							<PreviewRailItem
+								key={menu.id}
+								menu={menu}
+								isActive={activeMenuId === menu.id}
+								onSelect={() => {
+									setOverflowOpen(false);
+									setActiveMenuId(
+										activeMenuId === menu.id || menu.type === 'link' ? null : menu.id
+									);
+								}}
+							/>
+						))}
 						{overflow.length > 0 ? (
 							<button
 								type="button"
@@ -115,14 +123,7 @@ function PriorityRailPreview({ cta, visibleMenus }: VariantPreviewProps) {
 						) : null}
 					</nav>
 				</div>
-				{cta.visible ? (
-					<span
-						data-testid="preview-cta"
-						className="bg-primary text-primary-foreground shrink-0 rounded-md px-3 py-1.5 text-xs font-medium"
-					>
-						{cta.label || 'CTA'}
-					</span>
-				) : null}
+				<PreviewCta cta={cta} />
 			</div>
 
 			{activeMenu ? (
@@ -138,19 +139,16 @@ function PriorityRailPreview({ cta, visibleMenus }: VariantPreviewProps) {
 					</p>
 					<div className="flex flex-wrap gap-2">
 						{overflow.map((menu) => (
-							<button
+							<PreviewOverflowItem
 								key={menu.id}
-								type="button"
-								onClick={() => {
+								menu={menu}
+								onSelect={() => {
 									setOverflowOpen(false);
 									if (menu.type !== 'link') {
 										setActiveMenuId(menu.id);
 									}
 								}}
-								className="border-border bg-card text-foreground hover:bg-accent rounded-md border px-2.5 py-1 text-xs font-medium"
-							>
-								{menu.label}
-							</button>
+							/>
 						))}
 					</div>
 				</div>
@@ -167,6 +165,45 @@ function PriorityRailPreview({ cta, visibleMenus }: VariantPreviewProps) {
 	);
 }
 
+interface PreviewRailItemProps {
+	menu: NavMenuItem;
+	isActive: boolean;
+	onSelect: () => void;
+}
+
+function PreviewRailItem({ menu, isActive, onSelect }: PreviewRailItemProps) {
+	const hasPanel = menu.type !== 'link';
+	return (
+		<button
+			type="button"
+			onClick={onSelect}
+			className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
+				isActive ? 'bg-accent text-accent-foreground' : 'text-foreground hover:bg-muted'
+			}`}
+		>
+			<span>{menu.label}</span>
+			{hasPanel ? <RiArrowDownSLine className="size-3.5 opacity-70" /> : null}
+		</button>
+	);
+}
+
+interface PreviewOverflowItemProps {
+	menu: NavMenuItem;
+	onSelect: () => void;
+}
+
+function PreviewOverflowItem({ menu, onSelect }: PreviewOverflowItemProps) {
+	return (
+		<button
+			type="button"
+			onClick={onSelect}
+			className="border-border bg-card text-foreground hover:bg-accent rounded-md border px-2.5 py-1 text-xs font-medium"
+		>
+			{menu.label}
+		</button>
+	);
+}
+
 function EditorialIndexPreview({ cta, visibleMenus }: VariantPreviewProps) {
 	const [directoryOpen, setDirectoryOpen] = useState(true);
 	const [selectedMenuId, setSelectedMenuId] = useState<string | null>(visibleMenus[0]?.id ?? null);
@@ -180,14 +217,7 @@ function EditorialIndexPreview({ cta, visibleMenus }: VariantPreviewProps) {
 			<div className="border-border bg-card flex items-center justify-between gap-3 border-b px-4 py-3">
 				<span className="text-foreground text-sm font-semibold">Portal Brand</span>
 				<div className="flex items-center gap-2">
-					{cta.visible ? (
-						<span
-							data-testid="preview-cta"
-							className="bg-primary text-primary-foreground rounded-md px-3 py-1.5 text-xs font-medium"
-						>
-							{cta.label || 'CTA'}
-						</span>
-					) : null}
+					<PreviewCta cta={cta} />
 					<Button
 						type="button"
 						variant="secondary"
@@ -215,21 +245,15 @@ function EditorialIndexPreview({ cta, visibleMenus }: VariantPreviewProps) {
 						</div>
 						<div className="grid gap-1">
 							{visibleMenus.map((menu) => (
-								<button
+								<PreviewEditorialItem
 									key={menu.id}
-									type="button"
-									onClick={() => {
+									menu={menu}
+									isSelected={selectedMenu?.id === menu.id && !searchQuery.trim()}
+									onSelect={() => {
 										setSearchQuery('');
 										setSelectedMenuId(menu.id);
 									}}
-									className={`rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
-										selectedMenu?.id === menu.id && !searchQuery.trim()
-											? 'bg-accent text-accent-foreground'
-											: 'text-foreground hover:bg-muted'
-									}`}
-								>
-									{menu.label}
-								</button>
+								/>
 							))}
 							{visibleMenus.length === 0 ? (
 								<p className="text-muted-foreground px-2 py-1 text-xs">No visible menus.</p>
@@ -267,6 +291,71 @@ function EditorialIndexPreview({ cta, visibleMenus }: VariantPreviewProps) {
 	);
 }
 
+interface PreviewEditorialItemProps {
+	menu: NavMenuItem;
+	isSelected: boolean;
+	onSelect: () => void;
+}
+
+function PreviewEditorialItem({ menu, isSelected, onSelect }: PreviewEditorialItemProps) {
+	return (
+		<button
+			type="button"
+			onClick={onSelect}
+			className={`rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
+				isSelected ? 'bg-accent text-accent-foreground' : 'text-foreground hover:bg-muted'
+			}`}
+		>
+			{menu.label}
+		</button>
+	);
+}
+
+function PreviewChildrenList({ children }: { children?: ReadonlyArray<NavNestedChild> }) {
+	if (!children || children.length === 0) return null;
+	return (
+		<ul className="mt-1 grid gap-0.5 border-l pl-2">
+			{children.map((child) => (
+				<li key={child.id} className="text-muted-foreground text-[11px]">
+					{child.label}
+				</li>
+			))}
+		</ul>
+	);
+}
+
+function PreviewDropdownItem({ item }: { item: NavSubItem }) {
+	return (
+		<div className="border-border bg-card rounded-md border p-2.5">
+			<div className="flex items-center gap-1.5">
+				<span className="text-foreground text-xs font-medium">{item.label}</span>
+				{item.badge ? (
+					<Badge variant="outline" className="px-1.5 py-0 text-[10px]">
+						{item.badge}
+					</Badge>
+				) : null}
+			</div>
+			{item.description ? (
+				<p className="text-muted-foreground mt-0.5 text-[11px]">{item.description}</p>
+			) : null}
+			<PreviewChildrenList children={item.children} />
+		</div>
+	);
+}
+
+function PreviewMegaColumn({ column }: { column: NavMegaColumn }) {
+	return (
+		<div className="grid content-start gap-1.5">
+			<div className="text-muted-foreground text-[11px] font-semibold tracking-wide uppercase">
+				{column.title}
+			</div>
+			{column.items.map((item) => (
+				<PreviewDropdownItem key={item.id} item={item} />
+			))}
+		</div>
+	);
+}
+
 function MenuDetailPreview({ menu }: { menu: NavMenuItem }) {
 	if (menu.type === 'link') {
 		return (
@@ -285,21 +374,7 @@ function MenuDetailPreview({ menu }: { menu: NavMenuItem }) {
 				</div>
 				<div className="grid gap-2 sm:grid-cols-2">
 					{(menu.items ?? []).map((item) => (
-						<div key={item.id} className="border-border bg-card rounded-md border p-2.5">
-							<div className="text-foreground text-xs font-medium">{item.label}</div>
-							{item.description ? (
-								<p className="text-muted-foreground mt-0.5 text-[11px]">{item.description}</p>
-							) : null}
-							{item.children && item.children.length > 0 ? (
-								<ul className="mt-1.5 grid gap-0.5 border-l pl-2">
-									{item.children.map((child) => (
-										<li key={child.id} className="text-muted-foreground text-[11px]">
-											{child.label}
-										</li>
-									))}
-								</ul>
-							) : null}
-						</div>
+						<PreviewDropdownItem key={item.id} item={item} />
 					))}
 				</div>
 			</div>
@@ -310,25 +385,7 @@ function MenuDetailPreview({ menu }: { menu: NavMenuItem }) {
 		<div className="grid gap-3 lg:grid-cols-[1fr_220px]">
 			<div className="grid gap-3 sm:grid-cols-2">
 				{(menu.columns ?? []).map((col) => (
-					<div key={col.id} className="grid content-start gap-1.5">
-						<div className="text-muted-foreground text-[11px] font-semibold tracking-wide uppercase">
-							{col.title}
-						</div>
-						{col.items.map((item) => (
-							<div key={item.id} className="border-border bg-card rounded-md border p-2">
-								<div className="text-foreground text-xs font-medium">{item.label}</div>
-								{item.children && item.children.length > 0 ? (
-									<ul className="mt-1 grid gap-0.5 border-l pl-2">
-										{item.children.map((child) => (
-											<li key={child.id} className="text-muted-foreground text-[11px]">
-												{child.label}
-											</li>
-										))}
-									</ul>
-								) : null}
-							</div>
-						))}
-					</div>
+					<PreviewMegaColumn key={col.id} column={col} />
 				))}
 			</div>
 			{menu.spotlight ? (

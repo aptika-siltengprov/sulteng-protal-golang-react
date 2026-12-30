@@ -56,6 +56,34 @@ export interface PublicPortalNavigation {
 	updatedAt: string;
 }
 
+export interface PortalNavigationActor {
+	id: string;
+	displayName: string;
+}
+
+export interface AdminPortalNavigation {
+	variant: NavVariantId;
+	cta: NavCta;
+	menus: NavMenuItem[];
+	version: number;
+	updatedAt: string;
+	updatedBy: PortalNavigationActor | null;
+}
+
+export interface NavigationDraft {
+	variant: NavVariantId;
+	cta: NavCta;
+	menus: NavMenuItem[];
+}
+
+export function toNavigationDraft(data: AdminPortalNavigation): NavigationDraft {
+	return {
+		variant: data.variant,
+		cta: { ...data.cta },
+		menus: structuredClone(data.menus)
+	};
+}
+
 export interface NavVariantMeta {
 	id: NavVariantId;
 	index: string;

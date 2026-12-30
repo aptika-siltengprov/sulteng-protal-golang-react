@@ -268,27 +268,22 @@ describe('Admin Portal Navigation workflow', () => {
 
 		await screen.findByDisplayValue('Lapor & PPID');
 
-		// Add top-level menu
 		await user.type(screen.getByLabelText('Menu label'), 'Transparansi');
 		await user.click(screen.getByRole('button', { name: 'Add menu' }));
 
 		const preview = screen.getByTestId('navigation-live-preview');
 		expect(within(preview).getByText('Transparansi')).toBeInTheDocument();
 
-		// Add level-3 child inside newly added dropdown menu
 		const childInput = screen.getByPlaceholderText('Add level-3 link');
 		await user.type(childInput, 'Laporan APBD');
 		await user.click(screen.getByRole('button', { name: 'Add child' }));
 		expect(screen.getByDisplayValue('Laporan APBD')).toBeInTheDocument();
 
-		// Toggle visibility and reorder
 		await user.click(screen.getByRole('button', { name: 'Toggle visibility for Transparansi' }));
 		await user.click(screen.getByRole('button', { name: 'Move Transparansi up' }));
 
-		// Delete a top-level menu
 		await user.click(screen.getByRole('button', { name: 'Delete Berita & Agenda' }));
 
-		// Save
 		await user.click(screen.getByRole('button', { name: 'Save' }));
 		expect(await screen.findByText('Portal navigation saved.')).toBeInTheDocument();
 		expect(screen.getByText(/Updated Admin/)).toBeInTheDocument();
@@ -303,7 +298,47 @@ describe('Admin Portal Navigation workflow', () => {
 		expect(savedMenus.some((m) => m.label === 'Berita & Agenda')).toBe(false);
 	});
 
-	it('exports and validates JSON Schema without stress-test button', async () => {
+	it('adds and edits a mega-menu column, item, and spotlight card', async () => {
+		const user = userEvent.setup();
+		const fetchMock = withAuthSession(adminSession, (req, url) => {
+			if (url.pathname === '/api/v1/admin/navigation' && req.method === 'GET') {
+				return jsonResponse(sampleNavigation, 200);
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		const { router } = renderNavigationApp(fetchMock);
+		await router.load();
+
+		await screen.findByDisplayValue('Lapor & PPID');
+
+		const colTitleInput = screen.getByRole('textbox', { name: 'Column title' });
+		await user.clear(colTitleInput);
+		expect(colTitleInput).toHaveValue('');
+		await user.type(colTitleInput, 'Layanan Utama');
+		expect(colTitleInput).toHaveValue('Layanan Utama');
+
+		await user.type(screen.getByLabelText('New column title'), 'Publikasi');
+		await user.click(screen.getByRole('button', { name: 'Add column' }));
+		expect(screen.getByDisplayValue('Publikasi')).toBeInTheDocument();
+
+		await user.type(screen.getByLabelText('New item in Publikasi'), 'Dokumen Resmi');
+		await user.type(screen.getByLabelText('New item href in Publikasi'), '/dokumen');
+		const addItemButtons = screen.getAllByRole('button', { name: 'Add item' });
+		const lastAddItemButton = addItemButtons.at(-1);
+		if (!lastAddItemButton) throw new Error('Expected an Add item button for Publikasi column');
+		await user.click(lastAddItemButton);
+		expect(screen.getByDisplayValue('Dokumen Resmi')).toBeInTheDocument();
+
+		const spotlightTitle = screen.getByLabelText('Title');
+		await user.clear(spotlightTitle);
+		await user.type(spotlightTitle, 'Portal Satu Data');
+		expect(spotlightTitle).toHaveValue('Portal Satu Data');
+
+		expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+	});
+
+	it('exports and validates JSON Schema without stress-test button and resets on discard', async () => {
 		const user = userEvent.setup();
 		const fetchMock = withAuthSession(adminSession, (req, url) => {
 			if (url.pathname === '/api/v1/admin/navigation' && req.method === 'GET') {
@@ -323,12 +358,10 @@ describe('Admin Portal Navigation workflow', () => {
 		const textarea = screen.getByLabelText('Navigation JSON schema') as HTMLTextAreaElement;
 		expect(textarea.value).toContain('Profil & Daerah');
 
-		// Invalid JSON is rejected
 		fireEvent.change(textarea, { target: { value: '{broken json' } });
 		await user.click(screen.getByRole('button', { name: 'Apply JSON to draft' }));
 		expect(await screen.findByText('Invalid JSON schema')).toBeInTheDocument();
 
-		// Valid JSON applies to draft
 		const imported = [
 			{ id: 'menu-home', label: 'Beranda Baru', href: '/', type: 'link', visible: true }
 		];
@@ -338,6 +371,12 @@ describe('Admin Portal Navigation workflow', () => {
 			await screen.findByText('Applied 1 top-level menus to draft. Save to publish.')
 		).toBeInTheDocument();
 		expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+
+		await user.click(screen.getByRole('button', { name: 'Discard' }));
+		const resetTextarea = screen.getByLabelText('Navigation JSON schema') as HTMLTextAreaElement;
+		expect(resetTextarea.value).toContain('Profil & Daerah');
+		expect(resetTextarea.value).not.toContain('Beranda Baru');
+		expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument();
 	});
 
 	it('handles 409 Conflict with a one-click Reload button', async () => {

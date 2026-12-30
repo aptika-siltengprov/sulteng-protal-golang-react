@@ -2,25 +2,11 @@ import { mutationOptions, queryOptions, useMutation, useQueryClient } from '@tan
 import { extractProblemMessage, type ProblemDetailsLike } from '@/features/auth';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
-import type { NavCta, NavMenuItem, NavVariantId, PublicPortalNavigation } from './model';
+import type { AdminPortalNavigation, PublicPortalNavigation } from './model';
 
 type ApiPublicPortalNavigation = components['schemas']['PublicPortalNavigation'];
 type ApiAdminPortalNavigation = components['schemas']['AdminPortalNavigation'];
 export type UpdatePortalNavigationRequest = components['schemas']['UpdatePortalNavigationRequest'];
-
-export interface PortalNavigationActor {
-	id: string;
-	displayName: string;
-}
-
-export interface AdminPortalNavigation {
-	variant: NavVariantId;
-	cta: NavCta;
-	menus: NavMenuItem[];
-	version: number;
-	updatedAt: string;
-	updatedBy: PortalNavigationActor | null;
-}
 
 export const navigationKeys = {
 	all: ['navigation'] as const,
@@ -121,7 +107,6 @@ export function useUpdateAdminNavigationMutation(client = defaultApiClient) {
 		...updateAdminNavigationMutationOptions(client),
 		onSuccess: (updated) => {
 			queryClient.setQueryData(navigationKeys.admin, updated);
-			void queryClient.invalidateQueries({ queryKey: navigationKeys.admin });
 			void queryClient.invalidateQueries({ queryKey: navigationKeys.public });
 		}
 	});
