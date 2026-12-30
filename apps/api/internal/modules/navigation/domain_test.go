@@ -259,6 +259,10 @@ func TestValidateAndNormalize_Rejections(t *testing.T) {
 			mutate: func(in *UpdateInput) { in.Cta.Href = "   " },
 		},
 		{
+			name:   "visible cta with invalid non-empty href",
+			mutate: func(in *UpdateInput) { in.Cta.Href = "javascript:alert(1)" },
+		},
+		{
 			name: "hidden cta with unsafe non-empty href",
 			mutate: func(in *UpdateInput) {
 				in.Cta.Visible = false

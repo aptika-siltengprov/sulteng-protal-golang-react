@@ -38,14 +38,18 @@ func (h *Handler) GetPublicNavigation(ctx context.Context, _ openapi.GetPublicNa
 	}, nil
 }
 
-func (h *Handler) GetAdminNavigation(ctx context.Context, _ openapi.GetAdminNavigationRequestObject) (openapi.GetAdminNavigationResponseObject, error) {
-	identity, prob, err := httpserver.RequireAuth(ctx, httpserver.AuthOptions[StaffIdentity]{
+func (h *Handler) requireAdminAuth(ctx context.Context) (StaffIdentity, *openapi.ProblemDetails, error) {
+	return httpserver.RequireAuth(ctx, httpserver.AuthOptions[StaffIdentity]{
 		SessionMgr:       h.sessionMgr,
 		Now:              h.now(),
 		Lookup:           h.service.Authenticate,
 		IsUnauthorized:   func(err error) bool { return errors.Is(err, ErrUnauthorized) },
 		IsPasswordChange: func(err error) bool { return errors.Is(err, ErrPasswordChangeRequired) },
 	})
+}
+
+func (h *Handler) GetAdminNavigation(ctx context.Context, _ openapi.GetAdminNavigationRequestObject) (openapi.GetAdminNavigationResponseObject, error) {
+	identity, prob, err := h.requireAdminAuth(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -74,13 +78,7 @@ func (h *Handler) GetAdminNavigation(ctx context.Context, _ openapi.GetAdminNavi
 }
 
 func (h *Handler) UpdateAdminNavigation(ctx context.Context, request openapi.UpdateAdminNavigationRequestObject) (openapi.UpdateAdminNavigationResponseObject, error) {
-	identity, prob, err := httpserver.RequireAuth(ctx, httpserver.AuthOptions[StaffIdentity]{
-		SessionMgr:       h.sessionMgr,
-		Now:              h.now(),
-		Lookup:           h.service.Authenticate,
-		IsUnauthorized:   func(err error) bool { return errors.Is(err, ErrUnauthorized) },
-		IsPasswordChange: func(err error) bool { return errors.Is(err, ErrPasswordChangeRequired) },
-	})
+	identity, prob, err := h.requireAdminAuth(ctx)
 	if err != nil {
 		return nil, err
 	}

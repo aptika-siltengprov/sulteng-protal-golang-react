@@ -51,16 +51,10 @@ func validateCta(cta NavCta) (NavCta, error) {
 	label := strings.TrimSpace(cta.Label)
 	href := strings.TrimSpace(cta.Href)
 
-	if cta.Visible {
-		if label == "" {
-			return NavCta{}, invalid("CTA label is required when CTA is visible.")
-		}
-		validHref, err := validateSafeHref(href, "CTA href")
-		if err != nil {
-			return NavCta{}, err
-		}
-		href = validHref
-	} else if href != "" {
+	if cta.Visible && label == "" {
+		return NavCta{}, invalid("CTA label is required when CTA is visible.")
+	}
+	if cta.Visible || href != "" {
 		validHref, err := validateSafeHref(href, "CTA href")
 		if err != nil {
 			return NavCta{}, err
@@ -102,7 +96,6 @@ func validateMenu(m NavMenuItem, idx int, seenIDs map[string]struct{}) (NavMenuI
 
 	switch m.Type {
 	case MenuTypeLink:
-		// Strip dropdown/mega fields for link menus.
 	case MenuTypeDropdown:
 		items, err := validateSubItems(m.Items, prefix, seenIDs)
 		if err != nil {
