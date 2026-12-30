@@ -2,16 +2,30 @@ import { RiAddLine } from '@remixicon/react';
 import { FormField } from '@/components/common/forms';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { HotlineIconView } from '../icons';
 import {
+	DEFAULT_HOTLINE_ICON,
+	HOTLINE_ICONS,
+	HOTLINE_ICON_LABELS,
 	MAX_HOTLINES,
 	MAX_TOP_BAR_HOTLINES,
 	createItemId,
 	moveItem,
 	removeListItem,
 	updateListItem,
-	type EmergencyHotline
+	type EmergencyHotline,
+	type HotlineIcon
 } from '../model';
+import { IconPicker, type IconPickerOption } from './icon-picker';
 import { ListItemActions } from './list-item-actions';
+
+const HOTLINE_ICON_OPTIONS: readonly IconPickerOption<HotlineIcon>[] = HOTLINE_ICONS.map(
+	(icon) => ({
+		value: icon,
+		label: HOTLINE_ICON_LABELS[icon],
+		icon: <HotlineIconView icon={icon} className="size-4" />
+	})
+);
 
 interface HotlinesEditorProps {
 	items: EmergencyHotline[];
@@ -101,6 +115,15 @@ function HotlineRow({
 				onValueChange={(value) => onUpdate({ note: value })}
 			/>
 
+			<IconPicker<HotlineIcon>
+				label="Icon"
+				value={item.icon ?? DEFAULT_HOTLINE_ICON}
+				options={HOTLINE_ICON_OPTIONS}
+				disabled={disabled}
+				error={errors[`hotlines.${index}.icon`]}
+				onChange={(icon) => onUpdate({ icon })}
+			/>
+
 			<div className="flex flex-wrap gap-6">
 				<FormField
 					type="switch"
@@ -137,6 +160,7 @@ export function HotlinesEditor({ items, errors, disabled, onChange }: HotlinesEd
 				shortLabel: '',
 				number: '',
 				note: '',
+				icon: DEFAULT_HOTLINE_ICON,
 				showInTopBar: false,
 				showInFooter: true,
 				sortOrder: items.length

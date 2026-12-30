@@ -73,11 +73,13 @@ func TestValidateAndNormalize_SuccessAndNormalization(t *testing.T) {
 
 	require.Len(t, got.Hotlines, 2)
 	assert.Equal(t, "darurat-112", got.Hotlines[0].ID)
+	assert.Equal(t, HotlineIconPhone, got.Hotlines[0].Icon)
 	assert.Equal(t, int32(0), got.Hotlines[0].SortOrder)
 	assert.Equal(t, "medis-119", got.Hotlines[1].ID)
 	assert.Equal(t, int32(1), got.Hotlines[1].SortOrder)
 
 	require.Len(t, got.SocialLinks, 1)
+	assert.Equal(t, SocialIconInstagram, got.SocialLinks[0].Icon)
 	assert.Equal(t, int32(0), got.SocialLinks[0].SortOrder)
 }
 
@@ -176,9 +178,21 @@ func TestValidateAndNormalize_Failures(t *testing.T) {
 			},
 		},
 		{
+			name: "unsupported hotline icon",
+			mutate: func(in *UpdateInput) {
+				in.Hotlines[0].Icon = HotlineIcon("dragon")
+			},
+		},
+		{
 			name: "unsupported social platform",
 			mutate: func(in *UpdateInput) {
 				in.SocialLinks[0].Platform = SocialPlatform("myspace")
+			},
+		},
+		{
+			name: "unsupported social icon",
+			mutate: func(in *UpdateInput) {
+				in.SocialLinks[0].Icon = SocialIcon("dragon")
 			},
 		},
 		{

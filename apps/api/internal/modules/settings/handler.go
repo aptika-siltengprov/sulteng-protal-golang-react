@@ -93,12 +93,17 @@ func (h *Handler) UpdateSiteSettings(ctx context.Context, request openapi.Update
 func fromUpdateRequest(req openapi.UpdateSiteSettingsJSONRequestBody) UpdateInput {
 	hotlines := make([]EmergencyHotline, 0, len(req.Hotlines))
 	for _, h := range req.Hotlines {
+		var icon HotlineIcon
+		if h.Icon != nil {
+			icon = HotlineIcon(*h.Icon)
+		}
 		hotlines = append(hotlines, EmergencyHotline{
 			ID:           h.Id,
 			Label:        h.Label,
 			ShortLabel:   h.ShortLabel,
 			Number:       h.Number,
 			Note:         h.Note,
+			Icon:         icon,
 			ShowInTopBar: h.ShowInTopBar,
 			ShowInFooter: h.ShowInFooter,
 			SortOrder:    h.SortOrder,
@@ -107,9 +112,14 @@ func fromUpdateRequest(req openapi.UpdateSiteSettingsJSONRequestBody) UpdateInpu
 
 	socialLinks := make([]SocialLink, 0, len(req.SocialLinks))
 	for _, s := range req.SocialLinks {
+		var icon SocialIcon
+		if s.Icon != nil {
+			icon = SocialIcon(*s.Icon)
+		}
 		socialLinks = append(socialLinks, SocialLink{
 			ID:        s.Id,
 			Platform:  SocialPlatform(s.Platform),
+			Icon:      icon,
 			Label:     s.Label,
 			URL:       s.Url,
 			SortOrder: s.SortOrder,
@@ -139,12 +149,17 @@ func fromUpdateRequest(req openapi.UpdateSiteSettingsJSONRequestBody) UpdateInpu
 func toSiteSettingsDTO(item SiteSettings) (openapi.SiteSettings, error) {
 	hotlines := make([]openapi.EmergencyHotline, 0, len(item.Hotlines))
 	for _, h := range item.Hotlines {
+		icon := openapi.HotlineIcon(h.Icon)
+		if icon == "" {
+			icon = openapi.HotlineIcon(HotlineIconPhone)
+		}
 		hotlines = append(hotlines, openapi.EmergencyHotline{
 			Id:           h.ID,
 			Label:        h.Label,
 			ShortLabel:   h.ShortLabel,
 			Number:       h.Number,
 			Note:         h.Note,
+			Icon:         &icon,
 			ShowInTopBar: h.ShowInTopBar,
 			ShowInFooter: h.ShowInFooter,
 			SortOrder:    h.SortOrder,
@@ -153,9 +168,14 @@ func toSiteSettingsDTO(item SiteSettings) (openapi.SiteSettings, error) {
 
 	socialLinks := make([]openapi.SocialLink, 0, len(item.SocialLinks))
 	for _, s := range item.SocialLinks {
+		icon := openapi.SocialIcon(s.Icon)
+		if icon == "" {
+			icon = openapi.SocialIcon(DefaultSocialIcon(s.Platform))
+		}
 		socialLinks = append(socialLinks, openapi.SocialLink{
 			Id:        s.ID,
 			Platform:  openapi.SocialPlatform(s.Platform),
+			Icon:      &icon,
 			Label:     s.Label,
 			Url:       s.URL,
 			SortOrder: s.SortOrder,

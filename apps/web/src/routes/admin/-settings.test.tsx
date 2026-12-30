@@ -258,4 +258,42 @@ describe('Admin Site Settings workflow', () => {
 			expect(router.state.location.search).toMatchObject({ redirect: '/admin/settings' });
 		});
 	});
+
+	it('allows choosing icons for hotlines and social links and persists them', async () => {
+		const user = userEvent.setup();
+		let savedBody: Record<string, unknown> | null = null;
+		const fetchMock = withAuthSession(adminSession, async (req, url) => {
+			if (url.pathname === '/api/v1/site-settings' && req.method === 'GET') {
+				return jsonResponse(sampleSettings, 200);
+			}
+			if (url.pathname === '/api/v1/site-settings' && req.method === 'PUT') {
+				const body = (await req.json()) as Record<string, unknown>;
+				savedBody = body;
+				return jsonResponse(
+					{
+						...sampleSettings,
+						...body,
+						updatedAt: '2026-12-30T06:00:00Z'
+					},
+					200
+				);
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		const { router } = renderSettingsApp(fetchMock);
+		await router.load();
+
+		await screen.findByDisplayValue('Pemprov Sulteng');
+		await user.click(screen.getByRole('radio', { name: 'Emergency Alert' }));
+		await user.click(screen.getByRole('radio', { name: 'Broadcast' }));
+		await user.click(screen.getByRole('button', { name: 'Save settings' }));
+
+		expect(await screen.findByText('Site settings saved.')).toBeInTheDocument();
+		const hotlines = (savedBody as { hotlines?: Array<{ icon?: string }> } | null)?.hotlines;
+		const socialLinks = (savedBody as { socialLinks?: Array<{ icon?: string }> } | null)
+			?.socialLinks;
+		expect(hotlines?.[0]?.icon).toBe('alarm-warning');
+		expect(socialLinks?.[0]?.icon).toBe('broadcast');
+	});
 });

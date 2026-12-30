@@ -85,6 +85,35 @@ describe('site-settings model', () => {
 		expect(errors.hotlines).toBeTruthy();
 	});
 
+	it('defaults missing icons when converting to draft', () => {
+		const draft = toSiteSettingsDraft({
+			...DEFAULT_SITE_SETTINGS,
+			hotlines: [
+				{
+					id: 'h-no-icon',
+					label: 'Support',
+					shortLabel: 'Support',
+					number: '112',
+					note: '',
+					showInTopBar: true,
+					showInFooter: true,
+					sortOrder: 0
+				}
+			],
+			socialLinks: [
+				{
+					id: 's-no-icon',
+					platform: 'youtube',
+					label: 'YouTube',
+					url: 'https://youtube.com/@example',
+					sortOrder: 0
+				}
+			]
+		});
+		expect(draft.hotlines[0]?.icon).toBe('phone');
+		expect(draft.socialLinks[0]?.icon).toBe('youtube');
+	});
+
 	it('reorders items and re-indexes sortOrder', () => {
 		const reordered = moveItem(DEFAULT_SITE_SETTINGS.hotlines, 2, 0);
 		expect(reordered.map((h) => h.id)).toEqual(['basarnas-115', 'darurat-112', 'medis-119']);

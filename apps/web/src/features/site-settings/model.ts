@@ -30,12 +30,85 @@ export const SOCIAL_PLATFORM_LABELS: Record<SocialPlatform, string> = {
 	website: 'Website'
 };
 
+export const HOTLINE_ICONS = [
+	'phone',
+	'alarm-warning',
+	'hospital',
+	'first-aid-kit',
+	'shield-check',
+	'fire',
+	'lifebuoy',
+	'customer-service',
+	'whatsapp',
+	'information'
+] as const;
+
+export type HotlineIcon = (typeof HOTLINE_ICONS)[number];
+
+export const DEFAULT_HOTLINE_ICON: HotlineIcon = 'phone';
+
+export const HOTLINE_ICON_LABELS: Record<HotlineIcon, string> = {
+	phone: 'Phone',
+	'alarm-warning': 'Emergency Alert',
+	hospital: 'Hospital',
+	'first-aid-kit': 'First Aid',
+	'shield-check': 'Security',
+	fire: 'Fire',
+	lifebuoy: 'Rescue',
+	'customer-service': 'Helpdesk',
+	whatsapp: 'WhatsApp',
+	information: 'Information'
+};
+
+export const SOCIAL_ICONS = [
+	'instagram',
+	'youtube',
+	'facebook',
+	'x',
+	'tiktok',
+	'whatsapp',
+	'telegram',
+	'linkedin',
+	'website',
+	'share',
+	'mail',
+	'phone',
+	'broadcast',
+	'chat',
+	'links'
+] as const;
+
+export type SocialIcon = (typeof SOCIAL_ICONS)[number];
+
+export const SOCIAL_ICON_LABELS: Record<SocialIcon, string> = {
+	instagram: 'Instagram',
+	youtube: 'YouTube',
+	facebook: 'Facebook',
+	x: 'X (Twitter)',
+	tiktok: 'TikTok',
+	whatsapp: 'WhatsApp',
+	telegram: 'Telegram',
+	linkedin: 'LinkedIn',
+	website: 'Globe / Website',
+	share: 'Share',
+	mail: 'Email',
+	phone: 'Phone',
+	broadcast: 'Broadcast',
+	chat: 'Chat',
+	links: 'Link'
+};
+
+export function getDefaultSocialIcon(platform: SocialPlatform): SocialIcon {
+	return platform;
+}
+
 export interface EmergencyHotline {
 	id: string;
 	label: string;
 	shortLabel: string;
 	number: string;
 	note: string;
+	icon?: HotlineIcon;
 	showInTopBar: boolean;
 	showInFooter: boolean;
 	sortOrder: number;
@@ -44,6 +117,7 @@ export interface EmergencyHotline {
 export interface SocialLink {
 	id: string;
 	platform: SocialPlatform;
+	icon?: SocialIcon;
 	label: string;
 	url: string;
 	sortOrder: number;
@@ -118,6 +192,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
 			shortLabel: 'Darurat',
 			number: '112',
 			note: 'Gratis 24 Jam · Bencana, Damkar, Evakuasi',
+			icon: 'alarm-warning',
 			showInTopBar: true,
 			showInFooter: true,
 			sortOrder: 0
@@ -128,6 +203,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
 			shortLabel: 'Medis',
 			number: '119',
 			note: 'PSC 119 · Ambulans & IGD Rujukan',
+			icon: 'hospital',
 			showInTopBar: true,
 			showInFooter: true,
 			sortOrder: 1
@@ -138,6 +214,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
 			shortLabel: 'Basarnas',
 			number: '115',
 			note: 'Evakuasi Banjir & Longsor 24 Jam',
+			icon: 'lifebuoy',
 			showInTopBar: false,
 			showInFooter: false,
 			sortOrder: 2
@@ -205,8 +282,16 @@ export function toSiteSettingsDraft(settings: SiteSettings): SiteSettingsDraft {
 		officeMapsUrl: settings.officeMapsUrl ?? '',
 		trustNote: settings.trustNote,
 		standardsNote: settings.standardsNote,
-		hotlines: settings.hotlines.map((h, index) => ({ ...h, sortOrder: index })),
-		socialLinks: settings.socialLinks.map((s, index) => ({ ...s, sortOrder: index }))
+		hotlines: settings.hotlines.map((h, index) => ({
+			...h,
+			icon: h.icon ?? DEFAULT_HOTLINE_ICON,
+			sortOrder: index
+		})),
+		socialLinks: settings.socialLinks.map((s, index) => ({
+			...s,
+			icon: s.icon ?? getDefaultSocialIcon(s.platform),
+			sortOrder: index
+		}))
 	};
 }
 
@@ -247,6 +332,7 @@ const hotlineSchema = z.object({
 			message: 'Use digits, spaces, +, -, (, and ) only.'
 		}),
 	note: z.string().trim().max(200),
+	icon: z.enum(HOTLINE_ICONS).optional(),
 	showInTopBar: z.boolean(),
 	showInFooter: z.boolean(),
 	sortOrder: z.number().int()
@@ -255,6 +341,7 @@ const hotlineSchema = z.object({
 const socialLinkSchema = z.object({
 	id: z.string().trim().min(1, 'ID is required.').max(64),
 	platform: z.enum(SOCIAL_PLATFORMS),
+	icon: z.enum(SOCIAL_ICONS).optional(),
 	label: z.string().trim().min(1, 'Label is required.').max(80),
 	url: z
 		.string()

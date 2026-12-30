@@ -1,48 +1,15 @@
-import {
-	RiArrowRightUpLine,
-	RiFacebookLine,
-	RiGlobalLine,
-	RiInstagramLine,
-	RiLinkedinLine,
-	RiTelegramLine,
-	RiTiktokLine,
-	RiTwitterXLine,
-	RiWhatsappLine,
-	RiYoutubeLine
-} from '@remixicon/react';
+import { RiArrowRightUpLine, RiWhatsappLine } from '@remixicon/react';
 import { Link } from '@tanstack/react-router';
 import {
 	DEFAULT_SITE_SETTINGS,
+	HotlineIconView,
+	SocialIconView,
 	buildTelHref,
 	buildWhatsappUrl,
 	formatWhatsappDisplay,
 	getFooterHotlines,
-	type SiteSettings,
-	type SocialPlatform
+	type SiteSettings
 } from '@/features/site-settings';
-
-function SocialPlatformIcon({ platform }: { platform: SocialPlatform }) {
-	switch (platform) {
-		case 'instagram':
-			return <RiInstagramLine className="h-3.5 w-3.5" aria-hidden="true" />;
-		case 'youtube':
-			return <RiYoutubeLine className="h-3.5 w-3.5" aria-hidden="true" />;
-		case 'facebook':
-			return <RiFacebookLine className="h-3.5 w-3.5" aria-hidden="true" />;
-		case 'x':
-			return <RiTwitterXLine className="h-3.5 w-3.5" aria-hidden="true" />;
-		case 'tiktok':
-			return <RiTiktokLine className="h-3.5 w-3.5" aria-hidden="true" />;
-		case 'whatsapp':
-			return <RiWhatsappLine className="h-3.5 w-3.5" aria-hidden="true" />;
-		case 'telegram':
-			return <RiTelegramLine className="h-3.5 w-3.5" aria-hidden="true" />;
-		case 'linkedin':
-			return <RiLinkedinLine className="h-3.5 w-3.5" aria-hidden="true" />;
-		case 'website':
-			return <RiGlobalLine className="h-3.5 w-3.5" aria-hidden="true" />;
-	}
-}
 
 interface PortalFooterProps {
 	siteSettings?: SiteSettings;
@@ -51,8 +18,14 @@ interface PortalFooterProps {
 function FooterHotlineItem({ hotline }: { hotline: SiteSettings['hotlines'][number] }) {
 	return (
 		<span className="inline-flex items-center gap-1.5">
-			<a href={buildTelHref(hotline.number)} className="hover:text-portal-fg transition-colors">
-				{hotline.shortLabel} {hotline.number}
+			<a
+				href={buildTelHref(hotline.number)}
+				className="hover:text-portal-fg inline-flex items-center gap-1 transition-colors"
+			>
+				<HotlineIconView icon={hotline.icon} className="h-3 w-3 shrink-0" />
+				<span>
+					{hotline.shortLabel} {hotline.number}
+				</span>
 			</a>
 			<span aria-hidden="true">·</span>
 		</span>
@@ -70,7 +43,7 @@ function SocialLinkItem({ link }: { link: SiteSettings['socialLinks'][number] })
 				title={link.label}
 				className="text-portal-muted hover:border-portal-accent hover:text-portal-fg inline-flex h-8 w-8 items-center justify-center border border-white/15 transition-colors"
 			>
-				<SocialPlatformIcon platform={link.platform} />
+				<SocialIconView icon={link.icon} platform={link.platform} className="h-3.5 w-3.5" />
 			</a>
 		</li>
 	);

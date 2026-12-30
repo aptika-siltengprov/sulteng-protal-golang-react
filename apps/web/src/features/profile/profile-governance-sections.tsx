@@ -1,5 +1,6 @@
 import {
 	DEFAULT_SITE_SETTINGS,
+	HotlineIconView,
 	buildTelHref,
 	getFooterHotlines,
 	type SiteSettings
@@ -13,9 +14,15 @@ import {
 
 function OfflineCounterHotlineItem({ hotline }: { hotline: SiteSettings['hotlines'][number] }) {
 	return (
-		<span>
-			<a href={buildTelHref(hotline.number)} className="hover:text-portal-fg transition-colors">
-				{hotline.shortLabel} {hotline.number}
+		<span className="inline-flex items-center gap-1">
+			<a
+				href={buildTelHref(hotline.number)}
+				className="hover:text-portal-fg inline-flex items-center gap-1 transition-colors"
+			>
+				<HotlineIconView icon={hotline.icon} className="h-3 w-3 shrink-0" />
+				<span>
+					{hotline.shortLabel} {hotline.number}
+				</span>
 			</a>
 			<span aria-hidden="true"> · </span>
 		</span>

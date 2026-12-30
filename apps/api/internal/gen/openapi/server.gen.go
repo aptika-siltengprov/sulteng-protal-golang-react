@@ -76,6 +76,39 @@ const (
 	Ok       HealthResponseStatus = "ok"
 )
 
+// Defines values for HotlineIcon.
+const (
+	HotlineIconAlarmWarning    HotlineIcon = "alarm-warning"
+	HotlineIconCustomerService HotlineIcon = "customer-service"
+	HotlineIconFire            HotlineIcon = "fire"
+	HotlineIconFirstAidKit     HotlineIcon = "first-aid-kit"
+	HotlineIconHospital        HotlineIcon = "hospital"
+	HotlineIconInformation     HotlineIcon = "information"
+	HotlineIconLifebuoy        HotlineIcon = "lifebuoy"
+	HotlineIconPhone           HotlineIcon = "phone"
+	HotlineIconShieldCheck     HotlineIcon = "shield-check"
+	HotlineIconWhatsapp        HotlineIcon = "whatsapp"
+)
+
+// Defines values for SocialIcon.
+const (
+	SocialIconBroadcast SocialIcon = "broadcast"
+	SocialIconChat      SocialIcon = "chat"
+	SocialIconFacebook  SocialIcon = "facebook"
+	SocialIconInstagram SocialIcon = "instagram"
+	SocialIconLinkedin  SocialIcon = "linkedin"
+	SocialIconLinks     SocialIcon = "links"
+	SocialIconMail      SocialIcon = "mail"
+	SocialIconPhone     SocialIcon = "phone"
+	SocialIconShare     SocialIcon = "share"
+	SocialIconTelegram  SocialIcon = "telegram"
+	SocialIconTiktok    SocialIcon = "tiktok"
+	SocialIconWebsite   SocialIcon = "website"
+	SocialIconWhatsapp  SocialIcon = "whatsapp"
+	SocialIconX         SocialIcon = "x"
+	SocialIconYoutube   SocialIcon = "youtube"
+)
+
 // Defines values for SocialPlatform.
 const (
 	Facebook  SocialPlatform = "facebook"
@@ -256,14 +289,15 @@ type CreateTagRequest struct {
 
 // EmergencyHotline defines model for EmergencyHotline.
 type EmergencyHotline struct {
-	Id           string `json:"id"`
-	Label        string `json:"label"`
-	Note         string `json:"note"`
-	Number       string `json:"number"`
-	ShortLabel   string `json:"shortLabel"`
-	ShowInFooter bool   `json:"showInFooter"`
-	ShowInTopBar bool   `json:"showInTopBar"`
-	SortOrder    int32  `json:"sortOrder"`
+	Icon         *HotlineIcon `json:"icon,omitempty"`
+	Id           string       `json:"id"`
+	Label        string       `json:"label"`
+	Note         string       `json:"note"`
+	Number       string       `json:"number"`
+	ShortLabel   string       `json:"shortLabel"`
+	ShowInFooter bool         `json:"showInFooter"`
+	ShowInTopBar bool         `json:"showInTopBar"`
+	SortOrder    int32        `json:"sortOrder"`
 }
 
 // Event defines model for Event.
@@ -341,6 +375,9 @@ type HealthResponseDatabase string
 // HealthResponseStatus defines model for HealthResponse.Status.
 type HealthResponseStatus string
 
+// HotlineIcon defines model for HotlineIcon.
+type HotlineIcon string
+
 // LoginRequest defines model for LoginRequest.
 type LoginRequest struct {
 	Email        string `json:"email"`
@@ -392,8 +429,12 @@ type SiteSettingsActor struct {
 	Id          openapi_types.UUID `json:"id"`
 }
 
+// SocialIcon defines model for SocialIcon.
+type SocialIcon string
+
 // SocialLink defines model for SocialLink.
 type SocialLink struct {
+	Icon      *SocialIcon    `json:"icon,omitempty"`
 	Id        string         `json:"id"`
 	Label     string         `json:"label"`
 	Platform  SocialPlatform `json:"platform"`

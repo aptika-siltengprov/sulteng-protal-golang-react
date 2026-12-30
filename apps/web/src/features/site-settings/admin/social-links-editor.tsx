@@ -2,22 +2,34 @@ import { RiAddLine } from '@remixicon/react';
 import { FormField } from '@/components/common/forms';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { SocialIconView } from '../icons';
 import {
 	MAX_SOCIAL_LINKS,
+	SOCIAL_ICONS,
+	SOCIAL_ICON_LABELS,
 	SOCIAL_PLATFORMS,
 	SOCIAL_PLATFORM_LABELS,
 	createItemId,
+	getDefaultSocialIcon,
 	moveItem,
 	removeListItem,
 	updateListItem,
+	type SocialIcon,
 	type SocialLink,
 	type SocialPlatform
 } from '../model';
+import { IconPicker, type IconPickerOption } from './icon-picker';
 import { ListItemActions } from './list-item-actions';
 
 const PLATFORM_OPTIONS = SOCIAL_PLATFORMS.map((platform) => ({
 	value: platform,
 	label: SOCIAL_PLATFORM_LABELS[platform]
+}));
+
+const SOCIAL_ICON_OPTIONS: readonly IconPickerOption<SocialIcon>[] = SOCIAL_ICONS.map((icon) => ({
+	value: icon,
+	label: SOCIAL_ICON_LABELS[icon],
+	icon: <SocialIconView icon={icon} className="size-4" />
 }));
 
 interface SocialLinksEditorProps {
@@ -77,7 +89,11 @@ function SocialLinkRow({
 							!item.label || item.label === SOCIAL_PLATFORM_LABELS[item.platform]
 								? SOCIAL_PLATFORM_LABELS[value]
 								: item.label;
-						onUpdate({ platform: value, label: nextLabel });
+						const nextIcon =
+							!item.icon || item.icon === getDefaultSocialIcon(item.platform)
+								? getDefaultSocialIcon(value)
+								: item.icon;
+						onUpdate({ platform: value, label: nextLabel, icon: nextIcon });
 					}}
 				/>
 				<FormField
@@ -100,6 +116,15 @@ function SocialLinkRow({
 					onValueChange={(value) => onUpdate({ url: value })}
 				/>
 			</div>
+
+			<IconPicker<SocialIcon>
+				label="Icon"
+				value={item.icon ?? getDefaultSocialIcon(item.platform)}
+				options={SOCIAL_ICON_OPTIONS}
+				disabled={disabled}
+				error={errors[`socialLinks.${index}.icon`]}
+				onChange={(icon) => onUpdate({ icon })}
+			/>
 		</div>
 	);
 }
@@ -112,6 +137,7 @@ export function SocialLinksEditor({ items, errors, disabled, onChange }: SocialL
 			{
 				id: createItemId('social'),
 				platform: 'instagram',
+				icon: 'instagram',
 				label: SOCIAL_PLATFORM_LABELS.instagram,
 				url: '',
 				sortOrder: items.length

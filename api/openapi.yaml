@@ -3160,6 +3160,37 @@ components:
         - telegram
         - linkedin
         - website
+    HotlineIcon:
+      type: string
+      enum:
+        - phone
+        - alarm-warning
+        - hospital
+        - first-aid-kit
+        - shield-check
+        - fire
+        - lifebuoy
+        - customer-service
+        - whatsapp
+        - information
+    SocialIcon:
+      type: string
+      enum:
+        - instagram
+        - youtube
+        - facebook
+        - x
+        - tiktok
+        - whatsapp
+        - telegram
+        - linkedin
+        - website
+        - share
+        - mail
+        - phone
+        - broadcast
+        - chat
+        - links
     EmergencyHotline:
       type: object
       required:
@@ -3182,6 +3213,8 @@ components:
           type: string
         note:
           type: string
+        icon:
+          $ref: "#/components/schemas/HotlineIcon"
         showInTopBar:
           type: boolean
         showInFooter:
@@ -3202,6 +3235,8 @@ components:
           type: string
         platform:
           $ref: "#/components/schemas/SocialPlatform"
+        icon:
+          $ref: "#/components/schemas/SocialIcon"
         label:
           type: string
         url:

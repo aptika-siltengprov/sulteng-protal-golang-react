@@ -2,7 +2,13 @@ import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import { extractProblemMessage, type ProblemDetailsLike } from '@/features/auth';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
-import { normalizeWhatsappInput, type SiteSettings, type SiteSettingsDraft } from './model';
+import {
+	DEFAULT_HOTLINE_ICON,
+	getDefaultSocialIcon,
+	normalizeWhatsappInput,
+	type SiteSettings,
+	type SiteSettingsDraft
+} from './model';
 
 type ApiSiteSettings = components['schemas']['SiteSettings'];
 export type UpdateSiteSettingsRequest = components['schemas']['UpdateSiteSettingsRequest'];
@@ -74,6 +80,7 @@ export function toUpdateSiteSettingsRequest(draft: SiteSettingsDraft): UpdateSit
 			shortLabel: h.shortLabel.trim(),
 			number: h.number.trim(),
 			note: h.note.trim(),
+			icon: h.icon ?? DEFAULT_HOTLINE_ICON,
 			showInTopBar: h.showInTopBar,
 			showInFooter: h.showInFooter,
 			sortOrder: index
@@ -81,6 +88,7 @@ export function toUpdateSiteSettingsRequest(draft: SiteSettingsDraft): UpdateSit
 		socialLinks: draft.socialLinks.map((s, index) => ({
 			id: s.id,
 			platform: s.platform,
+			icon: s.icon ?? getDefaultSocialIcon(s.platform),
 			label: s.label.trim(),
 			url: s.url.trim(),
 			sortOrder: index

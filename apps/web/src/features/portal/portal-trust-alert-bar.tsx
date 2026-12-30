@@ -3,12 +3,12 @@ import {
 	RiArrowDownSLine,
 	RiArrowUpSLine,
 	RiLockLine,
-	RiPhoneLine,
 	RiShieldCheckLine
 } from '@remixicon/react';
 import { useState } from 'react';
 import {
 	DEFAULT_SITE_SETTINGS,
+	HotlineIconView,
 	buildTelHref,
 	getTopBarHotlines,
 	type SiteSettings
@@ -33,8 +33,9 @@ function TopBarHotlineItem({
 			<a
 				href={buildTelHref(hotline.number)}
 				aria-label={`${hotline.label} ${hotline.number}`}
-				className="text-portal-fg hover:text-portal-accent transition-colors"
+				className="text-portal-fg hover:text-portal-accent inline-flex items-center gap-1 transition-colors"
 			>
+				<HotlineIconView icon={hotline.icon} className="text-portal-accent h-3 w-3 shrink-0" />
 				<span className="sm:hidden">{hotline.number}</span>
 				<span className="hidden sm:inline">
 					{hotline.shortLabel} {hotline.number}
@@ -112,7 +113,6 @@ export function PortalTrustAlertBar({
 
 					{topBarHotlines.length > 0 ? (
 						<div className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] font-medium whitespace-nowrap">
-							<RiPhoneLine className="text-portal-accent h-3 w-3 shrink-0" aria-hidden="true" />
 							{topBarHotlines.map((hotline, index) => (
 								<TopBarHotlineItem key={hotline.id} hotline={hotline} showSeparator={index > 0} />
 							))}

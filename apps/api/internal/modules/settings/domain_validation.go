@@ -221,6 +221,12 @@ func validateHotlines(items []EmergencyHotline) ([]EmergencyHotline, error) {
 		if utf8.RuneCountInString(note) > maxHotlineNoteLen {
 			return nil, invalid("Hotline %d note must be %d characters or fewer.", idx+1, maxHotlineNoteLen)
 		}
+		icon := item.Icon
+		if icon == "" {
+			icon = HotlineIconPhone
+		} else if !icon.IsValid() {
+			return nil, invalid("Hotline %d has an unsupported icon: %s.", idx+1, icon)
+		}
 		if item.ShowInTopBar {
 			topBarCount++
 		}
@@ -231,6 +237,7 @@ func validateHotlines(items []EmergencyHotline) ([]EmergencyHotline, error) {
 			ShortLabel:   shortLabel,
 			Number:       number,
 			Note:         note,
+			Icon:         icon,
 			ShowInTopBar: item.ShowInTopBar,
 			ShowInFooter: item.ShowInFooter,
 			SortOrder:    int32(idx),
@@ -273,6 +280,12 @@ func validateSocialLinks(items []SocialLink) ([]SocialLink, error) {
 		if !item.Platform.IsValid() {
 			return nil, invalid("Social link %d has an unsupported platform: %s.", idx+1, item.Platform)
 		}
+		icon := item.Icon
+		if icon == "" {
+			icon = DefaultSocialIcon(item.Platform)
+		} else if !icon.IsValid() {
+			return nil, invalid("Social link %d has an unsupported icon: %s.", idx+1, icon)
+		}
 		label, err := requireText(item.Label, fmt.Sprintf("Social link %d label", idx+1), maxSocialLabelLen)
 		if err != nil {
 			return nil, err
@@ -285,6 +298,7 @@ func validateSocialLinks(items []SocialLink) ([]SocialLink, error) {
 		out = append(out, SocialLink{
 			ID:        id,
 			Platform:  item.Platform,
+			Icon:      icon,
 			Label:     label,
 			URL:       rawURL,
 			SortOrder: int32(idx),

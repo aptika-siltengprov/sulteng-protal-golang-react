@@ -1123,12 +1123,17 @@ export interface components {
         };
         /** @enum {string} */
         SocialPlatform: "instagram" | "youtube" | "facebook" | "x" | "tiktok" | "whatsapp" | "telegram" | "linkedin" | "website";
+        /** @enum {string} */
+        HotlineIcon: "phone" | "alarm-warning" | "hospital" | "first-aid-kit" | "shield-check" | "fire" | "lifebuoy" | "customer-service" | "whatsapp" | "information";
+        /** @enum {string} */
+        SocialIcon: "instagram" | "youtube" | "facebook" | "x" | "tiktok" | "whatsapp" | "telegram" | "linkedin" | "website" | "share" | "mail" | "phone" | "broadcast" | "chat" | "links";
         EmergencyHotline: {
             id: string;
             label: string;
             shortLabel: string;
             number: string;
             note: string;
+            icon?: components["schemas"]["HotlineIcon"];
             showInTopBar: boolean;
             showInFooter: boolean;
             /** Format: int32 */
@@ -1137,6 +1142,7 @@ export interface components {
         SocialLink: {
             id: string;
             platform: components["schemas"]["SocialPlatform"];
+            icon?: components["schemas"]["SocialIcon"];
             label: string;
             /** Format: uri */
             url: string;

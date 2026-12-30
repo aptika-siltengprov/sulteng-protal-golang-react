@@ -81,20 +81,88 @@ func (p SocialPlatform) IsValid() bool {
 	}
 }
 
+type HotlineIcon string
+
+const (
+	HotlineIconPhone           HotlineIcon = "phone"
+	HotlineIconAlarmWarning    HotlineIcon = "alarm-warning"
+	HotlineIconHospital        HotlineIcon = "hospital"
+	HotlineIconFirstAidKit     HotlineIcon = "first-aid-kit"
+	HotlineIconShieldCheck     HotlineIcon = "shield-check"
+	HotlineIconFire            HotlineIcon = "fire"
+	HotlineIconLifebuoy        HotlineIcon = "lifebuoy"
+	HotlineIconCustomerService HotlineIcon = "customer-service"
+	HotlineIconWhatsApp        HotlineIcon = "whatsapp"
+	HotlineIconInformation     HotlineIcon = "information"
+)
+
+func (i HotlineIcon) IsValid() bool {
+	switch i {
+	case HotlineIconPhone, HotlineIconAlarmWarning, HotlineIconHospital, HotlineIconFirstAidKit,
+		HotlineIconShieldCheck, HotlineIconFire, HotlineIconLifebuoy, HotlineIconCustomerService,
+		HotlineIconWhatsApp, HotlineIconInformation:
+		return true
+	default:
+		return false
+	}
+}
+
+type SocialIcon string
+
+const (
+	SocialIconInstagram SocialIcon = "instagram"
+	SocialIconYouTube   SocialIcon = "youtube"
+	SocialIconFacebook  SocialIcon = "facebook"
+	SocialIconX         SocialIcon = "x"
+	SocialIconTikTok    SocialIcon = "tiktok"
+	SocialIconWhatsApp  SocialIcon = "whatsapp"
+	SocialIconTelegram  SocialIcon = "telegram"
+	SocialIconLinkedIn  SocialIcon = "linkedin"
+	SocialIconWebsite   SocialIcon = "website"
+	SocialIconShare     SocialIcon = "share"
+	SocialIconMail      SocialIcon = "mail"
+	SocialIconPhone     SocialIcon = "phone"
+	SocialIconBroadcast SocialIcon = "broadcast"
+	SocialIconChat      SocialIcon = "chat"
+	SocialIconLinks     SocialIcon = "links"
+)
+
+func (i SocialIcon) IsValid() bool {
+	switch i {
+	case SocialIconInstagram, SocialIconYouTube, SocialIconFacebook, SocialIconX,
+		SocialIconTikTok, SocialIconWhatsApp, SocialIconTelegram, SocialIconLinkedIn,
+		SocialIconWebsite, SocialIconShare, SocialIconMail, SocialIconPhone,
+		SocialIconBroadcast, SocialIconChat, SocialIconLinks:
+		return true
+	default:
+		return false
+	}
+}
+
+func DefaultSocialIcon(p SocialPlatform) SocialIcon {
+	icon := SocialIcon(p)
+	if icon.IsValid() {
+		return icon
+	}
+	return SocialIconWebsite
+}
+
 type EmergencyHotline struct {
-	ID           string `json:"id"`
-	Label        string `json:"label"`
-	ShortLabel   string `json:"shortLabel"`
-	Number       string `json:"number"`
-	Note         string `json:"note"`
-	ShowInTopBar bool   `json:"showInTopBar"`
-	ShowInFooter bool   `json:"showInFooter"`
-	SortOrder    int32  `json:"sortOrder"`
+	ID           string      `json:"id"`
+	Label        string      `json:"label"`
+	ShortLabel   string      `json:"shortLabel"`
+	Number       string      `json:"number"`
+	Note         string      `json:"note"`
+	Icon         HotlineIcon `json:"icon,omitempty"`
+	ShowInTopBar bool        `json:"showInTopBar"`
+	ShowInFooter bool        `json:"showInFooter"`
+	SortOrder    int32       `json:"sortOrder"`
 }
 
 type SocialLink struct {
 	ID        string         `json:"id"`
 	Platform  SocialPlatform `json:"platform"`
+	Icon      SocialIcon     `json:"icon,omitempty"`
 	Label     string         `json:"label"`
 	URL       string         `json:"url"`
 	SortOrder int32          `json:"sortOrder"`
