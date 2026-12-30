@@ -60,3 +60,31 @@ _Avoid_: Keyword, hashtag, label, metadata
 
 **Archived Category / Archived Tag**:
 A **Category** or **Tag** removed from selection for new or edited content while remaining attached to historical **Articles** or **Events** that already use it.
+
+**Public Service**:
+A government service offered to citizens or businesses, categorized by life event and citizen persona.
+_Avoid_: Service item, catalog entry, e-service
+
+**Public Information Request (PPID)**:
+A citizen submission requesting access to public government information under public information disclosure rules.
+_Avoid_: Inquiry, information form, submission
+
+**Service Ticket**:
+A tracked citizen record created for a **Public Information Request (PPID)** or a SP4N-LAPOR! public-service complaint, identified by a unique ticket code.
+_Avoid_: Case, complaint record, ticket submission
+
+**Transparency Record**:
+Public accountability data published by the agency, covering APBD budgets, LKPD audits, JDIH regulations, LPSE procurement tenders, Satu Data datasets, and verified UMKM listings.
+_Avoid_: Civic data, open record
+
+**Media Item**:
+An official activity photo album or video report published by the agency.
+_Avoid_: Asset, gallery item, upload
+
+**Agency Profile**:
+Institutional information about the provincial government, including leadership, vision, Regional Agencies (OPD), and offline MPP service counters.
+_Avoid_: Department, unit, office
+
+**Page Block**:
+A reusable content section that can be previewed in the block catalog or assembled into a dynamic portal page.
+_Avoid_: Widget, module, component
