@@ -110,10 +110,10 @@ func (r *Repository) hydrate(ctx context.Context, rows []db.Event) ([]Event, err
 			ImageAlt:           platformdb.FromPgText(row.ImageAlt),
 			Capacity:           fromPgInt4(row.Capacity),
 			RegisteredCount:    row.RegisteredCount,
-			Rundown:            unmarshalRundown(row.Rundown),
-			Speakers:           unmarshalSpeakers(row.Speakers),
-			Requirements:       unmarshalStringSlice(row.Requirements),
-			Benefits:           unmarshalStringSlice(row.Benefits),
+			Rundown:            unmarshalJSONArray[RundownItem](row.Rundown),
+			Speakers:           unmarshalJSONArray[Speaker](row.Speakers),
+			Requirements:       unmarshalJSONArray[string](row.Requirements),
+			Benefits:           unmarshalJSONArray[string](row.Benefits),
 			RelatedArticleID:   platformdb.FromNullUUID(row.RelatedArticleID),
 			CategoryID:         platformdb.FromNullUUID(row.CategoryID),
 			TagIDs:             tagMap[idStr],
@@ -188,35 +188,13 @@ func marshalJSONArray(v any) ([]byte, error) {
 	return b, nil
 }
 
-func unmarshalRundown(data []byte) []RundownItem {
+func unmarshalJSONArray[T any](data []byte) []T {
 	if len(data) == 0 {
-		return []RundownItem{}
+		return []T{}
 	}
-	var out []RundownItem
+	var out []T
 	if err := json.Unmarshal(data, &out); err != nil || out == nil {
-		return []RundownItem{}
-	}
-	return out
-}
-
-func unmarshalSpeakers(data []byte) []Speaker {
-	if len(data) == 0 {
-		return []Speaker{}
-	}
-	var out []Speaker
-	if err := json.Unmarshal(data, &out); err != nil || out == nil {
-		return []Speaker{}
-	}
-	return out
-}
-
-func unmarshalStringSlice(data []byte) []string {
-	if len(data) == 0 {
-		return []string{}
-	}
-	var out []string
-	if err := json.Unmarshal(data, &out); err != nil || out == nil {
-		return []string{}
+		return []T{}
 	}
 	return out
 }

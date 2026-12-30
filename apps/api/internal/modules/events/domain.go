@@ -31,6 +31,8 @@ const (
 	DefaultPage     = 1
 	DefaultPageSize = 10
 	MaxPageSize     = 100
+
+	articleStatusPublished = "published"
 )
 
 var (
@@ -78,7 +80,7 @@ type ArticleInfo struct {
 }
 
 func (a ArticleInfo) IsPublic() bool {
-	return a.Status == "published" && a.ArchivedAt == nil
+	return a.Status == articleStatusPublished && a.ArchivedAt == nil
 }
 
 type TaxonomyRef struct {

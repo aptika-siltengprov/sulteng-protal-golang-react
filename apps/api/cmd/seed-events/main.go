@@ -114,8 +114,11 @@ func seedEvents(
 
 		var relatedArticleID *string
 		if item.relatedArticleSlug != "" {
-			if art, artErr := articlesRepo.GetPublicBySlug(ctx, item.relatedArticleSlug); artErr == nil {
+			art, artErr := articlesRepo.GetPublicBySlug(ctx, item.relatedArticleSlug)
+			if artErr == nil {
 				relatedArticleID = &art.ID
+			} else if !errors.Is(artErr, articles.ErrNotFound) {
+				return summary, fmt.Errorf("lookup related article %s for %s: %w", item.relatedArticleSlug, item.slug, artErr)
 			}
 		}
 

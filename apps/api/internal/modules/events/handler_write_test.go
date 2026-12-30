@@ -2,6 +2,7 @@ package events_test
 
 import (
 	"encoding/json"
+	"math"
 	"net/http"
 	"strings"
 	"testing"
@@ -544,6 +545,10 @@ func TestEventsAdjustRegisteredCount(t *testing.T) {
 
 	assert.Equal(t, http.StatusUnauthorized, doJSON(env.router, http.MethodPost, path, map[string]any{"delta": 1}, nil).Code)
 	assert.Equal(t, http.StatusForbidden, doJSON(env.router, http.MethodPost, path, map[string]any{"delta": 1}, operatorCookie).Code)
+
+	// Integer overflow/underflow bounds -> 422
+	assert.Equal(t, http.StatusUnprocessableEntity, doJSON(env.router, http.MethodPost, path, map[string]any{"delta": math.MaxInt32}, editorCookie).Code)
+	assert.Equal(t, http.StatusUnprocessableEntity, doJSON(env.router, http.MethodPost, path, map[string]any{"delta": math.MinInt32}, editorCookie).Code)
 
 	// +1 reaches capacity (2)
 	rec := doJSON(env.router, http.MethodPost, path, map[string]any{"delta": 1}, editorCookie)

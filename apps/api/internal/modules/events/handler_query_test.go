@@ -221,11 +221,13 @@ func TestPublicEventsRelatedArticleVisibility(t *testing.T) {
 	evDraft := createLinked("ev-draft-art", draftArt.ID)
 	createLinked("ev-arch-art", archArt.ID)
 
-	// Admin GET exposes relatedArticle even when linked article is draft
+	// Admin GET exposes relatedArticle and relatedArticleId even when linked article is draft
 	adminGet := doJSON(env.router, http.MethodGet, "/api/v1/events/"+evDraft.Id.String(), nil, adminCookie)
 	require.Equal(t, http.StatusOK, adminGet.Code)
 	var adminEv openapi.Event
 	require.NoError(t, json.Unmarshal(adminGet.Body.Bytes(), &adminEv))
+	require.NotNil(t, adminEv.RelatedArticleId)
+	assert.Equal(t, draftArt.ID, adminEv.RelatedArticleId.String())
 	require.NotNil(t, adminEv.RelatedArticle)
 	assert.Equal(t, draftArt.Slug, adminEv.RelatedArticle.Slug)
 
@@ -234,12 +236,14 @@ func TestPublicEventsRelatedArticleVisibility(t *testing.T) {
 	require.Equal(t, http.StatusOK, pubDetail.Code)
 	var pubEv openapi.Event
 	require.NoError(t, json.Unmarshal(pubDetail.Body.Bytes(), &pubEv))
+	require.NotNil(t, pubEv.RelatedArticleId)
+	assert.Equal(t, pubArt.ID, pubEv.RelatedArticleId.String())
 	require.NotNil(t, pubEv.RelatedArticle)
 	assert.Equal(t, pubArt.ID, pubEv.RelatedArticle.Id.String())
 	assert.Equal(t, pubArt.Slug, pubEv.RelatedArticle.Slug)
 	assert.Equal(t, pubArt.Title, pubEv.RelatedArticle.Title)
 
-	// Public detail: draft article hidden as explicit null
+	// Public detail: draft article hidden as explicit null (both relatedArticle and relatedArticleId)
 	draftDetail := doJSON(env.router, http.MethodGet, "/api/v1/public/events/ev-draft-art", nil, nil)
 	require.Equal(t, http.StatusOK, draftDetail.Code)
 	var rawDraft map[string]any
@@ -247,6 +251,7 @@ func TestPublicEventsRelatedArticleVisibility(t *testing.T) {
 	val, exists := rawDraft["relatedArticle"]
 	assert.True(t, exists, "relatedArticle key must be present")
 	assert.Nil(t, val)
+	assert.Nil(t, rawDraft["relatedArticleId"])
 
 	// Public list: only published non-archived article populated
 	listRec := doJSON(env.router, http.MethodGet, "/api/v1/public/events", nil, nil)
@@ -258,8 +263,12 @@ func TestPublicEventsRelatedArticleVisibility(t *testing.T) {
 	for _, item := range listResp.Items {
 		bySlug[item.Slug] = item
 	}
+	require.NotNil(t, bySlug["ev-pub-art"].RelatedArticleId)
+	assert.Equal(t, pubArt.ID, bySlug["ev-pub-art"].RelatedArticleId.String())
 	require.NotNil(t, bySlug["ev-pub-art"].RelatedArticle)
 	assert.Equal(t, pubArt.Slug, bySlug["ev-pub-art"].RelatedArticle.Slug)
+	assert.Nil(t, bySlug["ev-draft-art"].RelatedArticleId)
 	assert.Nil(t, bySlug["ev-draft-art"].RelatedArticle)
+	assert.Nil(t, bySlug["ev-arch-art"].RelatedArticleId)
 	assert.Nil(t, bySlug["ev-arch-art"].RelatedArticle)
 }

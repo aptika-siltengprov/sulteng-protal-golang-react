@@ -179,6 +179,8 @@ func (s *Service) hydrateMany(ctx context.Context, items []Event, publicOnly boo
 					Slug:  art.Slug,
 					Title: art.Title,
 				}
+			} else if publicOnly {
+				ev.RelatedArticleID = nil
 			}
 		}
 		if ev.Rundown == nil {

@@ -134,8 +134,8 @@ SET
     updated_by = sqlc.narg(updated_by),
     updated_at = NOW()
 WHERE id = sqlc.arg(id)
-    AND registered_count + sqlc.arg(delta)::int >= 0
-    AND (capacity IS NULL OR registered_count + sqlc.arg(delta)::int <= capacity)
+    AND registered_count::bigint + sqlc.arg(delta)::bigint >= 0
+    AND (capacity IS NULL OR registered_count::bigint + sqlc.arg(delta)::bigint <= capacity::bigint)
 RETURNING id, title, slug, summary, description,
     starts_at, ends_at, is_all_day, timezone,
     attendance_mode, venue_name, venue_address, online_url,
