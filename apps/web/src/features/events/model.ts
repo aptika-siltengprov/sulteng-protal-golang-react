@@ -102,7 +102,7 @@ export function normalizeEventSpeakers(
 	return result;
 }
 
-export function normalizeEventBenefits(items: readonly string[]): string[] {
+export function normalizeEventStringList(items: readonly string[]): string[] {
 	return items.map((item) => item.trim()).filter((item) => item !== '');
 }
 
@@ -116,12 +116,7 @@ export function parseOptionalNonNegativeInt(raw: string): number | null | 'inval
 }
 
 export function parseNonNegativeInt(raw: string): number | 'invalid' {
-	const trimmed = raw.trim();
-	if (trimmed === '') return 0;
-	if (!/^\d+$/.test(trimmed)) return 'invalid';
-	const parsed = Number.parseInt(trimmed, 10);
-	if (!Number.isSafeInteger(parsed) || parsed < 0) return 'invalid';
-	return parsed;
+	return parseOptionalNonNegativeInt(raw) ?? 0;
 }
 
 export interface EventDirectorySearch {
@@ -257,6 +252,33 @@ export const eventFormSchema = z
 				message: 'Registered count cannot exceed capacity.'
 			});
 		}
+		values.rundown.forEach((item, index) => {
+			const time = item.time.trim();
+			const title = item.title.trim();
+			const speaker = item.speaker.trim();
+			const note = item.note.trim();
+			const hasAny = time !== '' || title !== '' || speaker !== '' || note !== '';
+			if (hasAny && (time === '' || title === '')) {
+				ctx.addIssue({
+					code: 'custom',
+					path: ['rundown', index],
+					message: 'Rundown item requires both time and title.'
+				});
+			}
+		});
+		values.speakers.forEach((item, index) => {
+			const name = item.name.trim();
+			const role = item.role.trim();
+			const institution = item.institution.trim();
+			const hasAny = name !== '' || role !== '' || institution !== '';
+			if (hasAny && (name === '' || role === '' || institution === '')) {
+				ctx.addIssue({
+					code: 'custom',
+					path: ['speakers', index],
+					message: 'Speaker requires name, role, and institution.'
+				});
+			}
+		});
 		if (values.status === 'published') {
 			if (
 				(values.attendanceMode === 'in_person' || values.attendanceMode === 'hybrid') &&

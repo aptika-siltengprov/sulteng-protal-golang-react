@@ -45,9 +45,9 @@ import {
 	eventFormSchema,
 	fromDateTimeLocalValue,
 	isSlugChangeWarningVisible,
-	normalizeEventBenefits,
 	normalizeEventRundown,
 	normalizeEventSpeakers,
+	normalizeEventStringList,
 	parseNonNegativeInt,
 	parseOptionalNonNegativeInt,
 	toDateTimeLocalValue,
@@ -156,8 +156,8 @@ function buildBaseEventPayload(
 		registeredCount: parsedRegistered === 'invalid' ? 0 : parsedRegistered,
 		rundown: normalizeEventRundown(data.rundown),
 		speakers: normalizeEventSpeakers(data.speakers),
-		requirements: normalizeEventBenefits(data.requirements),
-		benefits: normalizeEventBenefits(data.benefits),
+		requirements: normalizeEventStringList(data.requirements),
+		benefits: normalizeEventStringList(data.benefits),
 		relatedArticleId: data.relatedArticleId || null,
 		categoryId: data.categoryId || null,
 		tagIds: data.tagIds,
@@ -289,6 +289,8 @@ export function EventFormPage({
 	const categoriesErrorStatus =
 		categoriesQuery.error instanceof TaxonomyApiError ? categoriesQuery.error.status : 0;
 	const tagsErrorStatus = tagsQuery.error instanceof TaxonomyApiError ? tagsQuery.error.status : 0;
+	const relatedArticlesErrorStatus =
+		relatedArticlesQuery.error instanceof EventApiError ? relatedArticlesQuery.error.status : 0;
 
 	return (
 		<>
@@ -318,6 +320,28 @@ export function EventFormPage({
 						<span>{tagsQuery.error.message}</span>
 						{tagsErrorStatus !== 401 && tagsErrorStatus !== 403 ? (
 							<Button variant="outline" size="sm" onClick={() => void tagsQuery.refetch()}>
+								Retry
+							</Button>
+						) : null}
+					</AlertDescription>
+				</Alert>
+			) : null}
+			{relatedArticlesQuery.isError ? (
+				<Alert variant="destructive">
+					<RiErrorWarningLine className="size-4" />
+					<AlertTitle>
+						{relatedArticlesErrorStatus === 403
+							? 'Related articles unavailable'
+							: 'Unable to load related articles'}
+					</AlertTitle>
+					<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+						<span>{relatedArticlesQuery.error.message}</span>
+						{relatedArticlesErrorStatus !== 401 && relatedArticlesErrorStatus !== 403 ? (
+							<Button
+								variant="outline"
+								size="sm"
+								onClick={() => void relatedArticlesQuery.refetch()}
+							>
 								Retry
 							</Button>
 						) : null}
@@ -411,22 +435,14 @@ function EventFormInner({
 		}));
 	}, [articles, initialEvent]);
 
-	const parsedCapacityForStep = parseOptionalNonNegativeInt(values.capacity);
-	const parsedRegisteredForStep = parseNonNegativeInt(values.registeredCount);
-	const hasValidCapacityBound =
-		parsedCapacityForStep !== null && parsedCapacityForStep !== 'invalid';
-	const disableStepDecrement =
-		!isEdit ||
-		isArchived ||
-		isSaving ||
-		parsedRegisteredForStep === 'invalid' ||
-		parsedRegisteredForStep <= 0;
+	const serverCapacity = initialEvent?.capacity ?? null;
+	const serverRegistered = initialEvent?.registeredCount ?? 0;
+	const disableStepDecrement = !isEdit || isArchived || isSaving || serverRegistered <= 0;
 	const disableStepIncrement =
 		!isEdit ||
 		isArchived ||
 		isSaving ||
-		parsedRegisteredForStep === 'invalid' ||
-		(hasValidCapacityBound && parsedRegisteredForStep >= parsedCapacityForStep);
+		(serverCapacity !== null && serverRegistered >= serverCapacity);
 
 	const showSlugWarning = isSlugChangeWarningVisible(
 		initialEvent?.status,
@@ -778,6 +794,8 @@ function EventFormInner({
 								id="event-regency"
 								list="sulteng-regencies-list"
 								placeholder="Select or type a regency/city"
+								aria-invalid={Boolean(fieldErrors.regency)}
+								aria-describedby={fieldErrors.regency ? 'event-regency-error' : undefined}
 								value={values.regency}
 								onChange={(e) => updateField('regency', e.target.value)}
 							/>
@@ -786,7 +804,9 @@ function EventFormInner({
 									<option key={regency} value={regency} />
 								))}
 							</datalist>
-							{fieldErrors.regency ? <FieldError>{fieldErrors.regency}</FieldError> : null}
+							{fieldErrors.regency ? (
+								<FieldError id="event-regency-error">{fieldErrors.regency}</FieldError>
+							) : null}
 						</Field>
 						<FormField
 							type="switch"
@@ -816,6 +836,10 @@ function EventFormInner({
 									type="number"
 									min={0}
 									step={1}
+									aria-invalid={Boolean(fieldErrors.registeredCount)}
+									aria-describedby={
+										fieldErrors.registeredCount ? 'event-registered-count-error' : undefined
+									}
 									value={values.registeredCount}
 									onChange={(e) => updateField('registeredCount', e.target.value)}
 								/>
@@ -845,7 +869,9 @@ function EventFormInner({
 								) : null}
 							</div>
 							{fieldErrors.registeredCount ? (
-								<FieldError>{fieldErrors.registeredCount}</FieldError>
+								<FieldError id="event-registered-count-error">
+									{fieldErrors.registeredCount}
+								</FieldError>
 							) : null}
 						</Field>
 						<FormField
@@ -871,11 +897,13 @@ function EventFormInner({
 						<EventRundownEditor
 							items={values.rundown}
 							disabled={isSaving}
+							error={fieldErrors.rundown}
 							onChange={(items) => updateField('rundown', items)}
 						/>
 						<EventSpeakersEditor
 							items={values.speakers}
 							disabled={isSaving}
+							error={fieldErrors.speakers}
 							onChange={(items) => updateField('speakers', items)}
 						/>
 						<EventStringListEditor

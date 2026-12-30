@@ -5,9 +5,9 @@ import {
 	eventFormSchema,
 	formatEventSchedule,
 	fromDateTimeLocalValue,
-	normalizeEventBenefits,
 	normalizeEventRundown,
 	normalizeEventSpeakers,
+	normalizeEventStringList,
 	toDateTimeLocalValue
 } from './model';
 
@@ -140,10 +140,44 @@ describe('eventFormSchema rich text rules', () => {
 			])
 		).toEqual([{ name: 'Budi', role: 'Keynote', institution: 'Diskominfo' }]);
 
-		expect(normalizeEventBenefits([' Certificate ', '', '  Lunch  ', '   '])).toEqual([
+		expect(normalizeEventStringList([' Certificate ', '', '  Lunch  ', '   '])).toEqual([
 			'Certificate',
 			'Lunch'
 		]);
+	});
+
+	it('rejects partially filled rundown and speaker rows while allowing blank rows', () => {
+		expect(
+			eventFormSchema.safeParse({
+				...baseValues,
+				rundown: [{ time: '', title: '', speaker: '', note: '' }],
+				speakers: [{ name: '', role: '', institution: '' }]
+			}).success
+		).toBe(true);
+
+		const partialRundown = eventFormSchema.safeParse({
+			...baseValues,
+			rundown: [{ time: '09:00', title: '   ', speaker: '', note: '' }]
+		});
+		expect(partialRundown.success).toBe(false);
+		if (!partialRundown.success) {
+			expect(partialRundown.error.issues[0]?.path).toEqual(['rundown', 0]);
+			expect(partialRundown.error.issues[0]?.message).toBe(
+				'Rundown item requires both time and title.'
+			);
+		}
+
+		const partialSpeaker = eventFormSchema.safeParse({
+			...baseValues,
+			speakers: [{ name: 'Budi', role: '', institution: 'Diskominfo' }]
+		});
+		expect(partialSpeaker.success).toBe(false);
+		if (!partialSpeaker.success) {
+			expect(partialSpeaker.error.issues[0]?.path).toEqual(['speakers', 0]);
+			expect(partialSpeaker.error.issues[0]?.message).toBe(
+				'Speaker requires name, role, and institution.'
+			);
+		}
 	});
 
 	it('includes all 13 regencies/cities and the online option', () => {

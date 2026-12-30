@@ -560,19 +560,38 @@ describe('Events management table and forms', () => {
 		const unlimitedRow = screen.getByText('Open Community Forum').closest('tr')!;
 		expect(within(unlimitedRow).getByText('0')).toBeInTheDocument();
 		expect(
-			within(unlimitedRow).getByRole('button', { name: /decrease registered count/i })
+			within(unlimitedRow).getByRole('button', {
+				name: 'Decrease registered count for Open Community Forum'
+			})
 		).toBeDisabled();
 
 		const limitedRow = screen.getByText('Digital Public Briefing').closest('tr')!;
 		await user.click(
-			within(limitedRow).getByRole('button', { name: /increase registered count/i })
+			within(limitedRow).getByRole('button', {
+				name: 'Increase registered count for Digital Public Briefing'
+			})
 		);
 
 		await waitFor(() => expect(postedDeltas).toEqual([{ id: sampleEvent.id, delta: 1 }]));
 		expect(await screen.findByText('100 / 100')).toBeInTheDocument();
 		expect(
-			within(limitedRow).getByRole('button', { name: /increase registered count/i })
+			within(limitedRow).getByRole('button', {
+				name: 'Increase registered count for Digital Public Briefing'
+			})
 		).toBeDisabled();
+
+		await user.click(
+			within(limitedRow).getByRole('button', {
+				name: 'Decrease registered count for Digital Public Briefing'
+			})
+		);
+		await waitFor(() =>
+			expect(postedDeltas).toEqual([
+				{ id: sampleEvent.id, delta: 1 },
+				{ id: sampleEvent.id, delta: -1 }
+			])
+		);
+		expect(await screen.findByText('99 / 100')).toBeInTheDocument();
 	});
 
 	it('surfaces 422 error when adjusting registered count fails in the list', async () => {
@@ -703,6 +722,12 @@ describe('Events management table and forms', () => {
 
 		renderEventsApp('/admin/events/new', fetchMock);
 		await user.type(await screen.findByLabelText('Title'), 'Sulteng Digital Summit');
+		const regencyOptions = Array.from(
+			document.querySelectorAll('#sulteng-regencies-list option')
+		).map((el) => el.getAttribute('value'));
+		expect(regencyOptions).toContain('Kota Palu');
+		expect(regencyOptions).toContain('Kabupaten Donggala');
+		expect(regencyOptions).toContain('13 Kabupaten/Kota (Daring)');
 		await user.type(screen.getByLabelText('Starts at'), '2027-06-01T09:00');
 		await user.click(screen.getByRole('switch', { name: /featured event/i }));
 		await user.type(screen.getByLabelText('Fee label'), 'Gratis');
@@ -805,5 +830,37 @@ describe('Events management table and forms', () => {
 		failNext = true;
 		await user.click(decBtn);
 		expect(await screen.findByText('Capacity reached.')).toBeInTheDocument();
+	});
+
+	it('redirects to login on 401 when adjusting registered count on the edit form', async () => {
+		const user = userEvent.setup();
+		let unauthorizedTriggered = false;
+		const fetchMock = withAuthSession(adminSession, async (req, url) => {
+			if (unauthorizedTriggered && url.pathname === '/api/v1/auth/me') {
+				return jsonResponse({ title: 'Unauthorized', status: 401 }, 401);
+			}
+			if (url.pathname === `/api/v1/events/${sampleEvent.id}` && req.method === 'GET') {
+				return jsonResponse({ ...sampleEvent, capacity: 100, registeredCount: 40 });
+			}
+			if (url.pathname === '/api/v1/categories') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/tags') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/articles') {
+				return jsonResponse({ items: [], page: 1, pageSize: 100, totalItems: 0, totalPages: 0 });
+			}
+			if (
+				url.pathname === `/api/v1/events/${sampleEvent.id}/registered-count` &&
+				req.method === 'POST'
+			) {
+				unauthorizedTriggered = true;
+				return jsonResponse({ title: 'Unauthorized', status: 401 }, 401);
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		const { router } = renderEventsApp(`/admin/events/${sampleEvent.id}`, fetchMock);
+		expect(await screen.findByDisplayValue('Digital Public Briefing')).toBeInTheDocument();
+
+		await user.click(screen.getByRole('button', { name: /increase registered count/i }));
+		await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
 	});
 });

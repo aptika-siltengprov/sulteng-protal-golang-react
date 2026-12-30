@@ -23,7 +23,7 @@ export interface EventColumnHandlers {
 	onArchive: (event: PortalEvent) => void;
 	onRestore: (event: PortalEvent) => void;
 	onAdjustRegisteredCount: (event: PortalEvent, delta: number) => void;
-	adjustingEventId?: string | null;
+	adjustingEventIds?: ReadonlySet<string>;
 }
 
 function statusBadgeVariant(status: PortalEvent['status']) {
@@ -83,7 +83,7 @@ export function getEventColumns(handlers: EventColumnHandlers): ColumnDef<Portal
 				const label = hasCapacity
 					? `${event.registeredCount} / ${event.capacity}`
 					: String(event.registeredCount);
-				const isBusy = handlers.adjustingEventId === event.id;
+				const isBusy = handlers.adjustingEventIds?.has(event.id) ?? false;
 				const disableDecrement = isBusy || Boolean(event.archivedAt) || event.registeredCount <= 0;
 				const disableIncrement =
 					isBusy ||
@@ -97,7 +97,7 @@ export function getEventColumns(handlers: EventColumnHandlers): ColumnDef<Portal
 								type="button"
 								variant="outline"
 								size="icon-xs"
-								aria-label="Decrease registered count"
+								aria-label={`Decrease registered count for ${event.title}`}
 								disabled={disableDecrement}
 								onClick={(e) => {
 									e.stopPropagation();
@@ -110,7 +110,7 @@ export function getEventColumns(handlers: EventColumnHandlers): ColumnDef<Portal
 								type="button"
 								variant="outline"
 								size="icon-xs"
-								aria-label="Increase registered count"
+								aria-label={`Increase registered count for ${event.title}`}
 								disabled={disableIncrement}
 								onClick={(e) => {
 									e.stopPropagation();

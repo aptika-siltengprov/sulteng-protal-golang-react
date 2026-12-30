@@ -134,7 +134,7 @@ export function EventsManagementPage({
 	const { mutateAsync: archiveEventAsync } = archiveMutation;
 	const { mutateAsync: restoreEventAsync } = restoreMutation;
 	const { mutateAsync: adjustRegisteredCountAsync } = adjustRegisteredCountMutation;
-	const [adjustingEventId, setAdjustingEventId] = useState<string | null>(null);
+	const [adjustingEventIds, setAdjustingEventIds] = useState<ReadonlySet<string>>(() => new Set());
 
 	const handleError = useCallback(
 		(error: unknown) => {
@@ -201,14 +201,22 @@ export function EventsManagementPage({
 	const handleAdjustRegisteredCount = useCallback(
 		async (event: PortalEvent, delta: number) => {
 			setActionError(null);
-			setAdjustingEventId(event.id);
+			setAdjustingEventIds((prev) => {
+				const next = new Set(prev);
+				next.add(event.id);
+				return next;
+			});
 			try {
 				await adjustRegisteredCountAsync({ id: event.id, delta });
 				invalidate();
 			} catch (error) {
 				handleError(error);
 			} finally {
-				setAdjustingEventId(null);
+				setAdjustingEventIds((prev) => {
+					const next = new Set(prev);
+					next.delete(event.id);
+					return next;
+				});
 			}
 		},
 		[adjustRegisteredCountAsync, handleError, invalidate]
@@ -227,10 +235,10 @@ export function EventsManagementPage({
 				onArchive: (event) => void handleArchive(event),
 				onRestore: (event) => void handleRestore(event),
 				onAdjustRegisteredCount: (event, delta) => void handleAdjustRegisteredCount(event, delta),
-				adjustingEventId
+				adjustingEventIds
 			}),
 		[
-			adjustingEventId,
+			adjustingEventIds,
 			handleAdjustRegisteredCount,
 			handleArchive,
 			handleRestore,
