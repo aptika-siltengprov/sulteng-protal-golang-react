@@ -1,6 +1,11 @@
 import { RiArrowRightUpLine, RiCheckLine, RiShareLine } from '@remixicon/react';
 import { useMemo, useState } from 'react';
-import { REGIONAL_AGENDA, type AgendaItem } from '@/features/events';
+import {
+	computePublicEventCapacityStats,
+	derivePublicEventStatus,
+	formatPublicEventDisplay,
+	type PortalEvent
+} from '@/features/events';
 import { filterNewsByCategory } from '../model.public';
 import { NEWS_ARTICLES, NEWS_CATEGORIES, SERVICE_HOURS } from '../model.mock';
 import type { NewsArticle, NewsCategory } from '../model.public';
@@ -48,32 +53,32 @@ function SecondaryNewsRow({
 	);
 }
 
-function AgendaRow({
-	agenda,
-	onSelect
-}: {
-	agenda: AgendaItem;
-	onSelect: (agenda: AgendaItem) => void;
-}) {
+function AgendaRow({ event, onSelect }: { event: PortalEvent; onSelect: (slug: string) => void }) {
+	const display = formatPublicEventDisplay(event);
+	const cap = computePublicEventCapacityStats(event.capacity, event.registeredCount);
+	const statusLabel = derivePublicEventStatus(event);
+	const locationLabel = event.venueName ?? event.regency ?? (event.onlineUrl ? 'Daring' : '—');
+	const metaLabel = cap ? `Sisa ${cap.remaining} kursi` : statusLabel;
+
 	return (
 		<button
 			type="button"
-			onClick={() => onSelect(agenda)}
+			onClick={() => onSelect(event.slug)}
 			className="group hover:text-portal-accent focus-visible:outline-portal-accent flex w-full cursor-pointer items-start gap-4 py-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-4"
 		>
 			<div className="bg-portal-bg flex w-12 shrink-0 flex-col items-center border border-white/15 py-2 font-mono">
 				<span className="text-portal-fg text-base leading-none font-semibold tabular-nums">
-					{agenda.date}
+					{display.dayNumber}
 				</span>
-				<span className="text-portal-accent mt-1 text-[10px]">{agenda.month}</span>
+				<span className="text-portal-accent mt-1 text-[10px]">{display.monthShort}</span>
 			</div>
 
 			<div className="min-w-0 flex-1 space-y-1">
 				<p className="font-display text-portal-fg group-hover:text-portal-accent text-sm leading-snug font-semibold transition-colors">
-					{agenda.title}
+					{event.title}
 				</p>
 				<p className="text-portal-muted text-xs">
-					{agenda.location} · {agenda.quota}
+					{locationLabel} · {metaLabel}
 				</p>
 			</div>
 
@@ -86,14 +91,22 @@ function AgendaRow({
 }
 
 interface NewsAgendaSectionProps {
+	events: readonly PortalEvent[];
+	isEventsError: boolean;
+	isEventsLoading?: boolean;
+	onRetryEvents?: () => void;
 	onSelectArticle: (article: NewsArticle) => void;
-	onSelectAgenda: (agenda: AgendaItem) => void;
+	onSelectEvent: (slug: string) => void;
 	onNavigateEvents?: () => void;
 }
 
 export function NewsAgendaSection({
+	events,
+	isEventsError,
+	isEventsLoading = false,
+	onRetryEvents,
 	onSelectArticle,
-	onSelectAgenda,
+	onSelectEvent,
 	onNavigateEvents
 }: NewsAgendaSectionProps) {
 	const [activeCategory, setActiveCategory] = useState<NewsCategory>('Semua');
@@ -280,19 +293,52 @@ export function NewsAgendaSection({
 
 						<div className="flex-1 space-y-5 p-6 lg:p-8">
 							<div className="space-y-1">
-								<p className="text-portal-muted font-mono text-xs">
-									Agenda Terdekat · Januari 2027
-								</p>
+								<p className="text-portal-muted font-mono text-xs">Agenda Terdekat</p>
 								<h3 className="font-display text-portal-fg text-xl font-bold tracking-[-0.02em]">
 									Jadwal Pelatihan &amp; Forum Publik
 								</h3>
 							</div>
 
-							<div className="divide-y divide-white/10 border-t border-white/10">
-								{REGIONAL_AGENDA.map((agenda) => (
-									<AgendaRow key={agenda.id} agenda={agenda} onSelect={onSelectAgenda} />
-								))}
-							</div>
+							{isEventsError ? (
+								<div
+									data-testid="news-agenda-error"
+									className="border-t border-white/10 py-6 text-xs"
+								>
+									<p className="text-portal-fg font-semibold">Gagal memuat agenda daerah.</p>
+									<p className="text-portal-muted mt-1 leading-relaxed">
+										Layanan kalender acara sedang mengalami gangguan.
+									</p>
+									{onRetryEvents && (
+										<button
+											type="button"
+											onClick={onRetryEvents}
+											className="text-portal-fg hover:border-portal-accent hover:text-portal-accent mt-3 inline-flex h-8 cursor-pointer items-center border border-white/15 px-3 text-xs font-medium transition-colors"
+										>
+											<span>Coba Lagi</span>
+										</button>
+									)}
+								</div>
+							) : isEventsLoading ? (
+								<div className="border-t border-white/10 py-6">
+									<p className="text-portal-muted font-mono text-xs">Memuat agenda terdekat...</p>
+								</div>
+							) : events.length === 0 ? (
+								<div
+									data-testid="news-agenda-empty"
+									className="border-t border-white/10 py-6 text-xs"
+								>
+									<p className="text-portal-fg font-semibold">Belum ada agenda mendatang.</p>
+									<p className="text-portal-muted mt-1 leading-relaxed">
+										Jadwal pelatihan dan forum publik resmi akan muncul di sini.
+									</p>
+								</div>
+							) : (
+								<div className="divide-y divide-white/10 border-t border-white/10">
+									{events.map((event) => (
+										<AgendaRow key={event.id} event={event} onSelect={onSelectEvent} />
+									))}
+								</div>
+							)}
 
 							{onNavigateEvents && (
 								<button

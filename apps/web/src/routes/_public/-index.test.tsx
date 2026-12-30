@@ -1,7 +1,52 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { PortalEvent } from '@/features/events';
 import { renderPortalApp } from './-portal-test-utils';
+
+function makeHomeEvent(index: number, overrides: Partial<PortalEvent> = {}): PortalEvent {
+	return {
+		id: `home-ev-${index}`,
+		slug: `acara-beranda-${index}`,
+		title: `Acara Beranda ${index}`,
+		summary: `Ringkasan acara beranda ${index}.`,
+		description: null,
+		startsAt: `2027-02-${String(10 + index).padStart(2, '0')}T01:00:00Z`,
+		endsAt: `2027-02-${String(10 + index).padStart(2, '0')}T05:00:00Z`,
+		isAllDay: false,
+		timezone: 'Asia/Makassar',
+		attendanceMode: 'in_person',
+		venueName: 'Gedung Pogombo',
+		venueAddress: 'Palu',
+		onlineUrl: null,
+		organizer: 'Diskominfo',
+		coverImageUrl: null,
+		contactInfo: null,
+		registrationUrl: null,
+		featured: false,
+		feeLabel: 'Gratis',
+		regency: 'Kota Palu',
+		imageAlt: null,
+		capacity: 100,
+		registeredCount: 20,
+		rundown: [],
+		speakers: [],
+		requirements: [],
+		benefits: [],
+		relatedArticleId: null,
+		relatedArticle: null,
+		categoryId: null,
+		tags: [],
+		status: 'published',
+		publishedAt: '2026-12-20T00:00:00Z',
+		cancelledAt: null,
+		cancellationReason: null,
+		archivedAt: null,
+		createdAt: '2026-12-20T00:00:00Z',
+		updatedAt: '2026-12-20T00:00:00Z',
+		...overrides
+	};
+}
 
 describe('Public portal shell and landing page (/)', () => {
 	afterEach(() => {
@@ -196,5 +241,72 @@ describe('Public portal shell and landing page (/)', () => {
 			false
 		);
 		expect(loginLinks.some((link) => String(link.href).includes('portal'))).toBe(false);
+	});
+
+	it('renders top 4 upcoming live events in home events block and handles empty/error states with no mock fallback', async () => {
+		const events = [1, 2, 3, 4, 5].map((n) => makeHomeEvent(n));
+		const fetchWithEvents = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
+			const req = input as Request;
+			if (req.url.includes('/api/v1/public/events')) {
+				return new Response(
+					JSON.stringify({
+						items: events.slice(0, 4),
+						page: 1,
+						pageSize: 4,
+						totalItems: 5,
+						totalPages: 2
+					}),
+					{ status: 200, headers: { 'Content-Type': 'application/json' } }
+				);
+			}
+			return new Response(JSON.stringify({ status: 401 }), {
+				status: 401,
+				headers: { 'Content-Type': 'application/problem+json' }
+			});
+		});
+
+		renderPortalApp('/', { fetchMock: fetchWithEvents });
+		const block = await screen.findByTestId('home-events-block');
+		expect(within(block).getByText('Acara Beranda 1')).toBeInTheDocument();
+		expect(within(block).getByText('Acara Beranda 4')).toBeInTheDocument();
+		expect(within(block).queryByText('Acara Beranda 5')).not.toBeInTheDocument();
+
+		cleanup();
+
+		const fetchEmpty = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
+			const req = input as Request;
+			if (req.url.includes('/api/v1/public/events')) {
+				return new Response(
+					JSON.stringify({ items: [], page: 1, pageSize: 4, totalItems: 0, totalPages: 0 }),
+					{ status: 200, headers: { 'Content-Type': 'application/json' } }
+				);
+			}
+			return new Response(JSON.stringify({ status: 401 }), {
+				status: 401,
+				headers: { 'Content-Type': 'application/problem+json' }
+			});
+		});
+
+		renderPortalApp('/', { fetchMock: fetchEmpty });
+		expect(await screen.findByTestId('home-events-empty')).toBeInTheDocument();
+
+		cleanup();
+
+		const fetchError = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
+			const req = input as Request;
+			if (req.url.includes('/api/v1/public/events')) {
+				return new Response(JSON.stringify({ status: 500, title: 'Server Error' }), {
+					status: 500,
+					headers: { 'Content-Type': 'application/problem+json' }
+				});
+			}
+			return new Response(JSON.stringify({ status: 401 }), {
+				status: 401,
+				headers: { 'Content-Type': 'application/problem+json' }
+			});
+		});
+
+		renderPortalApp('/', { fetchMock: fetchError });
+		expect(await screen.findByTestId('home-events-error')).toBeInTheDocument();
 	});
 });

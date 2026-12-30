@@ -10,7 +10,6 @@ export {
 } from './public/portal-event-detail-page';
 export { PortalEventsHomeBlock } from './public/portal-events-home-block';
 export { PortalEventsPage } from './public/portal-events-page';
-export { registerForEvent, resetEventRegistrationStore, useEventRegistrations } from './store';
 export {
 	DEFAULT_PAGE,
 	DEFAULT_PAGE_SIZE,
@@ -40,18 +39,31 @@ export {
 	type NormalizedEventSpeaker
 } from './model';
 export {
+	PUBLIC_ATTENDANCE_MODE_LABELS,
 	buildEventIcsContent,
+	buildPublicEventIcsContent,
 	computeEventCapacityStats,
+	computePublicEventCapacityStats,
+	derivePublicEventStatus,
 	downloadEventIcs,
+	downloadPublicEventIcs,
 	filterEvents,
+	formatPublicEventDisplay,
 	generateEventRegistrationCode,
 	resolveEventsByIds,
 	resolveEventSlugFromPath,
+	selectSpotlightEvent,
+	truncateEventBreadcrumb,
 	validateEventRegistration,
+	type EventCapacityStats,
 	type EventRegistrationFormErrors,
 	type EventRegistrationFormValues,
 	type EventRegistrationRecord,
-	type EventTimeFilter
+	type EventTimeFilter,
+	type PublicEventAttendanceMode,
+	type PublicEventData,
+	type PublicEventStatusLabel,
+	type PublicEventTimeframe
 } from './model.public';
 export {
 	EVENT_CATEGORIES,
@@ -70,8 +82,11 @@ export {
 	createEventMutationOptions,
 	eventKeys,
 	getEventQueryOptions,
+	getPublicEventBySlugQueryOptions,
 	listEventRelatedArticlesQueryOptions,
 	listEventsQueryOptions,
+	listPublicEventCategoriesQueryOptions,
+	listPublicEventsQueryOptions,
 	restoreEventMutationOptions,
 	updateEventMutationOptions,
 	type AdjustEventRegisteredCountRequest,
@@ -83,7 +98,11 @@ export {
 	type EventSpeaker,
 	type EventStatus,
 	type EventTaxonomyRef,
+	type EventTimeframe,
 	type ListEventsParams,
+	type ListPublicEventsParams,
 	type PortalEvent,
+	type PublicEventCategory,
+	type PublicEventCategoryListResponse,
 	type UpdateEventRequest
 } from './queries';

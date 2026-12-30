@@ -1,9 +1,22 @@
+import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useCallback } from 'react';
 import type { PortalNavigateFn } from '@/components/portal';
+import { listPublicEventsQueryOptions, type ListPublicEventsParams } from '@/features/events';
 import { PortalHomePage } from '@/features/portal';
 
+const HOME_EVENTS_PARAMS: ListPublicEventsParams = {
+	timeframe: 'upcoming',
+	page: 1,
+	pageSize: 4
+};
+
 export const Route = createFileRoute('/_public/')({
+	loader: async ({ context }) => {
+		await context.queryClient
+			.ensureQueryData(listPublicEventsQueryOptions(HOME_EVENTS_PARAMS, context.apiClient))
+			.catch(() => undefined);
+	},
 	head: () => ({
 		meta: [
 			{ title: 'Provinsi Sulawesi Tengah — Portal Resmi Layanan Publik & Informasi Warga' },
@@ -18,7 +31,9 @@ export const Route = createFileRoute('/_public/')({
 });
 
 function HomeRoute() {
+	const { apiClient } = Route.useRouteContext();
 	const navigate = useNavigate();
+	const eventsQuery = useQuery(listPublicEventsQueryOptions(HOME_EVENTS_PARAMS, apiClient));
 
 	const handleNavigate = useCallback<PortalNavigateFn>(
 		(routeOrTarget) => {
@@ -86,6 +101,13 @@ function HomeRoute() {
 
 	return (
 		<PortalHomePage
+			events={eventsQuery.data?.items ?? []}
+			totalEvents={eventsQuery.data?.totalItems ?? 0}
+			isEventsError={eventsQuery.isError}
+			isEventsLoading={eventsQuery.isLoading}
+			onRetryEvents={() => {
+				void eventsQuery.refetch();
+			}}
 			onNavigate={handleNavigate}
 			onOpenArticle={handleOpenArticle}
 			onOpenEvent={handleOpenEvent}

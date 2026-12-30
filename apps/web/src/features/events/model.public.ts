@@ -7,6 +7,54 @@ import {
 
 export type EventTimeFilter = 'Semua Jadwal' | 'Mendatang' | 'Kuota Terbuka';
 
+export type PublicEventTimeframe = 'all' | 'upcoming' | 'past';
+
+export type PublicEventStatusLabel =
+	| 'Dibatalkan'
+	| 'Selesai'
+	| 'Kuota Penuh'
+	| 'Kuota Terbatas'
+	| 'Pendaftaran Dibuka'
+	| 'Terbuka untuk Umum';
+
+export type PublicEventAttendanceMode = 'in_person' | 'online' | 'hybrid';
+
+export const PUBLIC_ATTENDANCE_MODE_LABELS: Record<PublicEventAttendanceMode, string> = {
+	in_person: 'Luring',
+	online: 'Daring',
+	hybrid: 'Hibrida'
+};
+
+export interface PublicEventData {
+	id: string;
+	title: string;
+	slug: string;
+	summary?: string | null;
+	startsAt: string;
+	endsAt?: string | null;
+	isAllDay: boolean;
+	timezone: string;
+	attendanceMode: PublicEventAttendanceMode;
+	venueName?: string | null;
+	venueAddress?: string | null;
+	onlineUrl?: string | null;
+	organizer?: string | null;
+	feeLabel?: string | null;
+	regency?: string | null;
+	registrationUrl?: string | null;
+	featured: boolean;
+	capacity?: number | null;
+	registeredCount: number;
+	status: 'draft' | 'published' | 'cancelled';
+}
+
+export interface EventCapacityStats {
+	remaining: number;
+	percentFilled: number;
+	isNearlyFull: boolean;
+	isFull: boolean;
+}
+
 export interface EventRegistrationFormValues {
 	fullName: string;
 	email: string;
@@ -229,6 +277,204 @@ export function downloadEventIcs(event: PortalEvent, organizerEmail?: string): v
 	const link = document.createElement('a');
 	link.href = url;
 	link.download = `${event.id}.ics`;
+	document.body.appendChild(link);
+	link.click();
+	document.body.removeChild(link);
+	window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function computePublicEventCapacityStats(
+	capacity: number | null | undefined,
+	registeredCount: number
+): EventCapacityStats | null {
+	if (capacity === null || capacity === undefined) return null;
+	return computeEventCapacityStats(capacity, registeredCount);
+}
+
+function isPublicEventPast(event: PublicEventData, now: Date): boolean {
+	const endRaw = event.endsAt ?? event.startsAt;
+	const endTime = Date.parse(endRaw);
+	if (Number.isNaN(endTime)) return false;
+	return endTime < now.getTime();
+}
+
+export function derivePublicEventStatus(
+	event: PublicEventData,
+	now: Date = new Date()
+): PublicEventStatusLabel {
+	if (event.status === 'cancelled') return 'Dibatalkan';
+	if (isPublicEventPast(event, now)) return 'Selesai';
+	const stats = computePublicEventCapacityStats(event.capacity, event.registeredCount);
+	if (stats?.isFull) return 'Kuota Penuh';
+	if (stats?.isNearlyFull) return 'Kuota Terbatas';
+	if (event.registrationUrl && event.registrationUrl.trim() !== '') {
+		return 'Pendaftaran Dibuka';
+	}
+	return 'Terbuka untuk Umum';
+}
+
+export function selectSpotlightEvent<T extends PublicEventData>(
+	events: readonly T[],
+	now: Date = new Date()
+): T | null {
+	const upcomingPublished = events
+		.filter((ev) => ev.status === 'published' && !isPublicEventPast(ev, now))
+		.sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+	return upcomingPublished.find((ev) => ev.featured) ?? upcomingPublished[0] ?? null;
+}
+
+export function truncateEventBreadcrumb(slug: string, maxLength = 36): string {
+	const trimmed = slug.trim();
+	if (trimmed.length <= maxLength) return trimmed;
+	return `${trimmed.slice(0, maxLength).trimEnd()}…`;
+}
+
+function resolveDisplayTimeZone(timeZone?: string): string {
+	const candidate = timeZone?.trim() || 'Asia/Makassar';
+	try {
+		Intl.DateTimeFormat(undefined, { timeZone: candidate });
+		return candidate;
+	} catch {
+		return 'Asia/Makassar';
+	}
+}
+
+export function formatPublicEventDisplay(event: PublicEventData): {
+	dayNumber: string;
+	monthShort: string;
+	year: string;
+	dateRangeLabel: string;
+	timeRangeLabel: string;
+} {
+	const tz = resolveDisplayTimeZone(event.timezone);
+	const start = new Date(event.startsAt);
+	if (Number.isNaN(start.getTime())) {
+		return {
+			dayNumber: '--',
+			monthShort: '---',
+			year: '----',
+			dateRangeLabel: event.startsAt,
+			timeRangeLabel: event.isAllDay ? 'Sepanjang hari' : ''
+		};
+	}
+
+	const dayNumber = new Intl.DateTimeFormat('id-ID', { timeZone: tz, day: '2-digit' }).format(
+		start
+	);
+	const monthShort = new Intl.DateTimeFormat('id-ID', { timeZone: tz, month: 'short' })
+		.format(start)
+		.toUpperCase();
+	const year = new Intl.DateTimeFormat('id-ID', { timeZone: tz, year: 'numeric' }).format(start);
+
+	const dateFmt = new Intl.DateTimeFormat('id-ID', {
+		timeZone: tz,
+		day: 'numeric',
+		month: 'short',
+		year: 'numeric'
+	});
+	const timeFmt = new Intl.DateTimeFormat('id-ID', {
+		timeZone: tz,
+		hour: '2-digit',
+		minute: '2-digit',
+		hourCycle: 'h23'
+	});
+
+	const end = event.endsAt ? new Date(event.endsAt) : null;
+	const hasValidEnd = end !== null && !Number.isNaN(end.getTime());
+	const startDateStr = dateFmt.format(start);
+	const endDateStr = hasValidEnd ? dateFmt.format(end) : startDateStr;
+	const dateRangeLabel =
+		hasValidEnd && endDateStr !== startDateStr ? `${startDateStr} – ${endDateStr}` : startDateStr;
+
+	const tzLabel = tz === 'Asia/Makassar' ? 'WITA' : tz === 'Asia/Jakarta' ? 'WIB' : tz;
+	const timeRangeLabel = event.isAllDay
+		? 'Sepanjang hari'
+		: hasValidEnd
+			? `${timeFmt.format(start)}–${timeFmt.format(end)} ${tzLabel}`
+			: `${timeFmt.format(start)} ${tzLabel}`;
+
+	return { dayNumber, monthShort, year, dateRangeLabel, timeRangeLabel };
+}
+
+function formatDateToIcsDate(isoDate: string): string {
+	const parsed = new Date(isoDate);
+	if (Number.isNaN(parsed.getTime())) {
+		return '19700101';
+	}
+	const y = parsed.getUTCFullYear();
+	const m = String(parsed.getUTCMonth() + 1).padStart(2, '0');
+	const d = String(parsed.getUTCDate()).padStart(2, '0');
+	return `${y}${m}${d}`;
+}
+
+export function buildPublicEventIcsContent(
+	event: PublicEventData,
+	organizerEmail = 'ppid@sultengprov.go.id',
+	now: Date = new Date()
+): string {
+	const dtStamp = formatIsoToIcsUtc(now.toISOString());
+	const uid = `${event.slug}@sultengprov.go.id`;
+	const modeLabel = PUBLIC_ATTENDANCE_MODE_LABELS[event.attendanceMode];
+	const locationParts = [event.venueName, event.venueAddress].filter((part): part is string =>
+		Boolean(part && part.trim() !== '')
+	);
+	const location = locationParts.join(', ') || event.onlineUrl || '';
+	const organizer = event.organizer?.trim() || 'Pemerintah Provinsi Sulawesi Tengah';
+	const descriptionLines = [
+		event.summary?.trim() || '',
+		`Penyelenggara: ${organizer}`,
+		`Format: ${modeLabel}${event.feeLabel ? ` | Biaya: ${event.feeLabel}` : ''}`,
+		`Info resmi: https://sultengprov.go.id/acara/${event.slug}`
+	].filter(Boolean);
+
+	const lines = [
+		'BEGIN:VCALENDAR',
+		'VERSION:2.0',
+		'PRODID:-//Pemerintah Provinsi Sulawesi Tengah//Portal Acara Resmi//ID',
+		'CALSCALE:GREGORIAN',
+		'METHOD:PUBLISH',
+		'BEGIN:VEVENT',
+		`UID:${uid}`,
+		`DTSTAMP:${dtStamp}`
+	];
+
+	if (event.isAllDay) {
+		lines.push(`DTSTART;VALUE=DATE:${formatDateToIcsDate(event.startsAt)}`);
+		if (event.endsAt) {
+			lines.push(`DTEND;VALUE=DATE:${formatDateToIcsDate(event.endsAt)}`);
+		}
+	} else {
+		lines.push(`DTSTART:${formatIsoToIcsUtc(event.startsAt)}`);
+		if (event.endsAt) {
+			lines.push(`DTEND:${formatIsoToIcsUtc(event.endsAt)}`);
+		}
+	}
+
+	lines.push(`SUMMARY:${escapeIcsText(event.title)}`);
+	if (location) {
+		lines.push(`LOCATION:${escapeIcsText(location)}`);
+	}
+	lines.push(
+		`DESCRIPTION:${escapeIcsText(descriptionLines.join('\n'))}`,
+		`ORGANIZER;CN=${escapeIcsText(organizer)}:mailto:${organizerEmail}`,
+		'END:VEVENT',
+		'END:VCALENDAR'
+	);
+
+	return lines.join('\r\n');
+}
+
+export function downloadPublicEventIcs(
+	event: PublicEventData,
+	organizerEmail?: string,
+	now?: Date
+): void {
+	const ics = buildPublicEventIcsContent(event, organizerEmail, now);
+	const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+	const url = URL.createObjectURL(blob);
+	const link = document.createElement('a');
+	link.href = url;
+	link.download = `${event.slug}.ics`;
 	document.body.appendChild(link);
 	link.click();
 	document.body.removeChild(link);

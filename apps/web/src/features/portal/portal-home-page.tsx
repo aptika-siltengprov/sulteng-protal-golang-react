@@ -1,6 +1,6 @@
 import type { PortalNavigateFn } from '@/components/portal';
 import { NEWS_ARTICLES } from '@/features/articles';
-import { PORTAL_EVENTS } from '@/features/events';
+import { PORTAL_EVENTS, type PortalEvent } from '@/features/events';
 import { ACTIVITY_PHOTOS, ACTIVITY_VIDEOS } from '@/features/media';
 import { PPID_DOCUMENTS } from '@/features/ppid';
 import { PUBLIC_SERVICES } from '@/features/services';
@@ -10,12 +10,26 @@ import { PortalHeroSection } from './portal-hero-section';
 import { PortalHomeOverview } from './portal-home-overview';
 
 interface PortalHomePageProps {
+	events: readonly PortalEvent[];
+	totalEvents: number;
+	isEventsError: boolean;
+	isEventsLoading?: boolean;
+	onRetryEvents?: () => void;
 	onNavigate: PortalNavigateFn;
 	onOpenArticle: (articleId: string) => void;
 	onOpenEvent: (eventId: string) => void;
 }
 
-export function PortalHomePage({ onNavigate, onOpenArticle, onOpenEvent }: PortalHomePageProps) {
+export function PortalHomePage({
+	events,
+	totalEvents,
+	isEventsError,
+	isEventsLoading,
+	onRetryEvents,
+	onNavigate,
+	onOpenArticle,
+	onOpenEvent
+}: PortalHomePageProps) {
 	const goToComplaintPage = () => {
 		onNavigate({
 			to: '/ppid',
@@ -110,7 +124,11 @@ export function PortalHomePage({ onNavigate, onOpenArticle, onOpenEvent }: Porta
 				onOpenComplaintPage={goToComplaintPage}
 			/>
 			<PortalHomeOverview
-				events={PORTAL_EVENTS}
+				events={events}
+				totalEvents={totalEvents}
+				isEventsError={isEventsError}
+				isEventsLoading={isEventsLoading}
+				onRetryEvents={onRetryEvents}
 				onNavigate={onNavigate}
 				onSelectService={(service) =>
 					onNavigate({ to: '/layanan', search: { service: service.id } })

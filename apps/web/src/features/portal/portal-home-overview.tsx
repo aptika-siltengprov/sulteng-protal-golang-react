@@ -1,6 +1,6 @@
 import type { PortalRoute } from '@/components/portal';
 import type { NewsArticle } from '@/features/articles';
-import { PortalEventsHomeBlock, type PublicPortalEvent } from '@/features/events';
+import { PortalEventsHomeBlock, type PortalEvent } from '@/features/events';
 import type { ActivityPhoto, ActivityVideo } from '@/features/media';
 import type { PublicServiceItem } from '@/features/services';
 import { HomeCivicGatewaysSection } from './home/home-civic-gateways-section';
@@ -9,7 +9,11 @@ import { HomeNewsMediaSection } from './home/home-news-media-section';
 import { HomePriorityServicesSection } from './home/home-priority-services-section';
 
 interface PortalHomeOverviewProps {
-	events: readonly PublicPortalEvent[];
+	events: readonly PortalEvent[];
+	totalEvents: number;
+	isEventsError: boolean;
+	isEventsLoading?: boolean;
+	onRetryEvents?: () => void;
 	onNavigate: (route: PortalRoute) => void;
 	onSelectService: (service: PublicServiceItem) => void;
 	onSelectArticle: (article: NewsArticle) => void;
@@ -21,6 +25,10 @@ interface PortalHomeOverviewProps {
 
 export function PortalHomeOverview({
 	events,
+	totalEvents,
+	isEventsError,
+	isEventsLoading,
+	onRetryEvents,
 	onNavigate,
 	onSelectService,
 	onSelectArticle,
@@ -34,7 +42,15 @@ export function PortalHomeOverview({
 			<HomeEssentialsSection />
 			<HomePriorityServicesSection onNavigate={onNavigate} onSelectService={onSelectService} />
 			<HomeCivicGatewaysSection onNavigate={onNavigate} onOpenComplaintPage={onOpenComplaintPage} />
-			<PortalEventsHomeBlock events={events} onNavigate={onNavigate} onOpenEvent={onOpenEvent} />
+			<PortalEventsHomeBlock
+				events={events}
+				totalItems={totalEvents}
+				isError={isEventsError}
+				isLoading={isEventsLoading}
+				onRetry={onRetryEvents}
+				onNavigate={onNavigate}
+				onOpenEvent={onOpenEvent}
+			/>
 			<HomeNewsMediaSection
 				onNavigate={onNavigate}
 				onSelectArticle={onSelectArticle}

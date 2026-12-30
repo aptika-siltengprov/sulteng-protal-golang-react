@@ -2,7 +2,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
-import { resetEventRegistrationStore } from '@/features/events';
 import { resetDynamicPageStore } from '@/features/page-blocks';
 import { resetServiceTicketStore } from '@/features/ppid';
 import { createApiClient } from '@/lib/api/client';
@@ -18,6 +17,10 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
 	};
 });
 
+export interface RenderPortalAppOptions {
+	fetchMock?: typeof globalThis.fetch;
+}
+
 function createUnauthenticatedFetchMock() {
 	return vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
 		const req = input as Request;
@@ -31,10 +34,9 @@ function createUnauthenticatedFetchMock() {
 	});
 }
 
-export function renderPortalApp(initialEntry = '/') {
+export function renderPortalApp(initialEntry = '/', options: RenderPortalAppOptions = {}) {
 	resetDynamicPageStore();
 	resetServiceTicketStore();
-	resetEventRegistrationStore();
 	vi.stubGlobal('matchMedia', () => ({
 		matches: false,
 		addEventListener: vi.fn(),
@@ -48,7 +50,7 @@ export function renderPortalApp(initialEntry = '/') {
 	});
 	const apiClient = createApiClient({
 		baseUrl: 'http://localhost',
-		fetch: createUnauthenticatedFetchMock()
+		fetch: options.fetchMock ?? createUnauthenticatedFetchMock()
 	});
 
 	const router = createRouter({

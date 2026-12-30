@@ -1,5 +1,5 @@
 import { RiArrowLeftLine, RiArrowRightLine, RiArrowRightUpLine } from '@remixicon/react';
-import type { PortalEvent } from '../model.mock';
+import type { PortalEvent } from '../queries';
 
 interface EventNotFoundProps {
 	slug: string;
@@ -52,7 +52,7 @@ export function EventNotFound({ slug, onNavigateEvents, onNavigateHome }: EventN
 interface EventDetailNavProps {
 	prevEvent: PortalEvent | null;
 	nextEvent: PortalEvent | null;
-	onOpenEvent: (eventId: string) => void;
+	onOpenEvent: (slug: string) => void;
 	onNavigateEvents: () => void;
 }
 
@@ -71,7 +71,7 @@ export function EventDetailNav({
 				{prevEvent ? (
 					<button
 						type="button"
-						onClick={() => onOpenEvent(prevEvent.id)}
+						onClick={() => onOpenEvent(prevEvent.slug)}
 						className="group hover:bg-portal-surface-hover flex cursor-pointer flex-col items-start gap-2 px-6 py-7 text-left transition-colors lg:px-10"
 					>
 						<span className="text-portal-muted group-hover:text-portal-accent inline-flex items-center gap-1.5 font-mono text-xs">
@@ -101,7 +101,7 @@ export function EventDetailNav({
 				{nextEvent ? (
 					<button
 						type="button"
-						onClick={() => onOpenEvent(nextEvent.id)}
+						onClick={() => onOpenEvent(nextEvent.slug)}
 						className="group hover:bg-portal-surface-hover flex cursor-pointer flex-col items-start gap-2 px-6 py-7 text-left transition-colors md:items-end md:text-right lg:px-10"
 					>
 						<span className="text-portal-muted group-hover:text-portal-accent inline-flex items-center gap-1.5 font-mono text-xs">

@@ -1,23 +1,50 @@
 import { RiArrowRightUpLine } from '@remixicon/react';
 import { useMemo, useState } from 'react';
-import { downloadEventIcs, filterEvents, type EventTimeFilter } from '../model.public';
-import {
-	PORTAL_EVENTS,
-	type EventCategory,
-	type EventFormat,
-	type PortalEvent
-} from '../model.mock';
 import { PortalPageHero, type PortalNavigateFn } from '@/components/portal';
+import {
+	downloadPublicEventIcs,
+	selectSpotlightEvent,
+	type PublicEventAttendanceMode,
+	type PublicEventTimeframe
+} from '../model.public';
+import type { PortalEvent, PublicEventCategory } from '../queries';
 import { EventsCatalogSection } from './events-catalog-section';
 import { EventsSpotlightSection } from './events-spotlight-section';
 
+export interface PortalEventsPageFilters {
+	search: string;
+	categorySlug: string;
+	attendanceMode: PublicEventAttendanceMode | '';
+	timeframe: PublicEventTimeframe;
+}
+
 interface PortalEventsPageProps {
+	events: PortalEvent[];
+	spotlightCandidates: PortalEvent[];
+	categories: PublicEventCategory[];
+	totalItems: number;
+	filters: PortalEventsPageFilters;
+	isLoading: boolean;
+	isError: boolean;
+	onFilterChange: (next: Partial<PortalEventsPageFilters>) => void;
+	onResetFilters: () => void;
+	onRetry?: () => void;
 	onNavigate: PortalNavigateFn;
-	onOpenEvent: (eventId: string) => void;
+	onOpenEvent: (slug: string) => void;
 	organizerEmail?: string;
 }
 
 export function PortalEventsPage({
+	events,
+	spotlightCandidates,
+	categories,
+	totalItems,
+	filters,
+	isLoading,
+	isError,
+	onFilterChange,
+	onResetFilters,
+	onRetry,
 	onNavigate,
 	onOpenEvent,
 	organizerEmail
@@ -29,39 +56,24 @@ export function PortalEventsPage({
 			search: requestType ? { type: requestType } : undefined
 		});
 	};
-	const [activeCategory, setActiveCategory] = useState<EventCategory>('Semua Acara');
-	const [activeFormat, setActiveFormat] = useState<EventFormat>('Semua Format');
-	const [timeFilter, setTimeFilter] = useState<EventTimeFilter>('Semua Jadwal');
-	const [query, setQuery] = useState('');
 	const [savedIcsId, setSavedIcsId] = useState<string | null>(null);
 
-	const events = PORTAL_EVENTS;
-
-	const spotlightEvent = useMemo(() => events.find((ev) => ev.featured) ?? events[0], [events]);
-
-	const filteredEvents = useMemo(
-		() => filterEvents(events, activeCategory, activeFormat, query, timeFilter),
-		[events, activeCategory, activeFormat, query, timeFilter]
+	const spotlightEvent = useMemo(
+		() => selectSpotlightEvent(spotlightCandidates),
+		[spotlightCandidates]
 	);
 
 	const hasActiveFilters =
-		activeCategory !== 'Semua Acara' ||
-		activeFormat !== 'Semua Format' ||
-		timeFilter !== 'Semua Jadwal' ||
-		query.trim().length > 0;
-
-	const handleResetFilters = () => {
-		setActiveCategory('Semua Acara');
-		setActiveFormat('Semua Format');
-		setTimeFilter('Semua Jadwal');
-		setQuery('');
-	};
+		filters.categorySlug !== '' ||
+		filters.attendanceMode !== '' ||
+		filters.timeframe !== 'all' ||
+		filters.search.trim().length > 0;
 
 	const handleSaveIcs = (event: PortalEvent) => {
-		downloadEventIcs(event, organizerEmail);
-		setSavedIcsId(event.id);
+		downloadPublicEventIcs(event, organizerEmail);
+		setSavedIcsId(event.slug);
 		window.setTimeout(() => {
-			setSavedIcsId((curr) => (curr === event.id ? null : curr));
+			setSavedIcsId((curr) => (curr === event.slug ? null : curr));
 		}, 2400);
 	};
 
@@ -96,29 +108,33 @@ export function PortalEventsPage({
 				}
 			/>
 
-			{spotlightEvent && (
+			{spotlightEvent && !isError && (
 				<EventsSpotlightSection
 					event={spotlightEvent}
-					isSaved={savedIcsId === spotlightEvent.id}
+					isSaved={savedIcsId === spotlightEvent.slug}
 					onSaveIcs={handleSaveIcs}
 					onOpenEvent={onOpenEvent}
 				/>
 			)}
 
 			<EventsCatalogSection
-				totalCount={events.length}
-				filteredEvents={filteredEvents}
-				activeCategory={activeCategory}
-				activeFormat={activeFormat}
-				timeFilter={timeFilter}
-				query={query}
+				totalCount={totalItems}
+				events={events}
+				categories={categories}
+				activeCategorySlug={filters.categorySlug}
+				activeAttendanceMode={filters.attendanceMode}
+				timeframe={filters.timeframe}
+				query={filters.search}
 				hasActiveFilters={hasActiveFilters}
+				isError={isError}
+				isLoading={isLoading}
 				savedIcsId={savedIcsId}
-				onCategoryChange={setActiveCategory}
-				onFormatChange={setActiveFormat}
-				onTimeFilterChange={setTimeFilter}
-				onQueryChange={setQuery}
-				onResetFilters={handleResetFilters}
+				onCategoryChange={(categorySlug) => onFilterChange({ categorySlug })}
+				onAttendanceModeChange={(attendanceMode) => onFilterChange({ attendanceMode })}
+				onTimeframeChange={(timeframe) => onFilterChange({ timeframe })}
+				onQueryChange={(search) => onFilterChange({ search })}
+				onResetFilters={onResetFilters}
+				onRetry={onRetry}
 				onSaveIcs={handleSaveIcs}
 				onOpenEvent={onOpenEvent}
 			/>

@@ -1,7 +1,82 @@
 import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { PortalEvent } from '@/features/events';
 import { renderPortalApp } from './-portal-test-utils';
+
+const TEST_AGENDA_EVENT: PortalEvent = {
+	id: 'ev-agenda-1',
+	slug: 'agenda-digital-marketing',
+	title: 'Workshop Pemasaran Digital & E-Katalog Lokal UMKM Sulawesi Tengah',
+	summary: 'Pelatihan pemasaran digital resmi.',
+	description: '<p>Deskripsi resmi.</p>',
+	startsAt: '2027-01-12T01:00:00Z',
+	endsAt: '2027-01-12T05:00:00Z',
+	isAllDay: false,
+	timezone: 'Asia/Makassar',
+	attendanceMode: 'hybrid',
+	venueName: 'Gedung Pogombo',
+	venueAddress: 'Jl. Sam Ratulangi No. 101, Palu',
+	onlineUrl: 'https://zoom.us/j/111',
+	organizer: 'Dinas Koperasi & UMKM',
+	coverImageUrl: null,
+	contactInfo: '0812-0000-0000',
+	registrationUrl: 'https://daftar.sultengprov.go.id/agenda',
+	featured: true,
+	feeLabel: 'Gratis',
+	regency: 'Kota Palu',
+	imageAlt: null,
+	capacity: 100,
+	registeredCount: 40,
+	rundown: [],
+	speakers: [],
+	requirements: [],
+	benefits: [],
+	relatedArticleId: null,
+	relatedArticle: null,
+	categoryId: null,
+	tags: [],
+	status: 'published',
+	publishedAt: '2026-12-20T00:00:00Z',
+	cancelledAt: null,
+	cancellationReason: null,
+	archivedAt: null,
+	createdAt: '2026-12-20T00:00:00Z',
+	updatedAt: '2026-12-20T00:00:00Z'
+};
+
+function createBeritaEventsFetchMock(events: PortalEvent[] = [TEST_AGENDA_EVENT]) {
+	return vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
+		const req = input as Request;
+		const url = new URL(req.url);
+		if (url.pathname === '/api/v1/public/events') {
+			return new Response(
+				JSON.stringify({
+					items: events,
+					page: 1,
+					pageSize: 5,
+					totalItems: events.length,
+					totalPages: 1
+				}),
+				{ status: 200, headers: { 'Content-Type': 'application/json' } }
+			);
+		}
+		const detailMatch = /^\/api\/v1\/public\/events\/([^/]+)$/.exec(url.pathname);
+		if (detailMatch?.[1]) {
+			const match = events.find((ev) => ev.slug === detailMatch[1]);
+			if (match) {
+				return new Response(JSON.stringify(match), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' }
+				});
+			}
+		}
+		return new Response(JSON.stringify({ status: 401 }), {
+			status: 401,
+			headers: { 'Content-Type': 'application/problem+json' }
+		});
+	});
+}
 
 describe('Public news, agenda, and policy consultation page (/berita)', () => {
 	afterEach(() => {
@@ -57,7 +132,9 @@ describe('Public news, agenda, and policy consultation page (/berita)', () => {
 
 	it('filters press releases by category, navigates to article detail and event detail, and confirms link sharing', async () => {
 		const user = userEvent.setup();
-		const { router } = renderPortalApp('/berita');
+		const { router } = renderPortalApp('/berita', {
+			fetchMock: createBeritaEventsFetchMock()
+		});
 
 		await screen.findByTestId('news-count');
 
@@ -199,5 +276,28 @@ describe('Public news, agenda, and policy consultation page (/berita)', () => {
 			})
 		).toBeInTheDocument();
 		expect(router.state.location.pathname).toBe('/');
+	});
+
+	it('renders Indonesian empty and error states in the news sidebar agenda when no events exist or API fails', async () => {
+		renderPortalApp('/berita', { fetchMock: createBeritaEventsFetchMock([]) });
+		expect(await screen.findByTestId('news-agenda-empty')).toBeInTheDocument();
+
+		cleanup();
+
+		const fetchError = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
+			const req = input as Request;
+			if (req.url.includes('/api/v1/public/events')) {
+				return new Response(JSON.stringify({ status: 500, title: 'Server Error' }), {
+					status: 500,
+					headers: { 'Content-Type': 'application/problem+json' }
+				});
+			}
+			return new Response(JSON.stringify({ status: 401 }), {
+				status: 401,
+				headers: { 'Content-Type': 'application/problem+json' }
+			});
+		});
+		renderPortalApp('/berita', { fetchMock: fetchError });
+		expect(await screen.findByTestId('news-agenda-error')).toBeInTheDocument();
 	});
 });

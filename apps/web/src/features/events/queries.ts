@@ -7,10 +7,13 @@ export type PortalEvent = components['schemas']['Event'];
 export type EventListResponse = components['schemas']['EventListResponse'];
 export type EventStatus = components['schemas']['EventStatus'];
 export type EventAttendanceMode = components['schemas']['EventAttendanceMode'];
+export type EventTimeframe = components['schemas']['EventTimeframe'];
 export type EventTaxonomyRef = components['schemas']['EventTaxonomyRef'];
 export type EventRundownItem = components['schemas']['EventRundownItem'];
 export type EventSpeaker = components['schemas']['EventSpeaker'];
 export type EventRelatedArticleRef = components['schemas']['EventRelatedArticleRef'];
+export type PublicEventCategory = components['schemas']['Category'];
+export type PublicEventCategoryListResponse = components['schemas']['CategoryListResponse'];
 export type AdjustEventRegisteredCountRequest =
 	components['schemas']['AdjustEventRegisteredCountRequest'];
 export type CreateEventRequest = components['schemas']['CreateEventRequest'];
@@ -26,13 +29,29 @@ export interface ListEventsParams {
 	pageSize?: number;
 }
 
+export interface ListPublicEventsParams {
+	search?: string;
+	categorySlug?: string;
+	tagSlug?: string;
+	attendanceMode?: EventAttendanceMode;
+	timeframe?: EventTimeframe;
+	page?: number;
+	pageSize?: number;
+}
+
 export const eventKeys = {
 	all: ['events'] as const,
 	lists: () => [...eventKeys.all, 'list'] as const,
 	list: (params: ListEventsParams) => [...eventKeys.lists(), params] as const,
 	details: () => [...eventKeys.all, 'detail'] as const,
 	detail: (id: string) => [...eventKeys.details(), id] as const,
-	relatedArticles: () => [...eventKeys.all, 'related-articles'] as const
+	relatedArticles: () => [...eventKeys.all, 'related-articles'] as const,
+	publicAll: () => [...eventKeys.all, 'public'] as const,
+	publicLists: () => [...eventKeys.publicAll(), 'list'] as const,
+	publicList: (params: ListPublicEventsParams) => [...eventKeys.publicLists(), params] as const,
+	publicDetails: () => [...eventKeys.publicAll(), 'detail'] as const,
+	publicDetail: (slug: string) => [...eventKeys.publicDetails(), slug] as const,
+	publicCategories: () => [...eventKeys.publicAll(), 'categories'] as const
 };
 
 export class EventApiError extends Error {
@@ -197,6 +216,70 @@ export function listEventRelatedArticlesQueryOptions(
 				})
 			);
 			return unwrapEventResponse(res, 'Failed to load articles.');
+		}
+	});
+}
+
+export function listPublicEventsQueryOptions(
+	params: ListPublicEventsParams = {},
+	client: typeof defaultApiClient = defaultApiClient
+) {
+	return queryOptions({
+		queryKey: eventKeys.publicList(params),
+		queryFn: async () => {
+			const res = await sendRequest(() =>
+				client.GET('/public/events', {
+					params: {
+						query: {
+							search: params.search || undefined,
+							categorySlug: params.categorySlug || undefined,
+							tagSlug: params.tagSlug || undefined,
+							attendanceMode: params.attendanceMode || undefined,
+							timeframe: params.timeframe ?? 'all',
+							page: params.page ?? 1,
+							pageSize: params.pageSize ?? 50
+						}
+					}
+				})
+			);
+			return unwrapEventResponse(res, 'Gagal memuat daftar acara.');
+		}
+	});
+}
+
+export function getPublicEventBySlugQueryOptions(
+	slug: string,
+	client: typeof defaultApiClient = defaultApiClient
+) {
+	return queryOptions({
+		queryKey: eventKeys.publicDetail(slug),
+		queryFn: async () => {
+			const res = await sendRequest(() =>
+				client.GET('/public/events/{slug}', {
+					params: { path: { slug } }
+				})
+			);
+			return unwrapEventResponse(res, 'Gagal memuat detail acara.');
+		}
+	});
+}
+
+export function listPublicEventCategoriesQueryOptions(
+	client: typeof defaultApiClient = defaultApiClient
+) {
+	return queryOptions({
+		queryKey: eventKeys.publicCategories(),
+		queryFn: async () => {
+			const res = await sendRequest(() =>
+				client.GET('/public/categories', {
+					params: {
+						query: {
+							contentType: 'event'
+						}
+					}
+				})
+			);
+			return unwrapEventResponse(res, 'Gagal memuat kategori acara.');
 		}
 	});
 }

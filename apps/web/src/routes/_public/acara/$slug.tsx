@@ -1,13 +1,42 @@
+import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useCallback } from 'react';
 import type { PortalNavigateFn } from '@/components/portal';
-import { PORTAL_EVENTS, PortalEventDetailPage } from '@/features/events';
+import {
+	EventApiError,
+	getPublicEventBySlugQueryOptions,
+	listPublicEventsQueryOptions,
+	PortalEventDetailPage,
+	type PortalEvent
+} from '@/features/events';
 
 const publicRouteApi = getRouteApi('/_public');
 
 export const Route = createFileRoute('/_public/acara/$slug')({
-	head: ({ params }) => {
-		const match = PORTAL_EVENTS.find((item) => item.id.toLowerCase() === params.slug.toLowerCase());
+	loader: async ({ context, params }) => {
+		let event: PortalEvent | null = null;
+		let missing = false;
+
+		try {
+			event = await context.queryClient.ensureQueryData(
+				getPublicEventBySlugQueryOptions(params.slug, context.apiClient)
+			);
+		} catch (err) {
+			if (err instanceof EventApiError && err.status === 404) {
+				missing = true;
+			}
+		}
+
+		await context.queryClient
+			.ensureQueryData(
+				listPublicEventsQueryOptions({ timeframe: 'all', page: 1, pageSize: 50 }, context.apiClient)
+			)
+			.catch(() => undefined);
+
+		return { event, missing };
+	},
+	head: ({ loaderData }) => {
+		const match = loaderData?.event;
 		return {
 			meta: [
 				{
@@ -18,7 +47,7 @@ export const Route = createFileRoute('/_public/acara/$slug')({
 				{
 					name: 'description',
 					content: match
-						? match.summary
+						? (match.summary ?? match.title)
 						: 'Agenda atau acara daerah yang Anda cari tidak tersedia di portal resmi Pemerintah Provinsi Sulawesi Tengah.'
 				}
 			]
@@ -29,8 +58,22 @@ export const Route = createFileRoute('/_public/acara/$slug')({
 
 function EventDetailRoute() {
 	const { siteSettings } = publicRouteApi.useLoaderData();
+	const loaderData = Route.useLoaderData();
+	const { apiClient } = Route.useRouteContext();
 	const { slug } = Route.useParams();
 	const navigate = useNavigate();
+
+	const detailQuery = useQuery({
+		...getPublicEventBySlugQueryOptions(slug, apiClient),
+		enabled: !loaderData.missing
+	});
+	const listQuery = useQuery(
+		listPublicEventsQueryOptions({ timeframe: 'all', page: 1, pageSize: 50 }, apiClient)
+	);
+
+	const isNotFound =
+		loaderData.missing ||
+		(detailQuery.error instanceof EventApiError && detailQuery.error.status === 404);
 
 	const handleNavigate = useCallback<PortalNavigateFn>(
 		(routeOrTarget) => {
@@ -41,15 +84,15 @@ function EventDetailRoute() {
 	);
 
 	const handleOpenEvent = useCallback(
-		(eventId: string) => {
-			void navigate({ to: '/acara/$slug', params: { slug: eventId } });
+		(eventSlug: string) => {
+			void navigate({ to: '/acara/$slug', params: { slug: eventSlug } });
 		},
 		[navigate]
 	);
 
 	const handleOpenArticle = useCallback(
-		(articleId: string) => {
-			void navigate({ to: '/berita/$slug', params: { slug: articleId } });
+		(articleSlug: string) => {
+			void navigate({ to: '/berita/$slug', params: { slug: articleSlug } });
 		},
 		[navigate]
 	);
@@ -57,6 +100,13 @@ function EventDetailRoute() {
 	return (
 		<PortalEventDetailPage
 			slug={slug}
+			event={detailQuery.data ?? null}
+			allEvents={listQuery.data?.items ?? []}
+			isNotFound={isNotFound}
+			isError={detailQuery.isError && !isNotFound}
+			onRetry={() => {
+				void detailQuery.refetch();
+			}}
 			onNavigate={handleNavigate}
 			onOpenEvent={handleOpenEvent}
 			onOpenArticle={handleOpenArticle}

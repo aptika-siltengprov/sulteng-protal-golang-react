@@ -9,17 +9,35 @@ import {
 	RiSearchLine,
 	RiTimeLine
 } from '@remixicon/react';
-import { computeEventCapacityStats, type EventTimeFilter } from '../model.public';
-import {
-	EVENT_CATEGORIES,
-	EVENT_FORMATS,
-	type EventCategory,
-	type EventFormat,
-	type PortalEvent
-} from '../model.mock';
 import { Reveal } from '@/components/portal';
+import {
+	computePublicEventCapacityStats,
+	derivePublicEventStatus,
+	formatPublicEventDisplay,
+	PUBLIC_ATTENDANCE_MODE_LABELS,
+	type PublicEventAttendanceMode,
+	type PublicEventTimeframe
+} from '../model.public';
+import type { PortalEvent, PublicEventCategory } from '../queries';
 
-const TIME_FILTERS: readonly EventTimeFilter[] = ['Semua Jadwal', 'Mendatang', 'Kuota Terbuka'];
+const ATTENDANCE_MODE_OPTIONS: ReadonlyArray<{
+	value: PublicEventAttendanceMode | '';
+	label: string;
+}> = [
+	{ value: '', label: 'Semua Format' },
+	{ value: 'in_person', label: 'Luring' },
+	{ value: 'online', label: 'Daring' },
+	{ value: 'hybrid', label: 'Hibrida' }
+];
+
+const TIMEFRAME_OPTIONS: ReadonlyArray<{
+	value: PublicEventTimeframe;
+	label: string;
+}> = [
+	{ value: 'all', label: 'Semua Jadwal' },
+	{ value: 'upcoming', label: 'Mendatang' },
+	{ value: 'past', label: 'Selesai' }
+];
 
 function EventRowCard({
 	event,
@@ -32,115 +50,148 @@ function EventRowCard({
 	index: number;
 	isSaved: boolean;
 	onSaveIcs: (event: PortalEvent) => void;
-	onOpenEvent: (eventId: string) => void;
+	onOpenEvent: (slug: string) => void;
 }) {
-	const stats = computeEventCapacityStats(event.capacity, event.registeredCount);
+	const stats = computePublicEventCapacityStats(event.capacity, event.registeredCount);
+	const display = formatPublicEventDisplay(event);
+	const statusLabel = derivePublicEventStatus(event);
+	const modeLabel = PUBLIC_ATTENDANCE_MODE_LABELS[event.attendanceMode];
+	const locationLabel = event.venueName ?? event.regency ?? (event.onlineUrl ? 'Daring' : '—');
+	const isCancelled = event.status === 'cancelled';
 
 	return (
 		<Reveal
 			delayMs={(index % 2) * 40}
 			className="bg-portal-bg hover:bg-portal-surface flex flex-col justify-between gap-6 border-b border-white/10 p-6 transition-colors md:p-8 lg:even:border-l"
 		>
-			<div className="space-y-4">
-				<div className="flex items-start justify-between gap-4">
-					<div className="flex items-start gap-3">
-						<div className="bg-portal-elevated flex w-14 shrink-0 flex-col items-center border border-white/15 py-2 font-mono">
-							<span className="text-portal-fg text-lg leading-none font-bold tabular-nums">
-								{event.dayNumber}
-							</span>
-							<span className="text-portal-accent mt-1 text-[10px] font-semibold">
-								{event.monthShort}
-							</span>
-							<span className="text-portal-muted text-[10px] tabular-nums">{event.year}</span>
-						</div>
-
-						<div className="space-y-1">
-							<div className="text-portal-muted flex flex-wrap items-center gap-2 font-mono text-[11px]">
-								<span className="text-portal-accent">{event.category}</span>
-								<span aria-hidden="true">·</span>
-								<span className="text-portal-fg-secondary">{event.format}</span>
+			<div
+				data-testid={`event-card-${event.slug}`}
+				className="flex h-full flex-col justify-between gap-6"
+			>
+				<div className="space-y-4">
+					<div className="flex items-start justify-between gap-4">
+						<div className="flex items-start gap-3">
+							<div className="bg-portal-elevated flex w-14 shrink-0 flex-col items-center border border-white/15 py-2 font-mono">
+								<span className="text-portal-fg text-lg leading-none font-bold tabular-nums">
+									{display.dayNumber}
+								</span>
+								<span className="text-portal-accent mt-1 text-[10px] font-semibold">
+									{display.monthShort}
+								</span>
+								<span className="text-portal-muted text-[10px] tabular-nums">{display.year}</span>
 							</div>
-							<p className="text-portal-muted font-mono text-[11px] tabular-nums">
-								{event.code} · {event.status}
-							</p>
+
+							<div className="space-y-1">
+								<div className="text-portal-muted flex flex-wrap items-center gap-2 font-mono text-[11px]">
+									{event.category?.name && (
+										<>
+											<span className="text-portal-accent">{event.category.name}</span>
+											<span aria-hidden="true">·</span>
+										</>
+									)}
+									<span className="text-portal-fg-secondary">{modeLabel}</span>
+								</div>
+								<p className="text-portal-muted font-mono text-[11px]">
+									<span
+										className={
+											isCancelled
+												? 'border border-red-500/40 bg-red-500/10 px-1.5 py-0.5 text-red-300'
+												: undefined
+										}
+									>
+										{statusLabel}
+									</span>
+								</p>
+							</div>
 						</div>
-					</div>
 
-					<span className="text-portal-fg-secondary shrink-0 font-mono text-[11px] tabular-nums">
-						{event.feeLabel}
-					</span>
-				</div>
-
-				<div className="space-y-2">
-					<h3 className="font-display text-portal-fg text-xl leading-snug font-bold tracking-[-0.02em]">
-						{event.title}
-					</h3>
-					<p className="text-portal-muted text-sm leading-relaxed">{event.summary}</p>
-				</div>
-
-				<dl className="grid grid-cols-1 gap-2 border-y border-white/10 py-3.5 text-xs sm:grid-cols-2">
-					<div className="text-portal-fg-secondary flex items-start gap-2">
-						<RiTimeLine
-							className="text-portal-accent mt-0.5 h-3.5 w-3.5 shrink-0"
-							aria-hidden="true"
-						/>
-						<div>
-							<dt className="sr-only">Waktu</dt>
-							<dd className="font-mono text-[11px] tabular-nums">
-								{event.dateRangeLabel} · {event.timeRangeLabel}
-							</dd>
-						</div>
-					</div>
-					<div className="text-portal-fg-secondary flex items-start gap-2">
-						<RiMapPinLine
-							className="text-portal-accent mt-0.5 h-3.5 w-3.5 shrink-0"
-							aria-hidden="true"
-						/>
-						<div>
-							<dt className="sr-only">Lokasi</dt>
-							<dd className="text-[11px] leading-snug">{event.locationName}</dd>
-						</div>
-					</div>
-				</dl>
-			</div>
-
-			<div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-				<span className="text-portal-muted inline-flex items-center gap-1.5 font-mono text-[11px] tabular-nums">
-					<RiGroupLine className="text-portal-subtle h-3.5 w-3.5" aria-hidden="true" />
-					<span>
-						Sisa {stats.remaining} dari {event.capacity} kursi ({stats.percentFilled}%)
-					</span>
-				</span>
-
-				<div className="flex flex-wrap items-center gap-2">
-					<button
-						type="button"
-						onClick={() => onSaveIcs(event)}
-						aria-label={`Simpan jadwal ${event.title} ke kalender (.ics)`}
-						className="text-portal-fg-secondary hover:text-portal-fg inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3 text-xs font-medium whitespace-nowrap transition-colors hover:border-white/40"
-					>
-						{isSaved ? (
-							<>
-								<RiCheckLine className="text-portal-accent h-3.5 w-3.5" aria-hidden="true" />
-								<span>Tersimpan</span>
-							</>
-						) : (
-							<>
-								<RiCalendarLine className="text-portal-muted h-3.5 w-3.5" aria-hidden="true" />
-								<span>.ICS</span>
-								<RiDownloadLine className="text-portal-subtle h-3 w-3" aria-hidden="true" />
-							</>
+						{event.feeLabel && (
+							<span className="text-portal-fg-secondary shrink-0 font-mono text-[11px] tabular-nums">
+								{event.feeLabel}
+							</span>
 						)}
-					</button>
+					</div>
 
-					<button
-						type="button"
-						onClick={() => onOpenEvent(event.id)}
-						className="bg-portal-fg text-portal-bg hover:bg-portal-accent inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 px-3.5 text-xs font-semibold whitespace-nowrap transition-colors"
-					>
-						<span>Detail &amp; Daftar</span>
-						<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />
-					</button>
+					<div className="space-y-2">
+						<h3 className="font-display text-portal-fg text-xl leading-snug font-bold tracking-[-0.02em]">
+							{event.title}
+						</h3>
+						{event.summary && (
+							<p className="text-portal-muted text-sm leading-relaxed">{event.summary}</p>
+						)}
+					</div>
+
+					<dl className="grid grid-cols-1 gap-2 border-y border-white/10 py-3.5 text-xs sm:grid-cols-2">
+						<div className="text-portal-fg-secondary flex items-start gap-2">
+							<RiTimeLine
+								className="text-portal-accent mt-0.5 h-3.5 w-3.5 shrink-0"
+								aria-hidden="true"
+							/>
+							<div>
+								<dt className="sr-only">Waktu</dt>
+								<dd className="font-mono text-[11px] tabular-nums">
+									{display.dateRangeLabel}
+									{display.timeRangeLabel ? ` · ${display.timeRangeLabel}` : ''}
+								</dd>
+							</div>
+						</div>
+						<div className="text-portal-fg-secondary flex items-start gap-2">
+							<RiMapPinLine
+								className="text-portal-accent mt-0.5 h-3.5 w-3.5 shrink-0"
+								aria-hidden="true"
+							/>
+							<div>
+								<dt className="sr-only">Lokasi</dt>
+								<dd className="text-[11px] leading-snug">{locationLabel}</dd>
+							</div>
+						</div>
+					</dl>
+				</div>
+
+				<div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+					{stats && event.capacity !== null ? (
+						<span className="text-portal-muted inline-flex items-center gap-1.5 font-mono text-[11px] tabular-nums">
+							<RiGroupLine className="text-portal-subtle h-3.5 w-3.5" aria-hidden="true" />
+							<span>
+								Sisa {stats.remaining} dari {event.capacity} kursi ({stats.percentFilled}%)
+							</span>
+						</span>
+					) : (
+						<span />
+					)}
+
+					<div className="flex flex-wrap items-center gap-2">
+						{!isCancelled && (
+							<button
+								type="button"
+								onClick={() => onSaveIcs(event)}
+								aria-label={`Simpan jadwal ${event.title} ke kalender (.ics)`}
+								className="text-portal-fg-secondary hover:text-portal-fg inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3 text-xs font-medium whitespace-nowrap transition-colors hover:border-white/40"
+							>
+								{isSaved ? (
+									<>
+										<RiCheckLine className="text-portal-accent h-3.5 w-3.5" aria-hidden="true" />
+										<span>Tersimpan</span>
+									</>
+								) : (
+									<>
+										<RiCalendarLine className="text-portal-muted h-3.5 w-3.5" aria-hidden="true" />
+										<span>.ICS</span>
+										<RiDownloadLine className="text-portal-subtle h-3 w-3" aria-hidden="true" />
+									</>
+								)}
+							</button>
+						)}
+
+						<button
+							type="button"
+							onClick={() => onOpenEvent(event.slug)}
+							className="bg-portal-fg text-portal-bg hover:bg-portal-accent inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 px-3.5 text-xs font-semibold whitespace-nowrap transition-colors"
+						>
+							<span>{isCancelled ? 'Lihat Detail' : 'Detail & Daftar'}</span>
+							<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />
+						</button>
+					</div>
 				</div>
 			</div>
 		</Reveal>
@@ -149,36 +200,44 @@ function EventRowCard({
 
 interface EventsCatalogSectionProps {
 	totalCount: number;
-	filteredEvents: PortalEvent[];
-	activeCategory: EventCategory;
-	activeFormat: EventFormat;
-	timeFilter: EventTimeFilter;
+	events: PortalEvent[];
+	categories: PublicEventCategory[];
+	activeCategorySlug: string;
+	activeAttendanceMode: PublicEventAttendanceMode | '';
+	timeframe: PublicEventTimeframe;
 	query: string;
 	hasActiveFilters: boolean;
+	isError: boolean;
+	isLoading: boolean;
 	savedIcsId: string | null;
-	onCategoryChange: (category: EventCategory) => void;
-	onFormatChange: (format: EventFormat) => void;
-	onTimeFilterChange: (filter: EventTimeFilter) => void;
+	onCategoryChange: (slug: string) => void;
+	onAttendanceModeChange: (mode: PublicEventAttendanceMode | '') => void;
+	onTimeframeChange: (timeframe: PublicEventTimeframe) => void;
 	onQueryChange: (query: string) => void;
 	onResetFilters: () => void;
+	onRetry?: () => void;
 	onSaveIcs: (event: PortalEvent) => void;
-	onOpenEvent: (eventId: string) => void;
+	onOpenEvent: (slug: string) => void;
 }
 
 export function EventsCatalogSection({
 	totalCount,
-	filteredEvents,
-	activeCategory,
-	activeFormat,
-	timeFilter,
+	events,
+	categories,
+	activeCategorySlug,
+	activeAttendanceMode,
+	timeframe,
 	query,
 	hasActiveFilters,
+	isError,
+	isLoading,
 	savedIcsId,
 	onCategoryChange,
-	onFormatChange,
-	onTimeFilterChange,
+	onAttendanceModeChange,
+	onTimeframeChange,
 	onQueryChange,
 	onResetFilters,
+	onRetry,
 	onSaveIcs,
 	onOpenEvent
 }: EventsCatalogSectionProps) {
@@ -205,7 +264,7 @@ export function EventsCatalogSection({
 							className="text-portal-muted font-mono text-xs tabular-nums"
 							data-testid="events-count"
 						>
-							Menampilkan {filteredEvents.length} dari {totalCount} acara daerah
+							Menampilkan {events.length} dari {totalCount} acara daerah
 						</p>
 					</div>
 
@@ -245,21 +304,21 @@ export function EventsCatalogSection({
 							aria-label="Saring format acara"
 							className="bg-portal-elevated inline-flex flex-wrap items-center gap-1 border border-white/10 p-1 lg:col-span-4"
 						>
-							{EVENT_FORMATS.map((fmt) => {
-								const isActive = activeFormat === fmt;
+							{ATTENDANCE_MODE_OPTIONS.map((option) => {
+								const isActive = activeAttendanceMode === option.value;
 								return (
 									<button
-										key={fmt}
+										key={option.label}
 										type="button"
 										aria-pressed={isActive}
-										onClick={() => onFormatChange(fmt)}
+										onClick={() => onAttendanceModeChange(option.value)}
 										className={`h-8 flex-1 shrink-0 cursor-pointer px-2.5 text-xs font-medium whitespace-nowrap transition-colors ${
 											isActive
 												? 'bg-portal-fg text-portal-bg'
 												: 'text-portal-muted hover:text-portal-fg'
 										}`}
 									>
-										{fmt}
+										{option.label}
 									</button>
 								);
 							})}
@@ -270,21 +329,21 @@ export function EventsCatalogSection({
 							aria-label="Saring status jadwal"
 							className="bg-portal-elevated inline-flex flex-wrap items-center gap-1 border border-white/10 p-1 lg:col-span-3"
 						>
-							{TIME_FILTERS.map((tf) => {
-								const isActive = timeFilter === tf;
+							{TIMEFRAME_OPTIONS.map((option) => {
+								const isActive = timeframe === option.value;
 								return (
 									<button
-										key={tf}
+										key={option.value}
 										type="button"
 										aria-pressed={isActive}
-										onClick={() => onTimeFilterChange(tf)}
+										onClick={() => onTimeframeChange(option.value)}
 										className={`h-8 flex-1 shrink-0 cursor-pointer px-2.5 text-xs font-medium whitespace-nowrap transition-colors ${
 											isActive
 												? 'bg-portal-accent text-portal-bg font-semibold'
 												: 'text-portal-muted hover:text-portal-fg'
 										}`}
 									>
-										{tf}
+										{option.label}
 									</button>
 								);
 							})}
@@ -297,21 +356,33 @@ export function EventsCatalogSection({
 							aria-label="Saring kategori acara"
 							className="flex flex-wrap items-center gap-1.5"
 						>
-							{EVENT_CATEGORIES.map((category) => {
-								const isActive = activeCategory === category;
+							<button
+								type="button"
+								aria-pressed={activeCategorySlug === ''}
+								onClick={() => onCategoryChange('')}
+								className={`h-9 shrink-0 cursor-pointer border px-3 text-xs font-medium whitespace-nowrap transition-colors ${
+									activeCategorySlug === ''
+										? 'border-portal-fg bg-portal-fg text-portal-bg'
+										: 'bg-portal-elevated text-portal-fg-secondary hover:border-portal-accent hover:text-portal-fg border-white/15'
+								}`}
+							>
+								Semua Acara
+							</button>
+							{categories.map((category) => {
+								const isActive = activeCategorySlug === category.slug;
 								return (
 									<button
-										key={category}
+										key={category.id}
 										type="button"
 										aria-pressed={isActive}
-										onClick={() => onCategoryChange(category)}
+										onClick={() => onCategoryChange(category.slug)}
 										className={`h-9 shrink-0 cursor-pointer border px-3 text-xs font-medium whitespace-nowrap transition-colors ${
 											isActive
 												? 'border-portal-fg bg-portal-fg text-portal-bg'
 												: 'bg-portal-elevated text-portal-fg-secondary hover:border-portal-accent hover:text-portal-fg border-white/15'
 										}`}
 									>
-										{category}
+										{category.name}
 									</button>
 								);
 							})}
@@ -330,21 +401,47 @@ export function EventsCatalogSection({
 					</div>
 				</div>
 
-				{filteredEvents.length > 0 ? (
+				{isError ? (
+					<div data-testid="events-error-state" className="px-6 py-16 text-center lg:px-10">
+						<p className="font-display text-portal-fg text-lg font-bold">
+							Gagal memuat jadwal acara resmi.
+						</p>
+						<p className="text-portal-muted mt-2 text-sm">
+							Terjadi gangguan saat menghubungi layanan agenda daerah. Silakan coba lagi beberapa
+							saat.
+						</p>
+						{onRetry && (
+							<button
+								type="button"
+								onClick={onRetry}
+								className="bg-portal-fg text-portal-bg hover:bg-portal-accent mt-5 inline-flex h-10 cursor-pointer items-center gap-1.5 px-5 text-xs font-semibold transition-colors"
+							>
+								<span>Coba Lagi</span>
+							</button>
+						)}
+					</div>
+				) : isLoading ? (
+					<div className="px-6 py-16 text-center lg:px-10">
+						<p className="text-portal-muted font-mono text-xs">Memuat jadwal acara resmi...</p>
+					</div>
+				) : events.length > 0 ? (
 					<div className="grid grid-cols-1 lg:grid-cols-2">
-						{filteredEvents.map((event, idx) => (
+						{events.map((event, idx) => (
 							<EventRowCard
 								key={event.id}
 								event={event}
 								index={idx}
-								isSaved={savedIcsId === event.id}
+								isSaved={savedIcsId === event.slug}
 								onSaveIcs={onSaveIcs}
 								onOpenEvent={onOpenEvent}
 							/>
 						))}
 					</div>
-				) : (
-					<div className="px-6 py-16 text-center lg:px-10">
+				) : hasActiveFilters ? (
+					<div
+						data-testid="events-filtered-empty-state"
+						className="px-6 py-16 text-center lg:px-10"
+					>
 						<p className="font-display text-portal-fg text-lg font-bold">
 							Tidak ada acara yang cocok dengan filter saat ini.
 						</p>
@@ -359,6 +456,16 @@ export function EventsCatalogSection({
 						>
 							<span>Tampilkan Semua Acara</span>
 						</button>
+					</div>
+				) : (
+					<div data-testid="events-empty-state" className="px-6 py-16 text-center lg:px-10">
+						<p className="font-display text-portal-fg text-lg font-bold">
+							Belum ada jadwal acara resmi.
+						</p>
+						<p className="text-portal-muted mt-2 text-sm">
+							Agenda pelatihan, uji publik, dan kegiatan resmi Pemerintah Provinsi Sulawesi Tengah
+							akan ditampilkan di sini.
+						</p>
 					</div>
 				)}
 			</div>

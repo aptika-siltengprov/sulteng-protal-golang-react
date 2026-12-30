@@ -1,28 +1,28 @@
 import { RiArrowRightUpLine } from '@remixicon/react';
-import { useState } from 'react';
 import { PortalPageHero, type PortalNavigateFn } from '@/components/portal';
-import { AgendaDetailModal, PORTAL_EVENTS, type AgendaItem } from '@/features/events';
+import type { PortalEvent } from '@/features/events';
 import { NewsAgendaSection } from './news-agenda-section';
 import { NewsPolicyConsultationSection } from './news-policy-consultation-section';
 
 interface PortalNewsPageProps {
+	events: readonly PortalEvent[];
+	isEventsError: boolean;
+	isEventsLoading?: boolean;
+	onRetryEvents?: () => void;
 	onNavigate: PortalNavigateFn;
 	onOpenArticle: (articleId: string) => void;
-	onOpenEvent: (eventId: string) => void;
+	onOpenEvent: (slug: string) => void;
 }
 
-export function PortalNewsPage({ onNavigate, onOpenArticle, onOpenEvent }: PortalNewsPageProps) {
-	const [selectedAgenda, setSelectedAgenda] = useState<AgendaItem | null>(null);
-
-	const goToRequestForm = (requestType?: string) => {
-		setSelectedAgenda(null);
-		onNavigate({
-			to: '/ppid',
-			hash: 'permohonan',
-			search: requestType ? { type: requestType } : undefined
-		});
-	};
-
+export function PortalNewsPage({
+	events,
+	isEventsError,
+	isEventsLoading,
+	onRetryEvents,
+	onNavigate,
+	onOpenArticle,
+	onOpenEvent
+}: PortalNewsPageProps) {
 	return (
 		<>
 			<PortalPageHero
@@ -54,23 +54,15 @@ export function PortalNewsPage({ onNavigate, onOpenArticle, onOpenEvent }: Porta
 				}
 			/>
 			<NewsAgendaSection
+				events={events}
+				isEventsError={isEventsError}
+				isEventsLoading={isEventsLoading}
+				onRetryEvents={onRetryEvents}
 				onSelectArticle={(article) => onOpenArticle(article.id)}
-				onSelectAgenda={(agenda) => {
-					const matchingEvent = PORTAL_EVENTS.find((ev) => ev.id === agenda.id);
-					if (matchingEvent) {
-						onOpenEvent(matchingEvent.id);
-					} else {
-						setSelectedAgenda(agenda);
-					}
-				}}
+				onSelectEvent={onOpenEvent}
 				onNavigateEvents={() => onNavigate('/acara')}
 			/>
 			<NewsPolicyConsultationSection />
-			<AgendaDetailModal
-				agenda={selectedAgenda}
-				onClose={() => setSelectedAgenda(null)}
-				onRegisterInterest={() => goToRequestForm('Permohonan Informasi PPID')}
-			/>
 		</>
 	);
 }
