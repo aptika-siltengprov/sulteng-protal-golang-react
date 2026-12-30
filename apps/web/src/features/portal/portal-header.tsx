@@ -1,33 +1,31 @@
 import { useState } from 'react';
-import type { NavMenuItem, NavVariantId } from './model.nav-menu';
-import type { PortalRoute } from '@/components/portal';
+import { useDocumentScrollProgress, type PortalRoute } from '@/components/portal';
+import type { NavCta, NavMenuItem, NavVariantId } from '@/features/navigation';
 import { MobileNavDrawer } from './navbar/mobile-nav-drawer';
 import { NavbarVariantEditorialIndex } from './navbar/navbar-variant-editorial-index';
 import { NavbarVariantPriorityRail } from './navbar/navbar-variant-priority-rail';
-import { useDocumentScrollProgress } from '@/components/portal';
 
 interface PortalHeaderProps {
 	activeRoute: PortalRoute;
 	variant: NavVariantId;
+	cta: NavCta;
 	menus: ReadonlyArray<NavMenuItem>;
 	onNavigateHref: (href: string, label?: string) => void;
-	onOpenRequestPage: () => void;
-	onOpenManager: () => void;
 }
 
 export function PortalHeader({
 	activeRoute,
 	variant,
+	cta,
 	menus,
-	onNavigateHref,
-	onOpenRequestPage,
-	onOpenManager
+	onNavigateHref
 }: PortalHeaderProps) {
 	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 	const scrollProgress = useDocumentScrollProgress();
 
 	const sharedProps = {
 		menus,
+		cta,
 		activeHref: activeRoute,
 		scrollProgress,
 		mobileMenuOpen,
@@ -35,10 +33,6 @@ export function PortalHeader({
 		onNavigateHref: (href: string, label?: string) => {
 			setMobileMenuOpen(false);
 			onNavigateHref(href, label);
-		},
-		onOpenRequestPage: () => {
-			setMobileMenuOpen(false);
-			onOpenRequestPage();
 		}
 	};
 
@@ -63,7 +57,6 @@ export function PortalHeader({
 				activeHref={activeRoute}
 				onClose={() => setMobileMenuOpen(false)}
 				onNavigateHref={onNavigateHref}
-				onOpenManager={onOpenManager}
 			/>
 		</>
 	);

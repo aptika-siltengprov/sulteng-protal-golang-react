@@ -7,26 +7,32 @@ import {
 	RiMoreLine
 } from '@remixicon/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { computeVisibleMenus, estimateItemWidthPx, type NavMenuItem } from '../model.nav-menu';
+import {
+	computeVisibleMenus,
+	estimateItemWidthPx,
+	type NavCta,
+	type NavMenuItem
+} from '@/features/navigation';
+import { PortalNavLink } from './portal-nav-link';
 
 interface NavbarVariantPriorityRailProps {
 	menus: ReadonlyArray<NavMenuItem>;
+	cta: NavCta;
 	activeHref: string;
 	scrollProgress: number;
 	mobileMenuOpen: boolean;
 	onToggleMobileMenu: () => void;
 	onNavigateHref: (href: string, label?: string) => void;
-	onOpenRequestPage: () => void;
 }
 
 export function NavbarVariantPriorityRail({
 	menus,
+	cta,
 	activeHref,
 	scrollProgress,
 	mobileMenuOpen,
 	onToggleMobileMenu,
-	onNavigateHref,
-	onOpenRequestPage
+	onNavigateHref
 }: NavbarVariantPriorityRailProps) {
 	const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 	const [overflowOpen, setOverflowOpen] = useState(false);
@@ -132,6 +138,9 @@ export function NavbarVariantPriorityRail({
 		onNavigateHref(href, label);
 	};
 
+	const ctaPath = cta.href.split('#')[0]?.split('?')[0] ?? cta.href;
+	const isCtaActive = activeHref === ctaPath;
+
 	return (
 		<header
 			ref={headerRef}
@@ -234,13 +243,11 @@ export function NavbarVariantPriorityRail({
 											/>
 										</button>
 									) : (
-										<a
+										<PortalNavLink
 											href={menu.href}
-											onClick={(e) => {
-												e.preventDefault();
-												handleLinkAction(menu.href, menu.label);
-											}}
-											aria-current={isCurrent ? 'page' : undefined}
+											label={menu.label}
+											onNavigateHref={handleLinkAction}
+											ariaCurrent={isCurrent ? 'page' : undefined}
 											className={`focus-visible:outline-portal-accent relative inline-flex h-9 shrink-0 items-center px-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 ${
 												isCurrent ? 'text-portal-fg' : 'text-portal-fg-muted hover:text-portal-fg'
 											}`}
@@ -252,7 +259,7 @@ export function NavbarVariantPriorityRail({
 													isCurrent ? 'scale-x-100' : 'scale-x-0'
 												}`}
 											/>
-										</a>
+										</PortalNavLink>
 									)}
 								</div>
 							);
@@ -295,19 +302,22 @@ export function NavbarVariantPriorityRail({
 				</div>
 
 				<div className="flex shrink-0 items-center gap-3">
-					<button
-						type="button"
-						onClick={onOpenRequestPage}
-						aria-current={activeHref === '/ppid' ? 'page' : undefined}
-						className={`focus-visible:outline-portal-fg inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-4 text-xs font-semibold tracking-wide whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 ${
-							activeHref === '/ppid'
-								? 'bg-portal-fg text-portal-bg'
-								: 'bg-portal-accent text-portal-bg hover:bg-portal-accent-hover'
-						}`}
-					>
-						<span>Lapor &amp; PPID</span>
-						<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />
-					</button>
+					{cta.visible && (
+						<PortalNavLink
+							href={cta.href}
+							label={cta.label}
+							onNavigateHref={handleLinkAction}
+							ariaCurrent={isCtaActive ? 'page' : undefined}
+							className={`focus-visible:outline-portal-fg inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-4 text-xs font-semibold tracking-wide whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+								isCtaActive
+									? 'bg-portal-fg text-portal-bg'
+									: 'bg-portal-accent text-portal-bg hover:bg-portal-accent-hover'
+							}`}
+						>
+							<span>{cta.label}</span>
+							<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />
+						</PortalNavLink>
+					)}
 
 					<button
 						type="button"
@@ -366,12 +376,10 @@ export function NavbarVariantPriorityRail({
 											<ul className="space-y-3">
 												{col.items.map((item) => (
 													<li key={item.id} className="space-y-1.5">
-														<a
+														<PortalNavLink
 															href={item.href}
-															onClick={(e) => {
-																e.preventDefault();
-																handleLinkAction(item.href, item.label);
-															}}
+															label={item.label}
+															onNavigateHref={handleLinkAction}
 															className="group block py-0.5 transition-colors"
 														>
 															<span className="text-portal-fg group-hover:text-portal-accent inline-flex items-center gap-1.5 text-sm font-semibold transition-colors">
@@ -386,17 +394,15 @@ export function NavbarVariantPriorityRail({
 																	{item.description}
 																</span>
 															)}
-														</a>
+														</PortalNavLink>
 														{item.children && item.children.length > 0 && (
 															<ul className="space-y-1 border-l border-white/10 pl-3">
 																{item.children.map((nest) => (
 																	<li key={nest.id}>
-																		<a
+																		<PortalNavLink
 																			href={nest.href}
-																			onClick={(e) => {
-																				e.preventDefault();
-																				handleLinkAction(nest.href, nest.label);
-																			}}
+																			label={nest.label}
+																			onNavigateHref={handleLinkAction}
 																			className="text-portal-fg-muted hover:text-portal-accent inline-flex items-center gap-1.5 py-0.5 text-xs transition-colors"
 																		>
 																			<RiArrowRightSLine
@@ -404,7 +410,7 @@ export function NavbarVariantPriorityRail({
 																				aria-hidden="true"
 																			/>
 																			<span>{nest.label}</span>
-																		</a>
+																		</PortalNavLink>
 																	</li>
 																))}
 															</ul>
@@ -430,15 +436,10 @@ export function NavbarVariantPriorityRail({
 											</p>
 										</div>
 										<div className="mt-6 border-t border-white/10 pt-4">
-											<a
+											<PortalNavLink
 												href={activeOpenMenu.spotlight.href}
-												onClick={(e) => {
-													e.preventDefault();
-													handleLinkAction(
-														activeOpenMenu.spotlight!.href,
-														activeOpenMenu.spotlight!.ctaLabel
-													);
-												}}
+												label={activeOpenMenu.spotlight.ctaLabel}
+												onNavigateHref={handleLinkAction}
 												className="group text-portal-fg hover:text-portal-accent inline-flex items-center gap-2 text-xs font-semibold transition-colors"
 											>
 												<span>{activeOpenMenu.spotlight.ctaLabel}</span>
@@ -446,7 +447,7 @@ export function NavbarVariantPriorityRail({
 													className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
 													aria-hidden="true"
 												/>
-											</a>
+											</PortalNavLink>
 										</div>
 									</div>
 								)}
@@ -463,17 +464,15 @@ export function NavbarVariantPriorityRail({
 											{activeOpenMenu.description}
 										</p>
 									)}
-									<a
+									<PortalNavLink
 										href={activeOpenMenu.href}
-										onClick={(e) => {
-											e.preventDefault();
-											handleLinkAction(activeOpenMenu.href, activeOpenMenu.label);
-										}}
+										label={activeOpenMenu.label}
+										onNavigateHref={handleLinkAction}
 										className="text-portal-accent hover:text-portal-accent-hover inline-flex items-center gap-1.5 pt-2 text-xs font-semibold"
 									>
 										<span>Lihat halaman utama {activeOpenMenu.label}</span>
 										<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />
-									</a>
+									</PortalNavLink>
 								</div>
 								<div className="col-span-8 grid grid-cols-2 gap-5">
 									{(activeOpenMenu.items ?? []).map((sub, idx) => (
@@ -482,12 +481,10 @@ export function NavbarVariantPriorityRail({
 											style={{ animationDelay: `${idx * 40}ms` }}
 											className="nav-item-stagger bg-portal-elevated space-y-2 border border-white/10 p-4 transition-colors hover:border-white/25"
 										>
-											<a
+											<PortalNavLink
 												href={sub.href}
-												onClick={(e) => {
-													e.preventDefault();
-													handleLinkAction(sub.href, sub.label);
-												}}
+												label={sub.label}
+												onNavigateHref={handleLinkAction}
 												className="group block"
 											>
 												<div className="flex items-center justify-between gap-2">
@@ -504,21 +501,19 @@ export function NavbarVariantPriorityRail({
 														{sub.description}
 													</p>
 												)}
-											</a>
+											</PortalNavLink>
 											{sub.children && sub.children.length > 0 && (
 												<div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-white/10 pt-2">
 													{sub.children.map((nest) => (
-														<a
+														<PortalNavLink
 															key={nest.id}
 															href={nest.href}
-															onClick={(e) => {
-																e.preventDefault();
-																handleLinkAction(nest.href, nest.label);
-															}}
+															label={nest.label}
+															onNavigateHref={handleLinkAction}
 															className="text-portal-fg-muted hover:text-portal-accent text-xs"
 														>
 															→ {nest.label}
-														</a>
+														</PortalNavLink>
 													))}
 												</div>
 											)}
@@ -566,12 +561,10 @@ export function NavbarVariantPriorityRail({
 										className="nav-item-stagger bg-portal-elevated border border-white/10 p-4"
 									>
 										<div className="flex items-start justify-between gap-2">
-											<a
+											<PortalNavLink
 												href={item.href}
-												onClick={(e) => {
-													e.preventDefault();
-													handleLinkAction(item.href, item.label);
-												}}
+												label={item.label}
+												onNavigateHref={handleLinkAction}
 												className="group flex-1"
 											>
 												<p className="font-display text-portal-fg group-hover:text-portal-accent text-base font-semibold">
@@ -582,7 +575,7 @@ export function NavbarVariantPriorityRail({
 														{item.description}
 													</p>
 												)}
-											</a>
+											</PortalNavLink>
 											{subCount > 0 && (
 												<button
 													type="button"
@@ -605,18 +598,16 @@ export function NavbarVariantPriorityRail({
 											<div className="mt-3 space-y-1.5 border-t border-white/10 pt-3">
 												{item.type === 'dropdown' &&
 													(item.items ?? []).map((sub) => (
-														<a
+														<PortalNavLink
 															key={sub.id}
 															href={sub.href}
-															onClick={(e) => {
-																e.preventDefault();
-																handleLinkAction(sub.href, sub.label);
-															}}
+															label={sub.label}
+															onNavigateHref={handleLinkAction}
 															className="text-portal-fg-secondary hover:text-portal-accent flex items-center justify-between py-1 text-xs"
 														>
 															<span>{sub.label}</span>
 															<RiArrowRightUpLine className="h-3 w-3" aria-hidden="true" />
-														</a>
+														</PortalNavLink>
 													))}
 												{item.type === 'mega' &&
 													(item.columns ?? []).map((col) => (
@@ -625,18 +616,16 @@ export function NavbarVariantPriorityRail({
 																{col.title}
 															</p>
 															{col.items.map((sub) => (
-																<a
+																<PortalNavLink
 																	key={sub.id}
 																	href={sub.href}
-																	onClick={(e) => {
-																		e.preventDefault();
-																		handleLinkAction(sub.href, sub.label);
-																	}}
+																	label={sub.label}
+																	onNavigateHref={handleLinkAction}
 																	className="text-portal-fg-secondary hover:text-portal-accent flex items-center justify-between py-0.5 text-xs"
 																>
 																	<span>{sub.label}</span>
 																	<RiArrowRightUpLine className="h-3 w-3" aria-hidden="true" />
-																</a>
+																</PortalNavLink>
 															))}
 														</div>
 													))}

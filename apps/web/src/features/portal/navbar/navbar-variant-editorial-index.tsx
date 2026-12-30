@@ -6,26 +6,32 @@ import {
 	RiSearchLine
 } from '@remixicon/react';
 import { useEffect, useMemo, useState } from 'react';
-import { filterMenuTree, type NavMenuItem } from '../model.nav-menu';
+import {
+	filterMenuTree,
+	isExternalUrl,
+	type NavCta,
+	type NavMenuItem
+} from '@/features/navigation';
+import { PortalNavLink } from './portal-nav-link';
 
 interface NavbarVariantEditorialIndexProps {
 	menus: ReadonlyArray<NavMenuItem>;
+	cta: NavCta;
 	activeHref: string;
 	scrollProgress: number;
 	mobileMenuOpen: boolean;
 	onToggleMobileMenu: () => void;
 	onNavigateHref: (href: string, label?: string) => void;
-	onOpenRequestPage: () => void;
 }
 
 export function NavbarVariantEditorialIndex({
 	menus,
+	cta,
 	activeHref,
 	scrollProgress,
 	mobileMenuOpen,
 	onToggleMobileMenu,
-	onNavigateHref,
-	onOpenRequestPage
+	onNavigateHref
 }: NavbarVariantEditorialIndexProps) {
 	const [overlayOpen, setOverlayOpen] = useState(false);
 	const [selectedMenuId, setSelectedMenuId] = useState<string | null>(null);
@@ -68,6 +74,9 @@ export function NavbarVariantEditorialIndex({
 		setQuery('');
 		onNavigateHref(href, label);
 	};
+
+	const ctaPath = cta.href.split('#')[0]?.split('?')[0] ?? cta.href;
+	const isCtaActive = activeHref === ctaPath;
 
 	return (
 		<>
@@ -121,6 +130,24 @@ export function NavbarVariantEditorialIndex({
 					<nav aria-label="Navigasi portal utama" className="hidden items-center gap-7 lg:flex">
 						{quickTopMenus.map((menu, idx) => {
 							const isCurrent = activeHref === menu.href;
+							if (menu.type === 'link' && isExternalUrl(menu.href)) {
+								return (
+									<PortalNavLink
+										key={menu.id}
+										href={menu.href}
+										label={menu.label}
+										onNavigateHref={handleGo}
+										className={`group inline-flex shrink-0 cursor-pointer items-baseline gap-2 py-1 text-sm font-medium whitespace-nowrap transition-colors ${
+											isCurrent ? 'text-portal-fg' : 'text-portal-muted hover:text-portal-fg'
+										}`}
+									>
+										<span className="text-portal-accent font-mono text-[10px] tabular-nums">
+											0{idx + 1}
+										</span>
+										<span>{menu.label}</span>
+									</PortalNavLink>
+								);
+							}
 							return (
 								<button
 									key={menu.id}
@@ -147,19 +174,22 @@ export function NavbarVariantEditorialIndex({
 					</nav>
 
 					<div className="flex shrink-0 items-center gap-3">
-						<button
-							type="button"
-							onClick={onOpenRequestPage}
-							aria-current={activeHref === '/ppid' ? 'page' : undefined}
-							className={`inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-4 text-xs font-semibold tracking-wide whitespace-nowrap transition-colors ${
-								activeHref === '/ppid'
-									? 'bg-portal-fg text-portal-bg'
-									: 'bg-portal-accent text-portal-bg hover:bg-portal-accent-hover'
-							}`}
-						>
-							<span>Lapor &amp; PPID</span>
-							<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />
-						</button>
+						{cta.visible && (
+							<PortalNavLink
+								href={cta.href}
+								label={cta.label}
+								onNavigateHref={handleGo}
+								ariaCurrent={isCtaActive ? 'page' : undefined}
+								className={`inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-4 text-xs font-semibold tracking-wide whitespace-nowrap transition-colors ${
+									isCtaActive
+										? 'bg-portal-fg text-portal-bg'
+										: 'bg-portal-accent text-portal-bg hover:bg-portal-accent-hover'
+								}`}
+							>
+								<span>{cta.label}</span>
+								<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />
+							</PortalNavLink>
+						)}
 
 						<button
 							type="button"
@@ -242,11 +272,12 @@ export function NavbarVariantEditorialIndex({
 								) : (
 									<div className="grid grid-cols-3 gap-4">
 										{searchHits.map((hit) => (
-											<button
+											<PortalNavLink
 												key={hit.id}
-												type="button"
-												onClick={() => handleGo(hit.href, hit.label)}
-												className="group bg-portal-elevated hover:border-portal-accent cursor-pointer border border-white/10 p-4 text-left transition-colors"
+												href={hit.href}
+												label={hit.label}
+												onNavigateHref={handleGo}
+												className="group bg-portal-elevated hover:border-portal-accent block cursor-pointer border border-white/10 p-4 text-left transition-colors"
 											>
 												<p className="text-portal-muted font-mono text-[11px]">{hit.path}</p>
 												<div className="mt-1 flex items-center justify-between gap-2">
@@ -261,7 +292,7 @@ export function NavbarVariantEditorialIndex({
 												{hit.description && (
 													<p className="text-portal-muted mt-1.5 text-xs">{hit.description}</p>
 												)}
-											</button>
+											</PortalNavLink>
 										))}
 									</div>
 								)}
@@ -347,17 +378,15 @@ export function NavbarVariantEditorialIndex({
 														</p>
 													)}
 												</div>
-												<a
+												<PortalNavLink
 													href={activeDetailMenu.href}
-													onClick={(e) => {
-														e.preventDefault();
-														handleGo(activeDetailMenu.href, activeDetailMenu.label);
-													}}
+													label={activeDetailMenu.label}
+													onNavigateHref={handleGo}
 													className="bg-portal-fg text-portal-bg hover:bg-portal-accent inline-flex h-10 shrink-0 items-center gap-2 px-4 text-xs font-semibold transition-colors"
 												>
 													<span>Buka Halaman Utama</span>
 													<RiArrowRightUpLine className="h-4 w-4" aria-hidden="true" />
-												</a>
+												</PortalNavLink>
 											</div>
 
 											{activeDetailMenu.type === 'mega' && (
@@ -377,12 +406,10 @@ export function NavbarVariantEditorialIndex({
 																<ul className="space-y-4">
 																	{col.items.map((item) => (
 																		<li key={item.id} className="space-y-1.5">
-																			<a
+																			<PortalNavLink
 																				href={item.href}
-																				onClick={(e) => {
-																					e.preventDefault();
-																					handleGo(item.href, item.label);
-																				}}
+																				label={item.label}
+																				onNavigateHref={handleGo}
 																				className="group block"
 																			>
 																				<span className="text-portal-fg group-hover:text-portal-accent inline-flex items-center gap-1.5 text-sm font-semibold">
@@ -397,21 +424,19 @@ export function NavbarVariantEditorialIndex({
 																						{item.description}
 																					</p>
 																				)}
-																			</a>
+																			</PortalNavLink>
 																			{item.children && item.children.length > 0 && (
 																				<ul className="space-y-1 border-l border-white/10 pl-3">
 																					{item.children.map((nest) => (
 																						<li key={nest.id}>
-																							<a
+																							<PortalNavLink
 																								href={nest.href}
-																								onClick={(e) => {
-																									e.preventDefault();
-																									handleGo(nest.href, nest.label);
-																								}}
+																								label={nest.label}
+																								onNavigateHref={handleGo}
 																								className="text-portal-fg-muted hover:text-portal-accent text-xs"
 																							>
 																								→ {nest.label}
-																							</a>
+																							</PortalNavLink>
 																						</li>
 																					))}
 																				</ul>
@@ -436,20 +461,15 @@ export function NavbarVariantEditorialIndex({
 																	{activeDetailMenu.spotlight.description}
 																</p>
 															</div>
-															<a
+															<PortalNavLink
 																href={activeDetailMenu.spotlight.href}
-																onClick={(e) => {
-																	e.preventDefault();
-																	handleGo(
-																		activeDetailMenu.spotlight!.href,
-																		activeDetailMenu.spotlight!.ctaLabel
-																	);
-																}}
+																label={activeDetailMenu.spotlight.ctaLabel}
+																onNavigateHref={handleGo}
 																className="bg-portal-accent text-portal-bg hover:bg-portal-accent-hover inline-flex h-10 shrink-0 items-center gap-1.5 px-4 text-xs font-semibold"
 															>
 																<span>{activeDetailMenu.spotlight.ctaLabel}</span>
 																<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />
-															</a>
+															</PortalNavLink>
 														</div>
 													)}
 												</div>
@@ -462,12 +482,10 @@ export function NavbarVariantEditorialIndex({
 															key={sub.id}
 															className="bg-portal-elevated space-y-2 border border-white/10 p-5 transition-colors hover:border-white/25"
 														>
-															<a
+															<PortalNavLink
 																href={sub.href}
-																onClick={(e) => {
-																	e.preventDefault();
-																	handleGo(sub.href, sub.label);
-																}}
+																label={sub.label}
+																onNavigateHref={handleGo}
 																className="group block"
 															>
 																<div className="flex items-center justify-between gap-2">
@@ -484,21 +502,19 @@ export function NavbarVariantEditorialIndex({
 																		{sub.description}
 																	</p>
 																)}
-															</a>
+															</PortalNavLink>
 															{sub.children && sub.children.length > 0 && (
 																<div className="space-y-1 border-t border-white/10 pt-2.5">
 																	{sub.children.map((nest) => (
-																		<a
+																		<PortalNavLink
 																			key={nest.id}
 																			href={nest.href}
-																			onClick={(e) => {
-																				e.preventDefault();
-																				handleGo(nest.href, nest.label);
-																			}}
+																			label={nest.label}
+																			onNavigateHref={handleGo}
 																			className="text-portal-fg-muted hover:text-portal-accent block text-xs"
 																		>
 																			→ {nest.label}
-																		</a>
+																		</PortalNavLink>
 																	))}
 																</div>
 															)}
@@ -514,8 +530,7 @@ export function NavbarVariantEditorialIndex({
 														<span className="text-portal-accent font-mono">
 															{activeDetailMenu.href}
 														</span>
-														. Anda dapat mengubahnya menjadi Sub-Menu atau Mega Menu kapan saja di
-														Kelola Menu.
+														.
 													</p>
 												</div>
 											)}

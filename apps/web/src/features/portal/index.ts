@@ -12,11 +12,3 @@ export {
 	type PortalSearchResult,
 	type PortalTextScale
 } from './model';
-export {
-	DEFAULT_PORTAL_MENUS,
-	NAV_MENUS_STORAGE_KEY,
-	NAV_VARIANT_STORAGE_KEY,
-	NAV_VARIANTS,
-	type NavMenuItem,
-	type NavVariantId
-} from './model.nav-menu';

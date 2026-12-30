@@ -49,7 +49,7 @@ describe('PPID information requests, SP4N complaints, and ticket tracker page (/
 		expect(
 			screen.getByText(/6 dokumen terklasifikasi tersedia dalam ringkasan HTML/i)
 		).toBeVisible();
-		expect(screen.getByRole('button', { name: /Lapor & PPID/i })).toHaveAttribute(
+		expect(screen.getByRole('link', { name: /Lapor & PPID/i })).toHaveAttribute(
 			'aria-current',
 			'page'
 		);

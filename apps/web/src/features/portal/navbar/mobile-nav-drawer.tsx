@@ -1,12 +1,7 @@
-import {
-	RiArrowDownSLine,
-	RiArrowRightUpLine,
-	RiCloseLine,
-	RiEqualizerLine,
-	RiSearchLine
-} from '@remixicon/react';
+import { RiArrowDownSLine, RiArrowRightUpLine, RiCloseLine, RiSearchLine } from '@remixicon/react';
 import { useState } from 'react';
-import { filterMenuTree, type NavMenuItem } from '../model.nav-menu';
+import { filterMenuTree, type NavMenuItem } from '@/features/navigation';
+import { PortalNavLink } from './portal-nav-link';
 
 interface MobileNavDrawerProps {
 	isOpen: boolean;
@@ -14,7 +9,6 @@ interface MobileNavDrawerProps {
 	activeHref: string;
 	onClose: () => void;
 	onNavigateHref: (href: string, label?: string) => void;
-	onOpenManager: () => void;
 }
 
 export function MobileNavDrawer({
@@ -22,8 +16,7 @@ export function MobileNavDrawer({
 	menus,
 	activeHref,
 	onClose,
-	onNavigateHref,
-	onOpenManager
+	onNavigateHref
 }: MobileNavDrawerProps) {
 	const [expandedMenuIds, setExpandedMenuIds] = useState<Record<string, boolean>>({});
 	const [query, setQuery] = useState('');
@@ -55,27 +48,14 @@ export function MobileNavDrawer({
 				<span className="font-display text-portal-fg text-base font-bold tracking-[-0.03em]">
 					Menu Navigasi
 				</span>
-				<div className="flex items-center gap-2">
-					<button
-						type="button"
-						onClick={() => {
-							onClose();
-							onOpenManager();
-						}}
-						className="text-portal-fg hover:border-portal-accent inline-flex h-11 cursor-pointer items-center gap-1.5 border border-white/15 px-3 text-xs font-medium"
-					>
-						<RiEqualizerLine className="text-portal-accent h-3.5 w-3.5" aria-hidden="true" />
-						<span>Kelola</span>
-					</button>
-					<button
-						type="button"
-						onClick={onClose}
-						aria-label="Tutup menu seluler"
-						className="text-portal-fg inline-flex h-11 w-11 cursor-pointer items-center justify-center border border-white/15 hover:border-white/40"
-					>
-						<RiCloseLine className="h-5 w-5" aria-hidden="true" />
-					</button>
-				</div>
+				<button
+					type="button"
+					onClick={onClose}
+					aria-label="Tutup menu seluler"
+					className="text-portal-fg inline-flex h-11 w-11 cursor-pointer items-center justify-center border border-white/15 hover:border-white/40"
+				>
+					<RiCloseLine className="h-5 w-5" aria-hidden="true" />
+				</button>
 			</div>
 
 			<div className="border-b border-white/10 px-5 py-3">
@@ -107,10 +87,11 @@ export function MobileNavDrawer({
 							</p>
 						) : (
 							searchHits.map((hit) => (
-								<button
+								<PortalNavLink
 									key={hit.id}
-									type="button"
-									onClick={() => handleGo(hit.href, hit.label)}
+									href={hit.href}
+									label={hit.label}
+									onNavigateHref={handleGo}
 									className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 border-b border-white/10 py-3 text-left"
 								>
 									<div>
@@ -121,7 +102,7 @@ export function MobileNavDrawer({
 										className="text-portal-accent h-4 w-4 shrink-0"
 										aria-hidden="true"
 									/>
-								</button>
+								</PortalNavLink>
 							))
 						)}
 					</div>
@@ -137,19 +118,17 @@ export function MobileNavDrawer({
 							return (
 								<div key={menu.id} className="py-1">
 									<div className="flex min-h-12 items-center justify-between gap-2">
-										<a
+										<PortalNavLink
 											href={menu.href}
-											onClick={(e) => {
-												e.preventDefault();
-												handleGo(menu.href, menu.label);
-											}}
-											aria-current={isCurrent ? 'page' : undefined}
+											label={menu.label}
+											onNavigateHref={handleGo}
+											ariaCurrent={isCurrent ? 'page' : undefined}
 											className={`font-display flex-1 py-2.5 text-base font-semibold transition-colors ${
 												isCurrent ? 'text-portal-accent' : 'text-portal-fg'
 											}`}
 										>
 											{menu.label}
-										</a>
+										</PortalNavLink>
 										{hasChildren ? (
 											<button
 												type="button"
@@ -178,12 +157,10 @@ export function MobileNavDrawer({
 											{menu.type === 'dropdown' &&
 												(menu.items ?? []).map((sub) => (
 													<div key={sub.id} className="space-y-1.5">
-														<a
+														<PortalNavLink
 															href={sub.href}
-															onClick={(e) => {
-																e.preventDefault();
-																handleGo(sub.href, sub.label);
-															}}
+															label={sub.label}
+															onNavigateHref={handleGo}
 															className="text-portal-fg hover:text-portal-accent block py-1 text-sm font-medium"
 														>
 															{sub.label}
@@ -192,22 +169,20 @@ export function MobileNavDrawer({
 																	{sub.description}
 																</span>
 															)}
-														</a>
+														</PortalNavLink>
 														{sub.children && sub.children.length > 0 && (
 															<div className="space-y-1 pl-3">
 																{sub.children.map((nest) => (
-																	<a
+																	<PortalNavLink
 																		key={nest.id}
 																		href={nest.href}
-																		onClick={(e) => {
-																			e.preventDefault();
-																			handleGo(nest.href, nest.label);
-																		}}
+																		label={nest.label}
+																		onNavigateHref={handleGo}
 																		className="text-portal-fg-muted hover:text-portal-accent flex min-h-9 items-center gap-2 text-xs"
 																	>
 																		<span aria-hidden="true">—</span>
 																		<span>{nest.label}</span>
-																	</a>
+																	</PortalNavLink>
 																))}
 															</div>
 														)}
@@ -223,31 +198,27 @@ export function MobileNavDrawer({
 														<div className="space-y-2">
 															{col.items.map((sub) => (
 																<div key={sub.id} className="space-y-1">
-																	<a
+																	<PortalNavLink
 																		href={sub.href}
-																		onClick={(e) => {
-																			e.preventDefault();
-																			handleGo(sub.href, sub.label);
-																		}}
+																		label={sub.label}
+																		onNavigateHref={handleGo}
 																		className="text-portal-fg hover:text-portal-accent block py-1 text-sm font-medium"
 																	>
 																		{sub.label}
-																	</a>
+																	</PortalNavLink>
 																	{sub.children && sub.children.length > 0 && (
 																		<div className="space-y-1 pl-3">
 																			{sub.children.map((nest) => (
-																				<a
+																				<PortalNavLink
 																					key={nest.id}
 																					href={nest.href}
-																					onClick={(e) => {
-																						e.preventDefault();
-																						handleGo(nest.href, nest.label);
-																					}}
+																					label={nest.label}
+																					onNavigateHref={handleGo}
 																					className="text-portal-fg-muted hover:text-portal-accent flex min-h-9 items-center gap-2 text-xs"
 																				>
 																					<span aria-hidden="true">—</span>
 																					<span>{nest.label}</span>
-																				</a>
+																				</PortalNavLink>
 																			))}
 																		</div>
 																	)}

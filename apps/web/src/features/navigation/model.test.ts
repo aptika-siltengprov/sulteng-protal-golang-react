@@ -8,21 +8,49 @@ import {
 	buildStressTestMenus,
 	computeVisibleMenus,
 	countMenuStats,
+	DEFAULT_NAV_CTA,
 	DEFAULT_PORTAL_MENUS,
+	DEFAULT_PORTAL_NAVIGATION,
 	deleteMegaColumn,
 	deleteMegaColumnItem,
 	deleteNestedChildItem,
 	deleteSubMenuItem,
 	deleteTopMenuItem,
 	filterMenuTree,
+	isExternalUrl,
 	parseMenuConfig,
 	reorderTopMenuItem,
 	serializeMenuConfig,
 	toggleNavVariant,
+	updateMegaColumn,
+	updateMegaColumnItem,
+	updateMenuSpotlight,
+	updateNestedChildItem,
+	updateSubMenuItem,
 	updateTopMenuItem
-} from './model.nav-menu';
+} from './model';
 
-describe('portal navigation menu model', () => {
+describe('navigation model', () => {
+	it('detects external http and https urls and rejects internal or unsafe schemes', () => {
+		expect(isExternalUrl('https://sultengprov.go.id')).toBe(true);
+		expect(isExternalUrl('http://ppid.sultengprov.go.id/info')).toBe(true);
+		expect(isExternalUrl('  HTTPS://example.com  ')).toBe(true);
+		expect(isExternalUrl('/layanan')).toBe(false);
+		expect(isExternalUrl('/ppid#permohonan')).toBe(false);
+		expect(isExternalUrl('/transparansi?sector=pendidikan')).toBe(false);
+		expect(isExternalUrl('#permohonan')).toBe(false);
+		expect(isExternalUrl('javascript:alert(1)')).toBe(false);
+		expect(isExternalUrl('data:text/html,<script>alert(1)</script>')).toBe(false);
+		expect(isExternalUrl('')).toBe(false);
+		expect(isExternalUrl('   ')).toBe(false);
+	});
+
+	it('provides default public navigation singleton with cta and menus', () => {
+		expect(DEFAULT_PORTAL_NAVIGATION.variant).toBe('priority-rail');
+		expect(DEFAULT_PORTAL_NAVIGATION.cta).toEqual(DEFAULT_NAV_CTA);
+		expect(DEFAULT_PORTAL_NAVIGATION.menus).toHaveLength(DEFAULT_PORTAL_MENUS.length);
+	});
+
 	it('keeps all items visible when total width fits budget', () => {
 		const menus = DEFAULT_PORTAL_MENUS.slice(0, 4);
 		const widths = [100, 110, 120, 90];
@@ -66,14 +94,21 @@ describe('portal navigation menu model', () => {
 		const movedUp = reorderTopMenuItem(added, newMenu.id, 'up');
 		expect(movedUp[movedUp.length - 2]?.id).toBe(newMenu.id);
 
-		const renamed = updateTopMenuItem(movedUp, newMenu.id, { label: 'Investasi & KEK' });
+		const movedDown = reorderTopMenuItem(movedUp, newMenu.id, 'down');
+		expect(movedDown[movedDown.length - 1]?.id).toBe(newMenu.id);
+
+		const renamed = updateTopMenuItem(movedDown, newMenu.id, { label: 'Investasi & KEK' });
 		expect(renamed.find((m) => m.id === newMenu.id)?.label).toBe('Investasi & KEK');
 
-		const deleted = deleteTopMenuItem(renamed, newMenu.id);
+		const toggled = updateTopMenuItem(renamed, newMenu.id, { visible: false });
+		expect(toggled.find((m) => m.id === newMenu.id)?.visible).toBe(false);
+
+		const deleted = deleteTopMenuItem(toggled, newMenu.id);
 		expect(deleted).toHaveLength(DEFAULT_PORTAL_MENUS.length);
+		expect(DEFAULT_PORTAL_MENUS.some((m) => m.id === newMenu.id)).toBe(false);
 	});
 
-	it('mutates dropdown sub-menus, mega-columns, and level-3 nested items', () => {
+	it('supports immutable CRUD for dropdown items, mega columns, mega items, level-3 children, and spotlight', () => {
 		let menus = addSubMenuItem(DEFAULT_PORTAL_MENUS, 'menu-berita', {
 			label: 'Buletin Bulanan',
 			href: '/berita'
@@ -83,6 +118,14 @@ describe('portal navigation menu model', () => {
 		expect(createdSub).toBeDefined();
 		expect(createdSub?.label).toBe('Buletin Bulanan');
 
+		menus = updateSubMenuItem(menus, 'menu-berita', createdSub!.id, {
+			label: 'Buletin Resmi',
+			href: 'https://example.com/buletin'
+		});
+		expect(
+			menus.find((m) => m.id === 'menu-berita')?.items?.find((s) => s.id === createdSub!.id)?.label
+		).toBe('Buletin Resmi');
+
 		menus = addNestedChildItem(menus, 'menu-berita', createdSub!.id, {
 			label: 'Edisi Desember 2026',
 			href: '/berita'
@@ -91,6 +134,17 @@ describe('portal navigation menu model', () => {
 			.find((m) => m.id === 'menu-berita')
 			?.items?.find((s) => s.id === createdSub!.id)?.children?.[0]?.id;
 		expect(nestedId).toBeDefined();
+
+		menus = updateNestedChildItem(menus, 'menu-berita', createdSub!.id, nestedId!, {
+			label: 'Edisi Khusus',
+			href: 'https://example.com/edisi'
+		});
+		expect(
+			menus
+				.find((m) => m.id === 'menu-berita')
+				?.items?.find((s) => s.id === createdSub!.id)
+				?.children?.find((c) => c.id === nestedId)?.label
+		).toBe('Edisi Khusus');
 
 		menus = deleteNestedChildItem(menus, 'menu-berita', createdSub!.id, nestedId!);
 		expect(
@@ -108,6 +162,11 @@ describe('portal navigation menu model', () => {
 		const newCol = layanan?.columns?.[layanan.columns.length - 1];
 		expect(newCol).toBeDefined();
 
+		menus = updateMegaColumn(menus, 'menu-layanan', newCol!.id, 'Layanan Prioritas');
+		expect(
+			menus.find((m) => m.id === 'menu-layanan')?.columns?.find((c) => c.id === newCol!.id)?.title
+		).toBe('Layanan Prioritas');
+
 		menus = addMegaColumnItem(menus, 'menu-layanan', newCol!.id, {
 			label: 'Bantuan Hukum Gratis',
 			href: '/layanan'
@@ -116,6 +175,17 @@ describe('portal navigation menu model', () => {
 			.find((m) => m.id === 'menu-layanan')
 			?.columns?.find((c) => c.id === newCol!.id)?.items[0];
 		expect(addedColItem?.label).toBe('Bantuan Hukum Gratis');
+
+		menus = updateMegaColumnItem(menus, 'menu-layanan', newCol!.id, addedColItem!.id, {
+			label: 'Bantuan Hukum',
+			href: 'https://example.com/hukum'
+		});
+		expect(
+			menus
+				.find((m) => m.id === 'menu-layanan')
+				?.columns?.find((c) => c.id === newCol!.id)
+				?.items.find((i) => i.id === addedColItem!.id)?.href
+		).toBe('https://example.com/hukum');
 
 		menus = deleteMegaColumnItem(menus, 'menu-layanan', newCol!.id, addedColItem!.id);
 		expect(
@@ -126,6 +196,18 @@ describe('portal navigation menu model', () => {
 		expect(menus.find((m) => m.id === 'menu-layanan')?.columns).toHaveLength(
 			DEFAULT_PORTAL_MENUS.find((m) => m.id === 'menu-layanan')!.columns!.length
 		);
+
+		menus = updateMenuSpotlight(menus, 'menu-layanan', {
+			kicker: 'Baru',
+			title: 'Portal Terpadu',
+			description: 'Akses layanan dalam satu pintu.',
+			ctaLabel: 'Kunjungi',
+			href: 'https://example.com/portal'
+		});
+		expect(menus.find((m) => m.id === 'menu-layanan')?.spotlight?.ctaLabel).toBe('Kunjungi');
+
+		menus = updateMenuSpotlight(menus, 'menu-layanan', undefined);
+		expect(menus.find((m) => m.id === 'menu-layanan')?.spotlight).toBeUndefined();
 	});
 
 	it('searches top menus, mega-menu items, and level-3 nested items', () => {
@@ -152,6 +234,8 @@ describe('portal navigation menu model', () => {
 
 		expect(() => parseMenuConfig('{ invalid json')).toThrow();
 		expect(() => parseMenuConfig('[]')).toThrow();
+		expect(() => parseMenuConfig('[null]')).toThrow();
+		expect(() => parseMenuConfig('[{"href":"/a"}]')).toThrow();
 	});
 
 	it('toggles between priority-rail and editorial-index', () => {

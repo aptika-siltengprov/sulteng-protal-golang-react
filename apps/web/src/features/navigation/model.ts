@@ -1,8 +1,12 @@
-import type { PortalRoute } from '@/components/portal';
-
 export type NavVariantId = 'priority-rail' | 'editorial-index';
 
 export type NavMenuType = 'link' | 'dropdown' | 'mega';
+
+export interface NavCta {
+	label: string;
+	href: string;
+	visible: boolean;
+}
 
 export interface NavNestedChild {
 	id: string;
@@ -45,6 +49,13 @@ export interface NavMenuItem {
 	spotlight?: NavMegaSpotlight;
 }
 
+export interface PublicPortalNavigation {
+	variant: NavVariantId;
+	cta: NavCta;
+	menus: NavMenuItem[];
+	updatedAt: string;
+}
+
 export interface NavVariantMeta {
 	id: NavVariantId;
 	index: string;
@@ -77,8 +88,11 @@ export interface MenuStats {
 	totalSubItems: number;
 }
 
-export const NAV_MENUS_STORAGE_KEY = 'sulteng_nav_menus_v2';
-export const NAV_VARIANT_STORAGE_KEY = 'sulteng_nav_variant_v1';
+const EXTERNAL_URL_PATTERN = /^https?:\/\//i;
+
+export function isExternalUrl(href: string): boolean {
+	return EXTERNAL_URL_PATTERN.test(href.trim());
+}
 
 export const NAV_VARIANTS: ReadonlyArray<NavVariantMeta> = [
 	{
@@ -104,7 +118,7 @@ export const NAV_VARIANTS: ReadonlyArray<NavVariantMeta> = [
 ];
 
 export const PORTAL_ROUTE_OPTIONS: ReadonlyArray<{
-	value: PortalRoute | string;
+	value: string;
 	label: string;
 }> = [
 	{ value: '/', label: 'Beranda (/)' },
@@ -121,6 +135,12 @@ export const PORTAL_ROUTE_OPTIONS: ReadonlyArray<{
 	{ value: '/transparansi#satu-data', label: 'Satu Data CSV (/transparansi#satu-data)' },
 	{ value: '/ppid#permohonan', label: 'Formulir SP4N & PPID (/ppid#permohonan)' }
 ];
+
+export const DEFAULT_NAV_CTA: NavCta = {
+	label: 'Lapor & PPID',
+	href: '/ppid#permohonan',
+	visible: true
+};
 
 export const DEFAULT_PORTAL_MENUS: NavMenuItem[] = [
 	{
@@ -497,6 +517,13 @@ export const DEFAULT_PORTAL_MENUS: NavMenuItem[] = [
 	}
 ];
 
+export const DEFAULT_PORTAL_NAVIGATION: PublicPortalNavigation = {
+	variant: 'priority-rail',
+	cta: DEFAULT_NAV_CTA,
+	menus: DEFAULT_PORTAL_MENUS,
+	updatedAt: '2026-12-30T00:00:00Z'
+};
+
 export const STRESS_TEST_EXTRA_MENUS: NavMenuItem[] = [
 	{
 		id: 'menu-investasi',
@@ -855,6 +882,14 @@ export function updateTopMenuItem(
 	});
 }
 
+export function updateMenuSpotlight(
+	menus: ReadonlyArray<NavMenuItem>,
+	menuId: string,
+	spotlight: NavMegaSpotlight | undefined
+): NavMenuItem[] {
+	return menus.map((menu) => (menu.id === menuId ? { ...menu, spotlight } : menu));
+}
+
 export function deleteTopMenuItem(
 	menus: ReadonlyArray<NavMenuItem>,
 	menuId: string
@@ -904,6 +939,30 @@ export function addSubMenuItem(
 	});
 }
 
+export function updateSubMenuItem(
+	menus: ReadonlyArray<NavMenuItem>,
+	menuId: string,
+	subItemId: string,
+	patch: Partial<Pick<NavSubItem, 'label' | 'href' | 'description' | 'badge'>>
+): NavMenuItem[] {
+	return menus.map((menu) => {
+		if (menu.id !== menuId) return menu;
+		return {
+			...menu,
+			items: (menu.items ?? []).map((sub) =>
+				sub.id === subItemId
+					? {
+							...sub,
+							...patch,
+							label: patch.label !== undefined ? patch.label.trim() || sub.label : sub.label,
+							href: patch.href !== undefined ? patch.href.trim() || '/' : sub.href
+						}
+					: sub
+			)
+		};
+	});
+}
+
 export function deleteSubMenuItem(
 	menus: ReadonlyArray<NavMenuItem>,
 	menuId: string,
@@ -939,6 +998,28 @@ export function addMegaColumn(
 		return {
 			...menu,
 			columns: [...(menu.columns ?? []), newCol]
+		};
+	});
+}
+
+export function updateMegaColumn(
+	menus: ReadonlyArray<NavMenuItem>,
+	menuId: string,
+	columnId: string,
+	title: string
+): NavMenuItem[] {
+	const trimmed = title.trim();
+	if (!trimmed) {
+		throw new Error('Judul kolom mega-menu tidak boleh kosong.');
+	}
+
+	return menus.map((menu) => {
+		if (menu.id !== menuId) return menu;
+		return {
+			...menu,
+			columns: (menu.columns ?? []).map((col) =>
+				col.id === columnId ? { ...col, title: trimmed } : col
+			)
 		};
 	});
 }
@@ -985,6 +1066,39 @@ export function addMegaColumnItem(
 	});
 }
 
+export function updateMegaColumnItem(
+	menus: ReadonlyArray<NavMenuItem>,
+	menuId: string,
+	columnId: string,
+	itemId: string,
+	patch: Partial<Pick<NavSubItem, 'label' | 'href' | 'description' | 'badge'>>
+): NavMenuItem[] {
+	return menus.map((menu) => {
+		if (menu.id !== menuId) return menu;
+		return {
+			...menu,
+			columns: (menu.columns ?? []).map((col) =>
+				col.id === columnId
+					? {
+							...col,
+							items: col.items.map((sub) =>
+								sub.id === itemId
+									? {
+											...sub,
+											...patch,
+											label:
+												patch.label !== undefined ? patch.label.trim() || sub.label : sub.label,
+											href: patch.href !== undefined ? patch.href.trim() || '/' : sub.href
+										}
+									: sub
+							)
+						}
+					: col
+			)
+		};
+	});
+}
+
 export function deleteMegaColumnItem(
 	menus: ReadonlyArray<NavMenuItem>,
 	menuId: string,
@@ -1014,7 +1128,7 @@ export function addNestedChildItem(
 		throw new Error('Nama sub-item tingkat 3 tidak boleh kosong.');
 	}
 
-	const newChild = {
+	const newChild: NavNestedChild = {
 		id: createMenuId('nest'),
 		label: trimmed,
 		href: child.href.trim() || '/'
@@ -1043,6 +1157,51 @@ export function addNestedChildItem(
 			...menu,
 			items: (menu.items ?? []).map((sub) =>
 				sub.id === parentSubId ? { ...sub, children: [...(sub.children ?? []), newChild] } : sub
+			)
+		};
+	});
+}
+
+export function updateNestedChildItem(
+	menus: ReadonlyArray<NavMenuItem>,
+	menuId: string,
+	parentSubId: string,
+	childId: string,
+	patch: Partial<Pick<NavNestedChild, 'label' | 'href'>>,
+	columnId?: string
+): NavMenuItem[] {
+	const applyPatch = (c: NavNestedChild): NavNestedChild =>
+		c.id === childId
+			? {
+					...c,
+					label: patch.label !== undefined ? patch.label.trim() || c.label : c.label,
+					href: patch.href !== undefined ? patch.href.trim() || '/' : c.href
+				}
+			: c;
+
+	return menus.map((menu) => {
+		if (menu.id !== menuId) return menu;
+		if (columnId) {
+			return {
+				...menu,
+				columns: (menu.columns ?? []).map((col) =>
+					col.id !== columnId
+						? col
+						: {
+								...col,
+								items: col.items.map((sub) =>
+									sub.id === parentSubId
+										? { ...sub, children: (sub.children ?? []).map(applyPatch) }
+										: sub
+								)
+							}
+				)
+			};
+		}
+		return {
+			...menu,
+			items: (menu.items ?? []).map((sub) =>
+				sub.id === parentSubId ? { ...sub, children: (sub.children ?? []).map(applyPatch) } : sub
 			)
 		};
 	});
@@ -1229,48 +1388,6 @@ export function parseMenuConfig(rawJson: string): NavMenuItem[] {
 	});
 }
 
-export function loadSavedMenus(): NavMenuItem[] {
-	if (typeof window === 'undefined') return DEFAULT_PORTAL_MENUS;
-	try {
-		const raw = window.localStorage.getItem(NAV_MENUS_STORAGE_KEY);
-		if (!raw) return DEFAULT_PORTAL_MENUS;
-		return parseMenuConfig(raw);
-	} catch {
-		return DEFAULT_PORTAL_MENUS;
-	}
-}
-
-export function saveMenusToStorage(menus: ReadonlyArray<NavMenuItem>): void {
-	if (typeof window === 'undefined') return;
-	try {
-		window.localStorage.setItem(NAV_MENUS_STORAGE_KEY, JSON.stringify(menus));
-	} catch {
-		// Ignore storage quota errors in restricted sandboxes
-	}
-}
-
 export function toggleNavVariant(current: NavVariantId): NavVariantId {
 	return current === 'priority-rail' ? 'editorial-index' : 'priority-rail';
-}
-
-export function loadSavedVariant(): NavVariantId {
-	if (typeof window === 'undefined') return 'priority-rail';
-	try {
-		const raw = window.localStorage.getItem(NAV_VARIANT_STORAGE_KEY);
-		if (raw === 'priority-rail' || raw === 'editorial-index') {
-			return raw;
-		}
-		return 'priority-rail';
-	} catch {
-		return 'priority-rail';
-	}
-}
-
-export function saveVariantToStorage(variant: NavVariantId): void {
-	if (typeof window === 'undefined') return;
-	try {
-		window.localStorage.setItem(NAV_VARIANT_STORAGE_KEY, variant);
-	} catch {
-		// Ignore storage errors
-	}
 }

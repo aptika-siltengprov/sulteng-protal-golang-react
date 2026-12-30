@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useCallback } from 'react';
 import { portalCssUrl, type PortalNavigateFn } from '@/components/portal';
+import { DEFAULT_PORTAL_NAVIGATION, publicNavigationQueryOptions } from '@/features/navigation';
 import { PortalShell, resolvePortalRoute } from '@/features/portal';
 import { DEFAULT_SITE_SETTINGS, siteSettingsQueryOptions } from '@/features/site-settings';
 
@@ -9,15 +10,21 @@ const GOOGLE_FONTS_URL =
 
 export const Route = createFileRoute('/_public')({
 	loader: async ({ context }) => {
-		try {
-			const siteSettings = await context.queryClient.fetchQuery({
-				...siteSettingsQueryOptions(context.apiClient),
-				staleTime: 0
-			});
-			return { siteSettings };
-		} catch {
-			return { siteSettings: DEFAULT_SITE_SETTINGS };
-		}
+		const [siteSettings, navigation] = await Promise.all([
+			context.queryClient
+				.fetchQuery({
+					...siteSettingsQueryOptions(context.apiClient),
+					staleTime: 0
+				})
+				.catch(() => DEFAULT_SITE_SETTINGS),
+			context.queryClient
+				.ensureQueryData({
+					...publicNavigationQueryOptions(context.apiClient),
+					staleTime: 0
+				})
+				.catch(() => DEFAULT_PORTAL_NAVIGATION)
+		]);
+		return { siteSettings, navigation };
 	},
 	head: ({ loaderData }) => ({
 		meta: loaderData?.siteSettings.portalName
@@ -34,7 +41,7 @@ export const Route = createFileRoute('/_public')({
 });
 
 function PublicLayout() {
-	const { siteSettings } = Route.useLoaderData();
+	const { siteSettings, navigation } = Route.useLoaderData();
 	const navigate = useNavigate();
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
 	const activeRoute = resolvePortalRoute(pathname);
@@ -107,6 +114,7 @@ function PublicLayout() {
 		<PortalShell
 			activeRoute={activeRoute}
 			siteSettings={siteSettings}
+			navigation={navigation}
 			onNavigate={handleNavigate}
 			onOpenArticle={handleOpenArticle}
 			onOpenEvent={handleOpenEvent}
