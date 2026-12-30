@@ -60,11 +60,6 @@ func (h *Handler) UpdateSiteSettings(ctx context.Context, request openapi.Update
 		}
 		return openapi.UpdateSiteSettings403ApplicationProblemPlusJSONResponse(*prob), nil
 	}
-	if !CanManageSiteSettings(identity) {
-		return openapi.UpdateSiteSettings403ApplicationProblemPlusJSONResponse(
-			httpserver.ForbiddenProblem("Administrator access required."),
-		), nil
-	}
 	if request.Body == nil {
 		return openapi.UpdateSiteSettings422ApplicationProblemPlusJSONResponse(
 			httpserver.ValidationProblem("Request body is required.", "/api/v1/site-settings"),

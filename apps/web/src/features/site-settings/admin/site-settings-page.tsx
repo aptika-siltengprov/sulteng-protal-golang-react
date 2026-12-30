@@ -8,8 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { StaffMember } from '@/features/auth';
-import { isAdministrator as hasAdministratorRole } from '@/features/staff';
+import { isAdministrator as hasAdministratorRole, type StaffMember } from '@/features/auth';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 import { HotlinesEditor } from './hotlines-editor';
 import {
@@ -18,14 +17,14 @@ import {
 	validateSiteSettingsDraft,
 	type SiteSettings,
 	type SiteSettingsDraft
-} from './model';
+} from '../model';
 import {
 	SiteSettingsApiError,
 	siteSettingsKeys,
 	siteSettingsQueryOptions,
 	toUpdateSiteSettingsRequest,
 	updateSiteSettingsMutationOptions
-} from './queries';
+} from '../queries';
 import { SocialLinksEditor } from './social-links-editor';
 
 export interface SiteSettingsPageProps {

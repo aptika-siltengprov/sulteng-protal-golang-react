@@ -11,7 +11,20 @@ import (
 	"gov-portal/api/internal/modules/settings"
 	"gov-portal/api/internal/modules/staff"
 	"gov-portal/api/internal/modules/taxonomy"
+	platformauth "gov-portal/api/internal/platform/auth"
 )
+
+func toPlatformStaffIdentity(member staff.StaffMember) platformauth.StaffIdentity {
+	return platformauth.StaffIdentity{
+		ID:                    member.ID,
+		IsActive:              member.IsActive,
+		DeletedAt:             member.DeletedAt,
+		MustChangePassword:    member.MustChangePassword,
+		TempPasswordExpiresAt: member.TempPasswordExpiresAt,
+		SessionVersion:        member.SessionVersion,
+		Roles:                 member.Roles,
+	}
+}
 
 type staffReaderAdapter struct {
 	repo *staff.Repository
@@ -69,15 +82,7 @@ func (a taxonomyStaffAuthAdapter) GetByID(ctx context.Context, id string) (taxon
 		}
 		return taxonomy.StaffIdentity{}, err
 	}
-	return taxonomy.StaffIdentity{
-		ID:                    member.ID,
-		IsActive:              member.IsActive,
-		DeletedAt:             member.DeletedAt,
-		MustChangePassword:    member.MustChangePassword,
-		TempPasswordExpiresAt: member.TempPasswordExpiresAt,
-		SessionVersion:        member.SessionVersion,
-		Roles:                 member.Roles,
-	}, nil
+	return taxonomy.StaffIdentity(toPlatformStaffIdentity(member)), nil
 }
 
 type eventsStaffAuthAdapter struct {
@@ -92,15 +97,7 @@ func (a eventsStaffAuthAdapter) GetByID(ctx context.Context, id string) (events.
 		}
 		return events.StaffIdentity{}, err
 	}
-	return events.StaffIdentity{
-		ID:                    member.ID,
-		IsActive:              member.IsActive,
-		DeletedAt:             member.DeletedAt,
-		MustChangePassword:    member.MustChangePassword,
-		TempPasswordExpiresAt: member.TempPasswordExpiresAt,
-		SessionVersion:        member.SessionVersion,
-		Roles:                 member.Roles,
-	}, nil
+	return events.StaffIdentity(toPlatformStaffIdentity(member)), nil
 }
 
 type eventsTaxonomyAdapter struct {
@@ -203,15 +200,7 @@ func (a articlesStaffAuthAdapter) GetByID(ctx context.Context, id string) (artic
 		}
 		return articles.StaffIdentity{}, err
 	}
-	return articles.StaffIdentity{
-		ID:                    member.ID,
-		IsActive:              member.IsActive,
-		DeletedAt:             member.DeletedAt,
-		MustChangePassword:    member.MustChangePassword,
-		TempPasswordExpiresAt: member.TempPasswordExpiresAt,
-		SessionVersion:        member.SessionVersion,
-		Roles:                 member.Roles,
-	}, nil
+	return articles.StaffIdentity(toPlatformStaffIdentity(member)), nil
 }
 
 type articlesTaxonomyAdapter struct {
@@ -370,13 +359,5 @@ func (a settingsStaffAuthAdapter) GetByID(ctx context.Context, id string) (setti
 		}
 		return settings.StaffIdentity{}, err
 	}
-	return settings.StaffIdentity{
-		ID:                    member.ID,
-		IsActive:              member.IsActive,
-		DeletedAt:             member.DeletedAt,
-		MustChangePassword:    member.MustChangePassword,
-		TempPasswordExpiresAt: member.TempPasswordExpiresAt,
-		SessionVersion:        member.SessionVersion,
-		Roles:                 member.Roles,
-	}, nil
+	return toPlatformStaffIdentity(member), nil
 }

@@ -1,4 +1,4 @@
-import { RiAddLine, RiArrowDownLine, RiArrowUpLine, RiDeleteBinLine } from '@remixicon/react';
+import { RiAddLine } from '@remixicon/react';
 import { FormField } from '@/components/common/forms';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,8 +7,11 @@ import {
 	MAX_TOP_BAR_HOTLINES,
 	createItemId,
 	moveItem,
+	removeListItem,
+	updateListItem,
 	type EmergencyHotline
-} from './model';
+} from '../model';
+import { ListItemActions } from './list-item-actions';
 
 interface HotlinesEditorProps {
 	items: EmergencyHotline[];
@@ -46,38 +49,15 @@ function HotlineRow({
 		<div className="border-border grid gap-4 rounded-lg border p-4">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<p className="text-muted-foreground text-xs font-medium">Hotline {index + 1}</p>
-				<div className="flex items-center gap-1">
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon-sm"
-						aria-label={`Move hotline ${index + 1} up`}
-						disabled={disabled || index === 0}
-						onClick={() => onMove(-1)}
-					>
-						<RiArrowUpLine />
-					</Button>
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon-sm"
-						aria-label={`Move hotline ${index + 1} down`}
-						disabled={disabled || index === total - 1}
-						onClick={() => onMove(1)}
-					>
-						<RiArrowDownLine />
-					</Button>
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon-sm"
-						aria-label={`Remove hotline ${index + 1}`}
-						disabled={disabled || total <= 1}
-						onClick={onRemove}
-					>
-						<RiDeleteBinLine />
-					</Button>
-				</div>
+				<ListItemActions
+					itemLabel="hotline"
+					index={index}
+					total={total}
+					disabled={disabled}
+					disableRemove={total <= 1}
+					onMove={onMove}
+					onRemove={onRemove}
+				/>
 			</div>
 
 			<div className="grid gap-4 sm:grid-cols-3">
@@ -165,7 +145,7 @@ export function HotlinesEditor({ items, errors, disabled, onChange }: HotlinesEd
 	};
 
 	const handleUpdate = (index: number, patch: Partial<EmergencyHotline>) => {
-		onChange(items.map((item, idx) => (idx === index ? { ...item, ...patch } : item)));
+		onChange(updateListItem(items, index, patch));
 	};
 
 	const handleMove = (index: number, direction: -1 | 1) => {
@@ -174,9 +154,7 @@ export function HotlinesEditor({ items, errors, disabled, onChange }: HotlinesEd
 
 	const handleRemove = (index: number) => {
 		if (items.length <= 1) return;
-		onChange(
-			items.filter((_, idx) => idx !== index).map((item, idx) => ({ ...item, sortOrder: idx }))
-		);
+		onChange(removeListItem(items, index));
 	};
 
 	return (

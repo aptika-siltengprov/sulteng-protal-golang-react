@@ -15,14 +15,12 @@ import (
 )
 
 type PostgresRepository struct {
-	pool *pgxpool.Pool
-	q    *db.Queries
+	q *db.Queries
 }
 
 func NewRepository(pool *pgxpool.Pool) *PostgresRepository {
 	return &PostgresRepository{
-		pool: pool,
-		q:    db.New(pool),
+		q: db.New(pool),
 	}
 }
 

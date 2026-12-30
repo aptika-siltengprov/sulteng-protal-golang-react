@@ -356,3 +356,11 @@ export function getFooterHotlines(settings: SiteSettings): EmergencyHotline[] {
 		.slice()
 		.sort((a, b) => a.sortOrder - b.sortOrder);
 }
+
+export function updateListItem<T>(items: T[], index: number, patch: Partial<T>): T[] {
+	return items.map((item, idx) => (idx === index ? { ...item, ...patch } : item));
+}
+
+export function removeListItem<T extends { sortOrder: number }>(items: T[], index: number): T[] {
+	return items.filter((_, idx) => idx !== index).map((item, idx) => ({ ...item, sortOrder: idx }));
+}

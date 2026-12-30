@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { authKeys } from '@/features/auth';
+import { authKeys, isAdministrator } from '@/features/auth';
 import { SiteSettingsPage, siteSettingsQueryOptions } from '@/features/site-settings';
-import { isAdministrator } from '@/features/staff';
 
 export const Route = createFileRoute('/admin/settings')({
 	ssr: false,

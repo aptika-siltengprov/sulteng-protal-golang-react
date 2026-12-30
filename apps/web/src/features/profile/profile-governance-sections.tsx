@@ -11,6 +11,17 @@ import {
 	UU_PDP_RIGHTS
 } from './model.mock';
 
+function OfflineCounterHotlineItem({ hotline }: { hotline: SiteSettings['hotlines'][number] }) {
+	return (
+		<span>
+			<a href={buildTelHref(hotline.number)} className="hover:text-portal-fg transition-colors">
+				{hotline.shortLabel} {hotline.number}
+			</a>
+			<span aria-hidden="true"> · </span>
+		</span>
+	);
+}
+
 export function ProfileHistorySection() {
 	return (
 		<section aria-labelledby="sejarah-heading" className="bg-portal-bg">
@@ -73,15 +84,7 @@ export function ProfileOfflineCountersSection({
 					</div>
 					<p className="text-portal-muted font-mono text-xs tabular-nums">
 						{hotlines.map((hotline) => (
-							<span key={hotline.id}>
-								<a
-									href={buildTelHref(hotline.number)}
-									className="hover:text-portal-fg transition-colors"
-								>
-									{hotline.shortLabel} {hotline.number}
-								</a>
-								<span aria-hidden="true"> · </span>
-							</span>
+							<OfflineCounterHotlineItem key={hotline.id} hotline={hotline} />
 						))}
 						Telepon Kantor{' '}
 						<a

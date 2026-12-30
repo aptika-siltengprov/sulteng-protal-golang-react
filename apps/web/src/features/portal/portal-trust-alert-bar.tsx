@@ -16,6 +16,34 @@ import {
 import { ACTIVE_EMERGENCY_ALERT } from './model.mock';
 import type { PortalTextScale } from './model';
 
+function TopBarHotlineItem({
+	hotline,
+	showSeparator
+}: {
+	hotline: SiteSettings['hotlines'][number];
+	showSeparator: boolean;
+}) {
+	return (
+		<span className="inline-flex items-center gap-1.5">
+			{showSeparator ? (
+				<span aria-hidden="true" className="text-portal-muted">
+					·
+				</span>
+			) : null}
+			<a
+				href={buildTelHref(hotline.number)}
+				aria-label={`${hotline.label} ${hotline.number}`}
+				className="text-portal-fg hover:text-portal-accent transition-colors"
+			>
+				<span className="sm:hidden">{hotline.number}</span>
+				<span className="hidden sm:inline">
+					{hotline.shortLabel} {hotline.number}
+				</span>
+			</a>
+		</span>
+	);
+}
+
 interface PortalTrustAlertBarProps {
 	showEmergencyBanner?: boolean;
 	siteSettings?: SiteSettings;
@@ -86,23 +114,7 @@ export function PortalTrustAlertBar({
 						<div className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] font-medium whitespace-nowrap">
 							<RiPhoneLine className="text-portal-accent h-3 w-3 shrink-0" aria-hidden="true" />
 							{topBarHotlines.map((hotline, index) => (
-								<span key={hotline.id} className="inline-flex items-center gap-1.5">
-									{index > 0 ? (
-										<span aria-hidden="true" className="text-portal-muted">
-											·
-										</span>
-									) : null}
-									<a
-										href={buildTelHref(hotline.number)}
-										aria-label={`${hotline.label} ${hotline.number}`}
-										className="text-portal-fg hover:text-portal-accent transition-colors"
-									>
-										<span className="sm:hidden">{hotline.number}</span>
-										<span className="hidden sm:inline">
-											{hotline.shortLabel} {hotline.number}
-										</span>
-									</a>
-								</span>
+								<TopBarHotlineItem key={hotline.id} hotline={hotline} showSeparator={index > 0} />
 							))}
 						</div>
 					) : null}

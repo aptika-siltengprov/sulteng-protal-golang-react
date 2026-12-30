@@ -1,4 +1,4 @@
-export { SiteSettingsPage, type SiteSettingsPageProps } from './site-settings-page';
+export { SiteSettingsPage, type SiteSettingsPageProps } from './admin/site-settings-page';
 export {
 	DEFAULT_SITE_SETTINGS,
 	MAX_HOTLINES,

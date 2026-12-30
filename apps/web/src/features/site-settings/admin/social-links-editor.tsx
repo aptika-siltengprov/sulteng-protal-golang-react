@@ -1,4 +1,4 @@
-import { RiAddLine, RiArrowDownLine, RiArrowUpLine, RiDeleteBinLine } from '@remixicon/react';
+import { RiAddLine } from '@remixicon/react';
 import { FormField } from '@/components/common/forms';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,9 +8,12 @@ import {
 	SOCIAL_PLATFORM_LABELS,
 	createItemId,
 	moveItem,
+	removeListItem,
+	updateListItem,
 	type SocialLink,
 	type SocialPlatform
-} from './model';
+} from '../model';
+import { ListItemActions } from './list-item-actions';
 
 const PLATFORM_OPTIONS = SOCIAL_PLATFORMS.map((platform) => ({
 	value: platform,
@@ -49,38 +52,14 @@ function SocialLinkRow({
 		<div className="border-border grid gap-4 rounded-lg border p-4">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<p className="text-muted-foreground text-xs font-medium">Social link {index + 1}</p>
-				<div className="flex items-center gap-1">
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon-sm"
-						aria-label={`Move social link ${index + 1} up`}
-						disabled={disabled || index === 0}
-						onClick={() => onMove(-1)}
-					>
-						<RiArrowUpLine />
-					</Button>
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon-sm"
-						aria-label={`Move social link ${index + 1} down`}
-						disabled={disabled || index === total - 1}
-						onClick={() => onMove(1)}
-					>
-						<RiArrowDownLine />
-					</Button>
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon-sm"
-						aria-label={`Remove social link ${index + 1}`}
-						disabled={disabled}
-						onClick={onRemove}
-					>
-						<RiDeleteBinLine />
-					</Button>
-				</div>
+				<ListItemActions
+					itemLabel="social link"
+					index={index}
+					total={total}
+					disabled={disabled}
+					onMove={onMove}
+					onRemove={onRemove}
+				/>
 			</div>
 
 			<div className="grid gap-4 sm:grid-cols-3">
@@ -141,7 +120,7 @@ export function SocialLinksEditor({ items, errors, disabled, onChange }: SocialL
 	};
 
 	const handleUpdate = (index: number, patch: Partial<SocialLink>) => {
-		onChange(items.map((item, idx) => (idx === index ? { ...item, ...patch } : item)));
+		onChange(updateListItem(items, index, patch));
 	};
 
 	const handleMove = (index: number, direction: -1 | 1) => {
@@ -149,9 +128,7 @@ export function SocialLinksEditor({ items, errors, disabled, onChange }: SocialL
 	};
 
 	const handleRemove = (index: number) => {
-		onChange(
-			items.filter((_, idx) => idx !== index).map((item, idx) => ({ ...item, sortOrder: idx }))
-		);
+		onChange(removeListItem(items, index));
 	};
 
 	return (

@@ -48,6 +48,34 @@ interface PortalFooterProps {
 	siteSettings?: SiteSettings;
 }
 
+function FooterHotlineItem({ hotline }: { hotline: SiteSettings['hotlines'][number] }) {
+	return (
+		<span className="inline-flex items-center gap-1.5">
+			<a href={buildTelHref(hotline.number)} className="hover:text-portal-fg transition-colors">
+				{hotline.shortLabel} {hotline.number}
+			</a>
+			<span aria-hidden="true">·</span>
+		</span>
+	);
+}
+
+function SocialLinkItem({ link }: { link: SiteSettings['socialLinks'][number] }) {
+	return (
+		<li>
+			<a
+				href={link.url}
+				target="_blank"
+				rel="noopener noreferrer"
+				aria-label={link.label}
+				title={link.label}
+				className="text-portal-muted hover:border-portal-accent hover:text-portal-fg inline-flex h-8 w-8 items-center justify-center border border-white/15 transition-colors"
+			>
+				<SocialPlatformIcon platform={link.platform} />
+			</a>
+		</li>
+	);
+}
+
 export function PortalFooter({ siteSettings = DEFAULT_SITE_SETTINGS }: PortalFooterProps) {
 	const footerHotlines = getFooterHotlines(siteSettings);
 
@@ -96,15 +124,7 @@ export function PortalFooter({ siteSettings = DEFAULT_SITE_SETTINGS }: PortalFoo
 								<dt className="sr-only">Kontak</dt>
 								<dd className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
 									{footerHotlines.map((hotline) => (
-										<span key={hotline.id} className="inline-flex items-center gap-1.5">
-											<a
-												href={buildTelHref(hotline.number)}
-												className="hover:text-portal-fg transition-colors"
-											>
-												{hotline.shortLabel} {hotline.number}
-											</a>
-											<span aria-hidden="true">·</span>
-										</span>
+										<FooterHotlineItem key={hotline.id} hotline={hotline} />
 									))}
 									<a
 										href={buildTelHref(siteSettings.officePhone)}
@@ -147,18 +167,7 @@ export function PortalFooter({ siteSettings = DEFAULT_SITE_SETTINGS }: PortalFoo
 								className="flex flex-wrap items-center gap-2 pt-2"
 							>
 								{siteSettings.socialLinks.map((link) => (
-									<li key={link.id}>
-										<a
-											href={link.url}
-											target="_blank"
-											rel="noopener noreferrer"
-											aria-label={link.label}
-											title={link.label}
-											className="text-portal-muted hover:border-portal-accent hover:text-portal-fg inline-flex h-8 w-8 items-center justify-center border border-white/15 transition-colors"
-										>
-											<SocialPlatformIcon platform={link.platform} />
-										</a>
-									</li>
+									<SocialLinkItem key={link.id} link={link} />
 								))}
 							</ul>
 						) : null}
