@@ -49,10 +49,10 @@ export function MobileNavDrawer({
 			role="dialog"
 			aria-modal="true"
 			aria-label="Navigasi seluler portal"
-			className="nav-overlay-enter fixed inset-0 z-50 flex flex-col bg-[#0B0B0C]/98 backdrop-blur-xl md:hidden"
+			className="nav-overlay-enter bg-portal-bg/98 fixed inset-0 z-50 flex flex-col backdrop-blur-xl md:hidden"
 		>
 			<div className="flex h-16 shrink-0 items-center justify-between border-b border-white/10 px-5">
-				<span className="font-display text-base font-bold tracking-[-0.03em] text-[#F4F4F0]">
+				<span className="font-display text-portal-fg text-base font-bold tracking-[-0.03em]">
 					Menu Navigasi
 				</span>
 				<div className="flex items-center gap-2">
@@ -62,16 +62,16 @@ export function MobileNavDrawer({
 							onClose();
 							onOpenManager();
 						}}
-						className="inline-flex h-11 cursor-pointer items-center gap-1.5 border border-white/15 px-3 text-xs font-medium text-[#F4F4F0] hover:border-[#FF4D24]"
+						className="text-portal-fg hover:border-portal-accent inline-flex h-11 cursor-pointer items-center gap-1.5 border border-white/15 px-3 text-xs font-medium"
 					>
-						<RiEqualizerLine className="h-3.5 w-3.5 text-[#FF4D24]" aria-hidden="true" />
+						<RiEqualizerLine className="text-portal-accent h-3.5 w-3.5" aria-hidden="true" />
 						<span>Kelola</span>
 					</button>
 					<button
 						type="button"
 						onClick={onClose}
 						aria-label="Tutup menu seluler"
-						className="inline-flex h-11 w-11 cursor-pointer items-center justify-center border border-white/15 text-[#F4F4F0] hover:border-white/40"
+						className="text-portal-fg inline-flex h-11 w-11 cursor-pointer items-center justify-center border border-white/15 hover:border-white/40"
 					>
 						<RiCloseLine className="h-5 w-5" aria-hidden="true" />
 					</button>
@@ -84,7 +84,7 @@ export function MobileNavDrawer({
 				</label>
 				<div className="relative">
 					<RiSearchLine
-						className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8E8E95]"
+						className="text-portal-muted pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
 						aria-hidden="true"
 					/>
 					<input
@@ -93,7 +93,7 @@ export function MobileNavDrawer({
 						value={query}
 						onChange={(e) => setQuery(e.target.value)}
 						placeholder={`Cari di ${visibleMenus.length} menu & sub-menu...`}
-						className="h-11 w-full border border-white/15 bg-[#131316] pr-3 pl-9 text-sm text-[#F4F4F0] placeholder:text-[#8E8E95] focus:border-[#FF4D24] focus:outline-none"
+						className="bg-portal-elevated text-portal-fg placeholder:text-portal-muted focus:border-portal-accent h-11 w-full border border-white/15 pr-3 pl-9 text-sm focus:outline-none"
 					/>
 				</div>
 			</div>
@@ -102,7 +102,7 @@ export function MobileNavDrawer({
 				{query.trim() ? (
 					<div className="space-y-1">
 						{searchHits.length === 0 ? (
-							<p className="py-8 text-center text-sm text-[#8E8E95]">
+							<p className="text-portal-muted py-8 text-center text-sm">
 								Tidak ada menu yang cocok dengan &ldquo;{query}&rdquo;.
 							</p>
 						) : (
@@ -114,11 +114,11 @@ export function MobileNavDrawer({
 									className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 border-b border-white/10 py-3 text-left"
 								>
 									<div>
-										<p className="font-mono text-[11px] text-[#8E8E95]">{hit.path}</p>
-										<p className="text-sm font-medium text-[#F4F4F0]">{hit.label}</p>
+										<p className="text-portal-muted font-mono text-[11px]">{hit.path}</p>
+										<p className="text-portal-fg text-sm font-medium">{hit.label}</p>
 									</div>
 									<RiArrowRightUpLine
-										className="h-4 w-4 shrink-0 text-[#FF4D24]"
+										className="text-portal-accent h-4 w-4 shrink-0"
 										aria-hidden="true"
 									/>
 								</button>
@@ -145,7 +145,7 @@ export function MobileNavDrawer({
 											}}
 											aria-current={isCurrent ? 'page' : undefined}
 											className={`font-display flex-1 py-2.5 text-base font-semibold transition-colors ${
-												isCurrent ? 'text-[#FF4D24]' : 'text-[#F4F4F0]'
+												isCurrent ? 'text-portal-accent' : 'text-portal-fg'
 											}`}
 										>
 											{menu.label}
@@ -156,17 +156,20 @@ export function MobileNavDrawer({
 												aria-expanded={isExpanded}
 												aria-label={`Buka sub-menu ${menu.label}`}
 												onClick={() => toggleMenu(menu.id)}
-												className="inline-flex h-11 w-11 cursor-pointer items-center justify-center text-[#A1A1AA] hover:text-[#F4F4F0]"
+												className="text-portal-fg-muted hover:text-portal-fg inline-flex h-11 w-11 cursor-pointer items-center justify-center"
 											>
 												<RiArrowDownSLine
 													className={`h-4 w-4 transition-transform duration-200 ${
-														isExpanded ? 'rotate-180 text-[#FF4D24]' : ''
+														isExpanded ? 'text-portal-accent rotate-180' : ''
 													}`}
 													aria-hidden="true"
 												/>
 											</button>
 										) : (
-											<RiArrowRightUpLine className="h-4 w-4 text-[#8E8E95]" aria-hidden="true" />
+											<RiArrowRightUpLine
+												className="text-portal-muted h-4 w-4"
+												aria-hidden="true"
+											/>
 										)}
 									</div>
 
@@ -181,11 +184,11 @@ export function MobileNavDrawer({
 																e.preventDefault();
 																handleGo(sub.href, sub.label);
 															}}
-															className="block py-1 text-sm font-medium text-[#F4F4F0] hover:text-[#FF4D24]"
+															className="text-portal-fg hover:text-portal-accent block py-1 text-sm font-medium"
 														>
 															{sub.label}
 															{sub.description && (
-																<span className="mt-0.5 block text-xs font-normal text-[#8E8E95]">
+																<span className="text-portal-muted mt-0.5 block text-xs font-normal">
 																	{sub.description}
 																</span>
 															)}
@@ -200,7 +203,7 @@ export function MobileNavDrawer({
 																			e.preventDefault();
 																			handleGo(nest.href, nest.label);
 																		}}
-																		className="flex min-h-9 items-center gap-2 text-xs text-[#A1A1AA] hover:text-[#FF4D24]"
+																		className="text-portal-fg-muted hover:text-portal-accent flex min-h-9 items-center gap-2 text-xs"
 																	>
 																		<span aria-hidden="true">—</span>
 																		<span>{nest.label}</span>
@@ -214,7 +217,7 @@ export function MobileNavDrawer({
 											{menu.type === 'mega' &&
 												(menu.columns ?? []).map((col) => (
 													<div key={col.id} className="space-y-2">
-														<p className="font-mono text-[11px] font-medium text-[#FF4D24]">
+														<p className="text-portal-accent font-mono text-[11px] font-medium">
 															{col.title}
 														</p>
 														<div className="space-y-2">
@@ -226,7 +229,7 @@ export function MobileNavDrawer({
 																			e.preventDefault();
 																			handleGo(sub.href, sub.label);
 																		}}
-																		className="block py-1 text-sm font-medium text-[#F4F4F0] hover:text-[#FF4D24]"
+																		className="text-portal-fg hover:text-portal-accent block py-1 text-sm font-medium"
 																	>
 																		{sub.label}
 																	</a>
@@ -240,7 +243,7 @@ export function MobileNavDrawer({
 																						e.preventDefault();
 																						handleGo(nest.href, nest.label);
 																					}}
-																					className="flex min-h-9 items-center gap-2 text-xs text-[#A1A1AA] hover:text-[#FF4D24]"
+																					className="text-portal-fg-muted hover:text-portal-accent flex min-h-9 items-center gap-2 text-xs"
 																				>
 																					<span aria-hidden="true">—</span>
 																					<span>{nest.label}</span>

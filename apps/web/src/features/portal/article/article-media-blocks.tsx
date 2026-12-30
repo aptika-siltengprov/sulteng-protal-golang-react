@@ -40,7 +40,7 @@ export function ImageBlockView({
 					type="button"
 					onClick={() => onOpenLightbox(image.id)}
 					aria-label={`Perbesar gambar: ${accessibleTitle}`}
-					className={`group relative block cursor-pointer overflow-hidden bg-[#131316] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D24] ${
+					className={`group bg-portal-elevated focus-visible:outline-portal-accent relative block cursor-pointer overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 ${
 						isPortrait ? `mx-auto w-full max-w-[440px] ${ratioClass}` : `w-full ${ratioClass}`
 					}`}
 				>
@@ -53,7 +53,7 @@ export function ImageBlockView({
 					/>
 					<span
 						aria-hidden="true"
-						className="pointer-events-none absolute right-3 bottom-3 inline-flex h-9 w-9 items-center justify-center border border-white/25 bg-[#0B0B0C]/80 text-[#F4F4F0] opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
+						className="bg-portal-bg/80 text-portal-fg pointer-events-none absolute right-3 bottom-3 inline-flex h-9 w-9 items-center justify-center border border-white/25 opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
 					>
 						<RiFullscreenLine className="h-4 w-4" />
 					</span>
@@ -69,15 +69,15 @@ export function ImageBlockView({
 				data-block-type="image"
 				data-image-mode="captioned"
 				data-orientation={image.orientation}
-				className="scroll-mt-24 border border-white/10 bg-[#0E0E11]"
+				className="bg-portal-surface scroll-mt-24 border border-white/10"
 			>
 				<div className="grid grid-cols-1 items-stretch md:grid-cols-12">
-					<div className="border-b border-white/10 bg-[#09090B] p-4 sm:p-6 md:col-span-6 md:border-r md:border-b-0 lg:col-span-5">
+					<div className="bg-portal-bg border-b border-white/10 p-4 sm:p-6 md:col-span-6 md:border-r md:border-b-0 lg:col-span-5">
 						<button
 							type="button"
 							onClick={() => onOpenLightbox(image.id)}
 							aria-label={`Perbesar foto potret: ${accessibleTitle}`}
-							className="group relative mx-auto block aspect-[3/4] w-full max-w-[340px] cursor-pointer overflow-hidden border border-white/15 bg-[#131316] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D24]"
+							className="group bg-portal-elevated focus-visible:outline-portal-accent relative mx-auto block aspect-[3/4] w-full max-w-[340px] cursor-pointer overflow-hidden border border-white/15 text-left focus-visible:outline-2 focus-visible:outline-offset-2"
 						>
 							<ResilientImage
 								src={image.src}
@@ -88,7 +88,7 @@ export function ImageBlockView({
 							/>
 							<span
 								aria-hidden="true"
-								className="absolute right-3 bottom-3 inline-flex h-9 w-9 items-center justify-center border border-white/25 bg-[#0B0B0C]/85 text-[#F4F4F0] backdrop-blur-sm transition-colors group-hover:border-[#FF4D24] group-hover:text-[#FF4D24]"
+								className="bg-portal-bg/85 text-portal-fg group-hover:border-portal-accent group-hover:text-portal-accent absolute right-3 bottom-3 inline-flex h-9 w-9 items-center justify-center border border-white/25 backdrop-blur-sm transition-colors"
 							>
 								<RiFullscreenLine className="h-4 w-4" />
 							</span>
@@ -97,30 +97,30 @@ export function ImageBlockView({
 
 					<figcaption className="flex flex-col justify-between gap-5 p-6 md:col-span-6 lg:col-span-7 lg:p-8">
 						<div className="space-y-3">
-							<p className="font-mono text-xs text-[#8E8E95]">
-								<span className="text-[#FF4D24]">
+							<p className="text-portal-muted font-mono text-xs">
+								<span className="text-portal-accent">
 									{image.figureLabel ?? `Foto · ${getOrientationLabel(image.orientation)}`}
 								</span>
 								{image.credit ? ` · ${image.credit}` : ''}
 							</p>
 							{image.title && (
-								<h3 className="font-display text-xl leading-snug font-bold tracking-[-0.02em] text-[#F4F4F0]">
+								<h3 className="font-display text-portal-fg text-xl leading-snug font-bold tracking-[-0.02em]">
 									{image.title}
 								</h3>
 							)}
 							{image.caption && (
-								<p className="text-sm leading-relaxed text-[#D4D4D8]">{image.caption}</p>
+								<p className="text-portal-fg-secondary text-sm leading-relaxed">{image.caption}</p>
 							)}
 						</div>
 
 						<div className="flex items-center justify-between gap-4 border-t border-white/10 pt-4">
-							<span className="font-mono text-[11px] text-[#8E8E95]">
+							<span className="text-portal-muted font-mono text-[11px]">
 								Orientasi: {getOrientationLabel(image.orientation)} ({image.aspectRatio ?? '3/4'})
 							</span>
 							<button
 								type="button"
 								onClick={() => onOpenLightbox(image.id)}
-								className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3.5 text-xs font-medium whitespace-nowrap text-[#F4F4F0] transition-colors hover:border-[#FF4D24] hover:text-[#FF4D24]"
+								className="text-portal-fg hover:border-portal-accent hover:text-portal-accent inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3.5 text-xs font-medium whitespace-nowrap transition-colors"
 							>
 								<RiFullscreenLine className="h-3.5 w-3.5" aria-hidden="true" />
 								<span>Perbesar Foto</span>
@@ -138,13 +138,13 @@ export function ImageBlockView({
 			data-block-type="image"
 			data-image-mode="captioned"
 			data-orientation={image.orientation}
-			className="scroll-mt-24 border border-white/10 bg-[#0E0E11]"
+			className="bg-portal-surface scroll-mt-24 border border-white/10"
 		>
 			<button
 				type="button"
 				onClick={() => onOpenLightbox(image.id)}
 				aria-label={`Perbesar foto: ${accessibleTitle}`}
-				className={`group relative block w-full cursor-pointer overflow-hidden border-b border-white/10 bg-[#131316] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D24] ${ratioClass}`}
+				className={`group bg-portal-elevated focus-visible:outline-portal-accent relative block w-full cursor-pointer overflow-hidden border-b border-white/10 text-left focus-visible:outline-2 focus-visible:outline-offset-2 ${ratioClass}`}
 			>
 				<ResilientImage
 					src={image.src}
@@ -155,7 +155,7 @@ export function ImageBlockView({
 				/>
 				<span
 					aria-hidden="true"
-					className="absolute right-3 bottom-3 inline-flex h-9 w-9 items-center justify-center border border-white/25 bg-[#0B0B0C]/85 text-[#F4F4F0] backdrop-blur-sm transition-colors group-hover:border-[#FF4D24] group-hover:text-[#FF4D24]"
+					className="bg-portal-bg/85 text-portal-fg group-hover:border-portal-accent group-hover:text-portal-accent absolute right-3 bottom-3 inline-flex h-9 w-9 items-center justify-center border border-white/25 backdrop-blur-sm transition-colors"
 				>
 					<RiFullscreenLine className="h-4 w-4" />
 				</span>
@@ -164,14 +164,14 @@ export function ImageBlockView({
 			<figcaption className="flex flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-end sm:px-6">
 				<div className="space-y-1">
 					{(image.figureLabel || image.credit) && (
-						<p className="font-mono text-xs text-[#8E8E95]">
-							{image.figureLabel && <span className="text-[#FF4D24]">{image.figureLabel}</span>}
+						<p className="text-portal-muted font-mono text-xs">
+							{image.figureLabel && <span className="text-portal-accent">{image.figureLabel}</span>}
 							{image.figureLabel && image.credit ? ' · ' : ''}
 							{image.credit ?? ''}
 						</p>
 					)}
 					{image.caption && (
-						<p className="max-w-2xl text-xs leading-relaxed text-[#D4D4D8] sm:text-sm">
+						<p className="text-portal-fg-secondary max-w-2xl text-xs leading-relaxed sm:text-sm">
 							{image.caption}
 						</p>
 					)}
@@ -180,7 +180,7 @@ export function ImageBlockView({
 				<button
 					type="button"
 					onClick={() => onOpenLightbox(image.id)}
-					className="inline-flex h-9 w-fit shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3 text-xs font-medium whitespace-nowrap text-[#D4D4D8] transition-colors hover:border-[#FF4D24] hover:text-[#FF4D24]"
+					className="text-portal-fg-secondary hover:border-portal-accent hover:text-portal-accent inline-flex h-9 w-fit shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3 text-xs font-medium whitespace-nowrap transition-colors"
 				>
 					<RiFullscreenLine className="h-3.5 w-3.5" aria-hidden="true" />
 					<span>Resolusi Penuh</span>
@@ -204,7 +204,7 @@ function GalleryPhotoTile({ item, className, onOpenLightbox, overflowCount }: Ga
 			type="button"
 			onClick={() => onOpenLightbox(item.id)}
 			aria-label={`Buka foto galeri: ${label}`}
-			className={`group relative block cursor-pointer overflow-hidden bg-[#131316] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D24] ${className}`}
+			className={`group bg-portal-elevated focus-visible:outline-portal-accent relative block cursor-pointer overflow-hidden text-left focus-visible:outline-2 focus-visible:outline-offset-2 ${className}`}
 		>
 			<ResilientImage
 				src={item.src}
@@ -215,18 +215,18 @@ function GalleryPhotoTile({ item, className, onOpenLightbox, overflowCount }: Ga
 			/>
 			<div
 				aria-hidden="true"
-				className="pointer-events-none absolute inset-0 bg-[#0B0B0C]/0 transition-colors duration-200 group-hover:bg-[#0B0B0C]/20"
+				className="bg-portal-bg/0 group-hover:bg-portal-bg/20 pointer-events-none absolute inset-0 transition-colors duration-200"
 			/>
 			{overflowCount && overflowCount > 0 ? (
-				<div className="absolute inset-0 flex items-center justify-center bg-[#0B0B0C]/70 backdrop-blur-[2px]">
-					<span className="font-display text-2xl font-bold text-[#F4F4F0] tabular-nums">
+				<div className="bg-portal-bg/70 absolute inset-0 flex items-center justify-center backdrop-blur-[2px]">
+					<span className="font-display text-portal-fg text-2xl font-bold tabular-nums">
 						+{overflowCount}
 					</span>
 				</div>
 			) : (
 				<span
 					aria-hidden="true"
-					className="pointer-events-none absolute right-2.5 bottom-2.5 inline-flex h-8 w-8 items-center justify-center border border-white/25 bg-[#0B0B0C]/80 text-[#F4F4F0] opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
+					className="bg-portal-bg/80 text-portal-fg pointer-events-none absolute right-2.5 bottom-2.5 inline-flex h-8 w-8 items-center justify-center border border-white/25 opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
 				>
 					<RiFullscreenLine className="h-3.5 w-3.5" />
 				</span>
@@ -359,18 +359,20 @@ export function ImageGridBlockView({
 			{(block.title || block.subtitle) && (
 				<div className="flex flex-col justify-between gap-1 sm:flex-row sm:items-baseline">
 					{block.title && (
-						<h3 className="font-display text-lg font-bold tracking-[-0.02em] text-[#F4F4F0]">
+						<h3 className="font-display text-portal-fg text-lg font-bold tracking-[-0.02em]">
 							{block.title}
 						</h3>
 					)}
-					{block.subtitle && <p className="text-xs text-[#8E8E95]">{block.subtitle}</p>}
+					{block.subtitle && <p className="text-portal-muted text-xs">{block.subtitle}</p>}
 				</div>
 			)}
 
 			{renderGridCells()}
 
 			{block.caption && (
-				<figcaption className="text-xs leading-relaxed text-[#8E8E95]">{block.caption}</figcaption>
+				<figcaption className="text-portal-muted text-xs leading-relaxed">
+					{block.caption}
+				</figcaption>
 			)}
 		</figure>
 	);
@@ -399,17 +401,17 @@ export function ImageCarouselBlockView({
 			data-block-type="image-carousel"
 			aria-roledescription="carousel"
 			aria-label={block.title ?? 'Karusel dokumentasi foto'}
-			className="scroll-mt-24 border border-white/10 bg-[#0E0E11]"
+			className="bg-portal-surface scroll-mt-24 border border-white/10"
 		>
 			<div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-6">
 				<div className="space-y-1">
-					<p className="font-mono text-xs text-[#FF4D24] tabular-nums">
+					<p className="text-portal-accent font-mono text-xs tabular-nums">
 						Karusel Foto · Slide {String(activeIndex + 1).padStart(2, '0')} /{' '}
 						{String(slides.length).padStart(2, '0')} ·{' '}
 						{getOrientationLabel(activeSlide.orientation)}
 					</p>
 					{block.title && (
-						<h3 className="font-display text-lg font-bold tracking-[-0.02em] text-[#F4F4F0]">
+						<h3 className="font-display text-portal-fg text-lg font-bold tracking-[-0.02em]">
 							{block.title}
 						</h3>
 					)}
@@ -420,7 +422,7 @@ export function ImageCarouselBlockView({
 						type="button"
 						aria-label="Slide sebelumnya"
 						onClick={() => handleStep(-1)}
-						className="inline-flex h-9 w-9 cursor-pointer items-center justify-center border border-white/15 bg-[#0B0B0C] text-[#F4F4F0] transition-colors hover:border-[#FF4D24] hover:text-[#FF4D24]"
+						className="bg-portal-bg text-portal-fg hover:border-portal-accent hover:text-portal-accent inline-flex h-9 w-9 cursor-pointer items-center justify-center border border-white/15 transition-colors"
 					>
 						<RiArrowLeftSLine className="h-4 w-4" aria-hidden="true" />
 					</button>
@@ -428,7 +430,7 @@ export function ImageCarouselBlockView({
 						type="button"
 						aria-label="Slide berikutnya"
 						onClick={() => handleStep(1)}
-						className="inline-flex h-9 w-9 cursor-pointer items-center justify-center border border-white/15 bg-[#0B0B0C] text-[#F4F4F0] transition-colors hover:border-[#FF4D24] hover:text-[#FF4D24]"
+						className="bg-portal-bg text-portal-fg hover:border-portal-accent hover:text-portal-accent inline-flex h-9 w-9 cursor-pointer items-center justify-center border border-white/15 transition-colors"
 					>
 						<RiArrowRightSLine className="h-4 w-4" aria-hidden="true" />
 					</button>
@@ -436,7 +438,7 @@ export function ImageCarouselBlockView({
 						type="button"
 						aria-label={`Perbesar slide: ${activeTitle}`}
 						onClick={() => onOpenLightbox(activeSlide.id)}
-						className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 bg-[#0B0B0C] px-3 text-xs font-medium whitespace-nowrap text-[#D4D4D8] transition-colors hover:border-[#FF4D24] hover:text-[#FF4D24]"
+						className="bg-portal-bg text-portal-fg-secondary hover:border-portal-accent hover:text-portal-accent inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3 text-xs font-medium whitespace-nowrap transition-colors"
 					>
 						<RiFullscreenLine className="h-3.5 w-3.5" aria-hidden="true" />
 						<span className="hidden sm:inline">Perbesar</span>
@@ -447,7 +449,7 @@ export function ImageCarouselBlockView({
 			<div
 				data-testid={`carousel-stage-${block.id}`}
 				data-slide-orientation={activeSlide.orientation}
-				className="relative border-b border-white/10 bg-[#070709]"
+				className="bg-portal-bg-deep relative border-b border-white/10"
 			>
 				{isPortrait ? (
 					<div className="flex min-h-[360px] w-full items-center justify-center px-4 py-6 sm:min-h-[440px]">
@@ -455,7 +457,7 @@ export function ImageCarouselBlockView({
 							type="button"
 							onClick={() => onOpenLightbox(activeSlide.id)}
 							aria-label={`Perbesar foto potret: ${activeTitle}`}
-							className="group relative aspect-[3/4] h-[340px] w-auto cursor-pointer overflow-hidden border border-white/15 bg-[#131316] sm:h-[420px]"
+							className="group bg-portal-elevated relative aspect-[3/4] h-[340px] w-auto cursor-pointer overflow-hidden border border-white/15 sm:h-[420px]"
 						>
 							<ResilientImage
 								key={activeSlide.id}
@@ -472,7 +474,7 @@ export function ImageCarouselBlockView({
 						type="button"
 						onClick={() => onOpenLightbox(activeSlide.id)}
 						aria-label={`Perbesar foto lanskap: ${activeTitle}`}
-						className="group relative block aspect-[16/9] w-full cursor-pointer overflow-hidden bg-[#131316]"
+						className="group bg-portal-elevated relative block aspect-[16/9] w-full cursor-pointer overflow-hidden"
 					>
 						<ResilientImage
 							key={activeSlide.id}
@@ -488,13 +490,13 @@ export function ImageCarouselBlockView({
 
 			{(activeSlide.title || activeSlide.caption || activeSlide.credit) && (
 				<div className="space-y-1 border-b border-white/10 px-5 py-4 sm:px-6">
-					<p className="font-mono text-xs text-[#8E8E95]">
-						<span className="text-[#F4F4F0]">{activeTitle}</span>
+					<p className="text-portal-muted font-mono text-xs">
+						<span className="text-portal-fg">{activeTitle}</span>
 						{activeSlide.figureLabel ? ` · ${activeSlide.figureLabel}` : ''}
 						{activeSlide.credit ? ` · ${activeSlide.credit}` : ''}
 					</p>
 					{activeSlide.caption && (
-						<p className="text-xs leading-relaxed text-[#D4D4D8] sm:text-sm">
+						<p className="text-portal-fg-secondary text-xs leading-relaxed sm:text-sm">
 							{activeSlide.caption}
 						</p>
 					)}
@@ -518,11 +520,11 @@ export function ImageCarouselBlockView({
 							aria-selected={isSelected}
 							aria-label={`Slide ${idx + 1}: ${slideTitle} (${getOrientationLabel(slide.orientation)})`}
 							onClick={() => setActiveIndex(idx)}
-							className={`group relative flex h-14 shrink-0 cursor-pointer items-center justify-center overflow-hidden border bg-[#070709] transition-colors ${
+							className={`group bg-portal-bg-deep relative flex h-14 shrink-0 cursor-pointer items-center justify-center overflow-hidden border transition-colors ${
 								thumbIsPortrait ? 'w-11' : 'w-24'
 							} ${
 								isSelected
-									? 'border-[#FF4D24] ring-1 ring-[#FF4D24]'
+									? 'border-portal-accent ring-portal-accent ring-1'
 									: 'border-white/15 opacity-65 hover:border-white/40 hover:opacity-100'
 							}`}
 						>

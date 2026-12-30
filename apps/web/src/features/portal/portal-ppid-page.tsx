@@ -26,7 +26,7 @@ export function PortalPpidPage({ defaultRequestType }: PortalPpidPageProps) {
 						<button
 							type="button"
 							onClick={() => goToRequestForm('Pengaduan Layanan Publik (SP4N)')}
-							className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 bg-[#FF4D24] px-4 text-xs font-semibold whitespace-nowrap text-[#0B0B0C] hover:bg-[#FF623D]"
+							className="bg-portal-accent text-portal-bg hover:bg-portal-accent-hover inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-4 text-xs font-semibold whitespace-nowrap"
 						>
 							<span>Buat Pengaduan SP4N</span>
 							<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />
@@ -34,10 +34,10 @@ export function PortalPpidPage({ defaultRequestType }: PortalPpidPageProps) {
 						<button
 							type="button"
 							onClick={() => goToRequestForm('Keberatan Informasi Publik')}
-							className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-4 text-xs font-medium whitespace-nowrap text-[#F4F4F0] hover:border-white/40"
+							className="text-portal-fg inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-4 text-xs font-medium whitespace-nowrap hover:border-white/40"
 						>
 							<span>Ajukan Keberatan PPID</span>
-							<RiArrowRightUpLine className="h-3.5 w-3.5 text-[#8E8E95]" aria-hidden="true" />
+							<RiArrowRightUpLine className="text-portal-muted h-3.5 w-3.5" aria-hidden="true" />
 						</button>
 					</div>
 				}

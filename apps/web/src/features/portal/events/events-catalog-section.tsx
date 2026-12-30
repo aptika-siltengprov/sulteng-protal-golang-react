@@ -39,48 +39,51 @@ function EventRowCard({
 	return (
 		<Reveal
 			delayMs={(index % 2) * 40}
-			className="flex flex-col justify-between gap-6 border-b border-white/10 bg-[#0B0B0C] p-6 transition-colors hover:bg-[#101014] md:p-8 lg:even:border-l"
+			className="bg-portal-bg hover:bg-portal-surface flex flex-col justify-between gap-6 border-b border-white/10 p-6 transition-colors md:p-8 lg:even:border-l"
 		>
 			<div className="space-y-4">
 				<div className="flex items-start justify-between gap-4">
 					<div className="flex items-start gap-3">
-						<div className="flex w-14 shrink-0 flex-col items-center border border-white/15 bg-[#131316] py-2 font-mono">
-							<span className="text-lg leading-none font-bold text-[#F4F4F0] tabular-nums">
+						<div className="bg-portal-elevated flex w-14 shrink-0 flex-col items-center border border-white/15 py-2 font-mono">
+							<span className="text-portal-fg text-lg leading-none font-bold tabular-nums">
 								{event.dayNumber}
 							</span>
-							<span className="mt-1 text-[10px] font-semibold text-[#FF4D24]">
+							<span className="text-portal-accent mt-1 text-[10px] font-semibold">
 								{event.monthShort}
 							</span>
-							<span className="text-[10px] text-[#8E8E95] tabular-nums">{event.year}</span>
+							<span className="text-portal-muted text-[10px] tabular-nums">{event.year}</span>
 						</div>
 
 						<div className="space-y-1">
-							<div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#8E8E95]">
-								<span className="text-[#FF4D24]">{event.category}</span>
+							<div className="text-portal-muted flex flex-wrap items-center gap-2 font-mono text-[11px]">
+								<span className="text-portal-accent">{event.category}</span>
 								<span aria-hidden="true">·</span>
-								<span className="text-[#D4D4D8]">{event.format}</span>
+								<span className="text-portal-fg-secondary">{event.format}</span>
 							</div>
-							<p className="font-mono text-[11px] text-[#8E8E95] tabular-nums">
+							<p className="text-portal-muted font-mono text-[11px] tabular-nums">
 								{event.code} · {event.status}
 							</p>
 						</div>
 					</div>
 
-					<span className="shrink-0 font-mono text-[11px] text-[#D4D4D8] tabular-nums">
+					<span className="text-portal-fg-secondary shrink-0 font-mono text-[11px] tabular-nums">
 						{event.feeLabel}
 					</span>
 				</div>
 
 				<div className="space-y-2">
-					<h3 className="font-display text-xl leading-snug font-bold tracking-[-0.02em] text-[#F4F4F0]">
+					<h3 className="font-display text-portal-fg text-xl leading-snug font-bold tracking-[-0.02em]">
 						{event.title}
 					</h3>
-					<p className="text-sm leading-relaxed text-[#8E8E95]">{event.summary}</p>
+					<p className="text-portal-muted text-sm leading-relaxed">{event.summary}</p>
 				</div>
 
 				<dl className="grid grid-cols-1 gap-2 border-y border-white/10 py-3.5 text-xs sm:grid-cols-2">
-					<div className="flex items-start gap-2 text-[#D4D4D8]">
-						<RiTimeLine className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FF4D24]" aria-hidden="true" />
+					<div className="text-portal-fg-secondary flex items-start gap-2">
+						<RiTimeLine
+							className="text-portal-accent mt-0.5 h-3.5 w-3.5 shrink-0"
+							aria-hidden="true"
+						/>
 						<div>
 							<dt className="sr-only">Waktu</dt>
 							<dd className="font-mono text-[11px] tabular-nums">
@@ -88,9 +91,9 @@ function EventRowCard({
 							</dd>
 						</div>
 					</div>
-					<div className="flex items-start gap-2 text-[#D4D4D8]">
+					<div className="text-portal-fg-secondary flex items-start gap-2">
 						<RiMapPinLine
-							className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FF4D24]"
+							className="text-portal-accent mt-0.5 h-3.5 w-3.5 shrink-0"
 							aria-hidden="true"
 						/>
 						<div>
@@ -102,8 +105,8 @@ function EventRowCard({
 			</div>
 
 			<div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-				<span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#8E8E95] tabular-nums">
-					<RiGroupLine className="h-3.5 w-3.5 text-[#71717A]" aria-hidden="true" />
+				<span className="text-portal-muted inline-flex items-center gap-1.5 font-mono text-[11px] tabular-nums">
+					<RiGroupLine className="text-portal-subtle h-3.5 w-3.5" aria-hidden="true" />
 					<span>
 						Sisa {stats.remaining} dari {event.capacity} kursi ({stats.percentFilled}%)
 					</span>
@@ -114,18 +117,18 @@ function EventRowCard({
 						type="button"
 						onClick={() => onSaveIcs(event)}
 						aria-label={`Simpan jadwal ${event.title} ke kalender (.ics)`}
-						className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3 text-xs font-medium whitespace-nowrap text-[#D4D4D8] transition-colors hover:border-white/40 hover:text-[#F4F4F0]"
+						className="text-portal-fg-secondary hover:text-portal-fg inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3 text-xs font-medium whitespace-nowrap transition-colors hover:border-white/40"
 					>
 						{isSaved ? (
 							<>
-								<RiCheckLine className="h-3.5 w-3.5 text-[#FF4D24]" aria-hidden="true" />
+								<RiCheckLine className="text-portal-accent h-3.5 w-3.5" aria-hidden="true" />
 								<span>Tersimpan</span>
 							</>
 						) : (
 							<>
-								<RiCalendarLine className="h-3.5 w-3.5 text-[#8E8E95]" aria-hidden="true" />
+								<RiCalendarLine className="text-portal-muted h-3.5 w-3.5" aria-hidden="true" />
 								<span>.ICS</span>
-								<RiDownloadLine className="h-3 w-3 text-[#71717A]" aria-hidden="true" />
+								<RiDownloadLine className="text-portal-subtle h-3 w-3" aria-hidden="true" />
 							</>
 						)}
 					</button>
@@ -133,7 +136,7 @@ function EventRowCard({
 					<button
 						type="button"
 						onClick={() => onOpenEvent(event.id)}
-						className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 bg-[#F4F4F0] px-3.5 text-xs font-semibold whitespace-nowrap text-[#0B0B0C] transition-colors hover:bg-[#FF4D24]"
+						className="bg-portal-fg text-portal-bg hover:bg-portal-accent inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 px-3.5 text-xs font-semibold whitespace-nowrap transition-colors"
 					>
 						<span>Detail &amp; Daftar</span>
 						<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />
@@ -182,23 +185,26 @@ export function EventsCatalogSection({
 	return (
 		<section
 			aria-labelledby="events-list-heading"
-			className="border-b border-white/10 bg-[#0B0B0C]"
+			className="bg-portal-bg border-b border-white/10"
 		>
 			<div className="mx-auto max-w-[1440px]">
 				<div className="space-y-5 border-b border-white/10 px-6 py-10 lg:px-10 lg:py-12">
 					<div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
 						<div className="space-y-1.5">
-							<p className="font-mono text-xs text-[#8E8E95]">
+							<p className="text-portal-muted font-mono text-xs">
 								01. Daftar Agenda Resmi · 13 Kabupaten/Kota
 							</p>
 							<h2
 								id="events-list-heading"
-								className="font-display text-2xl font-bold tracking-[-0.025em] text-[#F4F4F0] sm:text-3xl"
+								className="font-display text-portal-fg text-2xl font-bold tracking-[-0.025em] sm:text-3xl"
 							>
 								Saring menurut kategori, format &amp; kata kunci.
 							</h2>
 						</div>
-						<p className="font-mono text-xs text-[#8E8E95] tabular-nums" data-testid="events-count">
+						<p
+							className="text-portal-muted font-mono text-xs tabular-nums"
+							data-testid="events-count"
+						>
 							Menampilkan {filteredEvents.length} dari {totalCount} acara daerah
 						</p>
 					</div>
@@ -208,9 +214,9 @@ export function EventsCatalogSection({
 							<label htmlFor="events-search-input" className="sr-only">
 								Cari acara daerah
 							</label>
-							<div className="flex items-center border border-white/15 bg-[#131316] transition-colors focus-within:border-[#FF4D24]">
+							<div className="bg-portal-elevated focus-within:border-portal-accent flex items-center border border-white/15 transition-colors">
 								<RiSearchLine
-									className="ml-3.5 h-4 w-4 shrink-0 text-[#8E8E95]"
+									className="text-portal-muted ml-3.5 h-4 w-4 shrink-0"
 									aria-hidden="true"
 								/>
 								<input
@@ -219,14 +225,14 @@ export function EventsCatalogSection({
 									value={query}
 									onChange={(e) => onQueryChange(e.target.value)}
 									placeholder="Cari workshop UMKM, Raperda, OSS, lokasi, atau OPD..."
-									className="h-10 w-full bg-transparent px-3 text-sm text-[#F4F4F0] placeholder:text-[#71717A] focus:outline-none"
+									className="text-portal-fg placeholder:text-portal-subtle h-10 w-full bg-transparent px-3 text-sm focus:outline-none"
 								/>
 								{query && (
 									<button
 										type="button"
 										aria-label="Hapus pencarian acara"
 										onClick={() => onQueryChange('')}
-										className="inline-flex h-10 w-9 cursor-pointer items-center justify-center text-[#8E8E95] hover:text-[#F4F4F0]"
+										className="text-portal-muted hover:text-portal-fg inline-flex h-10 w-9 cursor-pointer items-center justify-center"
 									>
 										<RiCloseLine className="h-4 w-4" aria-hidden="true" />
 									</button>
@@ -237,7 +243,7 @@ export function EventsCatalogSection({
 						<div
 							role="group"
 							aria-label="Saring format acara"
-							className="inline-flex flex-wrap items-center gap-1 border border-white/10 bg-[#131316] p-1 lg:col-span-4"
+							className="bg-portal-elevated inline-flex flex-wrap items-center gap-1 border border-white/10 p-1 lg:col-span-4"
 						>
 							{EVENT_FORMATS.map((fmt) => {
 								const isActive = activeFormat === fmt;
@@ -249,8 +255,8 @@ export function EventsCatalogSection({
 										onClick={() => onFormatChange(fmt)}
 										className={`h-8 flex-1 shrink-0 cursor-pointer px-2.5 text-xs font-medium whitespace-nowrap transition-colors ${
 											isActive
-												? 'bg-[#F4F4F0] text-[#0B0B0C]'
-												: 'text-[#8E8E95] hover:text-[#F4F4F0]'
+												? 'bg-portal-fg text-portal-bg'
+												: 'text-portal-muted hover:text-portal-fg'
 										}`}
 									>
 										{fmt}
@@ -262,7 +268,7 @@ export function EventsCatalogSection({
 						<div
 							role="group"
 							aria-label="Saring status jadwal"
-							className="inline-flex flex-wrap items-center gap-1 border border-white/10 bg-[#131316] p-1 lg:col-span-3"
+							className="bg-portal-elevated inline-flex flex-wrap items-center gap-1 border border-white/10 p-1 lg:col-span-3"
 						>
 							{TIME_FILTERS.map((tf) => {
 								const isActive = timeFilter === tf;
@@ -274,8 +280,8 @@ export function EventsCatalogSection({
 										onClick={() => onTimeFilterChange(tf)}
 										className={`h-8 flex-1 shrink-0 cursor-pointer px-2.5 text-xs font-medium whitespace-nowrap transition-colors ${
 											isActive
-												? 'bg-[#FF4D24] font-semibold text-[#0B0B0C]'
-												: 'text-[#8E8E95] hover:text-[#F4F4F0]'
+												? 'bg-portal-accent text-portal-bg font-semibold'
+												: 'text-portal-muted hover:text-portal-fg'
 										}`}
 									>
 										{tf}
@@ -301,8 +307,8 @@ export function EventsCatalogSection({
 										onClick={() => onCategoryChange(category)}
 										className={`h-9 shrink-0 cursor-pointer border px-3 text-xs font-medium whitespace-nowrap transition-colors ${
 											isActive
-												? 'border-[#F4F4F0] bg-[#F4F4F0] text-[#0B0B0C]'
-												: 'border-white/15 bg-[#131316] text-[#D4D4D8] hover:border-[#FF4D24] hover:text-[#F4F4F0]'
+												? 'border-portal-fg bg-portal-fg text-portal-bg'
+												: 'bg-portal-elevated text-portal-fg-secondary hover:border-portal-accent hover:text-portal-fg border-white/15'
 										}`}
 									>
 										{category}
@@ -315,7 +321,7 @@ export function EventsCatalogSection({
 							<button
 								type="button"
 								onClick={onResetFilters}
-								className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 border border-white/15 px-3 text-xs font-medium text-[#D4D4D8] transition-colors hover:border-[#FF4D24] hover:text-[#FF4D24]"
+								className="text-portal-fg-secondary hover:border-portal-accent hover:text-portal-accent inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 border border-white/15 px-3 text-xs font-medium transition-colors"
 							>
 								<RiCloseLine className="h-3.5 w-3.5" aria-hidden="true" />
 								<span>Reset Filter</span>
@@ -339,17 +345,17 @@ export function EventsCatalogSection({
 					</div>
 				) : (
 					<div className="px-6 py-16 text-center lg:px-10">
-						<p className="font-display text-lg font-bold text-[#F4F4F0]">
+						<p className="font-display text-portal-fg text-lg font-bold">
 							Tidak ada acara yang cocok dengan filter saat ini.
 						</p>
-						<p className="mt-2 text-sm text-[#8E8E95]">
+						<p className="text-portal-muted mt-2 text-sm">
 							Ubah kata kunci pencarian atau reset filter untuk melihat seluruh jadwal resmi
 							Pemerintah Provinsi Sulawesi Tengah.
 						</p>
 						<button
 							type="button"
 							onClick={onResetFilters}
-							className="mt-5 inline-flex h-10 cursor-pointer items-center gap-1.5 bg-[#F4F4F0] px-5 text-xs font-semibold text-[#0B0B0C] transition-colors hover:bg-[#FF4D24]"
+							className="bg-portal-fg text-portal-bg hover:bg-portal-accent mt-5 inline-flex h-10 cursor-pointer items-center gap-1.5 px-5 text-xs font-semibold transition-colors"
 						>
 							<span>Tampilkan Semua Acara</span>
 						</button>

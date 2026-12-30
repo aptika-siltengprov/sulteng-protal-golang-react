@@ -75,16 +75,18 @@ export function EventRegistrationAside({
 		<aside
 			id="form-pendaftaran"
 			aria-label="Formulir pendaftaran peserta"
-			className="scroll-mt-20 bg-[#0E0E11] lg:col-span-5"
+			className="bg-portal-surface scroll-mt-20 lg:col-span-5"
 		>
 			<div className="divide-y divide-white/10">
 				<div className="space-y-5 p-6 lg:p-10">
 					<div className="space-y-1.5">
-						<p className="font-mono text-xs text-[#FF4D24]">Registrasi Kehadiran · Tanpa Login</p>
-						<h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#F4F4F0]">
+						<p className="text-portal-accent font-mono text-xs">
+							Registrasi Kehadiran · Tanpa Login
+						</p>
+						<h2 className="font-display text-portal-fg text-2xl font-bold tracking-[-0.02em]">
 							Daftar peserta acara
 						</h2>
-						<p className="text-xs leading-relaxed text-[#8E8E95]">
+						<p className="text-portal-muted text-xs leading-relaxed">
 							Isi identitas singkat untuk mendapatkan kode registrasi kehadiran elektronik. Seluruh
 							acara resmi tidak memungut biaya (Rp 0).
 						</p>
@@ -94,17 +96,17 @@ export function EventRegistrationAside({
 						<div
 							role="status"
 							data-testid="event-registration-confirmation"
-							className="space-y-2 border border-[#FF4D24]/40 bg-[#0B0B0C] p-4 text-xs text-[#F4F4F0]"
+							className="border-portal-accent/40 bg-portal-bg text-portal-fg space-y-2 border p-4 text-xs"
 						>
-							<div className="flex items-center gap-2 font-mono text-[#FF4D24]">
+							<div className="text-portal-accent flex items-center gap-2 font-mono">
 								<RiCheckboxCircleLine className="h-4 w-4 shrink-0" aria-hidden="true" />
 								<span>Pendaftaran Terkonfirmasi</span>
 							</div>
 							<p className="font-mono text-base font-bold tabular-nums">
 								{latestConfirmation.code}
 							</p>
-							<p className="text-[#A1A1AA]">
-								Atas nama <strong className="text-[#F4F4F0]">{latestConfirmation.fullName}</strong>{' '}
+							<p className="text-portal-fg-muted">
+								Atas nama <strong className="text-portal-fg">{latestConfirmation.fullName}</strong>{' '}
 								({latestConfirmation.attendanceMode} · {latestConfirmation.regency}).
 							</p>
 						</div>
@@ -112,7 +114,10 @@ export function EventRegistrationAside({
 
 					<form onSubmit={handleSubmitRegistration} noValidate className="space-y-4">
 						<div>
-							<label htmlFor="ev-full-name" className="mb-1.5 block text-xs text-[#D4D4D8]">
+							<label
+								htmlFor="ev-full-name"
+								className="text-portal-fg-secondary mb-1.5 block text-xs"
+							>
 								Nama Lengkap Peserta
 							</label>
 							<input
@@ -121,10 +126,10 @@ export function EventRegistrationAside({
 								value={formValues.fullName}
 								onChange={(e) => setFormValues((prev) => ({ ...prev, fullName: e.target.value }))}
 								placeholder="Contoh: Siti Aminah"
-								className="h-10 w-full border border-white/15 bg-[#0B0B0C] px-3 text-sm text-[#F4F4F0] placeholder:text-[#52525B] focus:border-[#FF4D24] focus:outline-none"
+								className="bg-portal-bg text-portal-fg placeholder:text-portal-dim focus:border-portal-accent h-10 w-full border border-white/15 px-3 text-sm focus:outline-none"
 							/>
 							{formErrors.fullName && (
-								<p className="mt-1 flex items-center gap-1 text-xs text-[#FF6B4A]">
+								<p className="text-portal-accent-hover mt-1 flex items-center gap-1 text-xs">
 									<RiErrorWarningLine className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 									<span>{formErrors.fullName}</span>
 								</p>
@@ -133,7 +138,7 @@ export function EventRegistrationAside({
 
 						<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 							<div>
-								<label htmlFor="ev-email" className="mb-1.5 block text-xs text-[#D4D4D8]">
+								<label htmlFor="ev-email" className="text-portal-fg-secondary mb-1.5 block text-xs">
 									Email Aktif
 								</label>
 								<input
@@ -142,15 +147,15 @@ export function EventRegistrationAside({
 									value={formValues.email}
 									onChange={(e) => setFormValues((prev) => ({ ...prev, email: e.target.value }))}
 									placeholder="nama@email.com"
-									className="h-10 w-full border border-white/15 bg-[#0B0B0C] px-3 text-sm text-[#F4F4F0] placeholder:text-[#52525B] focus:border-[#FF4D24] focus:outline-none"
+									className="bg-portal-bg text-portal-fg placeholder:text-portal-dim focus:border-portal-accent h-10 w-full border border-white/15 px-3 text-sm focus:outline-none"
 								/>
 								{formErrors.email && (
-									<p className="mt-1 text-xs text-[#FF6B4A]">{formErrors.email}</p>
+									<p className="text-portal-accent-hover mt-1 text-xs">{formErrors.email}</p>
 								)}
 							</div>
 
 							<div>
-								<label htmlFor="ev-phone" className="mb-1.5 block text-xs text-[#D4D4D8]">
+								<label htmlFor="ev-phone" className="text-portal-fg-secondary mb-1.5 block text-xs">
 									No. Telepon / WhatsApp
 								</label>
 								<input
@@ -159,24 +164,27 @@ export function EventRegistrationAside({
 									value={formValues.phone}
 									onChange={(e) => setFormValues((prev) => ({ ...prev, phone: e.target.value }))}
 									placeholder="0812xxxxxxxx"
-									className="h-10 w-full border border-white/15 bg-[#0B0B0C] px-3 text-sm text-[#F4F4F0] placeholder:text-[#52525B] focus:border-[#FF4D24] focus:outline-none"
+									className="bg-portal-bg text-portal-fg placeholder:text-portal-dim focus:border-portal-accent h-10 w-full border border-white/15 px-3 text-sm focus:outline-none"
 								/>
 								{formErrors.phone && (
-									<p className="mt-1 text-xs text-[#FF6B4A]">{formErrors.phone}</p>
+									<p className="text-portal-accent-hover mt-1 text-xs">{formErrors.phone}</p>
 								)}
 							</div>
 						</div>
 
 						<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 							<div>
-								<label htmlFor="ev-regency" className="mb-1.5 block text-xs text-[#D4D4D8]">
+								<label
+									htmlFor="ev-regency"
+									className="text-portal-fg-secondary mb-1.5 block text-xs"
+								>
 									Asal Kabupaten / Kota
 								</label>
 								<select
 									id="ev-regency"
 									value={formValues.regency}
 									onChange={(e) => setFormValues((prev) => ({ ...prev, regency: e.target.value }))}
-									className="h-10 w-full border border-white/15 bg-[#0B0B0C] px-3 text-sm text-[#F4F4F0] focus:border-[#FF4D24] focus:outline-none"
+									className="bg-portal-bg text-portal-fg focus:border-portal-accent h-10 w-full border border-white/15 px-3 text-sm focus:outline-none"
 								>
 									{SULTENG_REGENCIES.map((reg) => (
 										<option key={reg} value={reg}>
@@ -185,12 +193,12 @@ export function EventRegistrationAside({
 									))}
 								</select>
 								{formErrors.regency && (
-									<p className="mt-1 text-xs text-[#FF6B4A]">{formErrors.regency}</p>
+									<p className="text-portal-accent-hover mt-1 text-xs">{formErrors.regency}</p>
 								)}
 							</div>
 
 							<div>
-								<label htmlFor="ev-mode" className="mb-1.5 block text-xs text-[#D4D4D8]">
+								<label htmlFor="ev-mode" className="text-portal-fg-secondary mb-1.5 block text-xs">
 									Mode Kehadiran
 								</label>
 								<select
@@ -202,7 +210,7 @@ export function EventRegistrationAside({
 											attendanceMode: e.target.value as 'Luring' | 'Daring'
 										}))
 									}
-									className="h-10 w-full border border-white/15 bg-[#0B0B0C] px-3 text-sm text-[#F4F4F0] focus:border-[#FF4D24] focus:outline-none"
+									className="bg-portal-bg text-portal-fg focus:border-portal-accent h-10 w-full border border-white/15 px-3 text-sm focus:outline-none"
 								>
 									{event.format !== 'Daring' && <option value="Luring">Luring (Hadir)</option>}
 									{event.format !== 'Luring' && <option value="Daring">Daring (Online)</option>}
@@ -211,7 +219,7 @@ export function EventRegistrationAside({
 						</div>
 
 						<div>
-							<label htmlFor="ev-org" className="mb-1.5 block text-xs text-[#D4D4D8]">
+							<label htmlFor="ev-org" className="text-portal-fg-secondary mb-1.5 block text-xs">
 								Instansi / UMKM / Komunitas (Opsional)
 							</label>
 							<input
@@ -222,13 +230,13 @@ export function EventRegistrationAside({
 									setFormValues((prev) => ({ ...prev, organization: e.target.value }))
 								}
 								placeholder="Contoh: Koperasi Tani Parigi / Peserta Umum"
-								className="h-10 w-full border border-white/15 bg-[#0B0B0C] px-3 text-sm text-[#F4F4F0] placeholder:text-[#52525B] focus:border-[#FF4D24] focus:outline-none"
+								className="bg-portal-bg text-portal-fg placeholder:text-portal-dim focus:border-portal-accent h-10 w-full border border-white/15 px-3 text-sm focus:outline-none"
 							/>
 						</div>
 
 						<button
 							type="submit"
-							className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 bg-[#FF4D24] px-5 text-xs font-semibold text-[#0B0B0C] transition-colors hover:bg-[#FF623D]"
+							className="bg-portal-accent text-portal-bg hover:bg-portal-accent-hover inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 px-5 text-xs font-semibold transition-colors"
 						>
 							<span>Konfirmasi Pendaftaran Acara</span>
 							<RiArrowRightUpLine className="h-4 w-4" aria-hidden="true" />
@@ -237,9 +245,9 @@ export function EventRegistrationAside({
 				</div>
 
 				<div className="space-y-3 p-6 text-xs lg:p-8">
-					<p className="font-mono text-[#8E8E95]">Penyelenggara &amp; Narahubung</p>
-					<p className="font-display text-sm font-bold text-[#F4F4F0]">{event.organizer}</p>
-					<p className="text-[#A1A1AA]">
+					<p className="text-portal-muted font-mono">Penyelenggara &amp; Narahubung</p>
+					<p className="font-display text-portal-fg text-sm font-bold">{event.organizer}</p>
+					<p className="text-portal-fg-muted">
 						{event.contactUnit} ·{' '}
 						<span className="font-mono tabular-nums">{event.contactPhone}</span>
 					</p>
@@ -247,7 +255,7 @@ export function EventRegistrationAside({
 						<button
 							type="button"
 							onClick={() => onOpenArticle(event.relatedArticleId!)}
-							className="mt-2 inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 border border-white/15 bg-[#0B0B0C] px-4 text-xs font-semibold text-[#F4F4F0] transition-colors hover:border-[#FF4D24] hover:text-[#FF4D24]"
+							className="bg-portal-bg text-portal-fg hover:border-portal-accent hover:text-portal-accent mt-2 inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 border border-white/15 px-4 text-xs font-semibold transition-colors"
 						>
 							<span>Baca Artikel Terkait</span>
 							<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />
@@ -256,28 +264,28 @@ export function EventRegistrationAside({
 				</div>
 
 				<div className="space-y-3 p-6 lg:p-8">
-					<p className="font-mono text-xs text-[#FF4D24]">Agenda Lainnya</p>
+					<p className="text-portal-accent font-mono text-xs">Agenda Lainnya</p>
 					<div className="divide-y divide-white/10 border-t border-white/10">
 						{relatedEvents.map((item) => (
 							<button
 								key={item.id}
 								type="button"
 								onClick={() => onOpenEvent(item.id)}
-								className="group flex w-full cursor-pointer items-start justify-between gap-3 py-3.5 text-left transition-colors hover:text-[#FF4D24]"
+								className="group hover:text-portal-accent flex w-full cursor-pointer items-start justify-between gap-3 py-3.5 text-left transition-colors"
 							>
 								<div className="space-y-1">
-									<p className="font-mono text-[11px] text-[#8E8E95]">
-										<span className="text-[#FF4D24]">
+									<p className="text-portal-muted font-mono text-[11px]">
+										<span className="text-portal-accent">
 											{item.dayNumber} {item.monthShort}
 										</span>{' '}
 										· {item.format}
 									</p>
-									<p className="font-display text-sm leading-snug font-semibold text-[#F4F4F0] group-hover:text-[#FF4D24]">
+									<p className="font-display text-portal-fg group-hover:text-portal-accent text-sm leading-snug font-semibold">
 										{item.title}
 									</p>
 								</div>
 								<RiArrowRightUpLine
-									className="mt-1 h-4 w-4 shrink-0 text-[#71717A] group-hover:text-[#FF4D24]"
+									className="text-portal-subtle group-hover:text-portal-accent mt-1 h-4 w-4 shrink-0"
 									aria-hidden="true"
 								/>
 							</button>

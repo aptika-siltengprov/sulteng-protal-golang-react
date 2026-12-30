@@ -20,7 +20,7 @@ function MediaPhotoCard({ photo, delayMs, onOpen }: MediaPhotoCardProps) {
 					type="button"
 					onClick={() => onOpen(photo.id)}
 					aria-label={`Buka foto kegiatan: ${photo.title}`}
-					className="block aspect-[16/10] w-full cursor-pointer overflow-hidden border border-white/10 bg-[#131316] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D24]"
+					className="bg-portal-elevated focus-visible:outline-portal-accent block aspect-[16/10] w-full cursor-pointer overflow-hidden border border-white/10 text-left focus-visible:outline-2 focus-visible:outline-offset-2"
 				>
 					<ResilientImage
 						src={photo.image}
@@ -32,26 +32,26 @@ function MediaPhotoCard({ photo, delayMs, onOpen }: MediaPhotoCardProps) {
 				</button>
 
 				<div className="space-y-2">
-					<div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#8E8E95]">
-						<span className="text-[#FF4D24]">{photo.topic}</span>
+					<div className="text-portal-muted flex flex-wrap items-center gap-2 font-mono text-xs">
+						<span className="text-portal-accent">{photo.topic}</span>
 						<span aria-hidden="true">·</span>
 						<span className="tabular-nums">{photo.date}</span>
 						<span aria-hidden="true">·</span>
 						<span className="tabular-nums">{photo.frameCount} Foto</span>
 					</div>
 
-					<h3 className="font-display text-lg leading-snug font-bold tracking-[-0.02em] text-[#F4F4F0]">
+					<h3 className="font-display text-portal-fg text-lg leading-snug font-bold tracking-[-0.02em]">
 						{photo.title}
 					</h3>
 
-					<p className="text-xs leading-relaxed text-[#8E8E95]">{photo.caption}</p>
+					<p className="text-portal-muted text-xs leading-relaxed">{photo.caption}</p>
 				</div>
 			</div>
 
 			<div className="flex items-center justify-between gap-3 border-t border-white/10 pt-4">
 				<div className="min-w-0 space-y-0.5 text-xs">
-					<p className="truncate font-medium text-[#D4D4D8]">{photo.location}</p>
-					<p className="truncate font-mono text-[11px] text-[#8E8E95]">
+					<p className="text-portal-fg-secondary truncate font-medium">{photo.location}</p>
+					<p className="text-portal-muted truncate font-mono text-[11px]">
 						{photo.code} · {photo.organizer}
 					</p>
 				</div>
@@ -59,7 +59,7 @@ function MediaPhotoCard({ photo, delayMs, onOpen }: MediaPhotoCardProps) {
 				<button
 					type="button"
 					onClick={() => onOpen(photo.id)}
-					className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 border border-white/15 px-3 text-xs font-semibold whitespace-nowrap text-[#F4F4F0] transition-colors hover:border-[#FF4D24] hover:bg-[#FF4D24] hover:text-[#0B0B0C]"
+					className="text-portal-fg hover:border-portal-accent hover:bg-portal-accent hover:text-portal-bg inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 border border-white/15 px-3 text-xs font-semibold whitespace-nowrap transition-colors"
 				>
 					<span>Buka Foto</span>
 					<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />
@@ -81,22 +81,22 @@ export function MediaPhotoGallerySection({
 	onOpenPhoto
 }: MediaPhotoGallerySectionProps) {
 	return (
-		<section aria-labelledby="foto-kegiatan-heading" className="bg-[#0B0B0C]">
+		<section aria-labelledby="foto-kegiatan-heading" className="bg-portal-bg">
 			<div className="mx-auto max-w-[1440px]">
 				<div className="flex flex-col justify-between gap-4 border-b border-white/10 px-6 py-12 lg:flex-row lg:items-end lg:px-10 lg:py-14">
 					<div className="space-y-2">
-						<p className="font-mono text-xs text-[#FF4D24]">
+						<p className="text-portal-accent font-mono text-xs">
 							{sectionIndexLabel} Galeri Foto Kegiatan Lapangan
 						</p>
 						<h2
 							id="foto-kegiatan-heading"
-							className="font-display text-[clamp(1.75rem,3vw,2.6rem)] leading-[1.05] font-bold tracking-[-0.03em] text-[#F4F4F0]"
+							className="font-display text-portal-fg text-[clamp(1.75rem,3vw,2.6rem)] leading-[1.05] font-bold tracking-[-0.03em]"
 						>
 							Arsip foto dokumentasi resmi perangkat daerah.
 						</h2>
 					</div>
-					<div className="flex items-center gap-2 font-mono text-xs text-[#8E8E95]">
-						<RiImageLine className="h-4 w-4 text-[#FF4D24]" aria-hidden="true" />
+					<div className="text-portal-muted flex items-center gap-2 font-mono text-xs">
+						<RiImageLine className="text-portal-accent h-4 w-4" aria-hidden="true" />
 						<span>Klik foto untuk membuka penampil resolusi penuh</span>
 					</div>
 				</div>

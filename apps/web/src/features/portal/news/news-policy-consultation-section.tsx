@@ -27,13 +27,13 @@ const INITIAL_COMMENTS: ConsultationComment[] = [
 function ConsultationCommentRow({ item }: { item: ConsultationComment }) {
 	return (
 		<div className="space-y-1.5 py-4 text-xs">
-			<div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[#8E8E95]">
-				<span className="text-[#F4F4F0]">
+			<div className="text-portal-muted flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+				<span className="text-portal-fg">
 					{item.authorName} · {item.organization}
 				</span>
 				<span>{item.submittedAt}</span>
 			</div>
-			<p className="leading-relaxed text-[#D4D4D8]">{item.comment}</p>
+			<p className="text-portal-fg-secondary leading-relaxed">{item.comment}</p>
 		</div>
 	);
 }
@@ -84,17 +84,17 @@ export function NewsPolicyConsultationSection() {
 		<section
 			id="konsultasi-publik"
 			aria-labelledby="konsultasi-heading"
-			className="border-b border-white/10 bg-[#0E0E11]"
+			className="bg-portal-surface border-b border-white/10"
 		>
 			<div className="mx-auto max-w-[1440px]">
 				<div className="flex flex-col justify-between gap-6 border-b border-white/10 px-6 py-12 lg:flex-row lg:items-end lg:px-10">
 					<div className="max-w-2xl space-y-3">
-						<p className="font-mono text-xs text-[#FF4D24]">
+						<p className="text-portal-accent font-mono text-xs">
 							02. Partisipasi Kebijakan Hulu · Konsultasi Publik Terbuka
 						</p>
 						<h2
 							id="konsultasi-heading"
-							className="font-display text-2xl font-bold tracking-[-0.025em] text-[#F4F4F0] sm:text-3xl"
+							className="font-display text-portal-fg text-2xl font-bold tracking-[-0.025em] sm:text-3xl"
 						>
 							Beri masukan sebelum peraturan daerah disahkan.
 						</h2>
@@ -103,7 +103,7 @@ export function NewsPolicyConsultationSection() {
 					<div
 						role="group"
 						aria-label="Pilih topik konsultasi publik"
-						className="inline-flex flex-wrap gap-1 border border-white/10 bg-[#131316] p-1"
+						className="bg-portal-elevated inline-flex flex-wrap gap-1 border border-white/10 p-1"
 					>
 						{POLICY_CONSULTATIONS.map((item) => {
 							const isActive = item.id === activeConsultation.id;
@@ -119,8 +119,8 @@ export function NewsPolicyConsultationSection() {
 									}}
 									className={`h-9 shrink-0 cursor-pointer px-3.5 text-xs font-medium whitespace-nowrap transition-colors ${
 										isActive
-											? 'bg-[#F4F4F0] font-semibold text-[#0B0B0C]'
-											: 'text-[#8E8E95] hover:text-[#F4F4F0]'
+											? 'bg-portal-fg text-portal-bg font-semibold'
+											: 'text-portal-muted hover:text-portal-fg'
 									}`}
 								>
 									{item.code}
@@ -133,22 +133,24 @@ export function NewsPolicyConsultationSection() {
 				<div className="grid grid-cols-1 lg:grid-cols-12">
 					<div className="space-y-6 border-b border-white/10 p-6 lg:col-span-7 lg:border-r lg:border-b-0 lg:p-10">
 						<div className="space-y-3">
-							<p className="font-mono text-xs text-[#8E8E95]">
-								<span className="text-[#FF4D24]">{activeConsultation.status}</span> · Batas Masukan:{' '}
-								{activeConsultation.deadline} · {activeConsultation.agency}
+							<p className="text-portal-muted font-mono text-xs">
+								<span className="text-portal-accent">{activeConsultation.status}</span> · Batas
+								Masukan: {activeConsultation.deadline} · {activeConsultation.agency}
 							</p>
-							<h3 className="font-display text-xl leading-snug font-bold text-[#F4F4F0] sm:text-2xl">
+							<h3 className="font-display text-portal-fg text-xl leading-snug font-bold sm:text-2xl">
 								{activeConsultation.title}
 							</h3>
-							<p className="text-sm leading-relaxed text-[#8E8E95]">{activeConsultation.summary}</p>
+							<p className="text-portal-muted text-sm leading-relaxed">
+								{activeConsultation.summary}
+							</p>
 						</div>
 
 						<div className="space-y-2 border-y border-white/10 py-4">
-							<p className="font-mono text-xs text-[#FF4D24]">Pertanyaan Kunci Uji Publik</p>
-							<ul className="space-y-2 text-xs text-[#D4D4D8]">
+							<p className="text-portal-accent font-mono text-xs">Pertanyaan Kunci Uji Publik</p>
+							<ul className="text-portal-fg-secondary space-y-2 text-xs">
 								{activeConsultation.keyQuestions.map((q, idx) => (
 									<li key={q} className="flex items-baseline gap-2.5">
-										<span className="font-mono text-[#FF4D24] tabular-nums">0{idx + 1}.</span>
+										<span className="text-portal-accent font-mono tabular-nums">0{idx + 1}.</span>
 										<span>{q}</span>
 									</li>
 								))}
@@ -158,7 +160,7 @@ export function NewsPolicyConsultationSection() {
 						<div className="space-y-3">
 							<p
 								data-testid="consultation-comment-count"
-								className="font-mono text-xs text-[#8E8E95] tabular-nums"
+								className="text-portal-muted font-mono text-xs tabular-nums"
 							>
 								{totalCount} masukan warga tercatat (menampilkan terbaru)
 							</p>
@@ -170,11 +172,11 @@ export function NewsPolicyConsultationSection() {
 						</div>
 					</div>
 
-					<div className="bg-[#111114] p-6 lg:col-span-5 lg:p-10">
+					<div className="bg-portal-surface-hover p-6 lg:col-span-5 lg:p-10">
 						<form onSubmit={handleSubmit} noValidate className="space-y-4">
 							<div className="space-y-1">
-								<p className="font-mono text-xs text-[#FF4D24]">Kirim Tanggapan Tertulis</p>
-								<p className="text-xs text-[#8E8E95]">
+								<p className="text-portal-accent font-mono text-xs">Kirim Tanggapan Tertulis</p>
+								<p className="text-portal-muted text-xs">
 									Setiap tanggapan direkap oleh Biro Hukum &amp; perangkat daerah terkait sebelum
 									penetapan regulasi.
 								</p>
@@ -183,10 +185,10 @@ export function NewsPolicyConsultationSection() {
 							{submittedNotice && (
 								<div
 									role="status"
-									className="flex items-start gap-2 border border-white/15 bg-[#0B0B0C] p-3.5 text-xs text-[#F4F4F0]"
+									className="bg-portal-bg text-portal-fg flex items-start gap-2 border border-white/15 p-3.5 text-xs"
 								>
 									<RiCheckboxCircleLine
-										className="mt-0.5 h-4 w-4 shrink-0 text-[#FF4D24]"
+										className="text-portal-accent mt-0.5 h-4 w-4 shrink-0"
 										aria-hidden="true"
 									/>
 									<span>Masukan Anda telah ditambahkan ke daftar uji publik.</span>
@@ -194,7 +196,10 @@ export function NewsPolicyConsultationSection() {
 							)}
 
 							<div>
-								<label htmlFor="consul-name" className="mb-1.5 block text-xs text-[#D4D4D8]">
+								<label
+									htmlFor="consul-name"
+									className="text-portal-fg-secondary mb-1.5 block text-xs"
+								>
 									Nama / Inisial Warga
 								</label>
 								<input
@@ -203,12 +208,15 @@ export function NewsPolicyConsultationSection() {
 									value={authorName}
 									onChange={(e) => setAuthorName(e.target.value)}
 									placeholder="Contoh: Rahmat Hidayat"
-									className="h-10 w-full border border-white/15 bg-[#0B0B0C] px-3 text-sm text-[#F4F4F0] placeholder:text-[#52525B] focus:border-[#FF4D24] focus:outline-none"
+									className="bg-portal-bg text-portal-fg placeholder:text-portal-dim focus:border-portal-accent h-10 w-full border border-white/15 px-3 text-sm focus:outline-none"
 								/>
 							</div>
 
 							<div>
-								<label htmlFor="consul-org" className="mb-1.5 block text-xs text-[#D4D4D8]">
+								<label
+									htmlFor="consul-org"
+									className="text-portal-fg-secondary mb-1.5 block text-xs"
+								>
 									Unsur / Komunitas (Opsional)
 								</label>
 								<input
@@ -217,12 +225,15 @@ export function NewsPolicyConsultationSection() {
 									value={organization}
 									onChange={(e) => setOrganization(e.target.value)}
 									placeholder="Contoh: Pelaku UMKM / Orang Tua Siswa / Warga"
-									className="h-10 w-full border border-white/15 bg-[#0B0B0C] px-3 text-sm text-[#F4F4F0] placeholder:text-[#52525B] focus:border-[#FF4D24] focus:outline-none"
+									className="bg-portal-bg text-portal-fg placeholder:text-portal-dim focus:border-portal-accent h-10 w-full border border-white/15 px-3 text-sm focus:outline-none"
 								/>
 							</div>
 
 							<div>
-								<label htmlFor="consul-comment" className="mb-1.5 block text-xs text-[#D4D4D8]">
+								<label
+									htmlFor="consul-comment"
+									className="text-portal-fg-secondary mb-1.5 block text-xs"
+								>
 									Masukan atau Usulan Pasal
 								</label>
 								<textarea
@@ -231,12 +242,15 @@ export function NewsPolicyConsultationSection() {
 									value={commentText}
 									onChange={(e) => setCommentText(e.target.value)}
 									placeholder="Tuliskan usulan konkret Anda terkait rancangan kebijakan ini..."
-									className="w-full resize-y border border-white/15 bg-[#0B0B0C] p-3 text-sm text-[#F4F4F0] placeholder:text-[#52525B] focus:border-[#FF4D24] focus:outline-none"
+									className="bg-portal-bg text-portal-fg placeholder:text-portal-dim focus:border-portal-accent w-full resize-y border border-white/15 p-3 text-sm focus:outline-none"
 								/>
 							</div>
 
 							{errorMsg && (
-								<p role="alert" className="flex items-center gap-1.5 text-xs text-[#FF6B4A]">
+								<p
+									role="alert"
+									className="text-portal-accent-hover flex items-center gap-1.5 text-xs"
+								>
 									<RiErrorWarningLine className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 									<span>{errorMsg}</span>
 								</p>
@@ -244,7 +258,7 @@ export function NewsPolicyConsultationSection() {
 
 							<button
 								type="submit"
-								className="inline-flex h-10 cursor-pointer items-center gap-2 bg-[#FF4D24] px-5 text-xs font-semibold text-[#0B0B0C] transition-colors hover:bg-[#FF623D]"
+								className="bg-portal-accent text-portal-bg hover:bg-portal-accent-hover inline-flex h-10 cursor-pointer items-center gap-2 px-5 text-xs font-semibold transition-colors"
 							>
 								<RiChatNewLine className="h-4 w-4" aria-hidden="true" />
 								<span>Kirim Masukan Kebijakan</span>

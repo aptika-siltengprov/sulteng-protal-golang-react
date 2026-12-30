@@ -28,15 +28,15 @@ export function MediaPhotoLightboxModal({ photo, onClose, onStep }: MediaPhotoLi
 				}
 			}}
 		>
-			<div className="max-h-[92vh] w-full max-w-4xl overflow-y-auto border border-white/15 bg-[#0B0B0C] text-[#F4F4F0] shadow-2xl">
+			<div className="bg-portal-bg text-portal-fg max-h-[92vh] w-full max-w-4xl overflow-y-auto border border-white/15 shadow-2xl">
 				<div className="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-6">
 					<div className="space-y-1">
-						<p className="font-mono text-xs text-[#FF4D24] tabular-nums">
+						<p className="text-portal-accent font-mono text-xs tabular-nums">
 							{photo.code} · {photo.topic} · {photo.date} · {photo.frameCount} Foto
 						</p>
 						<h2
 							id="photo-lightbox-title"
-							className="font-display text-lg leading-snug font-bold tracking-[-0.02em] text-[#F4F4F0] sm:text-xl"
+							className="font-display text-portal-fg text-lg leading-snug font-bold tracking-[-0.02em] sm:text-xl"
 						>
 							{photo.title}
 						</h2>
@@ -46,14 +46,14 @@ export function MediaPhotoLightboxModal({ photo, onClose, onStep }: MediaPhotoLi
 						type="button"
 						aria-label="Tutup penampil foto"
 						onClick={onClose}
-						className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center border border-white/15 text-[#8E8E95] hover:border-white/40 hover:text-[#F4F4F0]"
+						className="text-portal-muted hover:text-portal-fg inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center border border-white/15 hover:border-white/40"
 					>
 						<RiCloseLine className="h-4 w-4" aria-hidden="true" />
 					</button>
 				</div>
 
 				<div className="space-y-4 p-5 sm:px-6 sm:py-5">
-					<div className="aspect-[16/9] max-h-[46vh] w-full overflow-hidden border border-white/10 bg-[#131316]">
+					<div className="bg-portal-elevated aspect-[16/9] max-h-[46vh] w-full overflow-hidden border border-white/10">
 						<ResilientImage
 							src={photo.image}
 							alt={photo.imageAlt}
@@ -62,20 +62,20 @@ export function MediaPhotoLightboxModal({ photo, onClose, onStep }: MediaPhotoLi
 						/>
 					</div>
 
-					<p className="text-sm leading-relaxed text-[#D4D4D8]">{photo.caption}</p>
+					<p className="text-portal-fg-secondary text-sm leading-relaxed">{photo.caption}</p>
 
 					<dl className="grid grid-cols-1 gap-3 border-y border-white/10 py-3.5 text-xs sm:grid-cols-3">
 						<div>
-							<dt className="text-[#8E8E95]">Lokasi Kegiatan</dt>
-							<dd className="mt-1 font-medium text-[#F4F4F0]">{photo.location}</dd>
+							<dt className="text-portal-muted">Lokasi Kegiatan</dt>
+							<dd className="text-portal-fg mt-1 font-medium">{photo.location}</dd>
 						</div>
 						<div>
-							<dt className="text-[#8E8E95]">Unit Penyelenggara</dt>
-							<dd className="mt-1 text-[#F4F4F0]">{photo.organizer}</dd>
+							<dt className="text-portal-muted">Unit Penyelenggara</dt>
+							<dd className="text-portal-fg mt-1">{photo.organizer}</dd>
 						</div>
 						<div>
-							<dt className="text-[#8E8E95]">Dokumentasi Oleh</dt>
-							<dd className="mt-1 font-mono text-[#F4F4F0]">{photo.photographer}</dd>
+							<dt className="text-portal-muted">Dokumentasi Oleh</dt>
+							<dd className="text-portal-fg mt-1 font-mono">{photo.photographer}</dd>
 						</div>
 					</dl>
 
@@ -85,7 +85,7 @@ export function MediaPhotoLightboxModal({ photo, onClose, onStep }: MediaPhotoLi
 								type="button"
 								aria-label="Foto kegiatan sebelumnya"
 								onClick={() => onStep(-1)}
-								className="inline-flex h-10 cursor-pointer items-center gap-1.5 border border-white/15 px-3.5 text-xs font-medium text-[#F4F4F0] hover:border-[#FF4D24] hover:text-[#FF4D24]"
+								className="text-portal-fg hover:border-portal-accent hover:text-portal-accent inline-flex h-10 cursor-pointer items-center gap-1.5 border border-white/15 px-3.5 text-xs font-medium"
 							>
 								<RiArrowLeftSLine className="h-4 w-4" aria-hidden="true" />
 								<span>Sebelumnya</span>
@@ -94,7 +94,7 @@ export function MediaPhotoLightboxModal({ photo, onClose, onStep }: MediaPhotoLi
 								type="button"
 								aria-label="Foto kegiatan berikutnya"
 								onClick={() => onStep(1)}
-								className="inline-flex h-10 cursor-pointer items-center gap-1.5 border border-white/15 px-3.5 text-xs font-medium text-[#F4F4F0] hover:border-[#FF4D24] hover:text-[#FF4D24]"
+								className="text-portal-fg hover:border-portal-accent hover:text-portal-accent inline-flex h-10 cursor-pointer items-center gap-1.5 border border-white/15 px-3.5 text-xs font-medium"
 							>
 								<span>Berikutnya</span>
 								<RiArrowRightSLine className="h-4 w-4" aria-hidden="true" />
@@ -104,7 +104,7 @@ export function MediaPhotoLightboxModal({ photo, onClose, onStep }: MediaPhotoLi
 						<button
 							type="button"
 							onClick={onClose}
-							className="inline-flex h-10 cursor-pointer items-center bg-[#F4F4F0] px-5 text-xs font-semibold text-[#0B0B0C] hover:bg-[#FF4D24]"
+							className="bg-portal-fg text-portal-bg hover:bg-portal-accent inline-flex h-10 cursor-pointer items-center px-5 text-xs font-semibold"
 						>
 							Tutup Galeri
 						</button>
@@ -144,15 +144,15 @@ export function MediaFullscreenVideoModal({
 				}
 			}}
 		>
-			<div className="max-h-[92vh] w-full max-w-4xl overflow-y-auto border border-white/15 bg-[#0B0B0C] text-[#F4F4F0] shadow-2xl">
+			<div className="bg-portal-bg text-portal-fg max-h-[92vh] w-full max-w-4xl overflow-y-auto border border-white/15 shadow-2xl">
 				<div className="flex items-start justify-between gap-4 border-b border-white/10 p-5 sm:p-6">
 					<div className="space-y-1">
-						<p className="font-mono text-xs text-[#FF4D24] tabular-nums">
+						<p className="text-portal-accent font-mono text-xs tabular-nums">
 							{video.code} · {video.topic} · {video.durationLabel}
 						</p>
 						<h2
 							id="video-modal-title"
-							className="font-display text-xl leading-snug font-bold text-[#F4F4F0] sm:text-2xl"
+							className="font-display text-portal-fg text-xl leading-snug font-bold sm:text-2xl"
 						>
 							{video.title}
 						</h2>
@@ -161,14 +161,14 @@ export function MediaFullscreenVideoModal({
 						type="button"
 						aria-label="Tutup layar penuh video"
 						onClick={onClose}
-						className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center border border-white/15 text-[#8E8E95] hover:border-white/40 hover:text-[#F4F4F0]"
+						className="text-portal-muted hover:text-portal-fg inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center border border-white/15 hover:border-white/40"
 					>
 						<RiCloseLine className="h-4 w-4" aria-hidden="true" />
 					</button>
 				</div>
 
 				<div className="space-y-5 p-5 sm:p-6">
-					<div className="relative aspect-[16/9] w-full overflow-hidden border border-white/10 bg-[#131316]">
+					<div className="bg-portal-elevated relative aspect-[16/9] w-full overflow-hidden border border-white/10">
 						<ResilientImage
 							src={activeScene?.image ?? video.poster}
 							alt={activeScene?.imageAlt ?? video.posterAlt}
@@ -177,12 +177,12 @@ export function MediaFullscreenVideoModal({
 						/>
 						<div
 							aria-hidden="true"
-							className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0B0C]/90 via-transparent to-transparent"
+							className="from-portal-bg/90 pointer-events-none absolute inset-0 bg-gradient-to-t via-transparent to-transparent"
 						/>
 						{activeScene && (
 							<div className="absolute inset-x-0 bottom-0 p-5">
-								<p className="font-mono text-xs text-[#FF4D24]">{activeScene.label}</p>
-								<p className="mt-1 text-sm text-[#F4F4F0]">{activeScene.caption}</p>
+								<p className="text-portal-accent font-mono text-xs">{activeScene.label}</p>
+								<p className="text-portal-fg mt-1 text-sm">{activeScene.caption}</p>
 							</div>
 						)}
 					</div>
@@ -192,7 +192,7 @@ export function MediaFullscreenVideoModal({
 							<button
 								type="button"
 								onClick={onTogglePlay}
-								className="inline-flex h-10 cursor-pointer items-center gap-2 bg-[#FF4D24] px-4 text-xs font-semibold text-[#0B0B0C] hover:bg-[#FF623D]"
+								className="bg-portal-accent text-portal-bg hover:bg-portal-accent-hover inline-flex h-10 cursor-pointer items-center gap-2 px-4 text-xs font-semibold"
 							>
 								{isPlaying ? (
 									<>
@@ -206,7 +206,7 @@ export function MediaFullscreenVideoModal({
 									</>
 								)}
 							</button>
-							<span className="font-mono text-xs text-[#8E8E95] tabular-nums">
+							<span className="text-portal-muted font-mono text-xs tabular-nums">
 								{formatDurationSeconds(elapsedSec)} / {video.durationLabel}
 							</span>
 						</div>
@@ -214,7 +214,7 @@ export function MediaFullscreenVideoModal({
 						<button
 							type="button"
 							onClick={onClose}
-							className="inline-flex h-10 cursor-pointer items-center border border-white/15 px-4 text-xs font-medium text-[#F4F4F0] hover:border-white/40"
+							className="text-portal-fg inline-flex h-10 cursor-pointer items-center border border-white/15 px-4 text-xs font-medium hover:border-white/40"
 						>
 							Tutup
 						</button>

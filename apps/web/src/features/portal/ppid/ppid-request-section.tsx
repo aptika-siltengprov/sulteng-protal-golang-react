@@ -36,45 +36,45 @@ export function PpidRequestSection({
 		<section
 			id="permohonan"
 			aria-labelledby="permohonan-heading"
-			className="scroll-mt-16 border-b border-white/10 bg-[#0B0B0C]"
+			className="bg-portal-bg scroll-mt-16 border-b border-white/10"
 		>
 			<div className="mx-auto grid max-w-[1440px] grid-cols-1 lg:grid-cols-12">
 				<Reveal className="flex flex-col justify-between gap-10 border-b border-white/10 px-6 py-14 lg:col-span-5 lg:border-r lg:border-b-0 lg:px-10 lg:py-16">
 					<div className="space-y-5">
-						<p className="font-mono text-xs text-[#FF4D24]">
+						<p className="text-portal-accent font-mono text-xs">
 							01. SP4N-LAPOR! (No Wrong Door) &amp; Permohonan PPID
 						</p>
 						<h2
 							id="permohonan-heading"
-							className="font-display text-[clamp(2rem,3.4vw,3rem)] leading-[1.03] font-bold tracking-[-0.035em] [text-wrap:balance] text-[#F4F4F0]"
+							className="font-display text-portal-fg text-[clamp(2rem,3.4vw,3rem)] leading-[1.03] font-bold tracking-[-0.035em] [text-wrap:balance]"
 						>
 							Laporkan masalah, ajukan informasi, atau lacak tiket Anda.
 						</h2>
 
 						<dl className="divide-y divide-white/10 border-y border-white/10 text-xs">
 							<div className="py-3">
-								<dt className="font-mono text-[11px] text-[#FF4D24]">
+								<dt className="text-portal-accent font-mono text-[11px]">
 									Jaminan Tanpa Salah Pintu (SP4N-LAPOR!)
 								</dt>
-								<dd className="mt-1 leading-relaxed text-[#D4D4D8]">
+								<dd className="text-portal-fg-secondary mt-1 leading-relaxed">
 									Anda tidak perlu menebak dinas. Disposisi maks. 3 hari kerja, penyelesaian maks.
 									60 hari kerja, atau eskalasi otomatis ke Ombudsman RI.
 								</dd>
 							</div>
 							<div className="py-3">
-								<dt className="font-mono text-[11px] text-[#FF4D24]">
+								<dt className="text-portal-accent font-mono text-[11px]">
 									Batas Waktu PPID &amp; Hak Keberatan (UU No. 14/2008)
 								</dt>
-								<dd className="mt-1 leading-relaxed text-[#D4D4D8]">
+								<dd className="text-portal-fg-secondary mt-1 leading-relaxed">
 									Permohonan informasi dijawab maks. 10 hari kerja (Gratis Rp 0). Jika diabaikan,
 									ditolak, atau dipungut biaya tak sah, ajukan Keberatan Informasi Publik.
 								</dd>
 							</div>
 							<div className="py-3">
-								<dt className="font-mono text-[11px] text-[#FF4D24]">
+								<dt className="text-portal-accent font-mono text-[11px]">
 									Pejabat Pengelola Pengaduan (UU No. 25/2009)
 								</dt>
-								<dd className="mt-1 leading-relaxed text-[#A1A1AA]">
+								<dd className="text-portal-fg-muted mt-1 leading-relaxed">
 									{routedOfficer.officerName} · {routedOfficer.officerAddress}
 								</dd>
 							</div>
@@ -93,7 +93,7 @@ export function PpidRequestSection({
 					/>
 				</Reveal>
 
-				<div className="bg-[#111114] px-6 py-14 lg:col-span-7 lg:px-14 lg:py-16">
+				<div className="bg-portal-surface-hover px-6 py-14 lg:col-span-7 lg:px-14 lg:py-16">
 					<PpidRequestForm
 						key={requestType}
 						initialRequestType={requestType}

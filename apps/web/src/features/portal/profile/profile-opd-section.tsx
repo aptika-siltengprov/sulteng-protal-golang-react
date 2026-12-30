@@ -12,33 +12,35 @@ function OpdAgencyRow({
 	onOpenServices: () => void;
 }) {
 	return (
-		<div className="grid grid-cols-1 gap-5 px-6 py-6 transition-colors hover:bg-[#111114] lg:grid-cols-12 lg:items-start lg:px-10">
+		<div className="hover:bg-portal-surface-hover grid grid-cols-1 gap-5 px-6 py-6 transition-colors lg:grid-cols-12 lg:items-start lg:px-10">
 			<div className="space-y-1 lg:col-span-2">
-				<p className="font-mono text-xs font-medium text-[#FF4D24] tabular-nums">{agency.code}</p>
-				<p className="text-xs text-[#8E8E95]">{agency.cluster}</p>
+				<p className="text-portal-accent font-mono text-xs font-medium tabular-nums">
+					{agency.code}
+				</p>
+				<p className="text-portal-muted text-xs">{agency.cluster}</p>
 			</div>
 
 			<div className="space-y-1.5 lg:col-span-5">
-				<h3 className="font-display text-lg leading-snug font-bold text-[#F4F4F0]">
+				<h3 className="font-display text-portal-fg text-lg leading-snug font-bold">
 					{agency.name}
 				</h3>
-				<p className="text-xs leading-relaxed text-[#8E8E95]">{agency.mandate}</p>
+				<p className="text-portal-muted text-xs leading-relaxed">{agency.mandate}</p>
 			</div>
 
 			<div className="space-y-1 text-xs lg:col-span-3">
-				<p className="font-medium text-[#D4D4D8]">{agency.headName}</p>
-				<p className="text-[#8E8E95]">{agency.address}</p>
-				<p className="font-mono text-[#8E8E95] tabular-nums">{agency.phone}</p>
+				<p className="text-portal-fg-secondary font-medium">{agency.headName}</p>
+				<p className="text-portal-muted">{agency.address}</p>
+				<p className="text-portal-muted font-mono tabular-nums">{agency.phone}</p>
 			</div>
 
 			<div className="flex items-center justify-between gap-3 lg:col-span-2 lg:flex-col lg:items-end">
-				<p className="font-mono text-xs text-[#D4D4D8] tabular-nums">
+				<p className="text-portal-fg-secondary font-mono text-xs tabular-nums">
 					{agency.serviceCount} layanan aktif
 				</p>
 				<button
 					type="button"
 					onClick={onOpenServices}
-					className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 border border-white/15 px-3 text-xs font-semibold whitespace-nowrap text-[#F4F4F0] transition-colors hover:border-[#FF4D24] hover:text-[#FF4D24]"
+					className="text-portal-fg hover:border-portal-accent hover:text-portal-accent inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 border border-white/15 px-3 text-xs font-semibold whitespace-nowrap transition-colors"
 				>
 					<span>Lihat Layanan</span>
 					<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />
@@ -59,16 +61,16 @@ export function ProfileOpdSection({ onOpenServices }: ProfileOpdSectionProps) {
 	const visibleAgencies = filterOpdAgencies(OPD_DIRECTORY, activeCluster, opdQuery);
 
 	return (
-		<section aria-labelledby="opd-heading" className="border-b border-white/10 bg-[#0B0B0C]">
+		<section aria-labelledby="opd-heading" className="bg-portal-bg border-b border-white/10">
 			<div className="mx-auto max-w-[1440px]">
 				<div className="flex flex-col justify-between gap-8 border-b border-white/10 px-6 py-14 lg:flex-row lg:items-end lg:px-10 lg:py-16">
 					<div className="max-w-xl space-y-3">
-						<p className="font-mono text-xs text-[#8E8E95]">
+						<p className="text-portal-muted font-mono text-xs">
 							03. Struktur Organisasi &amp; Perangkat Daerah (OPD)
 						</p>
 						<h2
 							id="opd-heading"
-							className="font-display text-[clamp(1.85rem,3.3vw,2.9rem)] leading-[1.03] font-bold tracking-[-0.03em] [text-wrap:balance] text-[#F4F4F0]"
+							className="font-display text-portal-fg text-[clamp(1.85rem,3.3vw,2.9rem)] leading-[1.03] font-bold tracking-[-0.03em] [text-wrap:balance]"
 						>
 							Direktori dinas, badan, dan unit pelaksana teknis.
 						</h2>
@@ -78,7 +80,7 @@ export function ProfileOpdSection({ onOpenServices }: ProfileOpdSectionProps) {
 						<div
 							role="group"
 							aria-label="Saring perangkat daerah berdasarkan rumpun"
-							className="inline-flex flex-wrap items-center gap-1 border border-white/10 bg-[#131316] p-1"
+							className="bg-portal-elevated inline-flex flex-wrap items-center gap-1 border border-white/10 p-1"
 						>
 							{OPD_CLUSTERS.map((cluster) => {
 								const isActive = activeCluster === cluster;
@@ -88,10 +90,10 @@ export function ProfileOpdSection({ onOpenServices }: ProfileOpdSectionProps) {
 										type="button"
 										aria-pressed={isActive}
 										onClick={() => setActiveCluster(cluster)}
-										className={`h-9 shrink-0 cursor-pointer px-3.5 text-xs font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D24] ${
+										className={`focus-visible:outline-portal-accent h-9 shrink-0 cursor-pointer px-3.5 text-xs font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 ${
 											isActive
-												? 'bg-[#F4F4F0] text-[#0B0B0C]'
-												: 'text-[#8E8E95] hover:text-[#F4F4F0]'
+												? 'bg-portal-fg text-portal-bg'
+												: 'text-portal-muted hover:text-portal-fg'
 										}`}
 									>
 										{cluster}
@@ -101,12 +103,12 @@ export function ProfileOpdSection({ onOpenServices }: ProfileOpdSectionProps) {
 						</div>
 
 						<div className="flex w-full flex-wrap items-center justify-between gap-3 sm:w-auto sm:justify-end">
-							<div className="relative flex w-full items-center border border-white/15 bg-[#131316] focus-within:border-[#FF4D24] sm:w-72">
+							<div className="bg-portal-elevated focus-within:border-portal-accent relative flex w-full items-center border border-white/15 sm:w-72">
 								<label htmlFor="opd-search-input" className="sr-only">
 									Cari perangkat daerah atau nama kepala dinas
 								</label>
 								<RiSearchLine
-									className="ml-3 h-3.5 w-3.5 shrink-0 text-[#8E8E95]"
+									className="text-portal-muted ml-3 h-3.5 w-3.5 shrink-0"
 									aria-hidden="true"
 								/>
 								<input
@@ -115,20 +117,23 @@ export function ProfileOpdSection({ onOpenServices }: ProfileOpdSectionProps) {
 									value={opdQuery}
 									onChange={(event) => setOpdQuery(event.target.value)}
 									placeholder="Cari nama dinas atau pimpinan..."
-									className="h-9 w-full bg-transparent px-2.5 text-xs text-[#F4F4F0] placeholder:text-[#71717A] focus:outline-none"
+									className="text-portal-fg placeholder:text-portal-subtle h-9 w-full bg-transparent px-2.5 text-xs focus:outline-none"
 								/>
 								{opdQuery && (
 									<button
 										type="button"
 										aria-label="Hapus pencarian perangkat daerah"
 										onClick={() => setOpdQuery('')}
-										className="inline-flex h-9 w-8 cursor-pointer items-center justify-center text-[#8E8E95] hover:text-[#F4F4F0]"
+										className="text-portal-muted hover:text-portal-fg inline-flex h-9 w-8 cursor-pointer items-center justify-center"
 									>
 										<RiCloseLine className="h-3.5 w-3.5" aria-hidden="true" />
 									</button>
 								)}
 							</div>
-							<p data-testid="opd-count" className="font-mono text-xs text-[#8E8E95] tabular-nums">
+							<p
+								data-testid="opd-count"
+								className="text-portal-muted font-mono text-xs tabular-nums"
+							>
 								{visibleAgencies.length} dari {OPD_DIRECTORY.length} perangkat daerah
 							</p>
 						</div>
@@ -143,7 +148,7 @@ export function ProfileOpdSection({ onOpenServices }: ProfileOpdSectionProps) {
 					</div>
 				) : (
 					<div className="flex flex-col items-start justify-between gap-4 px-6 py-12 sm:flex-row sm:items-center lg:px-10">
-						<p className="text-sm text-[#8E8E95]">
+						<p className="text-portal-muted text-sm">
 							Tidak ditemukan perangkat daerah yang cocok dengan kata kunci &ldquo;{opdQuery}
 							&rdquo;.
 						</p>
@@ -153,7 +158,7 @@ export function ProfileOpdSection({ onOpenServices }: ProfileOpdSectionProps) {
 								setActiveCluster('Semua Unit');
 								setOpdQuery('');
 							}}
-							className="inline-flex h-9 cursor-pointer items-center border border-white/20 px-4 text-xs font-semibold text-[#F4F4F0] hover:border-[#FF4D24]"
+							className="text-portal-fg hover:border-portal-accent inline-flex h-9 cursor-pointer items-center border border-white/20 px-4 text-xs font-semibold"
 						>
 							Reset Pencarian
 						</button>

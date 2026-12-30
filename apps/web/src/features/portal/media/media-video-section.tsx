@@ -23,30 +23,32 @@ function MediaPlaylistItem({ video, isSelected, onSelect }: MediaPlaylistItemPro
 			onClick={() => onSelect(video)}
 			aria-pressed={isSelected}
 			className={`group flex w-full cursor-pointer items-start gap-4 px-6 py-5 text-left transition-colors ${
-				isSelected ? 'bg-[#16161B]' : 'hover:bg-[#121216]'
+				isSelected ? 'bg-portal-elevated' : 'hover:bg-portal-surface-hover'
 			}`}
 		>
-			<div className="relative aspect-[16/10] w-28 shrink-0 overflow-hidden border border-white/15 bg-[#131316]">
+			<div className="bg-portal-elevated relative aspect-[16/10] w-28 shrink-0 overflow-hidden border border-white/15">
 				<ResilientImage
 					src={video.poster}
 					alt={video.posterAlt}
 					title={video.title}
 					className="h-full w-full"
 				/>
-				<span className="absolute right-1 bottom-1 bg-[#0B0B0C]/90 px-1.5 py-0.5 font-mono text-[10px] text-[#F4F4F0] tabular-nums">
+				<span className="bg-portal-bg/90 text-portal-fg absolute right-1 bottom-1 px-1.5 py-0.5 font-mono text-[10px] tabular-nums">
 					{video.durationLabel}
 				</span>
 			</div>
 
 			<div className="min-w-0 flex-1 space-y-1.5">
-				<p className="font-mono text-[11px] text-[#8E8E95]">
-					<span className={isSelected ? 'text-[#FF4D24]' : 'text-[#A1A1AA]'}>{video.topic}</span> ·{' '}
-					{video.date}
+				<p className="text-portal-muted font-mono text-[11px]">
+					<span className={isSelected ? 'text-portal-accent' : 'text-portal-fg-muted'}>
+						{video.topic}
+					</span>{' '}
+					· {video.date}
 				</p>
-				<p className="font-display text-sm leading-snug font-semibold text-[#F4F4F0] transition-colors group-hover:text-[#FF4D24]">
+				<p className="font-display text-portal-fg group-hover:text-portal-accent text-sm leading-snug font-semibold transition-colors">
 					{video.title}
 				</p>
-				<p className="truncate text-xs text-[#8E8E95]">{video.location}</p>
+				<p className="text-portal-muted truncate text-xs">{video.location}</p>
 			</div>
 		</button>
 	);
@@ -88,20 +90,20 @@ export function MediaVideoSection({
 	return (
 		<section
 			aria-labelledby="video-kegiatan-heading"
-			className="border-b border-white/10 bg-[#0B0B0C]"
+			className="bg-portal-bg border-b border-white/10"
 		>
 			<div className="mx-auto max-w-[1440px]">
 				<div className="flex flex-col justify-between gap-4 border-b border-white/10 px-6 py-12 lg:flex-row lg:items-end lg:px-10 lg:py-14">
 					<div className="space-y-2">
-						<p className="font-mono text-xs text-[#FF4D24]">01. Video Kegiatan Pemerintah</p>
+						<p className="text-portal-accent font-mono text-xs">01. Video Kegiatan Pemerintah</p>
 						<h2
 							id="video-kegiatan-heading"
-							className="font-display text-[clamp(1.75rem,3vw,2.6rem)] leading-[1.05] font-bold tracking-[-0.03em] text-[#F4F4F0]"
+							className="font-display text-portal-fg text-[clamp(1.75rem,3vw,2.6rem)] leading-[1.05] font-bold tracking-[-0.03em]"
 						>
 							Liputan video &amp; dokumentasi lapangan.
 						</h2>
 					</div>
-					<p className="font-mono text-xs text-[#8E8E95]">
+					<p className="text-portal-muted font-mono text-xs">
 						Pemutar dokumentasi resmi dengan penanda segmen kegiatan
 					</p>
 				</div>
@@ -112,7 +114,7 @@ export function MediaVideoSection({
 							<div
 								data-testid="active-video-stage"
 								data-playing={isPlaying ? 'true' : 'false'}
-								className="relative aspect-[16/9] w-full overflow-hidden border border-white/15 bg-[#131316]"
+								className="bg-portal-elevated relative aspect-[16/9] w-full overflow-hidden border border-white/15"
 							>
 								<div
 									className={`h-full w-full transition-transform duration-1000 ease-out ${
@@ -131,11 +133,11 @@ export function MediaVideoSection({
 
 								<div
 									aria-hidden="true"
-									className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0B0C]/92 via-[#0B0B0C]/30 to-[#0B0B0C]/45"
+									className="from-portal-bg/92 via-portal-bg/30 to-portal-bg/45 pointer-events-none absolute inset-0 bg-gradient-to-t"
 								/>
 
 								<div className="absolute inset-x-0 top-0 flex items-center justify-between gap-3 p-4 sm:p-5">
-									<span className="bg-[#0B0B0C]/85 px-2.5 py-1 font-mono text-xs text-[#F4F4F0] tabular-nums backdrop-blur-sm">
+									<span className="bg-portal-bg/85 text-portal-fg px-2.5 py-1 font-mono text-xs tabular-nums backdrop-blur-sm">
 										{activeVideo.code} · {activeVideo.topic} ·{' '}
 										{isPlaying ? 'DIPUTAR' : 'SIAP PUTAR'}
 									</span>
@@ -148,10 +150,10 @@ export function MediaVideoSection({
 											}
 											aria-pressed={showCaptions}
 											onClick={onToggleCaptions}
-											className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center border bg-[#0B0B0C]/85 backdrop-blur-sm transition-colors ${
+											className={`bg-portal-bg/85 inline-flex h-9 w-9 cursor-pointer items-center justify-center border backdrop-blur-sm transition-colors ${
 												showCaptions
-													? 'border-[#FF4D24] text-[#FF4D24]'
-													: 'border-white/20 text-[#D4D4D8] hover:text-[#F4F4F0]'
+													? 'border-portal-accent text-portal-accent'
+													: 'text-portal-fg-secondary hover:text-portal-fg border-white/20'
 											}`}
 										>
 											<RiClosedCaptioningLine className="h-4 w-4" aria-hidden="true" />
@@ -160,7 +162,7 @@ export function MediaVideoSection({
 											type="button"
 											aria-label="Buka video dalam layar penuh"
 											onClick={() => onOpenFullscreen(activeVideo)}
-											className="inline-flex h-9 w-9 cursor-pointer items-center justify-center border border-white/20 bg-[#0B0B0C]/85 text-[#F4F4F0] backdrop-blur-sm transition-colors hover:border-[#FF4D24] hover:text-[#FF4D24]"
+											className="bg-portal-bg/85 text-portal-fg hover:border-portal-accent hover:text-portal-accent inline-flex h-9 w-9 cursor-pointer items-center justify-center border border-white/20 backdrop-blur-sm transition-colors"
 										>
 											<RiFullscreenLine className="h-4 w-4" aria-hidden="true" />
 										</button>
@@ -172,7 +174,7 @@ export function MediaVideoSection({
 										type="button"
 										aria-label={`Putar video ${activeVideo.title}`}
 										onClick={onTogglePlay}
-										className="absolute top-1/2 left-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center border border-white/30 bg-[#FF4D24] text-[#0B0B0C] transition-transform duration-150 hover:scale-105 hover:bg-[#FF623D] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F4F4F0]"
+										className="bg-portal-accent text-portal-bg hover:bg-portal-accent-hover focus-visible:outline-portal-fg absolute top-1/2 left-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center border border-white/30 transition-transform duration-150 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-4"
 									>
 										<RiPlayFill className="ml-0.5 h-6 w-6" aria-hidden="true" />
 									</button>
@@ -180,20 +182,22 @@ export function MediaVideoSection({
 
 								<div className="absolute inset-x-0 bottom-0 space-y-3 p-4 sm:p-5">
 									{showCaptions && activeScene && (
-										<div className="max-w-2xl bg-[#0B0B0C]/80 px-3.5 py-2.5 backdrop-blur-sm">
-											<p className="font-mono text-[11px] text-[#FF4D24]">{activeScene.label}</p>
-											<p className="mt-0.5 text-xs leading-relaxed text-[#F4F4F0] sm:text-sm">
+										<div className="bg-portal-bg/80 max-w-2xl px-3.5 py-2.5 backdrop-blur-sm">
+											<p className="text-portal-accent font-mono text-[11px]">
+												{activeScene.label}
+											</p>
+											<p className="text-portal-fg mt-0.5 text-xs leading-relaxed sm:text-sm">
 												{activeScene.caption}
 											</p>
 										</div>
 									)}
 
-									<div className="flex items-center gap-3 bg-[#0B0B0C]/90 px-3.5 py-2.5 backdrop-blur-sm">
+									<div className="bg-portal-bg/90 flex items-center gap-3 px-3.5 py-2.5 backdrop-blur-sm">
 										<button
 											type="button"
 											aria-label={isPlaying ? 'Jeda video' : 'Putar video'}
 											onClick={onTogglePlay}
-											className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center bg-[#FF4D24] text-[#0B0B0C] transition-colors hover:bg-[#FF623D]"
+											className="bg-portal-accent text-portal-bg hover:bg-portal-accent-hover inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center transition-colors"
 										>
 											{isPlaying ? (
 												<RiPauseFill className="h-4 w-4" aria-hidden="true" />
@@ -206,7 +210,7 @@ export function MediaVideoSection({
 											type="button"
 											aria-label="Ulangi video dari awal"
 											onClick={onRestart}
-											className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center border border-white/15 text-[#D4D4D8] transition-colors hover:border-white/40 hover:text-[#F4F4F0]"
+											className="text-portal-fg-secondary hover:text-portal-fg inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center border border-white/15 transition-colors hover:border-white/40"
 										>
 											<RiRestartLine className="h-3.5 w-3.5" aria-hidden="true" />
 										</button>
@@ -221,12 +225,12 @@ export function MediaVideoSection({
 											max={activeVideo.durationSec}
 											value={elapsedSec}
 											onChange={(event) => onSeek(Number(event.target.value))}
-											className="h-1.5 flex-1 cursor-pointer accent-[#FF4D24]"
+											className="accent-portal-accent h-1.5 flex-1 cursor-pointer"
 										/>
 
 										<span
 											data-testid="video-timecode"
-											className="shrink-0 font-mono text-xs text-[#F4F4F0] tabular-nums"
+											className="text-portal-fg shrink-0 font-mono text-xs tabular-nums"
 										>
 											{formatDurationSeconds(elapsedSec)} / {activeVideo.durationLabel}
 										</span>
@@ -249,8 +253,8 @@ export function MediaVideoSection({
 											onClick={() => onJumpScene(idx)}
 											className={`cursor-pointer border px-3.5 py-2.5 text-left transition-colors ${
 												isCurrent
-													? 'border-[#FF4D24] bg-[#131316] text-[#F4F4F0]'
-													: 'border-white/10 bg-[#0E0E11] text-[#8E8E95] hover:border-white/25 hover:text-[#F4F4F0]'
+													? 'border-portal-accent bg-portal-elevated text-portal-fg'
+													: 'bg-portal-surface text-portal-muted hover:text-portal-fg border-white/10 hover:border-white/25'
 											}`}
 										>
 											<span className="block font-mono text-xs">{scene.label}</span>
@@ -260,8 +264,8 @@ export function MediaVideoSection({
 							</div>
 
 							<div className="space-y-4 border-t border-white/10 pt-5">
-								<div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#8E8E95]">
-									<span className="text-[#FF4D24]">{activeVideo.topic}</span>
+								<div className="text-portal-muted flex flex-wrap items-center gap-2 font-mono text-xs">
+									<span className="text-portal-accent">{activeVideo.topic}</span>
 									<span aria-hidden="true">·</span>
 									<span className="tabular-nums">{activeVideo.date}</span>
 									<span aria-hidden="true">·</span>
@@ -272,16 +276,16 @@ export function MediaVideoSection({
 
 								<h3
 									data-testid="active-video-title"
-									className="font-display text-2xl leading-snug font-bold tracking-[-0.025em] text-[#F4F4F0]"
+									className="font-display text-portal-fg text-2xl leading-snug font-bold tracking-[-0.025em]"
 								>
 									{activeVideo.title}
 								</h3>
 
-								<p className="max-w-3xl text-sm leading-relaxed text-[#8E8E95]">
+								<p className="text-portal-muted max-w-3xl text-sm leading-relaxed">
 									{activeVideo.summary}
 								</p>
 
-								<p className="font-mono text-xs text-[#D4D4D8]">
+								<p className="text-portal-fg-secondary font-mono text-xs">
 									Narasumber: {activeVideo.speaker}
 								</p>
 							</div>
@@ -290,14 +294,14 @@ export function MediaVideoSection({
 
 					<aside
 						aria-label="Daftar putar video kegiatan"
-						className="flex flex-col bg-[#0E0E11] lg:col-span-4"
+						className="bg-portal-surface flex flex-col lg:col-span-4"
 					>
 						<div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
-							<div className="flex items-center gap-2 font-mono text-xs text-[#F4F4F0]">
-								<RiFilmLine className="h-4 w-4 text-[#FF4D24]" aria-hidden="true" />
+							<div className="text-portal-fg flex items-center gap-2 font-mono text-xs">
+								<RiFilmLine className="text-portal-accent h-4 w-4" aria-hidden="true" />
 								<span>Daftar Putar Video ({videos.length})</span>
 							</div>
-							<span className="font-mono text-xs text-[#8E8E95]">HD 1080p</span>
+							<span className="text-portal-muted font-mono text-xs">HD 1080p</span>
 						</div>
 
 						<div className="divide-y divide-white/10">

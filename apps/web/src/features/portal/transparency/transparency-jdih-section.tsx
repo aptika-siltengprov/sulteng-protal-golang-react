@@ -23,17 +23,17 @@ export function TransparencyJdihSection({ onSelectRegulation }: TransparencyJdih
 		<section
 			id="jdih"
 			aria-labelledby="jdih-heading"
-			className="scroll-mt-16 border-b border-white/10 bg-[#0B0B0C]"
+			className="bg-portal-bg scroll-mt-16 border-b border-white/10"
 		>
 			<div className="mx-auto max-w-[1440px]">
 				<div className="flex flex-col justify-between gap-8 border-b border-white/10 px-6 py-14 lg:flex-row lg:items-end lg:px-10 lg:py-16">
 					<div className="max-w-xl space-y-3">
-						<p className="font-mono text-xs text-[#8E8E95]">
+						<p className="text-portal-muted font-mono text-xs">
 							04. JDIH · Jaringan Dokumentasi &amp; Informasi Hukum
 						</p>
 						<h2
 							id="jdih-heading"
-							className="font-display text-[clamp(1.85rem,3.2vw,2.8rem)] leading-[1.03] font-bold tracking-[-0.03em] [text-wrap:balance] text-[#F4F4F0]"
+							className="font-display text-portal-fg text-[clamp(1.85rem,3.2vw,2.8rem)] leading-[1.03] font-bold tracking-[-0.03em] [text-wrap:balance]"
 						>
 							Cari Perda, Pergub &amp; draf regulasi yang berlaku.
 						</h2>
@@ -43,7 +43,7 @@ export function TransparencyJdihSection({ onSelectRegulation }: TransparencyJdih
 						<div
 							role="group"
 							aria-label="Saring regulasi JDIH berdasarkan jenis"
-							className="inline-flex flex-wrap items-center gap-1 border border-white/10 bg-[#131316] p-1"
+							className="bg-portal-elevated inline-flex flex-wrap items-center gap-1 border border-white/10 p-1"
 						>
 							{JDIH_TYPES.map((type) => {
 								const isActive = jdihType === type;
@@ -55,8 +55,8 @@ export function TransparencyJdihSection({ onSelectRegulation }: TransparencyJdih
 										onClick={() => setJdihType(type)}
 										className={`h-9 shrink-0 cursor-pointer px-3.5 text-xs font-medium whitespace-nowrap transition-colors ${
 											isActive
-												? 'bg-[#F4F4F0] font-semibold text-[#0B0B0C]'
-												: 'text-[#8E8E95] hover:text-[#F4F4F0]'
+												? 'bg-portal-fg text-portal-bg font-semibold'
+												: 'text-portal-muted hover:text-portal-fg'
 										}`}
 									>
 										{type}
@@ -66,12 +66,12 @@ export function TransparencyJdihSection({ onSelectRegulation }: TransparencyJdih
 						</div>
 
 						<div className="flex w-full items-center gap-3 sm:w-auto">
-							<div className="flex w-full items-center border border-white/15 bg-[#131316] focus-within:border-[#FF4D24] sm:w-72">
+							<div className="bg-portal-elevated focus-within:border-portal-accent flex w-full items-center border border-white/15 sm:w-72">
 								<label htmlFor="jdih-search-input" className="sr-only">
 									Cari peraturan daerah atau peraturan gubernur
 								</label>
 								<RiSearchLine
-									className="ml-3 h-3.5 w-3.5 shrink-0 text-[#8E8E95]"
+									className="text-portal-muted ml-3 h-3.5 w-3.5 shrink-0"
 									aria-hidden="true"
 								/>
 								<input
@@ -80,14 +80,14 @@ export function TransparencyJdihSection({ onSelectRegulation }: TransparencyJdih
 									value={jdihQuery}
 									onChange={(event) => setJdihQuery(event.target.value)}
 									placeholder="Cari: pajak, PPDB, SP4N, UMKM..."
-									className="h-9 w-full bg-transparent px-2.5 text-xs text-[#F4F4F0] placeholder:text-[#71717A] focus:outline-none"
+									className="text-portal-fg placeholder:text-portal-subtle h-9 w-full bg-transparent px-2.5 text-xs focus:outline-none"
 								/>
 								{jdihQuery && (
 									<button
 										type="button"
 										aria-label="Hapus pencarian regulasi"
 										onClick={() => setJdihQuery('')}
-										className="inline-flex h-9 w-8 cursor-pointer items-center justify-center text-[#8E8E95] hover:text-[#F4F4F0]"
+										className="text-portal-muted hover:text-portal-fg inline-flex h-9 w-8 cursor-pointer items-center justify-center"
 									>
 										<RiCloseLine className="h-3.5 w-3.5" aria-hidden="true" />
 									</button>
@@ -95,7 +95,7 @@ export function TransparencyJdihSection({ onSelectRegulation }: TransparencyJdih
 							</div>
 							<span
 								data-testid="jdih-count"
-								className="font-mono text-xs whitespace-nowrap text-[#8E8E95] tabular-nums"
+								className="text-portal-muted font-mono text-xs whitespace-nowrap tabular-nums"
 							>
 								{visibleRegulations.length} aturan
 							</span>
@@ -108,30 +108,30 @@ export function TransparencyJdihSection({ onSelectRegulation }: TransparencyJdih
 						{visibleRegulations.map((reg) => (
 							<div
 								key={reg.id}
-								className="grid grid-cols-1 gap-4 px-6 py-6 transition-colors hover:bg-[#111114] lg:grid-cols-12 lg:items-center lg:px-10"
+								className="hover:bg-portal-surface-hover grid grid-cols-1 gap-4 px-6 py-6 transition-colors lg:grid-cols-12 lg:items-center lg:px-10"
 							>
 								<div className="space-y-1 lg:col-span-3">
-									<p className="font-mono text-xs font-medium text-[#FF4D24] tabular-nums">
+									<p className="text-portal-accent font-mono text-xs font-medium tabular-nums">
 										{reg.number}
 									</p>
-									<p className="font-mono text-xs text-[#8E8E95]">
+									<p className="text-portal-muted font-mono text-xs">
 										{reg.status} · {reg.topic}
 									</p>
 								</div>
 
 								<div className="space-y-1 lg:col-span-6">
-									<h3 className="font-display text-base leading-snug font-bold text-[#F4F4F0] sm:text-lg">
+									<h3 className="font-display text-portal-fg text-base leading-snug font-bold sm:text-lg">
 										{reg.title}
 									</h3>
-									<p className="text-xs leading-relaxed text-[#8E8E95]">{reg.summary}</p>
+									<p className="text-portal-muted text-xs leading-relaxed">{reg.summary}</p>
 								</div>
 
 								<div className="flex items-center justify-between gap-3 lg:col-span-3 lg:justify-end">
-									<span className="text-xs text-[#8E8E95] lg:hidden">{reg.unit}</span>
+									<span className="text-portal-muted text-xs lg:hidden">{reg.unit}</span>
 									<button
 										type="button"
 										onClick={() => onSelectRegulation(reg)}
-										className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-4 text-xs font-semibold whitespace-nowrap text-[#F4F4F0] transition-colors hover:border-[#FF4D24] hover:text-[#FF4D24]"
+										className="text-portal-fg hover:border-portal-accent hover:text-portal-accent inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-4 text-xs font-semibold whitespace-nowrap transition-colors"
 									>
 										<RiFileTextLine className="h-3.5 w-3.5" aria-hidden="true" />
 										<span>Baca Pokok Aturan</span>
@@ -141,7 +141,7 @@ export function TransparencyJdihSection({ onSelectRegulation }: TransparencyJdih
 						))}
 					</div>
 				) : (
-					<div className="px-6 py-10 text-sm text-[#8E8E95] lg:px-10">
+					<div className="text-portal-muted px-6 py-10 text-sm lg:px-10">
 						Tidak ditemukan regulasi yang cocok dengan kata kunci &ldquo;{jdihQuery}&rdquo;.
 					</div>
 				)}

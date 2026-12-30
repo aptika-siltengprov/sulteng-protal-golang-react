@@ -74,7 +74,7 @@ export function PortalEventDetailPage({ slug }: PortalEventDetailPageProps) {
 	);
 
 	return (
-		<article className="bg-[#0B0B0C]" data-testid="event-detail-page" data-event-id={event.id}>
+		<article className="bg-portal-bg" data-testid="event-detail-page" data-event-id={event.id}>
 			<EventDetailHero
 				event={event}
 				remaining={capacityStats.remaining}

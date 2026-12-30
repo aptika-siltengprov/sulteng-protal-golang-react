@@ -52,15 +52,15 @@ export function ComposerDrawer({
 			onClick={onClose}
 		>
 			<div
-				className="nav-drawer-right flex h-full w-full max-w-lg flex-col border-l border-white/15 bg-[#0E0E11] shadow-2xl"
+				className="nav-drawer-right bg-portal-surface flex h-full w-full max-w-lg flex-col border-l border-white/15 shadow-2xl"
 				onClick={(e) => e.stopPropagation()}
 			>
 				<div className="flex items-center justify-between gap-4 border-b border-white/10 px-6 py-4">
 					<div>
-						<p className="font-mono text-[11px] text-[#FF4D24]">
+						<p className="text-portal-accent font-mono text-[11px]">
 							Komposer Blok · {pageDoc.blocks.length} Aktif
 						</p>
-						<h2 className="font-display text-lg font-bold text-[#F4F4F0]">
+						<h2 className="font-display text-portal-fg text-lg font-bold">
 							Susun &amp; Campur Blok Halaman
 						</h2>
 					</div>
@@ -68,17 +68,17 @@ export function ComposerDrawer({
 						type="button"
 						onClick={onClose}
 						aria-label="Tutup panel susun blok"
-						className="inline-flex h-9 w-9 cursor-pointer items-center justify-center border border-white/15 text-[#F4F4F0] transition-colors hover:border-[#FF4D24] hover:text-[#FF4D24]"
+						className="text-portal-fg hover:border-portal-accent hover:text-portal-accent inline-flex h-9 w-9 cursor-pointer items-center justify-center border border-white/15 transition-colors"
 					>
 						<RiCloseLine className="h-4 w-4" aria-hidden="true" />
 					</button>
 				</div>
 
-				<div className="flex flex-wrap items-center gap-2 border-b border-white/10 bg-[#131316] px-6 py-3">
+				<div className="bg-portal-elevated flex flex-wrap items-center gap-2 border-b border-white/10 px-6 py-3">
 					<button
 						type="button"
 						onClick={() => onRandomizePage('random', density)}
-						className="inline-flex h-9 cursor-pointer items-center gap-1.5 bg-[#FF4D24] px-3.5 text-xs font-semibold whitespace-nowrap text-[#0B0B0C] hover:bg-[#FF623D]"
+						className="bg-portal-accent text-portal-bg hover:bg-portal-accent-hover inline-flex h-9 cursor-pointer items-center gap-1.5 px-3.5 text-xs font-semibold whitespace-nowrap"
 					>
 						<RiShuffleLine className="h-3.5 w-3.5" aria-hidden="true" />
 						<span>Acak Ulang</span>
@@ -89,9 +89,9 @@ export function ComposerDrawer({
 							onChangeTopicMode('mixed');
 							onRandomizePage('mixed', density);
 						}}
-						className="inline-flex h-9 cursor-pointer items-center gap-1.5 border border-white/15 bg-[#0B0B0C] px-3.5 text-xs font-medium whitespace-nowrap text-[#F4F4F0] hover:border-[#FF4D24]"
+						className="bg-portal-bg text-portal-fg hover:border-portal-accent inline-flex h-9 cursor-pointer items-center gap-1.5 border border-white/15 px-3.5 text-xs font-medium whitespace-nowrap"
 					>
-						<RiRefreshLine className="h-3.5 w-3.5 text-[#FF4D24]" aria-hidden="true" />
+						<RiRefreshLine className="text-portal-accent h-3.5 w-3.5" aria-hidden="true" />
 						<span>Campur Lintas Topik</span>
 					</button>
 				</div>
@@ -99,14 +99,14 @@ export function ComposerDrawer({
 				<div className="flex-1 space-y-8 overflow-y-auto px-6 py-5">
 					<div className="space-y-3">
 						<div className="flex items-baseline justify-between">
-							<h3 className="font-mono text-xs font-semibold text-[#F4F4F0]">
+							<h3 className="text-portal-fg font-mono text-xs font-semibold">
 								Urutan Blok di Halaman ({pageDoc.blocks.length})
 							</h3>
-							<span className="font-mono text-[11px] text-[#8E8E95]">Atas ke Bawah</span>
+							<span className="text-portal-muted font-mono text-[11px]">Atas ke Bawah</span>
 						</div>
 
 						{pageDoc.blocks.length === 0 ? (
-							<p className="border border-white/10 bg-[#0B0B0C] p-4 text-xs text-[#8E8E95]">
+							<p className="bg-portal-bg text-portal-muted border border-white/10 p-4 text-xs">
 								Tidak ada blok aktif. Tambahkan blok dari daftar di bawah.
 							</p>
 						) : (
@@ -116,16 +116,16 @@ export function ComposerDrawer({
 									return (
 										<li
 											key={block.id}
-											className="flex items-center justify-between gap-2 border border-white/10 bg-[#0B0B0C] px-3.5 py-2.5"
+											className="bg-portal-bg flex items-center justify-between gap-2 border border-white/10 px-3.5 py-2.5"
 										>
 											<div className="min-w-0">
-												<p className="font-mono text-[11px] text-[#8E8E95] tabular-nums">
-													<span className="text-[#FF4D24]">
+												<p className="text-portal-muted font-mono text-[11px] tabular-nums">
+													<span className="text-portal-accent">
 														{String(idx + 1).padStart(2, '0')}.
 													</span>{' '}
 													{meta.category}
 												</p>
-												<p className="truncate text-xs font-semibold text-[#F4F4F0]">{meta.name}</p>
+												<p className="text-portal-fg truncate text-xs font-semibold">{meta.name}</p>
 											</div>
 
 											<div className="flex shrink-0 items-center gap-1">
@@ -135,7 +135,7 @@ export function ComposerDrawer({
 														onClick={() => onFlipSplitBlock(block.id)}
 														aria-label={`Balik posisi foto blok ${meta.name} urutan ${idx + 1}`}
 														title="Balik posisi media kiri/kanan"
-														className="inline-flex h-8 w-8 cursor-pointer items-center justify-center border border-white/10 text-[#A1A1AA] hover:border-[#FF4D24] hover:text-[#F4F4F0]"
+														className="text-portal-fg-muted hover:border-portal-accent hover:text-portal-fg inline-flex h-8 w-8 cursor-pointer items-center justify-center border border-white/10"
 													>
 														<RiArrowLeftRightLine className="h-3.5 w-3.5" aria-hidden="true" />
 													</button>
@@ -145,7 +145,7 @@ export function ComposerDrawer({
 													onClick={() => onCycleBlockContent(block.id)}
 													aria-label={`Ganti isi topik blok ${meta.name} urutan ${idx + 1}`}
 													title="Ganti isi konten ke topik lain"
-													className="inline-flex h-8 w-8 cursor-pointer items-center justify-center border border-white/10 text-[#A1A1AA] hover:border-[#FF4D24] hover:text-[#F4F4F0]"
+													className="text-portal-fg-muted hover:border-portal-accent hover:text-portal-fg inline-flex h-8 w-8 cursor-pointer items-center justify-center border border-white/10"
 												>
 													<RiRefreshLine className="h-3.5 w-3.5" aria-hidden="true" />
 												</button>
@@ -154,7 +154,7 @@ export function ComposerDrawer({
 													disabled={idx === 0}
 													onClick={() => onMoveBlock(block.id, 'up')}
 													aria-label={`Naikkan blok ${meta.name} urutan ${idx + 1}`}
-													className="inline-flex h-8 w-8 cursor-pointer items-center justify-center border border-white/10 text-[#A1A1AA] hover:border-white/35 hover:text-[#F4F4F0] disabled:opacity-30"
+													className="text-portal-fg-muted hover:text-portal-fg inline-flex h-8 w-8 cursor-pointer items-center justify-center border border-white/10 hover:border-white/35 disabled:opacity-30"
 												>
 													<RiArrowUpLine className="h-3.5 w-3.5" aria-hidden="true" />
 												</button>
@@ -163,7 +163,7 @@ export function ComposerDrawer({
 													disabled={idx === pageDoc.blocks.length - 1}
 													onClick={() => onMoveBlock(block.id, 'down')}
 													aria-label={`Turunkan blok ${meta.name} urutan ${idx + 1}`}
-													className="inline-flex h-8 w-8 cursor-pointer items-center justify-center border border-white/10 text-[#A1A1AA] hover:border-white/35 hover:text-[#F4F4F0] disabled:opacity-30"
+													className="text-portal-fg-muted hover:text-portal-fg inline-flex h-8 w-8 cursor-pointer items-center justify-center border border-white/10 hover:border-white/35 disabled:opacity-30"
 												>
 													<RiArrowDownLine className="h-3.5 w-3.5" aria-hidden="true" />
 												</button>
@@ -171,7 +171,7 @@ export function ComposerDrawer({
 													type="button"
 													onClick={() => onRemoveBlock(block.id)}
 													aria-label={`Hapus blok ${meta.name} urutan ${idx + 1}`}
-													className="inline-flex h-8 w-8 cursor-pointer items-center justify-center border border-white/10 text-[#A1A1AA] hover:border-[#FF4D24] hover:text-[#FF4D24]"
+													className="text-portal-fg-muted hover:border-portal-accent hover:text-portal-accent inline-flex h-8 w-8 cursor-pointer items-center justify-center border border-white/10"
 												>
 													<RiDeleteBinLine className="h-3.5 w-3.5" aria-hidden="true" />
 												</button>
@@ -185,7 +185,7 @@ export function ComposerDrawer({
 
 					<div className="space-y-3 border-t border-white/10 pt-6">
 						<div className="flex items-baseline justify-between">
-							<h3 className="font-mono text-xs font-semibold text-[#F4F4F0]">
+							<h3 className="text-portal-fg font-mono text-xs font-semibold">
 								Tambah Blok dari Katalog ({PAGE_BLOCK_CATALOG.length} Modul)
 							</h3>
 							<button
@@ -194,7 +194,7 @@ export function ComposerDrawer({
 									onClose();
 									onNavigate('/blok');
 								}}
-								className="cursor-pointer font-mono text-[11px] text-[#FF4D24] hover:text-[#FF623D]"
+								className="text-portal-accent hover:text-portal-accent-hover cursor-pointer font-mono text-[11px]"
 							>
 								Lihat Pratinjau Penuh
 							</button>
@@ -206,18 +206,18 @@ export function ComposerDrawer({
 									key={entry.type}
 									type="button"
 									onClick={() => onAddBlock(entry.type)}
-									className="group flex cursor-pointer flex-col justify-between gap-2 border border-white/10 bg-[#0B0B0C] p-3 text-left transition-colors hover:border-[#FF4D24] hover:bg-[#131316]"
+									className="group bg-portal-bg hover:border-portal-accent hover:bg-portal-elevated flex cursor-pointer flex-col justify-between gap-2 border border-white/10 p-3 text-left transition-colors"
 								>
 									<div className="flex items-center justify-between gap-2">
-										<span className="font-mono text-[11px] text-[#8E8E95] tabular-nums">
+										<span className="text-portal-muted font-mono text-[11px] tabular-nums">
 											{entry.index} · {entry.category}
 										</span>
 										<RiAddLine
-											className="h-3.5 w-3.5 text-[#8E8E95] transition-colors group-hover:text-[#FF4D24]"
+											className="text-portal-muted group-hover:text-portal-accent h-3.5 w-3.5 transition-colors"
 											aria-hidden="true"
 										/>
 									</div>
-									<span className="text-xs font-semibold text-[#F4F4F0]">{entry.name}</span>
+									<span className="text-portal-fg text-xs font-semibold">{entry.name}</span>
 								</button>
 							))}
 						</div>

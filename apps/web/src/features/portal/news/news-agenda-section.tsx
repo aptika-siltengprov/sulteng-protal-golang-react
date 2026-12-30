@@ -14,10 +14,10 @@ function SecondaryNewsRow({
 	onSelect: (article: NewsArticle) => void;
 }) {
 	return (
-		<article className="group flex flex-col justify-between gap-5 px-6 py-7 transition-colors hover:bg-[#111114] sm:flex-row sm:items-center lg:px-10">
+		<article className="group hover:bg-portal-surface-hover flex flex-col justify-between gap-5 px-6 py-7 transition-colors sm:flex-row sm:items-center lg:px-10">
 			<div className="max-w-xl space-y-2.5">
-				<div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#8E8E95]">
-					<span className="text-[#FF4D24]">{article.category}</span>
+				<div className="text-portal-muted flex flex-wrap items-center gap-2 font-mono text-xs">
+					<span className="text-portal-accent">{article.category}</span>
 					<span aria-hidden="true">·</span>
 					<span className="tabular-nums">{article.date}</span>
 					<span aria-hidden="true">·</span>
@@ -26,18 +26,18 @@ function SecondaryNewsRow({
 					<span>{article.author}</span>
 				</div>
 
-				<h3 className="font-display text-lg leading-snug font-bold tracking-[-0.02em] text-[#F4F4F0] sm:text-xl">
+				<h3 className="font-display text-portal-fg text-lg leading-snug font-bold tracking-[-0.02em] sm:text-xl">
 					{article.title}
 				</h3>
 
-				<p className="text-sm leading-relaxed text-[#8E8E95]">{article.excerpt}</p>
+				<p className="text-portal-muted text-sm leading-relaxed">{article.excerpt}</p>
 			</div>
 
 			<div className="flex shrink-0 items-center gap-2 sm:flex-col sm:items-end">
 				<button
 					type="button"
 					onClick={() => onSelect(article)}
-					className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3.5 text-xs font-semibold whitespace-nowrap text-[#F4F4F0] transition-colors hover:border-[#FF4D24] hover:text-[#FF4D24]"
+					className="text-portal-fg hover:border-portal-accent hover:text-portal-accent inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3.5 text-xs font-semibold whitespace-nowrap transition-colors"
 				>
 					<span>Baca Artikel</span>
 					<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />
@@ -58,26 +58,26 @@ function AgendaRow({
 		<button
 			type="button"
 			onClick={() => onSelect(agenda)}
-			className="group flex w-full cursor-pointer items-start gap-4 py-4 text-left transition-colors hover:text-[#FF4D24] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF4D24]"
+			className="group hover:text-portal-accent focus-visible:outline-portal-accent flex w-full cursor-pointer items-start gap-4 py-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-4"
 		>
-			<div className="flex w-12 shrink-0 flex-col items-center border border-white/15 bg-[#0B0B0C] py-2 font-mono">
-				<span className="text-base leading-none font-semibold text-[#F4F4F0] tabular-nums">
+			<div className="bg-portal-bg flex w-12 shrink-0 flex-col items-center border border-white/15 py-2 font-mono">
+				<span className="text-portal-fg text-base leading-none font-semibold tabular-nums">
 					{agenda.date}
 				</span>
-				<span className="mt-1 text-[10px] text-[#FF4D24]">{agenda.month}</span>
+				<span className="text-portal-accent mt-1 text-[10px]">{agenda.month}</span>
 			</div>
 
 			<div className="min-w-0 flex-1 space-y-1">
-				<p className="font-display text-sm leading-snug font-semibold text-[#F4F4F0] transition-colors group-hover:text-[#FF4D24]">
+				<p className="font-display text-portal-fg group-hover:text-portal-accent text-sm leading-snug font-semibold transition-colors">
 					{agenda.title}
 				</p>
-				<p className="text-xs text-[#8E8E95]">
+				<p className="text-portal-muted text-xs">
 					{agenda.location} · {agenda.quota}
 				</p>
 			</div>
 
 			<RiArrowRightUpLine
-				className="mt-1 h-4 w-4 shrink-0 text-[#71717A] transition-colors group-hover:text-[#FF4D24]"
+				className="text-portal-subtle group-hover:text-portal-accent mt-1 h-4 w-4 shrink-0 transition-colors"
 				aria-hidden="true"
 			/>
 		</button>
@@ -121,17 +121,17 @@ export function NewsAgendaSection({
 		<section
 			id="berita"
 			aria-labelledby="berita-heading"
-			className="scroll-mt-16 border-b border-white/10 bg-[#0B0B0C]"
+			className="bg-portal-bg scroll-mt-16 border-b border-white/10"
 		>
 			<div className="mx-auto max-w-[1440px]">
 				<div className="flex flex-col justify-between gap-8 border-b border-white/10 px-6 py-14 lg:flex-row lg:items-end lg:px-10 lg:py-20">
 					<div className="max-w-xl space-y-4">
-						<p className="font-mono text-xs text-[#8E8E95]">
+						<p className="text-portal-muted font-mono text-xs">
 							01. Berita, Siaran Pers &amp; Papan Informasi
 						</p>
 						<h2
 							id="berita-heading"
-							className="font-display text-[clamp(2rem,3.6vw,3.2rem)] leading-[1.02] font-bold tracking-[-0.03em] [text-wrap:balance] text-[#F4F4F0]"
+							className="font-display text-portal-fg text-[clamp(2rem,3.6vw,3.2rem)] leading-[1.02] font-bold tracking-[-0.03em] [text-wrap:balance]"
 						>
 							Kabar resmi kebijakan, pelatihan, dan jadwal daerah.
 						</h2>
@@ -141,7 +141,7 @@ export function NewsAgendaSection({
 						<div
 							role="group"
 							aria-label="Saring berita dan informasi"
-							className="inline-flex flex-wrap items-center gap-1 border border-white/10 bg-[#131316] p-1"
+							className="bg-portal-elevated inline-flex flex-wrap items-center gap-1 border border-white/10 p-1"
 						>
 							{NEWS_CATEGORIES.map((category) => {
 								const isActive = activeCategory === category;
@@ -151,10 +151,10 @@ export function NewsAgendaSection({
 										type="button"
 										aria-pressed={isActive}
 										onClick={() => setActiveCategory(category)}
-										className={`h-9 shrink-0 cursor-pointer px-3.5 text-xs font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D24] ${
+										className={`focus-visible:outline-portal-accent h-9 shrink-0 cursor-pointer px-3.5 text-xs font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 ${
 											isActive
-												? 'bg-[#F4F4F0] text-[#0B0B0C]'
-												: 'text-[#8E8E95] hover:text-[#F4F4F0]'
+												? 'bg-portal-fg text-portal-bg'
+												: 'text-portal-muted hover:text-portal-fg'
 										}`}
 									>
 										{category}
@@ -162,7 +162,10 @@ export function NewsAgendaSection({
 								);
 							})}
 						</div>
-						<p className="font-mono text-xs text-[#8E8E95] tabular-nums" data-testid="news-count">
+						<p
+							className="text-portal-muted font-mono text-xs tabular-nums"
+							data-testid="news-count"
+						>
 							Menampilkan {visibleArticles.length} publikasi resmi PPID
 						</p>
 					</div>
@@ -174,7 +177,7 @@ export function NewsAgendaSection({
 							<article className="p-6 lg:p-10">
 								<Reveal className="space-y-6">
 									{leadArticle.image && (
-										<div className="aspect-[16/9] w-full overflow-hidden border border-white/10 bg-[#131316]">
+										<div className="bg-portal-elevated aspect-[16/9] w-full overflow-hidden border border-white/10">
 											<ResilientImage
 												src={leadArticle.image}
 												alt={leadArticle.imageAlt ?? leadArticle.title}
@@ -186,8 +189,8 @@ export function NewsAgendaSection({
 									)}
 
 									<div className="space-y-4">
-										<div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#8E8E95]">
-											<span className="text-[#FF4D24]">{leadArticle.category}</span>
+										<div className="text-portal-muted flex flex-wrap items-center gap-2 font-mono text-xs">
+											<span className="text-portal-accent">{leadArticle.category}</span>
 											<span aria-hidden="true">·</span>
 											<span className="tabular-nums">{leadArticle.date}</span>
 											<span aria-hidden="true">·</span>
@@ -196,11 +199,11 @@ export function NewsAgendaSection({
 											<span>Oleh {leadArticle.author}</span>
 										</div>
 
-										<h3 className="font-display text-[clamp(1.5rem,2.5vw,2.2rem)] leading-[1.1] font-bold tracking-[-0.025em] [text-wrap:balance] text-[#F4F4F0]">
+										<h3 className="font-display text-portal-fg text-[clamp(1.5rem,2.5vw,2.2rem)] leading-[1.1] font-bold tracking-[-0.025em] [text-wrap:balance]">
 											{leadArticle.title}
 										</h3>
 
-										<p className="max-w-2xl text-[15px] leading-relaxed text-[#8E8E95]">
+										<p className="text-portal-muted max-w-2xl text-[15px] leading-relaxed">
 											{leadArticle.excerpt}
 										</p>
 									</div>
@@ -209,7 +212,7 @@ export function NewsAgendaSection({
 										<button
 											type="button"
 											onClick={() => onSelectArticle(leadArticle)}
-											className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 bg-[#F4F4F0] px-4 text-xs font-semibold whitespace-nowrap text-[#0B0B0C] transition-colors hover:bg-[#FF4D24] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D24]"
+											className="bg-portal-fg text-portal-bg hover:bg-portal-accent focus-visible:outline-portal-accent inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 px-4 text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
 										>
 											<span>Baca Siaran Pers</span>
 											<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />
@@ -218,11 +221,14 @@ export function NewsAgendaSection({
 										<button
 											type="button"
 											onClick={() => handleShare(leadArticle)}
-											className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3.5 text-xs font-medium whitespace-nowrap text-[#D4D4D8] transition-colors hover:border-white/40 hover:text-[#F4F4F0]"
+											className="text-portal-fg-secondary hover:text-portal-fg inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3.5 text-xs font-medium whitespace-nowrap transition-colors hover:border-white/40"
 										>
 											{sharedId === leadArticle.id ? (
 												<>
-													<RiCheckLine className="h-3.5 w-3.5 text-[#FF4D24]" aria-hidden="true" />
+													<RiCheckLine
+														className="text-portal-accent h-3.5 w-3.5"
+														aria-hidden="true"
+													/>
 													<span>Tautan Disalin</span>
 												</>
 											) : (
@@ -246,12 +252,12 @@ export function NewsAgendaSection({
 
 					<aside
 						aria-label="Papan informasi dan agenda daerah"
-						className="flex flex-col divide-y divide-white/10 bg-[#0E0E11] lg:col-span-4"
+						className="bg-portal-surface flex flex-col divide-y divide-white/10 lg:col-span-4"
 					>
 						<div className="space-y-5 p-6 lg:p-8">
 							<div className="space-y-1">
-								<p className="font-mono text-xs text-[#FF4D24]">Papan Informasi</p>
-								<h3 className="font-display text-xl font-bold tracking-[-0.02em] text-[#F4F4F0]">
+								<p className="text-portal-accent font-mono text-xs">Papan Informasi</p>
+								<h3 className="font-display text-portal-fg text-xl font-bold tracking-[-0.02em]">
 									Jam Pelayanan Resmi
 								</h3>
 							</div>
@@ -262,8 +268,8 @@ export function NewsAgendaSection({
 										key={item.label}
 										className="flex items-baseline justify-between gap-4 py-3 text-xs"
 									>
-										<dt className="text-[#8E8E95]">{item.label}</dt>
-										<dd className="text-right font-mono text-[#F4F4F0] tabular-nums">
+										<dt className="text-portal-muted">{item.label}</dt>
+										<dd className="text-portal-fg text-right font-mono tabular-nums">
 											{item.value}
 										</dd>
 									</div>
@@ -273,8 +279,10 @@ export function NewsAgendaSection({
 
 						<div className="flex-1 space-y-5 p-6 lg:p-8">
 							<div className="space-y-1">
-								<p className="font-mono text-xs text-[#8E8E95]">Agenda Terdekat · Januari 2027</p>
-								<h3 className="font-display text-xl font-bold tracking-[-0.02em] text-[#F4F4F0]">
+								<p className="text-portal-muted font-mono text-xs">
+									Agenda Terdekat · Januari 2027
+								</p>
+								<h3 className="font-display text-portal-fg text-xl font-bold tracking-[-0.02em]">
 									Jadwal Pelatihan &amp; Forum Publik
 								</h3>
 							</div>
@@ -289,7 +297,7 @@ export function NewsAgendaSection({
 								<button
 									type="button"
 									onClick={onNavigateEvents}
-									className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 border border-white/15 bg-[#0B0B0C] px-4 text-xs font-semibold text-[#F4F4F0] transition-colors hover:border-[#FF4D24] hover:text-[#FF4D24]"
+									className="bg-portal-bg text-portal-fg hover:border-portal-accent hover:text-portal-accent inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 border border-white/15 px-4 text-xs font-semibold transition-colors"
 								>
 									<span>Buka Semua Kalender &amp; Acara</span>
 									<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />

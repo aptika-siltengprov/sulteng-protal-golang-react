@@ -1,6 +1,6 @@
 html:has(.portal-theme) {
-	background-color: #0b0b0c;
-	color: #f4f4f0;
+	background-color: var(--color-portal-bg);
+	color: var(--color-portal-fg);
 	font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
 	font-size: 16px;
 	scroll-behavior: smooth;
@@ -16,25 +16,25 @@ html:has(.portal-theme[data-text-scale='large']) {
 	--font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
 	--font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 
-	--color-obsidian: #0b0b0c;
-	--color-surface: #131316;
-	--color-surface-raised: #1a1a1f;
-	--color-ink: #f4f4f0;
-	--color-ink-muted: #8e8e95;
-	--color-ink-dim: #52525b;
-	--color-vermilion: #ff4d24;
-	--color-vermilion-hover: #ff623d;
+	--color-obsidian: var(--color-portal-bg);
+	--color-surface: var(--color-portal-elevated);
+	--color-surface-raised: var(--color-portal-elevated);
+	--color-ink: var(--color-portal-fg);
+	--color-ink-muted: var(--color-portal-muted);
+	--color-ink-dim: var(--color-portal-dim);
+	--color-vermilion: var(--color-portal-accent);
+	--color-vermilion-hover: var(--color-portal-accent-hover);
 
-	background-color: #0b0b0c;
-	color: #f4f4f0;
+	background-color: var(--color-portal-bg);
+	color: var(--color-portal-fg);
 	font-family: var(--font-sans);
 	letter-spacing: 0.005em;
 	overflow-x: clip;
 }
 
 .portal-theme ::selection {
-	background-color: #ff4d24;
-	color: #0b0b0c;
+	background-color: var(--color-portal-accent);
+	color: var(--color-portal-bg);
 }
 
 .portal-theme h1,

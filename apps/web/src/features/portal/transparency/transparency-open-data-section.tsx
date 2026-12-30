@@ -32,22 +32,22 @@ export function TransparencyOpenDataSection() {
 		<section
 			id="satu-data"
 			aria-labelledby="satudata-heading"
-			className="scroll-mt-16 border-b border-white/10 bg-[#0B0B0C]"
+			className="bg-portal-bg scroll-mt-16 border-b border-white/10"
 		>
 			<div className="mx-auto max-w-[1440px]">
 				<div className="flex flex-col justify-between gap-4 border-b border-white/10 px-6 py-12 lg:flex-row lg:items-end lg:px-10">
 					<div className="max-w-xl space-y-2">
-						<p className="font-mono text-xs text-[#8E8E95]">
+						<p className="text-portal-muted font-mono text-xs">
 							06. Satu Data Provinsi · Format Terbuka Siap Olah (CSV)
 						</p>
 						<h2
 							id="satudata-heading"
-							className="font-display text-2xl font-bold tracking-[-0.025em] text-[#F4F4F0] sm:text-3xl"
+							className="font-display text-portal-fg text-2xl font-bold tracking-[-0.025em] sm:text-3xl"
 						>
 							Dataset kinerja layanan, pangan, dan realisasi APBD.
 						</h2>
 					</div>
-					<p className="font-mono text-xs text-[#8E8E95]">
+					<p className="text-portal-muted font-mono text-xs">
 						Bukan tangkapan layar · Dapat dibaca langsung di web &amp; diunduh CSV
 					</p>
 				</div>
@@ -60,14 +60,14 @@ export function TransparencyOpenDataSection() {
 							<div key={dataset.id} className="px-6 py-6 lg:px-10">
 								<div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
 									<div className="space-y-1.5">
-										<p className="font-mono text-xs text-[#8E8E95]">
-											<span className="text-[#FF4D24]">{dataset.code}</span> · {dataset.domain} ·{' '}
-											{dataset.format} · {dataset.rowCount} · Diperbarui {dataset.updatedAt}
+										<p className="text-portal-muted font-mono text-xs">
+											<span className="text-portal-accent">{dataset.code}</span> · {dataset.domain}{' '}
+											· {dataset.format} · {dataset.rowCount} · Diperbarui {dataset.updatedAt}
 										</p>
-										<h3 className="font-display text-lg font-bold text-[#F4F4F0]">
+										<h3 className="font-display text-portal-fg text-lg font-bold">
 											{dataset.title}
 										</h3>
-										<p className="max-w-2xl text-xs leading-relaxed text-[#8E8E95]">
+										<p className="text-portal-muted max-w-2xl text-xs leading-relaxed">
 											{dataset.summary} ({dataset.agency})
 										</p>
 									</div>
@@ -77,7 +77,7 @@ export function TransparencyOpenDataSection() {
 											type="button"
 											aria-expanded={isExpanded}
 											onClick={() => setExpandedDatasetId(isExpanded ? null : dataset.id)}
-											className="inline-flex h-10 shrink-0 cursor-pointer items-center border border-white/15 px-3.5 text-xs font-medium whitespace-nowrap text-[#D4D4D8] transition-colors hover:border-white/40 hover:text-[#F4F4F0]"
+											className="text-portal-fg-secondary hover:text-portal-fg inline-flex h-10 shrink-0 cursor-pointer items-center border border-white/15 px-3.5 text-xs font-medium whitespace-nowrap transition-colors hover:border-white/40"
 										>
 											{isExpanded ? 'Sembunyikan Tabel' : 'Lihat Tabel HTML'}
 										</button>
@@ -85,7 +85,7 @@ export function TransparencyOpenDataSection() {
 										<button
 											type="button"
 											onClick={() => handleDownloadCsv(dataset)}
-											className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 bg-[#F4F4F0] px-4 text-xs font-semibold whitespace-nowrap text-[#0B0B0C] transition-colors hover:bg-[#FF4D24]"
+											className="bg-portal-fg text-portal-bg hover:bg-portal-accent inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-4 text-xs font-semibold whitespace-nowrap transition-colors"
 										>
 											{isDownloaded ? (
 												<>
@@ -103,10 +103,10 @@ export function TransparencyOpenDataSection() {
 								</div>
 
 								{isExpanded && (
-									<div className="mt-5 overflow-x-auto border border-white/10 bg-[#111114]">
+									<div className="bg-portal-surface-hover mt-5 overflow-x-auto border border-white/10">
 										<table className="w-full min-w-[560px] text-left text-xs">
 											<thead>
-												<tr className="border-b border-white/10 font-mono text-[11px] text-[#8E8E95]">
+												<tr className="text-portal-muted border-b border-white/10 font-mono text-[11px]">
 													{dataset.headers.map((header) => (
 														<th key={header} className="px-4 py-3 font-medium">
 															{header.replace(/_/g, ' ')}
@@ -116,14 +116,14 @@ export function TransparencyOpenDataSection() {
 											</thead>
 											<tbody className="divide-y divide-white/10">
 												{dataset.rows.map((row, rowIdx) => (
-													<tr key={rowIdx} className="hover:bg-[#16161A]">
+													<tr key={rowIdx} className="hover:bg-portal-elevated">
 														{row.map((cell, cellIdx) => (
 															<td
 																key={cellIdx}
 																className={`px-4 py-3 ${
 																	cellIdx === 0
-																		? 'font-medium text-[#F4F4F0]'
-																		: 'font-mono text-[#D4D4D8] tabular-nums'
+																		? 'text-portal-fg font-medium'
+																		: 'text-portal-fg-secondary font-mono tabular-nums'
 																}`}
 															>
 																{cell}

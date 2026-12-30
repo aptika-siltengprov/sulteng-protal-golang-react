@@ -51,7 +51,7 @@ export function PortalEventsPage() {
 	};
 
 	return (
-		<div className="bg-[#0B0B0C]" data-testid="events-index-page">
+		<div className="bg-portal-bg" data-testid="events-index-page">
 			<PortalPageHero
 				indexLabel="Halaman 04 · Agenda & Acara Daerah"
 				breadcrumbLabel="Agenda & Acara"
@@ -64,7 +64,7 @@ export function PortalEventsPage() {
 						<button
 							type="button"
 							onClick={() => navigate('/berita')}
-							className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-4 text-xs font-medium whitespace-nowrap text-[#F4F4F0] transition-colors hover:border-[#FF4D24] hover:text-[#FF4D24]"
+							className="text-portal-fg hover:border-portal-accent hover:text-portal-accent inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-4 text-xs font-medium whitespace-nowrap transition-colors"
 						>
 							<span>Baca Berita &amp; Raperda</span>
 							<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />
@@ -72,7 +72,7 @@ export function PortalEventsPage() {
 						<button
 							type="button"
 							onClick={() => goToRequestForm('Konsultasi Perizinan & UMKM')}
-							className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 bg-[#FF4D24] px-4 text-xs font-semibold whitespace-nowrap text-[#0B0B0C] transition-colors hover:bg-[#FF623D]"
+							className="bg-portal-accent text-portal-bg hover:bg-portal-accent-hover inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-4 text-xs font-semibold whitespace-nowrap transition-colors"
 						>
 							<span>Ajukan Info Acara PPID</span>
 							<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />

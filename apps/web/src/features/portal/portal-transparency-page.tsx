@@ -24,7 +24,7 @@ export function PortalTransparencyPage() {
 					<button
 						type="button"
 						onClick={() => navigate('/ppid')}
-						className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 bg-[#F4F4F0] px-4 text-xs font-semibold whitespace-nowrap text-[#0B0B0C] transition-colors hover:bg-[#FF4D24]"
+						className="bg-portal-fg text-portal-bg hover:bg-portal-accent inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-4 text-xs font-semibold whitespace-nowrap transition-colors"
 					>
 						<span>Buka Arsip &amp; Formulir PPID</span>
 						<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />

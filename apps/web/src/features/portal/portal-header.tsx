@@ -46,7 +46,7 @@ export function PortalHeader({
 		<>
 			<a
 				href="#portal-main-content"
-				className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:border focus:border-[#FF4D24] focus:bg-[#0B0B0C] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-[#F4F4F0]"
+				className="focus:border-portal-accent focus:bg-portal-bg focus:text-portal-fg sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:border focus:px-4 focus:py-2 focus:text-xs focus:font-semibold"
 			>
 				Langsung ke konten utama
 			</a>

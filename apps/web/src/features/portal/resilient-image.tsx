@@ -21,7 +21,7 @@ export function ResilientImage({
 	const [failed, setFailed] = useState(false);
 
 	return (
-		<div className={`relative overflow-hidden bg-[#131316] ${className}`}>
+		<div className={`bg-portal-elevated relative overflow-hidden ${className}`}>
 			{!failed ? (
 				<img
 					src={src}
@@ -36,10 +36,10 @@ export function ResilientImage({
 				<div
 					role="img"
 					aria-label={alt}
-					className="flex h-full w-full flex-col items-center justify-center gap-3 bg-gradient-to-br from-[#16161B] via-[#101014] to-[#0B0B0C] p-6 text-center"
+					className="from-portal-elevated via-portal-surface to-portal-bg flex h-full w-full flex-col items-center justify-center gap-3 bg-gradient-to-br p-6 text-center"
 				>
-					<RiStackLine className="h-6 w-6 text-[#8E8E95]" aria-hidden="true" />
-					<span className="font-display text-sm font-medium text-[#F4F4F0]">{title}</span>
+					<RiStackLine className="text-portal-muted h-6 w-6" aria-hidden="true" />
+					<span className="font-display text-portal-fg text-sm font-medium">{title}</span>
 				</div>
 			)}
 		</div>

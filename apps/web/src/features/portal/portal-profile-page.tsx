@@ -14,7 +14,7 @@ export function PortalProfilePage() {
 	const { navigate } = usePortal();
 
 	return (
-		<div className="bg-[#0B0B0C]">
+		<div className="bg-portal-bg">
 			<PortalPageHero
 				indexLabel="Halaman 01 · Profil Kelembagaan"
 				breadcrumbLabel="Profil Pemerintah"
@@ -27,7 +27,7 @@ export function PortalProfilePage() {
 						<button
 							type="button"
 							onClick={() => navigate('/media')}
-							className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 bg-[#F4F4F0] px-4 text-xs font-semibold whitespace-nowrap text-[#0B0B0C] transition-colors hover:bg-[#FF4D24]"
+							className="bg-portal-fg text-portal-bg hover:bg-portal-accent inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-4 text-xs font-semibold whitespace-nowrap transition-colors"
 						>
 							<span>Lihat Kegiatan Pimpinan</span>
 							<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />
@@ -35,10 +35,10 @@ export function PortalProfilePage() {
 						<button
 							type="button"
 							onClick={() => navigate('/transparansi')}
-							className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-4 text-xs font-medium whitespace-nowrap text-[#F4F4F0] transition-colors hover:border-white/40"
+							className="text-portal-fg inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-4 text-xs font-medium whitespace-nowrap transition-colors hover:border-white/40"
 						>
 							<span>Laporan APBD 2026</span>
-							<RiArrowRightUpLine className="h-3.5 w-3.5 text-[#8E8E95]" aria-hidden="true" />
+							<RiArrowRightUpLine className="text-portal-muted h-3.5 w-3.5" aria-hidden="true" />
 						</button>
 					</div>
 				}

@@ -38,16 +38,16 @@ export function EventDetailHero({
 }: EventDetailHeroProps) {
 	return (
 		<>
-			<div className="border-b border-white/10 bg-[#0E0E11]">
+			<div className="bg-portal-surface border-b border-white/10">
 				<div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-6 py-3.5 lg:px-10">
 					<nav
 						aria-label="Breadcrumb acara"
-						className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#8E8E95]"
+						className="text-portal-muted flex flex-wrap items-center gap-2 font-mono text-xs"
 					>
 						<button
 							type="button"
 							onClick={onNavigateHome}
-							className="cursor-pointer transition-colors hover:text-[#F4F4F0]"
+							className="hover:text-portal-fg cursor-pointer transition-colors"
 						>
 							Beranda
 						</button>
@@ -55,19 +55,19 @@ export function EventDetailHero({
 						<button
 							type="button"
 							onClick={onNavigateEvents}
-							className="cursor-pointer transition-colors hover:text-[#F4F4F0]"
+							className="hover:text-portal-fg cursor-pointer transition-colors"
 						>
 							Agenda &amp; Acara
 						</button>
 						<span aria-hidden="true">/</span>
-						<span className="text-[#FF4D24]">{event.code}</span>
+						<span className="text-portal-accent">{event.code}</span>
 					</nav>
 
 					<div className="flex flex-wrap items-center gap-2">
 						<button
 							type="button"
 							onClick={onNavigateEvents}
-							className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3 text-xs font-medium whitespace-nowrap text-[#D4D4D8] transition-colors hover:border-white/40 hover:text-[#F4F4F0]"
+							className="text-portal-fg-secondary hover:text-portal-fg inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3 text-xs font-medium whitespace-nowrap transition-colors hover:border-white/40"
 						>
 							<RiArrowLeftLine className="h-3.5 w-3.5" aria-hidden="true" />
 							<span>Semua Acara</span>
@@ -76,18 +76,18 @@ export function EventDetailHero({
 						<button
 							type="button"
 							onClick={onDownloadIcs}
-							className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3 text-xs font-medium whitespace-nowrap text-[#D4D4D8] transition-colors hover:border-[#FF4D24] hover:text-[#FF4D24]"
+							className="text-portal-fg-secondary hover:border-portal-accent hover:text-portal-accent inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3 text-xs font-medium whitespace-nowrap transition-colors"
 						>
 							{icsDownloaded ? (
 								<>
-									<RiCheckLine className="h-3.5 w-3.5 text-[#FF4D24]" aria-hidden="true" />
+									<RiCheckLine className="text-portal-accent h-3.5 w-3.5" aria-hidden="true" />
 									<span>.ICS Disimpan</span>
 								</>
 							) : (
 								<>
 									<RiCalendarLine className="h-3.5 w-3.5" aria-hidden="true" />
 									<span>Simpan .ICS</span>
-									<RiDownloadLine className="h-3 w-3 text-[#71717A]" aria-hidden="true" />
+									<RiDownloadLine className="text-portal-subtle h-3 w-3" aria-hidden="true" />
 								</>
 							)}
 						</button>
@@ -95,11 +95,11 @@ export function EventDetailHero({
 						<button
 							type="button"
 							onClick={onCopyLink}
-							className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3 text-xs font-medium whitespace-nowrap text-[#D4D4D8] transition-colors hover:border-[#FF4D24] hover:text-[#FF4D24]"
+							className="text-portal-fg-secondary hover:border-portal-accent hover:text-portal-accent inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3 text-xs font-medium whitespace-nowrap transition-colors"
 						>
 							{copiedUrl ? (
 								<>
-									<RiCheckLine className="h-3.5 w-3.5 text-[#FF4D24]" aria-hidden="true" />
+									<RiCheckLine className="text-portal-accent h-3.5 w-3.5" aria-hidden="true" />
 									<span>Tautan Disalin</span>
 								</>
 							) : (
@@ -113,7 +113,7 @@ export function EventDetailHero({
 						<button
 							type="button"
 							onClick={() => window.print()}
-							className="hidden h-9 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3 text-xs font-medium whitespace-nowrap text-[#D4D4D8] transition-colors hover:border-white/40 hover:text-[#F4F4F0] sm:inline-flex"
+							className="text-portal-fg-secondary hover:text-portal-fg hidden h-9 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3 text-xs font-medium whitespace-nowrap transition-colors hover:border-white/40 sm:inline-flex"
 						>
 							<RiPrinterLine className="h-3.5 w-3.5" aria-hidden="true" />
 							<span>Cetak</span>
@@ -122,44 +122,44 @@ export function EventDetailHero({
 				</div>
 			</div>
 
-			<header className="border-b border-white/10 bg-[#0B0B0C]">
+			<header className="bg-portal-bg border-b border-white/10">
 				<div className="mx-auto max-w-[1440px] px-6 py-12 lg:px-10 lg:py-16">
 					<div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
 						<div className="space-y-5 lg:col-span-8">
-							<div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#8E8E95]">
-								<span className="text-[#FF4D24]">{event.category}</span>
+							<div className="text-portal-muted flex flex-wrap items-center gap-2 font-mono text-xs">
+								<span className="text-portal-accent">{event.category}</span>
 								<span aria-hidden="true">·</span>
-								<span className="text-[#D4D4D8]">{event.format}</span>
+								<span className="text-portal-fg-secondary">{event.format}</span>
 								<span aria-hidden="true">·</span>
 								<span>{event.status}</span>
 								<span aria-hidden="true">·</span>
 								<span className="tabular-nums">{event.feeLabel}</span>
 							</div>
 
-							<h1 className="font-display text-[clamp(2rem,4vw,3.35rem)] leading-[1.06] font-bold tracking-[-0.03em] [text-wrap:balance] text-[#F4F4F0]">
+							<h1 className="font-display text-portal-fg text-[clamp(2rem,4vw,3.35rem)] leading-[1.06] font-bold tracking-[-0.03em] [text-wrap:balance]">
 								{event.title}
 							</h1>
 
-							<p className="max-w-3xl text-base leading-relaxed text-[#A1A1AA] sm:text-lg">
+							<p className="text-portal-fg-muted max-w-3xl text-base leading-relaxed sm:text-lg">
 								{event.summary}
 							</p>
 						</div>
 
-						<div className="border border-white/15 bg-[#0E0E11] p-6 lg:col-span-4">
+						<div className="bg-portal-surface border border-white/15 p-6 lg:col-span-4">
 							<div className="flex items-start gap-4 border-b border-white/10 pb-4">
-								<div className="flex w-16 shrink-0 flex-col items-center border border-white/15 bg-[#131316] py-2.5 font-mono">
-									<span className="text-2xl leading-none font-bold text-[#F4F4F0] tabular-nums">
+								<div className="bg-portal-elevated flex w-16 shrink-0 flex-col items-center border border-white/15 py-2.5 font-mono">
+									<span className="text-portal-fg text-2xl leading-none font-bold tabular-nums">
 										{event.dayNumber}
 									</span>
-									<span className="mt-1 text-[11px] font-semibold text-[#FF4D24]">
+									<span className="text-portal-accent mt-1 text-[11px] font-semibold">
 										{event.monthShort}
 									</span>
-									<span className="text-[10px] text-[#8E8E95] tabular-nums">{event.year}</span>
+									<span className="text-portal-muted text-[10px] tabular-nums">{event.year}</span>
 								</div>
 								<div className="space-y-1 text-xs">
-									<p className="font-mono text-[#F4F4F0] tabular-nums">{event.dateRangeLabel}</p>
-									<p className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#A1A1AA] tabular-nums">
-										<RiTimeLine className="h-3.5 w-3.5 text-[#FF4D24]" aria-hidden="true" />
+									<p className="text-portal-fg font-mono tabular-nums">{event.dateRangeLabel}</p>
+									<p className="text-portal-fg-muted inline-flex items-center gap-1.5 font-mono text-[11px] tabular-nums">
+										<RiTimeLine className="text-portal-accent h-3.5 w-3.5" aria-hidden="true" />
 										<span>{event.timeRangeLabel}</span>
 									</p>
 								</div>
@@ -168,28 +168,28 @@ export function EventDetailHero({
 							<dl className="space-y-3 py-4 text-xs">
 								<div className="flex items-start gap-2.5">
 									<RiMapPinLine
-										className="mt-0.5 h-4 w-4 shrink-0 text-[#FF4D24]"
+										className="text-portal-accent mt-0.5 h-4 w-4 shrink-0"
 										aria-hidden="true"
 									/>
 									<div>
 										<dt className="sr-only">Lokasi</dt>
-										<dd className="font-medium text-[#F4F4F0]">{event.locationName}</dd>
-										<dd className="mt-0.5 text-[11px] text-[#8E8E95]">{event.address}</dd>
+										<dd className="text-portal-fg font-medium">{event.locationName}</dd>
+										<dd className="text-portal-muted mt-0.5 text-[11px]">{event.address}</dd>
 									</div>
 								</div>
 								<div className="flex items-start gap-2.5">
 									<RiGroupLine
-										className="mt-0.5 h-4 w-4 shrink-0 text-[#FF4D24]"
+										className="text-portal-accent mt-0.5 h-4 w-4 shrink-0"
 										aria-hidden="true"
 									/>
 									<div className="w-full">
 										<dt className="sr-only">Kuota</dt>
-										<dd className="font-mono text-[#F4F4F0] tabular-nums">
+										<dd className="text-portal-fg font-mono tabular-nums">
 											Sisa {remaining} dari {event.capacity} kursi ({percentFilled}% terisi)
 										</dd>
 										<div className="mt-2 h-1.5 w-full bg-white/10">
 											<div
-												className="h-full bg-[#FF4D24] transition-all"
+												className="bg-portal-accent h-full transition-all"
 												style={{ width: `${percentFilled}%` }}
 											/>
 										</div>
@@ -199,7 +199,7 @@ export function EventDetailHero({
 
 							<a
 								href="#form-pendaftaran"
-								className="inline-flex h-10 w-full items-center justify-center gap-2 bg-[#FF4D24] px-4 text-xs font-semibold text-[#0B0B0C] transition-colors hover:bg-[#FF623D]"
+								className="bg-portal-accent text-portal-bg hover:bg-portal-accent-hover inline-flex h-10 w-full items-center justify-center gap-2 px-4 text-xs font-semibold transition-colors"
 							>
 								<span>Daftar Sekarang (Gratis)</span>
 								<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />
@@ -207,7 +207,7 @@ export function EventDetailHero({
 						</div>
 					</div>
 
-					<div className="mt-10 aspect-[16/9] max-h-[520px] w-full overflow-hidden border border-white/10 bg-[#131316]">
+					<div className="bg-portal-elevated mt-10 aspect-[16/9] max-h-[520px] w-full overflow-hidden border border-white/10">
 						<ResilientImage
 							src={event.image}
 							alt={event.imageAlt}

@@ -138,7 +138,7 @@ export function NavbarVariantPriorityRail({
 			data-testid="navbar-variant-priority-rail"
 			onMouseLeave={scheduleClose}
 			onMouseEnter={cancelScheduledClose}
-			className="sticky top-0 z-40 border-b border-white/10 bg-[#0B0B0C]/92 backdrop-blur-xl"
+			className="bg-portal-bg/92 sticky top-0 z-40 border-b border-white/10 backdrop-blur-xl"
 		>
 			<div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-6 px-6 lg:px-10">
 				<a
@@ -148,7 +148,7 @@ export function NavbarVariantPriorityRail({
 						handleLinkAction('/', 'Beranda');
 					}}
 					aria-current={activeHref === '/' ? 'page' : undefined}
-					className="font-display shrink-0 text-lg font-bold tracking-[-0.03em] whitespace-nowrap text-[#F4F4F0] transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF4D24]"
+					className="font-display text-portal-fg focus-visible:outline-portal-accent shrink-0 text-lg font-bold tracking-[-0.03em] whitespace-nowrap transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4"
 				>
 					sultengprov.go.id
 				</a>
@@ -213,22 +213,22 @@ export function NavbarVariantPriorityRail({
 												}
 												moveIndicatorTo(menu.id);
 											}}
-											className={`group relative inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D24] ${
+											className={`group focus-visible:outline-portal-accent relative inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 ${
 												isOpen || isCurrent
-													? 'text-[#F4F4F0]'
-													: 'text-[#A1A1AA] hover:text-[#F4F4F0]'
+													? 'text-portal-fg'
+													: 'text-portal-fg-muted hover:text-portal-fg'
 											}`}
 										>
 											<span>{menu.label}</span>
 											<RiArrowDownSLine
 												className={`h-3.5 w-3.5 transition-transform duration-200 ${
-													isOpen ? 'rotate-180 text-[#FF4D24]' : 'text-[#8E8E95]'
+													isOpen ? 'text-portal-accent rotate-180' : 'text-portal-muted'
 												}`}
 												aria-hidden="true"
 											/>
 											<span
 												aria-hidden="true"
-												className={`absolute inset-x-2.5 bottom-0 h-[2px] origin-left bg-[#FF4D24] transition-transform duration-200 ${
+												className={`bg-portal-accent absolute inset-x-2.5 bottom-0 h-[2px] origin-left transition-transform duration-200 ${
 													isOpen || isCurrent ? 'scale-x-100' : 'scale-x-0'
 												}`}
 											/>
@@ -241,14 +241,14 @@ export function NavbarVariantPriorityRail({
 												handleLinkAction(menu.href, menu.label);
 											}}
 											aria-current={isCurrent ? 'page' : undefined}
-											className={`relative inline-flex h-9 shrink-0 items-center px-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D24] ${
-												isCurrent ? 'text-[#F4F4F0]' : 'text-[#A1A1AA] hover:text-[#F4F4F0]'
+											className={`focus-visible:outline-portal-accent relative inline-flex h-9 shrink-0 items-center px-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+												isCurrent ? 'text-portal-fg' : 'text-portal-fg-muted hover:text-portal-fg'
 											}`}
 										>
 											<span>{menu.label}</span>
 											<span
 												aria-hidden="true"
-												className={`absolute inset-x-2.5 bottom-0 h-[2px] origin-left bg-[#FF4D24] transition-transform duration-200 ${
+												className={`bg-portal-accent absolute inset-x-2.5 bottom-0 h-[2px] origin-left transition-transform duration-200 ${
 													isCurrent ? 'scale-x-100' : 'scale-x-0'
 												}`}
 											/>
@@ -282,11 +282,11 @@ export function NavbarVariantPriorityRail({
 									}}
 									className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 border px-2.5 text-xs font-semibold whitespace-nowrap transition-colors duration-150 ${
 										overflowOpen
-											? 'border-[#FF4D24] bg-[#FF4D24]/15 text-[#F4F4F0]'
-											: 'border-white/15 bg-[#131316] text-[#F4F4F0] hover:border-white/35'
+											? 'border-portal-accent bg-portal-accent/15 text-portal-fg'
+											: 'bg-portal-elevated text-portal-fg border-white/15 hover:border-white/35'
 									}`}
 								>
-									<RiMoreLine className="h-3.5 w-3.5 text-[#FF4D24]" aria-hidden="true" />
+									<RiMoreLine className="text-portal-accent h-3.5 w-3.5" aria-hidden="true" />
 									<span className="tabular-nums">Lainnya +{partition.overflow.length}</span>
 								</button>
 							</div>
@@ -299,10 +299,10 @@ export function NavbarVariantPriorityRail({
 						type="button"
 						onClick={onOpenRequestPage}
 						aria-current={activeHref === '/ppid' ? 'page' : undefined}
-						className={`inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-4 text-xs font-semibold tracking-wide whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4F4F0] ${
+						className={`focus-visible:outline-portal-fg inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-4 text-xs font-semibold tracking-wide whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 ${
 							activeHref === '/ppid'
-								? 'bg-[#F4F4F0] text-[#0B0B0C]'
-								: 'bg-[#FF4D24] text-[#0B0B0C] hover:bg-[#FF623D]'
+								? 'bg-portal-fg text-portal-bg'
+								: 'bg-portal-accent text-portal-bg hover:bg-portal-accent-hover'
 						}`}
 					>
 						<span>Lapor &amp; PPID</span>
@@ -315,7 +315,7 @@ export function NavbarVariantPriorityRail({
 						aria-expanded={mobileMenuOpen}
 						aria-controls="portal-mobile-nav"
 						onClick={onToggleMobileMenu}
-						className="inline-flex h-11 w-11 cursor-pointer items-center justify-center border border-white/15 text-[#F4F4F0] transition-colors hover:border-white/35 md:hidden"
+						className="text-portal-fg inline-flex h-11 w-11 cursor-pointer items-center justify-center border border-white/15 transition-colors hover:border-white/35 md:hidden"
 					>
 						{mobileMenuOpen ? (
 							<RiCloseLine className="h-5 w-5" aria-hidden="true" />
@@ -329,7 +329,7 @@ export function NavbarVariantPriorityRail({
 			<div
 				aria-hidden="true"
 				data-testid="portal-scroll-progress-bar"
-				className="h-[2px] w-full origin-left bg-[#FF4D24]"
+				className="bg-portal-accent h-[2px] w-full origin-left"
 				style={{ transform: `scaleX(${scrollProgress})` }}
 			/>
 
@@ -338,7 +338,7 @@ export function NavbarVariantPriorityRail({
 					key={activeOpenMenu.id}
 					role="region"
 					aria-label={`Panel menu ${activeOpenMenu.label}`}
-					className="nav-panel-enter absolute inset-x-0 top-full z-50 hidden border-b border-white/15 bg-[#101013]/98 shadow-2xl shadow-black/75 backdrop-blur-2xl md:block"
+					className="nav-panel-enter bg-portal-surface/98 absolute inset-x-0 top-full z-50 hidden border-b border-white/15 shadow-2xl shadow-black/75 backdrop-blur-2xl md:block"
 				>
 					<div className="mx-auto max-h-[calc(100vh-5rem)] max-w-[1440px] overflow-y-auto px-6 py-7 lg:px-10">
 						{activeOpenMenu.type === 'mega' ? (
@@ -360,7 +360,7 @@ export function NavbarVariantPriorityRail({
 											style={{ animationDelay: `${colIndex * 45}ms` }}
 											className="nav-item-stagger space-y-4"
 										>
-											<p className="border-b border-white/10 pb-2 font-mono text-[11px] font-medium text-[#FF4D24]">
+											<p className="text-portal-accent border-b border-white/10 pb-2 font-mono text-[11px] font-medium">
 												{col.title}
 											</p>
 											<ul className="space-y-3">
@@ -374,7 +374,7 @@ export function NavbarVariantPriorityRail({
 															}}
 															className="group block py-0.5 transition-colors"
 														>
-															<span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#F4F4F0] transition-colors group-hover:text-[#FF4D24]">
+															<span className="text-portal-fg group-hover:text-portal-accent inline-flex items-center gap-1.5 text-sm font-semibold transition-colors">
 																<span>{item.label}</span>
 																<RiArrowRightUpLine
 																	className="h-3.5 w-3.5 -translate-x-1 opacity-0 transition-[transform,opacity] duration-150 group-hover:translate-x-0 group-hover:opacity-100"
@@ -382,7 +382,7 @@ export function NavbarVariantPriorityRail({
 																/>
 															</span>
 															{item.description && (
-																<span className="mt-0.5 block text-xs leading-relaxed text-[#8E8E95]">
+																<span className="text-portal-muted mt-0.5 block text-xs leading-relaxed">
 																	{item.description}
 																</span>
 															)}
@@ -397,10 +397,10 @@ export function NavbarVariantPriorityRail({
 																				e.preventDefault();
 																				handleLinkAction(nest.href, nest.label);
 																			}}
-																			className="inline-flex items-center gap-1.5 py-0.5 text-xs text-[#A1A1AA] transition-colors hover:text-[#FF4D24]"
+																			className="text-portal-fg-muted hover:text-portal-accent inline-flex items-center gap-1.5 py-0.5 text-xs transition-colors"
 																		>
 																			<RiArrowRightSLine
-																				className="h-3 w-3 text-[#FF4D24]"
+																				className="text-portal-accent h-3 w-3"
 																				aria-hidden="true"
 																			/>
 																			<span>{nest.label}</span>
@@ -417,15 +417,15 @@ export function NavbarVariantPriorityRail({
 								</div>
 
 								{activeOpenMenu.spotlight && (
-									<div className="nav-item-stagger col-span-4 flex flex-col justify-between border border-white/10 bg-[#151519] p-6">
+									<div className="nav-item-stagger bg-portal-elevated col-span-4 flex flex-col justify-between border border-white/10 p-6">
 										<div className="space-y-3">
-											<p className="font-mono text-[11px] text-[#FF4D24]">
+											<p className="text-portal-accent font-mono text-[11px]">
 												{activeOpenMenu.spotlight.kicker}
 											</p>
-											<h3 className="font-display text-xl leading-snug font-bold text-[#F4F4F0]">
+											<h3 className="font-display text-portal-fg text-xl leading-snug font-bold">
 												{activeOpenMenu.spotlight.title}
 											</h3>
-											<p className="text-sm leading-relaxed text-[#A1A1AA]">
+											<p className="text-portal-fg-muted text-sm leading-relaxed">
 												{activeOpenMenu.spotlight.description}
 											</p>
 										</div>
@@ -439,7 +439,7 @@ export function NavbarVariantPriorityRail({
 														activeOpenMenu.spotlight!.ctaLabel
 													);
 												}}
-												className="group inline-flex items-center gap-2 text-xs font-semibold text-[#F4F4F0] transition-colors hover:text-[#FF4D24]"
+												className="group text-portal-fg hover:text-portal-accent inline-flex items-center gap-2 text-xs font-semibold transition-colors"
 											>
 												<span>{activeOpenMenu.spotlight.ctaLabel}</span>
 												<RiArrowRightUpLine
@@ -454,12 +454,12 @@ export function NavbarVariantPriorityRail({
 						) : (
 							<div className="grid grid-cols-12 gap-8">
 								<div className="col-span-4 space-y-2 border-r border-white/10 pr-6">
-									<p className="font-mono text-[11px] text-[#FF4D24]">Sub-Menu Bagian</p>
-									<h3 className="font-display text-xl font-bold text-[#F4F4F0]">
+									<p className="text-portal-accent font-mono text-[11px]">Sub-Menu Bagian</p>
+									<h3 className="font-display text-portal-fg text-xl font-bold">
 										{activeOpenMenu.label}
 									</h3>
 									{activeOpenMenu.description && (
-										<p className="text-sm leading-relaxed text-[#8E8E95]">
+										<p className="text-portal-muted text-sm leading-relaxed">
 											{activeOpenMenu.description}
 										</p>
 									)}
@@ -469,7 +469,7 @@ export function NavbarVariantPriorityRail({
 											e.preventDefault();
 											handleLinkAction(activeOpenMenu.href, activeOpenMenu.label);
 										}}
-										className="inline-flex items-center gap-1.5 pt-2 text-xs font-semibold text-[#FF4D24] hover:text-[#FF623D]"
+										className="text-portal-accent hover:text-portal-accent-hover inline-flex items-center gap-1.5 pt-2 text-xs font-semibold"
 									>
 										<span>Lihat halaman utama {activeOpenMenu.label}</span>
 										<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />
@@ -480,7 +480,7 @@ export function NavbarVariantPriorityRail({
 										<div
 											key={sub.id}
 											style={{ animationDelay: `${idx * 40}ms` }}
-											className="nav-item-stagger space-y-2 border border-white/10 bg-[#141418] p-4 transition-colors hover:border-white/25"
+											className="nav-item-stagger bg-portal-elevated space-y-2 border border-white/10 p-4 transition-colors hover:border-white/25"
 										>
 											<a
 												href={sub.href}
@@ -491,16 +491,16 @@ export function NavbarVariantPriorityRail({
 												className="group block"
 											>
 												<div className="flex items-center justify-between gap-2">
-													<span className="text-sm font-semibold text-[#F4F4F0] group-hover:text-[#FF4D24]">
+													<span className="text-portal-fg group-hover:text-portal-accent text-sm font-semibold">
 														{sub.label}
 													</span>
 													<RiArrowRightUpLine
-														className="h-3.5 w-3.5 text-[#8E8E95] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#FF4D24]"
+														className="text-portal-muted group-hover:text-portal-accent h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
 														aria-hidden="true"
 													/>
 												</div>
 												{sub.description && (
-													<p className="mt-1 text-xs leading-relaxed text-[#8E8E95]">
+													<p className="text-portal-muted mt-1 text-xs leading-relaxed">
 														{sub.description}
 													</p>
 												)}
@@ -515,7 +515,7 @@ export function NavbarVariantPriorityRail({
 																e.preventDefault();
 																handleLinkAction(nest.href, nest.label);
 															}}
-															className="text-xs text-[#A1A1AA] hover:text-[#FF4D24]"
+															className="text-portal-fg-muted hover:text-portal-accent text-xs"
 														>
 															→ {nest.label}
 														</a>
@@ -535,18 +535,18 @@ export function NavbarVariantPriorityRail({
 				<div
 					role="region"
 					aria-label="Menu tambahan Priority Plus"
-					className="nav-panel-enter absolute inset-x-0 top-full z-50 hidden border-b border-white/15 bg-[#101013]/98 shadow-2xl shadow-black/75 backdrop-blur-2xl md:block"
+					className="nav-panel-enter bg-portal-surface/98 absolute inset-x-0 top-full z-50 hidden border-b border-white/15 shadow-2xl shadow-black/75 backdrop-blur-2xl md:block"
 				>
 					<div className="mx-auto max-h-[calc(100vh-5rem)] max-w-[1440px] overflow-y-auto px-6 py-6 lg:px-10">
 						<div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
-							<p className="font-mono text-xs text-[#A1A1AA]">
+							<p className="text-portal-fg-muted font-mono text-xs">
 								Menu Lainnya ({partition.overflow.length} kanal tambahan otomatis disesuaikan dengan
 								lebar layar)
 							</p>
 							<button
 								type="button"
 								onClick={() => setOverflowOpen(false)}
-								className="cursor-pointer text-xs text-[#8E8E95] hover:text-[#F4F4F0]"
+								className="text-portal-muted hover:text-portal-fg cursor-pointer text-xs"
 							>
 								Tutup
 							</button>
@@ -563,7 +563,7 @@ export function NavbarVariantPriorityRail({
 									<div
 										key={item.id}
 										style={{ animationDelay: `${idx * 40}ms` }}
-										className="nav-item-stagger border border-white/10 bg-[#141418] p-4"
+										className="nav-item-stagger bg-portal-elevated border border-white/10 p-4"
 									>
 										<div className="flex items-start justify-between gap-2">
 											<a
@@ -574,11 +574,11 @@ export function NavbarVariantPriorityRail({
 												}}
 												className="group flex-1"
 											>
-												<p className="font-display text-base font-semibold text-[#F4F4F0] group-hover:text-[#FF4D24]">
+												<p className="font-display text-portal-fg group-hover:text-portal-accent text-base font-semibold">
 													{item.label}
 												</p>
 												{item.description && (
-													<p className="mt-1 text-xs leading-relaxed text-[#8E8E95]">
+													<p className="text-portal-muted mt-1 text-xs leading-relaxed">
 														{item.description}
 													</p>
 												)}
@@ -590,7 +590,7 @@ export function NavbarVariantPriorityRail({
 														setExpandedOverflowId((prev) => (prev === item.id ? null : item.id))
 													}
 													aria-expanded={isExpanded}
-													className="inline-flex h-7 cursor-pointer items-center gap-1 border border-white/15 px-2 font-mono text-[11px] text-[#A1A1AA] hover:border-[#FF4D24] hover:text-[#F4F4F0]"
+													className="text-portal-fg-muted hover:border-portal-accent hover:text-portal-fg inline-flex h-7 cursor-pointer items-center gap-1 border border-white/15 px-2 font-mono text-[11px]"
 												>
 													<span className="tabular-nums">{subCount}</span>
 													<RiArrowDownSLine
@@ -612,7 +612,7 @@ export function NavbarVariantPriorityRail({
 																e.preventDefault();
 																handleLinkAction(sub.href, sub.label);
 															}}
-															className="flex items-center justify-between py-1 text-xs text-[#D4D4D8] hover:text-[#FF4D24]"
+															className="text-portal-fg-secondary hover:text-portal-accent flex items-center justify-between py-1 text-xs"
 														>
 															<span>{sub.label}</span>
 															<RiArrowRightUpLine className="h-3 w-3" aria-hidden="true" />
@@ -621,7 +621,9 @@ export function NavbarVariantPriorityRail({
 												{item.type === 'mega' &&
 													(item.columns ?? []).map((col) => (
 														<div key={col.id} className="space-y-1">
-															<p className="font-mono text-[10px] text-[#FF4D24]">{col.title}</p>
+															<p className="text-portal-accent font-mono text-[10px]">
+																{col.title}
+															</p>
 															{col.items.map((sub) => (
 																<a
 																	key={sub.id}
@@ -630,7 +632,7 @@ export function NavbarVariantPriorityRail({
 																		e.preventDefault();
 																		handleLinkAction(sub.href, sub.label);
 																	}}
-																	className="flex items-center justify-between py-0.5 text-xs text-[#D4D4D8] hover:text-[#FF4D24]"
+																	className="text-portal-fg-secondary hover:text-portal-accent flex items-center justify-between py-0.5 text-xs"
 																>
 																	<span>{sub.label}</span>
 																	<RiArrowRightUpLine className="h-3 w-3" aria-hidden="true" />

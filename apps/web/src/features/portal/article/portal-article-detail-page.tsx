@@ -110,7 +110,7 @@ export function PortalArticleDetailPage({ slug }: PortalArticleDetailPageProps) 
 
 	return (
 		<article
-			className="bg-[#0B0B0C]"
+			className="bg-portal-bg"
 			data-testid="article-detail-page"
 			data-article-id={article.id}
 		>

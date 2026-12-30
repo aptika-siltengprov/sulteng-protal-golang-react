@@ -169,7 +169,7 @@ function PortalMediaContent({
 	const hasAnyMedia = visibleVideos.length > 0 || visiblePhotos.length > 0;
 
 	return (
-		<div className="bg-[#0B0B0C]">
+		<div className="bg-portal-bg">
 			<PortalPageHero
 				indexLabel="Halaman 04 · Media & Dokumentasi"
 				breadcrumbLabel="Media & Kegiatan"
@@ -180,20 +180,20 @@ function PortalMediaContent({
 				aside={
 					<dl className="grid grid-cols-3 gap-5">
 						<div className="space-y-1">
-							<dt className="font-mono text-xs text-[#8E8E95]">Video Liputan</dt>
-							<dd className="font-display text-2xl font-bold text-[#F4F4F0] tabular-nums">
+							<dt className="text-portal-muted font-mono text-xs">Video Liputan</dt>
+							<dd className="font-display text-portal-fg text-2xl font-bold tabular-nums">
 								{ACTIVITY_VIDEOS.length}
 							</dd>
 						</div>
 						<div className="space-y-1">
-							<dt className="font-mono text-xs text-[#8E8E95]">Album Foto</dt>
-							<dd className="font-display text-2xl font-bold text-[#F4F4F0] tabular-nums">
+							<dt className="text-portal-muted font-mono text-xs">Album Foto</dt>
+							<dd className="font-display text-portal-fg text-2xl font-bold tabular-nums">
 								{ACTIVITY_PHOTOS.length}
 							</dd>
 						</div>
 						<div className="space-y-1">
-							<dt className="font-mono text-xs text-[#8E8E95]">Total Frame</dt>
-							<dd className="font-display text-2xl font-bold text-[#FF4D24] tabular-nums">
+							<dt className="text-portal-muted font-mono text-xs">Total Frame</dt>
+							<dd className="font-display text-portal-accent text-2xl font-bold tabular-nums">
 								{ACTIVITY_PHOTOS.reduce((acc, p) => acc + p.frameCount, 0)}
 							</dd>
 						</div>
@@ -212,12 +212,12 @@ function PortalMediaContent({
 
 			{!hasAnyMedia && (
 				<section className="mx-auto max-w-[1440px] px-6 py-20 lg:px-10">
-					<div className="flex flex-col items-start justify-between gap-4 border border-white/10 bg-[#111114] p-8 sm:flex-row sm:items-center">
+					<div className="bg-portal-surface-hover flex flex-col items-start justify-between gap-4 border border-white/10 p-8 sm:flex-row sm:items-center">
 						<div className="space-y-1">
-							<p className="font-display text-lg font-bold text-[#F4F4F0]">
+							<p className="font-display text-portal-fg text-lg font-bold">
 								Belum ada dokumentasi untuk kombinasi filter ini.
 							</p>
-							<p className="text-sm text-[#8E8E95]">
+							<p className="text-portal-muted text-sm">
 								Atur ulang jenis media atau bidang kegiatan untuk melihat seluruh arsip video dan
 								foto resmi.
 							</p>
@@ -228,7 +228,7 @@ function PortalMediaContent({
 								setMediaKind('Semua Media');
 								setActiveTopic('Semua Bidang');
 							}}
-							className="inline-flex h-10 shrink-0 cursor-pointer items-center bg-[#FF4D24] px-4 text-xs font-semibold whitespace-nowrap text-[#0B0B0C] hover:bg-[#FF623D]"
+							className="bg-portal-accent text-portal-bg hover:bg-portal-accent-hover inline-flex h-10 shrink-0 cursor-pointer items-center px-4 text-xs font-semibold whitespace-nowrap"
 						>
 							Reset Filter Media
 						</button>

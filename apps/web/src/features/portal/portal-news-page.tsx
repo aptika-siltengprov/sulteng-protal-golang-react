@@ -22,7 +22,7 @@ export function PortalNewsPage() {
 						<button
 							type="button"
 							onClick={() => navigate('/acara')}
-							className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 bg-[#F4F4F0] px-4 text-xs font-semibold whitespace-nowrap text-[#0B0B0C] transition-colors hover:bg-[#FF4D24]"
+							className="bg-portal-fg text-portal-bg hover:bg-portal-accent inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-4 text-xs font-semibold whitespace-nowrap transition-colors"
 						>
 							<span>Kalender &amp; Acara Daerah</span>
 							<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />
@@ -30,7 +30,7 @@ export function PortalNewsPage() {
 						<button
 							type="button"
 							onClick={() => navigate('/media')}
-							className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-4 text-xs font-semibold whitespace-nowrap text-[#F4F4F0] transition-colors hover:border-[#FF4D24] hover:text-[#FF4D24]"
+							className="text-portal-fg hover:border-portal-accent hover:text-portal-accent inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-4 text-xs font-semibold whitespace-nowrap transition-colors"
 						>
 							<span>Video &amp; Foto Kegiatan</span>
 							<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />

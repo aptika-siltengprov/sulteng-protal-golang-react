@@ -59,11 +59,11 @@ export function ArticleLightboxModal({
 				}
 			}}
 		>
-			<div className="max-h-[92vh] w-full max-w-5xl overflow-y-auto border border-white/15 bg-[#0B0B0C] text-[#F4F4F0] shadow-2xl">
+			<div className="bg-portal-bg text-portal-fg max-h-[92vh] w-full max-w-5xl overflow-y-auto border border-white/15 shadow-2xl">
 				<div className="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-6">
 					<div className="space-y-1">
-						<p className="font-mono text-xs text-[#8E8E95] tabular-nums">
-							<span className="text-[#FF4D24]">
+						<p className="text-portal-muted font-mono text-xs tabular-nums">
+							<span className="text-portal-accent">
 								{String(activeIndex + 1).padStart(2, '0')} /{' '}
 								{String(images.length).padStart(2, '0')}
 							</span>{' '}
@@ -72,7 +72,7 @@ export function ArticleLightboxModal({
 						</p>
 						<h2
 							id="article-lightbox-title"
-							className="font-display text-lg leading-snug font-bold tracking-[-0.02em] text-[#F4F4F0] sm:text-xl"
+							className="font-display text-portal-fg text-lg leading-snug font-bold tracking-[-0.02em] sm:text-xl"
 						>
 							{activeImage.title ?? activeImage.alt}
 						</h2>
@@ -82,39 +82,41 @@ export function ArticleLightboxModal({
 						type="button"
 						aria-label="Tutup penampil gambar"
 						onClick={() => onSelectImageId(null)}
-						className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center border border-white/15 text-[#8E8E95] transition-colors hover:border-white/40 hover:text-[#F4F4F0]"
+						className="text-portal-muted hover:text-portal-fg inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center border border-white/15 transition-colors hover:border-white/40"
 					>
 						<RiCloseLine className="h-4 w-4" aria-hidden="true" />
 					</button>
 				</div>
 
 				<div className="space-y-4 p-5 sm:p-6">
-					<div className="flex w-full items-center justify-center border border-white/10 bg-[#070709] p-3 sm:p-5">
+					<div className="bg-portal-bg-deep flex w-full items-center justify-center border border-white/10 p-3 sm:p-5">
 						{isPortrait ? (
-							<div className="aspect-[3/4] h-[54vh] max-h-[560px] w-auto overflow-hidden border border-white/10 bg-[#131316]">
+							<div className="bg-portal-elevated aspect-[3/4] h-[54vh] max-h-[560px] w-auto overflow-hidden border border-white/10">
 								<ResilientImage
 									src={activeImage.src}
 									alt={activeImage.alt}
 									title={activeImage.title ?? activeImage.alt}
 									className="h-full w-full"
-									imgClassName="bg-[#0B0B0C] object-contain"
+									imgClassName="bg-portal-bg object-contain"
 								/>
 							</div>
 						) : (
-							<div className="aspect-[16/9] max-h-[56vh] w-full overflow-hidden bg-[#131316]">
+							<div className="bg-portal-elevated aspect-[16/9] max-h-[56vh] w-full overflow-hidden">
 								<ResilientImage
 									src={activeImage.src}
 									alt={activeImage.alt}
 									title={activeImage.title ?? activeImage.alt}
 									className="h-full w-full"
-									imgClassName="bg-[#070709] object-contain"
+									imgClassName="bg-portal-bg-deep object-contain"
 								/>
 							</div>
 						)}
 					</div>
 
 					{activeImage.caption && (
-						<p className="text-sm leading-relaxed text-[#D4D4D8]">{activeImage.caption}</p>
+						<p className="text-portal-fg-secondary text-sm leading-relaxed">
+							{activeImage.caption}
+						</p>
 					)}
 
 					<div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
@@ -125,7 +127,7 @@ export function ArticleLightboxModal({
 										type="button"
 										aria-label="Gambar sebelumnya"
 										onClick={() => handleStep(-1)}
-										className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3.5 text-xs font-medium whitespace-nowrap text-[#F4F4F0] transition-colors hover:border-[#FF4D24] hover:text-[#FF4D24]"
+										className="text-portal-fg hover:border-portal-accent hover:text-portal-accent inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3.5 text-xs font-medium whitespace-nowrap transition-colors"
 									>
 										<RiArrowLeftSLine className="h-4 w-4" aria-hidden="true" />
 										<span>Sebelumnya</span>
@@ -134,7 +136,7 @@ export function ArticleLightboxModal({
 										type="button"
 										aria-label="Gambar berikutnya"
 										onClick={() => handleStep(1)}
-										className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3.5 text-xs font-medium whitespace-nowrap text-[#F4F4F0] transition-colors hover:border-[#FF4D24] hover:text-[#FF4D24]"
+										className="text-portal-fg hover:border-portal-accent hover:text-portal-accent inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-3.5 text-xs font-medium whitespace-nowrap transition-colors"
 									>
 										<span>Berikutnya</span>
 										<RiArrowRightSLine className="h-4 w-4" aria-hidden="true" />
@@ -146,7 +148,7 @@ export function ArticleLightboxModal({
 						<button
 							type="button"
 							onClick={() => onSelectImageId(null)}
-							className="inline-flex h-10 shrink-0 cursor-pointer items-center bg-[#F4F4F0] px-5 text-xs font-semibold whitespace-nowrap text-[#0B0B0C] transition-colors hover:bg-[#FF4D24]"
+							className="bg-portal-fg text-portal-bg hover:bg-portal-accent inline-flex h-10 shrink-0 cursor-pointer items-center px-5 text-xs font-semibold whitespace-nowrap transition-colors"
 						>
 							Tutup Penampil
 						</button>

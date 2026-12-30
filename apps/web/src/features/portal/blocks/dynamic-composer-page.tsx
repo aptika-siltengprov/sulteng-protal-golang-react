@@ -62,13 +62,13 @@ export function DynamicComposerPage({
 			/>
 
 			{pageDoc.blocks.length === 0 ? (
-				<section className="border-b border-white/10 bg-[#0B0B0C]">
+				<section className="bg-portal-bg border-b border-white/10">
 					<div className="mx-auto max-w-[1440px] px-6 py-24 text-center lg:px-10">
-						<p className="font-mono text-xs text-[#FF4D24]">Kanvas Halaman Kosong</p>
-						<h1 className="font-display mt-2 text-2xl font-bold text-[#F4F4F0]">
+						<p className="text-portal-accent font-mono text-xs">Kanvas Halaman Kosong</p>
+						<h1 className="font-display text-portal-fg mt-2 text-2xl font-bold">
 							Belum ada blok pada halaman dinamis ini
 						</h1>
-						<p className="mx-auto mt-2 max-w-md text-sm text-[#8E8E95]">
+						<p className="text-portal-muted mx-auto mt-2 max-w-md text-sm">
 							Acak halaman otomatis atau tambahkan blok dari katalog untuk mulai membangun halaman
 							informatif.
 						</p>
@@ -76,7 +76,7 @@ export function DynamicComposerPage({
 							<button
 								type="button"
 								onClick={() => onRandomizePage()}
-								className="inline-flex h-10 cursor-pointer items-center gap-2 bg-[#FF4D24] px-5 text-xs font-semibold text-[#0B0B0C] transition-colors hover:bg-[#FF623D]"
+								className="bg-portal-accent text-portal-bg hover:bg-portal-accent-hover inline-flex h-10 cursor-pointer items-center gap-2 px-5 text-xs font-semibold transition-colors"
 							>
 								<RiShuffleLine className="h-4 w-4" aria-hidden="true" />
 								<span>Acak Halaman Baru</span>
@@ -84,7 +84,7 @@ export function DynamicComposerPage({
 							<button
 								type="button"
 								onClick={() => setDrawerOpen(true)}
-								className="inline-flex h-10 cursor-pointer items-center gap-2 border border-white/15 bg-[#131316] px-5 text-xs font-semibold text-[#F4F4F0] hover:border-[#FF4D24]"
+								className="bg-portal-elevated text-portal-fg hover:border-portal-accent inline-flex h-10 cursor-pointer items-center gap-2 border border-white/15 px-5 text-xs font-semibold"
 							>
 								<RiAddLine className="h-4 w-4" aria-hidden="true" />
 								<span>Pilih Blok Manual</span>

@@ -11,31 +11,31 @@ interface PpidDocumentRowProps {
 
 function PpidDocumentRow({ doc, onSelect }: PpidDocumentRowProps) {
 	return (
-		<div className="grid grid-cols-1 gap-4 px-6 py-6 transition-colors hover:bg-[#111114] lg:grid-cols-12 lg:items-center lg:px-10">
+		<div className="hover:bg-portal-surface-hover grid grid-cols-1 gap-4 px-6 py-6 transition-colors lg:grid-cols-12 lg:items-center lg:px-10">
 			<div className="space-y-1 lg:col-span-2">
-				<p className="font-mono text-xs font-medium text-[#FF4D24] tabular-nums">{doc.code}</p>
-				<p className="font-mono text-xs text-[#8E8E95] tabular-nums">
+				<p className="text-portal-accent font-mono text-xs font-medium tabular-nums">{doc.code}</p>
+				<p className="text-portal-muted font-mono text-xs tabular-nums">
 					{doc.year} · HTML &amp; {doc.fileSize}
 				</p>
 			</div>
 
 			<div className="space-y-1 lg:col-span-6">
-				<h3 className="font-display text-base leading-snug font-semibold text-[#F4F4F0] sm:text-lg">
+				<h3 className="font-display text-portal-fg text-base leading-snug font-semibold sm:text-lg">
 					{doc.title}
 				</h3>
-				<p className="text-xs leading-relaxed text-[#8E8E95]">{doc.summary}</p>
+				<p className="text-portal-muted text-xs leading-relaxed">{doc.summary}</p>
 			</div>
 
 			<div className="space-y-0.5 text-xs lg:col-span-2">
-				<p className="font-medium text-[#D4D4D8]">{doc.classification}</p>
-				<p className="text-[#8E8E95]">{doc.unit}</p>
+				<p className="text-portal-fg-secondary font-medium">{doc.classification}</p>
+				<p className="text-portal-muted">{doc.unit}</p>
 			</div>
 
 			<div className="flex lg:col-span-2 lg:justify-end">
 				<button
 					type="button"
 					onClick={() => onSelect(doc)}
-					className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-4 text-xs font-semibold whitespace-nowrap text-[#F4F4F0] transition-colors hover:border-[#FF4D24] hover:text-[#FF4D24]"
+					className="text-portal-fg hover:border-portal-accent hover:text-portal-accent inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-4 text-xs font-semibold whitespace-nowrap transition-colors"
 				>
 					<RiFileTextLine className="h-3.5 w-3.5" aria-hidden="true" />
 					<span>Baca Ringkasan</span>
@@ -62,17 +62,17 @@ export function PpidDocumentsSection({ onSelectDocument }: PpidDocumentsSectionP
 		<section
 			id="ppid"
 			aria-labelledby="ppid-heading"
-			className="scroll-mt-16 border-b border-white/10 bg-[#0B0B0C]"
+			className="bg-portal-bg scroll-mt-16 border-b border-white/10"
 		>
 			<div className="mx-auto max-w-[1440px]">
 				<div className="flex flex-col justify-between gap-8 border-b border-white/10 px-6 py-14 lg:flex-row lg:items-end lg:px-10 lg:py-16">
 					<div className="max-w-xl space-y-3">
-						<p className="font-mono text-xs text-[#8E8E95]">
+						<p className="text-portal-muted font-mono text-xs">
 							02. Daftar Informasi Publik (DIP) · 4 Klasifikasi PerKI No. 1 Tahun 2021
 						</p>
 						<h2
 							id="ppid-heading"
-							className="font-display text-[clamp(2rem,3.5vw,3rem)] leading-[1.03] font-bold tracking-[-0.03em] [text-wrap:balance] text-[#F4F4F0]"
+							className="font-display text-portal-fg text-[clamp(2rem,3.5vw,3rem)] leading-[1.03] font-bold tracking-[-0.03em] [text-wrap:balance]"
 						>
 							Arsip Informasi Berkala, Setiap Saat, Serta-Merta &amp; Dikecualikan.
 						</h2>
@@ -82,7 +82,7 @@ export function PpidDocumentsSection({ onSelectDocument }: PpidDocumentsSectionP
 						<div
 							role="group"
 							aria-label="Saring dokumen PPID berdasarkan klasifikasi"
-							className="inline-flex flex-wrap items-center gap-1 border border-white/10 bg-[#131316] p-1"
+							className="bg-portal-elevated inline-flex flex-wrap items-center gap-1 border border-white/10 p-1"
 						>
 							{PPID_CLASSIFICATIONS.map((classification) => {
 								const isActive = activeClassification === classification;
@@ -92,10 +92,10 @@ export function PpidDocumentsSection({ onSelectDocument }: PpidDocumentsSectionP
 										type="button"
 										aria-pressed={isActive}
 										onClick={() => setActiveClassification(classification)}
-										className={`h-9 shrink-0 cursor-pointer px-3 text-xs font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D24] ${
+										className={`focus-visible:outline-portal-accent h-9 shrink-0 cursor-pointer px-3 text-xs font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 ${
 											isActive
-												? 'bg-[#F4F4F0] font-semibold text-[#0B0B0C]'
-												: 'text-[#8E8E95] hover:text-[#F4F4F0]'
+												? 'bg-portal-fg text-portal-bg font-semibold'
+												: 'text-portal-muted hover:text-portal-fg'
 										}`}
 									>
 										{classification}
@@ -103,7 +103,7 @@ export function PpidDocumentsSection({ onSelectDocument }: PpidDocumentsSectionP
 								);
 							})}
 						</div>
-						<p className="font-mono text-xs text-[#8E8E95] tabular-nums">
+						<p className="text-portal-muted font-mono text-xs tabular-nums">
 							{visibleDocuments.length} dokumen terklasifikasi tersedia dalam ringkasan HTML
 						</p>
 					</div>

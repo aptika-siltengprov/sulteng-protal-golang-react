@@ -21,22 +21,22 @@ export function TransparencyApbdSection({ onOpenSectorDoc }: TransparencyApbdSec
 		<section
 			id="transparansi"
 			aria-labelledby="transparansi-heading"
-			className="scroll-mt-16 border-b border-white/10 bg-[#0B0B0C]"
+			className="bg-portal-bg scroll-mt-16 border-b border-white/10"
 		>
 			<div className="mx-auto max-w-[1440px]">
 				<div className="grid grid-cols-1 lg:grid-cols-12">
 					<div className="flex flex-col justify-between gap-10 border-b border-white/10 px-6 py-14 lg:col-span-5 lg:border-r lg:border-b-0 lg:px-10 lg:py-20">
 						<div className="space-y-4">
-							<p className="font-mono text-xs text-[#8E8E95]">
+							<p className="text-portal-muted font-mono text-xs">
 								01. Transparansi Anggaran · APBD 2026
 							</p>
 							<h2
 								id="transparansi-heading"
-								className="font-display text-[clamp(2rem,3.5vw,3.1rem)] leading-[1.04] font-bold tracking-[-0.03em] [text-wrap:balance] text-[#F4F4F0]"
+								className="font-display text-portal-fg text-[clamp(2rem,3.5vw,3.1rem)] leading-[1.04] font-bold tracking-[-0.03em] [text-wrap:balance]"
 							>
 								Setiap rupiah belanja daerah terbuka untuk diawasi warga.
 							</h2>
-							<p className="max-w-md text-[15px] leading-relaxed text-[#8E8E95]">
+							<p className="text-portal-muted max-w-md text-[15px] leading-relaxed">
 								Pilih sektor belanja prioritas untuk meninjau pagu anggaran, realisasi hingga
 								Triwulan III 2026, serta dokumen pelaksanaan anggaran (DPA) resmi.
 							</p>
@@ -58,14 +58,16 @@ export function TransparencyApbdSection({ onOpenSectorDoc }: TransparencyApbdSec
 										aria-controls="apbd-sector-panel"
 										id={`apbd-tab-${idx}`}
 										onClick={() => setActiveSectorIndex(idx)}
-										className={`flex min-h-12 cursor-pointer items-center justify-between gap-4 py-3.5 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D24] ${
-											isSelected ? 'text-[#F4F4F0]' : 'text-[#71717A] hover:text-[#D4D4D8]'
+										className={`focus-visible:outline-portal-accent flex min-h-12 cursor-pointer items-center justify-between gap-4 py-3.5 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+											isSelected
+												? 'text-portal-fg'
+												: 'text-portal-subtle hover:text-portal-fg-secondary'
 										}`}
 									>
 										<span className="flex items-baseline gap-4">
 											<span
 												className={`font-mono text-xs tabular-nums ${
-													isSelected ? 'text-[#FF4D24]' : 'text-[#52525B]'
+													isSelected ? 'text-portal-accent' : 'text-portal-dim'
 												}`}
 											>
 												{sector.code}
@@ -87,40 +89,40 @@ export function TransparencyApbdSection({ onOpenSectorDoc }: TransparencyApbdSec
 						id="apbd-sector-panel"
 						role="tabpanel"
 						aria-labelledby={`apbd-tab-${activeSectorIndex}`}
-						className="flex flex-col justify-between gap-10 bg-[#111114] px-6 py-14 lg:col-span-7 lg:px-14 lg:py-20"
+						className="bg-portal-surface-hover flex flex-col justify-between gap-10 px-6 py-14 lg:col-span-7 lg:px-14 lg:py-20"
 					>
 						<div className="space-y-6">
 							<div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4 font-mono text-xs">
-								<span className="text-[#FF4D24] tabular-nums">{activeSector.code}</span>
-								<span className="text-[#8E8E95]">{activeSector.documentRef}</span>
+								<span className="text-portal-accent tabular-nums">{activeSector.code}</span>
+								<span className="text-portal-muted">{activeSector.documentRef}</span>
 							</div>
 
-							<h3 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.08] font-bold tracking-[-0.03em] text-[#F4F4F0]">
+							<h3 className="font-display text-portal-fg text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.08] font-bold tracking-[-0.03em]">
 								{activeSector.title}
 							</h3>
 
-							<p className="max-w-xl text-base leading-relaxed text-[#D4D4D8]">
+							<p className="text-portal-fg-secondary max-w-xl text-base leading-relaxed">
 								{activeSector.summary}
 							</p>
 
 							<dl className="grid grid-cols-1 gap-6 border-y border-white/10 py-6 sm:grid-cols-3">
 								<div className="space-y-1">
-									<dt className="text-xs text-[#8E8E95]">Pagu Anggaran 2026</dt>
-									<dd className="font-display text-2xl font-bold tracking-[-0.03em] text-[#F4F4F0] tabular-nums">
+									<dt className="text-portal-muted text-xs">Pagu Anggaran 2026</dt>
+									<dd className="font-display text-portal-fg text-2xl font-bold tracking-[-0.03em] tabular-nums">
 										{formatBillionRupiah(activeSector.allocatedBillion)}
 									</dd>
 								</div>
 								<div className="space-y-1">
-									<dt className="text-xs text-[#8E8E95]">Realisasi s.d. TW III</dt>
-									<dd className="font-display text-2xl font-bold tracking-[-0.03em] text-[#F4F4F0] tabular-nums">
+									<dt className="text-portal-muted text-xs">Realisasi s.d. TW III</dt>
+									<dd className="font-display text-portal-fg text-2xl font-bold tracking-[-0.03em] tabular-nums">
 										{formatBillionRupiah(activeSector.realizedBillion)}
 									</dd>
 								</div>
 								<div className="space-y-1">
-									<dt className="text-xs text-[#8E8E95]">Persentase Serapan</dt>
+									<dt className="text-portal-muted text-xs">Persentase Serapan</dt>
 									<dd
 										data-testid="apbd-utilization"
-										className="font-display text-2xl font-bold tracking-[-0.03em] text-[#FF4D24] tabular-nums"
+										className="font-display text-portal-accent text-2xl font-bold tracking-[-0.03em] tabular-nums"
 									>
 										{utilizationPercent.toFixed(1).replace('.', ',')}%
 									</dd>
@@ -131,7 +133,7 @@ export function TransparencyApbdSection({ onOpenSectorDoc }: TransparencyApbdSec
 								<div className="h-1.5 w-full bg-white/10">
 									<div
 										aria-hidden="true"
-										className="h-full origin-left bg-[#FF4D24] transition-transform duration-300"
+										className="bg-portal-accent h-full origin-left transition-transform duration-300"
 										style={{ transform: `scaleX(${utilizationPercent / 100})` }}
 									/>
 								</div>
@@ -140,18 +142,20 @@ export function TransparencyApbdSection({ onOpenSectorDoc }: TransparencyApbdSec
 
 						<div className="space-y-6">
 							<div className="space-y-3">
-								<p className="font-mono text-xs text-[#8E8E95]">Rincian program prioritas sektor</p>
+								<p className="text-portal-muted font-mono text-xs">
+									Rincian program prioritas sektor
+								</p>
 								<div className="divide-y divide-white/10 border-y border-white/10">
 									{activeSector.subPrograms.map((sub) => (
 										<div
 											key={sub.name}
 											className="grid grid-cols-1 gap-2 py-3 text-sm sm:grid-cols-12 sm:items-center"
 										>
-											<span className="text-[#F4F4F0] sm:col-span-6">{sub.name}</span>
-											<span className="font-mono text-xs text-[#8E8E95] tabular-nums sm:col-span-3 sm:text-right">
+											<span className="text-portal-fg sm:col-span-6">{sub.name}</span>
+											<span className="text-portal-muted font-mono text-xs tabular-nums sm:col-span-3 sm:text-right">
 												{sub.realizedT} / {sub.allocatedT}
 											</span>
-											<span className="font-mono text-xs font-medium text-[#F4F4F0] tabular-nums sm:col-span-3 sm:text-right">
+											<span className="text-portal-fg font-mono text-xs font-medium tabular-nums sm:col-span-3 sm:text-right">
 												{sub.percent.toFixed(1).replace('.', ',')}% terserap
 											</span>
 										</div>
@@ -159,15 +163,15 @@ export function TransparencyApbdSection({ onOpenSectorDoc }: TransparencyApbdSec
 								</div>
 							</div>
 
-							<div className="flex flex-wrap items-center justify-between gap-4 border border-white/10 bg-[#0B0B0C] px-5 py-4">
+							<div className="bg-portal-bg flex flex-wrap items-center justify-between gap-4 border border-white/10 px-5 py-4">
 								<div className="space-y-0.5">
-									<p className="text-xs font-medium text-[#8E8E95]">Catatan akuntabilitas</p>
-									<p className="text-sm font-medium text-[#F4F4F0]">{activeSector.auditNote}</p>
+									<p className="text-portal-muted text-xs font-medium">Catatan akuntabilitas</p>
+									<p className="text-portal-fg text-sm font-medium">{activeSector.auditNote}</p>
 								</div>
 								<button
 									type="button"
 									onClick={() => onOpenSectorDoc(activeSector)}
-									className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 border border-white/20 px-4 text-xs font-semibold whitespace-nowrap text-[#F4F4F0] transition-colors hover:border-[#FF4D24] hover:text-[#FF4D24]"
+									className="text-portal-fg hover:border-portal-accent hover:text-portal-accent inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 border border-white/20 px-4 text-xs font-semibold whitespace-nowrap transition-colors"
 								>
 									<RiFileTextLine className="h-3.5 w-3.5" aria-hidden="true" />
 									<span>Ringkasan DPA</span>

@@ -171,7 +171,7 @@ function PortalShellInner({ children }: { children: ReactNode }) {
 
 	return (
 		<div
-			className="portal-theme min-h-screen bg-[#0B0B0C] text-[#F4F4F0]"
+			className="portal-theme bg-portal-bg text-portal-fg min-h-screen"
 			data-text-scale={textScale}
 		>
 			<PortalHeader

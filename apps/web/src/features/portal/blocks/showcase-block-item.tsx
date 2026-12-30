@@ -38,23 +38,23 @@ export function ShowcaseBlockItem({
 			data-showcase-block-type={meta.type}
 			className="scroll-mt-20 border-b border-white/20"
 		>
-			<div className="border-b border-white/10 bg-[#131316]">
+			<div className="bg-portal-elevated border-b border-white/10">
 				<div className="mx-auto flex max-w-[1440px] flex-col justify-between gap-4 px-6 py-4 sm:flex-row sm:items-center lg:px-10">
 					<div className="min-w-0 space-y-1">
-						<div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#8E8E95]">
-							<span className="font-semibold text-[#FF4D24] tabular-nums">
+						<div className="text-portal-muted flex flex-wrap items-center gap-2 font-mono text-xs">
+							<span className="text-portal-accent font-semibold tabular-nums">
 								Blok {meta.index} / {totalBlockCount}
 							</span>
 							<span aria-hidden="true">·</span>
-							<span className="text-[#F4F4F0]">{meta.category}</span>
+							<span className="text-portal-fg">{meta.category}</span>
 							<span aria-hidden="true">·</span>
 							<span>{meta.type}</span>
 							<span aria-hidden="true">·</span>
-							<span className="text-[#71717A]">Contoh: {sourceTopicLabel}</span>
+							<span className="text-portal-subtle">Contoh: {sourceTopicLabel}</span>
 						</div>
 						<div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-							<h2 className="font-display text-lg font-bold text-[#F4F4F0]">{meta.name}</h2>
-							<p className="text-xs text-[#A1A1AA]">{meta.summary}</p>
+							<h2 className="font-display text-portal-fg text-lg font-bold">{meta.name}</h2>
+							<p className="text-portal-fg-muted text-xs">{meta.summary}</p>
 						</div>
 					</div>
 
@@ -65,8 +65,8 @@ export function ShowcaseBlockItem({
 							aria-label={`Tambahkan blok ${meta.name} ke halaman dinamis`}
 							className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 px-3.5 text-xs font-semibold whitespace-nowrap transition-colors ${
 								isAdded
-									? 'bg-[#FF4D24] text-[#0B0B0C]'
-									: 'border border-white/15 bg-[#0B0B0C] text-[#F4F4F0] hover:border-[#FF4D24] hover:text-[#FF4D24]'
+									? 'bg-portal-accent text-portal-bg'
+									: 'bg-portal-bg text-portal-fg hover:border-portal-accent hover:text-portal-accent border border-white/15'
 							}`}
 						>
 							{isAdded ? (
@@ -86,7 +86,7 @@ export function ShowcaseBlockItem({
 							<button
 								type="button"
 								onClick={() => onNavigate('/halaman')}
-								className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 bg-[#F4F4F0] px-3 text-xs font-semibold whitespace-nowrap text-[#0B0B0C] transition-colors hover:bg-[#FF4D24]"
+								className="bg-portal-fg text-portal-bg hover:bg-portal-accent inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 px-3 text-xs font-semibold whitespace-nowrap transition-colors"
 							>
 								<span>Lihat</span>
 								<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />

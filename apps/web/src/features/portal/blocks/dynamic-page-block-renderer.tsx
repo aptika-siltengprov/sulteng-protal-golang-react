@@ -152,28 +152,28 @@ export function BlockGalleryLightboxModal({
 			role="dialog"
 			aria-modal="true"
 			aria-label={`Pratinjau foto ${item.title}`}
-			className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0B0C]/92 p-4 backdrop-blur-md sm:p-8"
+			className="bg-portal-bg/92 fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-md sm:p-8"
 			onClick={onClose}
 		>
 			<div
-				className="w-full max-w-4xl border border-white/15 bg-[#0E0E11]"
+				className="bg-portal-surface w-full max-w-4xl border border-white/15"
 				onClick={(e) => e.stopPropagation()}
 			>
 				<div className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-3.5">
-					<p className="font-mono text-xs text-[#8E8E95]">
-						<span className="text-[#F4F4F0]">{item.title}</span> · {item.credit}
+					<p className="text-portal-muted font-mono text-xs">
+						<span className="text-portal-fg">{item.title}</span> · {item.credit}
 					</p>
 					<button
 						type="button"
 						onClick={onClose}
 						aria-label="Tutup pratinjau foto"
-						className="inline-flex h-9 w-9 cursor-pointer items-center justify-center border border-white/15 text-[#F4F4F0] transition-colors hover:border-[#FF4D24] hover:text-[#FF4D24]"
+						className="text-portal-fg hover:border-portal-accent hover:text-portal-accent inline-flex h-9 w-9 cursor-pointer items-center justify-center border border-white/15 transition-colors"
 					>
 						<RiCloseLine className="h-4 w-4" aria-hidden="true" />
 					</button>
 				</div>
 
-				<div className="aspect-[16/10] w-full bg-[#070709]">
+				<div className="bg-portal-bg-deep aspect-[16/10] w-full">
 					<ResilientImage
 						src={item.src}
 						alt={item.alt}
@@ -182,7 +182,7 @@ export function BlockGalleryLightboxModal({
 					/>
 				</div>
 
-				<p className="border-t border-white/10 px-5 py-4 text-xs leading-relaxed text-[#D4D4D8] sm:text-sm">
+				<p className="text-portal-fg-secondary border-t border-white/10 px-5 py-4 text-xs leading-relaxed sm:text-sm">
 					{item.caption}
 				</p>
 			</div>

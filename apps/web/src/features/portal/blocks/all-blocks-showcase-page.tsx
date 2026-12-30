@@ -69,7 +69,7 @@ export function AllBlocksShowcasePage({
 						<button
 							type="button"
 							onClick={onRandomizeAndOpenDynamicPage}
-							className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 bg-[#FF4D24] px-4 text-xs font-semibold whitespace-nowrap text-[#0B0B0C] transition-colors hover:bg-[#FF623D]"
+							className="bg-portal-accent text-portal-bg hover:bg-portal-accent-hover inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 px-4 text-xs font-semibold whitespace-nowrap transition-colors"
 						>
 							<RiShuffleLine className="h-3.5 w-3.5" aria-hidden="true" />
 							<span>Acak Halaman Dinamis</span>
@@ -78,13 +78,13 @@ export function AllBlocksShowcasePage({
 						<button
 							type="button"
 							onClick={() => onNavigate('/halaman')}
-							className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-4 text-xs font-medium whitespace-nowrap text-[#F4F4F0] transition-colors hover:border-white/40"
+							className="text-portal-fg inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-white/15 px-4 text-xs font-medium whitespace-nowrap transition-colors hover:border-white/40"
 						>
-							<RiStackLine className="h-3.5 w-3.5 text-[#FF4D24]" aria-hidden="true" />
+							<RiStackLine className="text-portal-accent h-3.5 w-3.5" aria-hidden="true" />
 							<span className="tabular-nums">
 								Buka Halaman Dinamis ({activeDynamicBlockCount} Blok)
 							</span>
-							<RiArrowRightUpLine className="h-3.5 w-3.5 text-[#8E8E95]" aria-hidden="true" />
+							<RiArrowRightUpLine className="text-portal-muted h-3.5 w-3.5" aria-hidden="true" />
 						</button>
 					</div>
 				}
@@ -99,12 +99,12 @@ export function AllBlocksShowcasePage({
 			/>
 
 			{visibleShowcase.length === 0 ? (
-				<section className="border-b border-white/10 bg-[#0B0B0C]">
+				<section className="bg-portal-bg border-b border-white/10">
 					<div className="mx-auto max-w-[1440px] px-6 py-16 text-center lg:px-10">
-						<p className="font-display text-lg font-bold text-[#F4F4F0]">
+						<p className="font-display text-portal-fg text-lg font-bold">
 							Tidak ada blok yang cocok dengan pencarian &ldquo;{query}&rdquo;
 						</p>
-						<p className="mt-2 text-sm text-[#8E8E95]">
+						<p className="text-portal-muted mt-2 text-sm">
 							Atur ulang filter kategori atau bersihkan kata kunci untuk melihat seluruh{' '}
 							{totalBlockCount} blok.
 						</p>
@@ -114,7 +114,7 @@ export function AllBlocksShowcasePage({
 								setActiveCategory('Semua Blok');
 								setQuery('');
 							}}
-							className="mt-5 inline-flex h-10 cursor-pointer items-center border border-white/15 bg-[#131316] px-4 text-xs font-semibold text-[#F4F4F0] transition-colors hover:border-[#FF4D24]"
+							className="bg-portal-elevated text-portal-fg hover:border-portal-accent mt-5 inline-flex h-10 cursor-pointer items-center border border-white/15 px-4 text-xs font-semibold transition-colors"
 						>
 							Tampilkan Semua {totalBlockCount} Blok
 						</button>

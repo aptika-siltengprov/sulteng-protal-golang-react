@@ -95,21 +95,21 @@ export function PpidRequestForm({
 			<div
 				role="status"
 				data-testid="ppid-submission-confirmation"
-				className="flex h-full flex-col justify-between gap-8 border border-white/15 bg-[#0B0B0C] p-8"
+				className="bg-portal-bg flex h-full flex-col justify-between gap-8 border border-white/15 p-8"
 			>
 				<div className="space-y-4">
-					<div className="flex items-center gap-2.5 text-[#FF4D24]">
+					<div className="text-portal-accent flex items-center gap-2.5">
 						<RiCheckboxCircleLine className="h-5 w-5" aria-hidden="true" />
 						<span className="font-mono text-xs font-medium">
 							Tanda Terima Resmi · {submittedTicket.code}
 						</span>
 					</div>
-					<h3 className="font-display text-2xl font-bold tracking-[-0.025em] text-[#F4F4F0]">
+					<h3 className="font-display text-portal-fg text-2xl font-bold tracking-[-0.025em]">
 						{submittedTicket.isAnonymous
 							? 'Laporan anonim Anda telah terdaftar.'
 							: `Terima kasih, ${submittedTicket.applicantName}.`}
 					</h3>
-					<p className="max-w-lg text-sm leading-relaxed text-[#8E8E95]">
+					<p className="text-portal-muted max-w-lg text-sm leading-relaxed">
 						Simpan nomor registrasi di bawah sebagai tanda terima sah untuk melacak progres
 						penanganan kapan saja.
 					</p>
@@ -117,43 +117,43 @@ export function PpidRequestForm({
 
 				<dl className="space-y-3 border-t border-white/10 pt-6 text-xs">
 					<div className="flex justify-between gap-4">
-						<dt className="text-[#8E8E95]">Nomor Registrasi</dt>
+						<dt className="text-portal-muted">Nomor Registrasi</dt>
 						<dd
 							data-testid="generated-ticket-code"
-							className="font-mono font-semibold text-[#FF4D24]"
+							className="text-portal-accent font-mono font-semibold"
 						>
 							{submittedTicket.code}
 						</dd>
 					</div>
 					<div className="flex justify-between gap-4">
-						<dt className="text-[#8E8E95]">Jenis Kanal</dt>
-						<dd className="text-right text-[#F4F4F0]">{submittedTicket.requestType}</dd>
+						<dt className="text-portal-muted">Jenis Kanal</dt>
+						<dd className="text-portal-fg text-right">{submittedTicket.requestType}</dd>
 					</div>
 					<div className="flex justify-between gap-4">
-						<dt className="text-[#8E8E95]">Unit Penanggung Jawab (No Wrong Door)</dt>
+						<dt className="text-portal-muted">Unit Penanggung Jawab (No Wrong Door)</dt>
 						<dd
 							data-testid="generated-ticket-unit"
-							className="text-right font-medium text-[#F4F4F0]"
+							className="text-portal-fg text-right font-medium"
 						>
 							{submittedTicket.unit}
 						</dd>
 					</div>
 					{submittedTicket.officerName && (
 						<div className="flex justify-between gap-4">
-							<dt className="text-[#8E8E95]">Pejabat Pengelola Pengaduan</dt>
-							<dd className="text-right text-[#D4D4D8]">{submittedTicket.officerName}</dd>
+							<dt className="text-portal-muted">Pejabat Pengelola Pengaduan</dt>
+							<dd className="text-portal-fg-secondary text-right">{submittedTicket.officerName}</dd>
 						</div>
 					)}
 					<div className="flex justify-between gap-4">
-						<dt className="text-[#8E8E95]">Perlindungan Privasi</dt>
-						<dd className="text-right font-mono text-[#D4D4D8]">
+						<dt className="text-portal-muted">Perlindungan Privasi</dt>
+						<dd className="text-portal-fg-secondary text-right font-mono">
 							{submittedTicket.isAnonymous ? 'Identitas Anonim' : submittedTicket.applicantName}
 							{submittedTicket.isConfidential ? ' · Rahasia Petugas' : ''}
 						</dd>
 					</div>
 					<div className="flex justify-between gap-4">
-						<dt className="text-[#8E8E95]">Batas Waktu (SLA)</dt>
-						<dd className="text-right text-[#F4F4F0]">
+						<dt className="text-portal-muted">Batas Waktu (SLA)</dt>
+						<dd className="text-portal-fg text-right">
 							{submittedTicket.slaDeadline || 'Maks. 10 Hari Kerja'}
 						</dd>
 					</div>
@@ -163,14 +163,14 @@ export function PpidRequestForm({
 					<button
 						type="button"
 						onClick={() => onTrackCreatedTicket(submittedTicket)}
-						className="inline-flex h-10 cursor-pointer items-center bg-[#F4F4F0] px-4 text-xs font-semibold text-[#0B0B0C] transition-colors hover:bg-[#FF4D24]"
+						className="bg-portal-fg text-portal-bg hover:bg-portal-accent inline-flex h-10 cursor-pointer items-center px-4 text-xs font-semibold transition-colors"
 					>
 						Lacak Tiket Ini
 					</button>
 					<button
 						type="button"
 						onClick={() => setSubmittedTicket(null)}
-						className="inline-flex h-10 cursor-pointer items-center border border-white/20 px-4 text-xs font-semibold text-[#F4F4F0] transition-colors hover:border-white/45"
+						className="text-portal-fg inline-flex h-10 cursor-pointer items-center border border-white/20 px-4 text-xs font-semibold transition-colors hover:border-white/45"
 					>
 						Buat Laporan / Permohonan Baru
 					</button>
@@ -182,7 +182,10 @@ export function PpidRequestForm({
 	return (
 		<form onSubmit={handleSubmitForm} noValidate className="space-y-6">
 			<div className="space-y-2">
-				<label htmlFor="ppid-request-type" className="block text-xs font-medium text-[#D4D4D8]">
+				<label
+					htmlFor="ppid-request-type"
+					className="text-portal-fg-secondary block text-xs font-medium"
+				>
 					Pilih Jenis Kanal
 				</label>
 				<select
@@ -190,7 +193,7 @@ export function PpidRequestForm({
 					name="requestType"
 					value={formValues.requestType}
 					onChange={(event) => handleFieldChange('requestType', event.target.value)}
-					className="h-11 w-full border border-white/15 bg-[#0B0B0C] px-3.5 text-sm text-[#F4F4F0] focus:border-[#FF4D24] focus:outline-none"
+					className="bg-portal-bg text-portal-fg focus:border-portal-accent h-11 w-full border border-white/15 px-3.5 text-sm focus:outline-none"
 				>
 					{REQUEST_TYPES.map((type) => (
 						<option key={type} value={type}>
@@ -201,12 +204,12 @@ export function PpidRequestForm({
 			</div>
 
 			{isComplaint && (
-				<div className="space-y-4 border border-white/10 bg-[#0B0B0C] p-5">
+				<div className="bg-portal-bg space-y-4 border border-white/10 p-5">
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 						<div>
 							<label
 								htmlFor="complaint-issue-category"
-								className="mb-1.5 block text-xs font-medium text-[#D4D4D8]"
+								className="text-portal-fg-secondary mb-1.5 block text-xs font-medium"
 							>
 								Kategori Masalah (Penyaluran Otomatis)
 							</label>
@@ -214,7 +217,7 @@ export function PpidRequestForm({
 								id="complaint-issue-category"
 								value={formValues.issueCategoryId}
 								onChange={(event) => handleFieldChange('issueCategoryId', event.target.value)}
-								className="h-11 w-full border border-white/15 bg-[#131316] px-3 text-xs text-[#F4F4F0] focus:border-[#FF4D24] focus:outline-none"
+								className="bg-portal-elevated text-portal-fg focus:border-portal-accent h-11 w-full border border-white/15 px-3 text-xs focus:outline-none"
 							>
 								{NO_WRONG_DOOR_CATEGORIES.map((cat) => (
 									<option key={cat.id} value={cat.id}>
@@ -227,7 +230,7 @@ export function PpidRequestForm({
 						<div>
 							<label
 								htmlFor="complaint-location"
-								className="mb-1.5 block text-xs font-medium text-[#D4D4D8]"
+								className="text-portal-fg-secondary mb-1.5 block text-xs font-medium"
 							>
 								Lokasi Kejadian (Kab/Kota &amp; Kecamatan)
 							</label>
@@ -238,10 +241,13 @@ export function PpidRequestForm({
 								onChange={(event) => handleFieldChange('location', event.target.value)}
 								aria-invalid={Boolean(errors.location)}
 								placeholder="Contoh: Kab. Donggala, Kec. Banawa KM 14"
-								className="h-11 w-full border border-white/15 bg-[#131316] px-3 text-xs text-[#F4F4F0] placeholder:text-[#52525B] focus:border-[#FF4D24] focus:outline-none"
+								className="bg-portal-elevated text-portal-fg placeholder:text-portal-dim focus:border-portal-accent h-11 w-full border border-white/15 px-3 text-xs focus:outline-none"
 							/>
 							{errors.location && (
-								<p role="alert" className="mt-1.5 flex items-center gap-1.5 text-xs text-[#FF6B4A]">
+								<p
+									role="alert"
+									className="text-portal-accent-hover mt-1.5 flex items-center gap-1.5 text-xs"
+								>
 									<RiErrorWarningLine className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 									<span>{errors.location}</span>
 								</p>
@@ -250,10 +256,10 @@ export function PpidRequestForm({
 					</div>
 
 					<div className="border-t border-white/10 pt-3 text-xs">
-						<p className="font-mono text-[11px] text-[#FF4D24]">
+						<p className="text-portal-accent font-mono text-[11px]">
 							Tujuan Otomatis: {routedCategory.routedUnit}
 						</p>
-						<p className="mt-0.5 text-[#8E8E95]">
+						<p className="text-portal-muted mt-0.5">
 							{routedCategory.jurisdictionNote} ({routedCategory.slaLabel})
 						</p>
 					</div>
@@ -261,14 +267,14 @@ export function PpidRequestForm({
 					<div className="space-y-2.5 border-t border-white/10 pt-3 text-xs">
 						<label
 							htmlFor="complaint-anonymous"
-							className="flex cursor-pointer items-start gap-2.5 text-[#F4F4F0]"
+							className="text-portal-fg flex cursor-pointer items-start gap-2.5"
 						>
 							<input
 								id="complaint-anonymous"
 								type="checkbox"
 								checked={Boolean(formValues.isAnonymous)}
 								onChange={(event) => handleFieldChange('isAnonymous', event.target.checked)}
-								className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#FF4D24]"
+								className="accent-portal-accent mt-0.5 h-4 w-4 shrink-0 cursor-pointer"
 							/>
 							<span>
 								<strong>Sembunyikan identitas pelapor (Mode Anonim)</strong> — Nama, email, dan
@@ -278,14 +284,14 @@ export function PpidRequestForm({
 
 						<label
 							htmlFor="complaint-confidential"
-							className="flex cursor-pointer items-start gap-2.5 text-[#D4D4D8]"
+							className="text-portal-fg-secondary flex cursor-pointer items-start gap-2.5"
 						>
 							<input
 								id="complaint-confidential"
 								type="checkbox"
 								checked={Boolean(formValues.isConfidential)}
 								onChange={(event) => handleFieldChange('isConfidential', event.target.checked)}
-								className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#FF4D24]"
+								className="accent-portal-accent mt-0.5 h-4 w-4 shrink-0 cursor-pointer"
 							/>
 							<span>
 								<strong>Tandai laporan sebagai rahasia</strong> — Rincian laporan hanya dapat dibaca
@@ -297,11 +303,11 @@ export function PpidRequestForm({
 			)}
 
 			{isObjection && (
-				<div className="border border-white/10 bg-[#0B0B0C] p-4 text-xs text-[#D4D4D8]">
-					<p className="font-mono text-[11px] text-[#FF4D24]">
+				<div className="bg-portal-bg text-portal-fg-secondary border border-white/10 p-4 text-xs">
+					<p className="text-portal-accent font-mono text-[11px]">
 						Mekanisme Pengajuan Keberatan (Pasal 35 UU No. 14/2008)
 					</p>
-					<p className="mt-1 leading-relaxed text-[#8E8E95]">
+					<p className="text-portal-muted mt-1 leading-relaxed">
 						Gunakan kanal ini apabila permohonan PPID Anda ditolak tanpa alasan sah, tidak
 						ditanggapi melebihi 10 hari kerja, atau dikenakan biaya tidak wajar. Atasan PPID wajib
 						memberi keputusan tertulis maksimal 30 hari kerja.
@@ -311,7 +317,10 @@ export function PpidRequestForm({
 
 			<div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
 				<div>
-					<label htmlFor="ppid-fullname" className="mb-2 block text-xs font-medium text-[#D4D4D8]">
+					<label
+						htmlFor="ppid-fullname"
+						className="text-portal-fg-secondary mb-2 block text-xs font-medium"
+					>
 						Nama lengkap pemohon{' '}
 						{isComplaint && formValues.isAnonymous ? '(Opsional — Mode Anonim)' : ''}
 					</label>
@@ -329,13 +338,13 @@ export function PpidRequestForm({
 								? 'Kosongkan untuk tetap anonim'
 								: 'Siti Nurhaliza'
 						}
-						className="h-11 w-full border border-white/15 bg-[#0B0B0C] px-3.5 text-sm text-[#F4F4F0] placeholder:text-[#52525B] focus:border-[#FF4D24] focus:outline-none"
+						className="bg-portal-bg text-portal-fg placeholder:text-portal-dim focus:border-portal-accent h-11 w-full border border-white/15 px-3.5 text-sm focus:outline-none"
 					/>
 					{errors.fullName && (
 						<p
 							id="ppid-fullname-error"
 							role="alert"
-							className="mt-2 flex items-center gap-1.5 text-xs text-[#FF6B4A]"
+							className="text-portal-accent-hover mt-2 flex items-center gap-1.5 text-xs"
 						>
 							<RiErrorWarningLine className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 							<span>{errors.fullName}</span>
@@ -344,7 +353,10 @@ export function PpidRequestForm({
 				</div>
 
 				<div>
-					<label htmlFor="ppid-email" className="mb-2 block text-xs font-medium text-[#D4D4D8]">
+					<label
+						htmlFor="ppid-email"
+						className="text-portal-fg-secondary mb-2 block text-xs font-medium"
+					>
 						Alamat email aktif {isComplaint && formValues.isAnonymous ? '(Opsional)' : ''}
 					</label>
 					<input
@@ -357,13 +369,13 @@ export function PpidRequestForm({
 						aria-invalid={Boolean(errors.email)}
 						aria-describedby={errors.email ? 'ppid-email-error' : undefined}
 						placeholder="warga@sultengprov.go.id"
-						className="h-11 w-full border border-white/15 bg-[#0B0B0C] px-3.5 text-sm text-[#F4F4F0] placeholder:text-[#52525B] focus:border-[#FF4D24] focus:outline-none"
+						className="bg-portal-bg text-portal-fg placeholder:text-portal-dim focus:border-portal-accent h-11 w-full border border-white/15 px-3.5 text-sm focus:outline-none"
 					/>
 					{errors.email && (
 						<p
 							id="ppid-email-error"
 							role="alert"
-							className="mt-2 flex items-center gap-1.5 text-xs text-[#FF6B4A]"
+							className="text-portal-accent-hover mt-2 flex items-center gap-1.5 text-xs"
 						>
 							<RiErrorWarningLine className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 							<span>{errors.email}</span>
@@ -373,7 +385,10 @@ export function PpidRequestForm({
 			</div>
 
 			<div>
-				<label htmlFor="ppid-phone" className="mb-2 block text-xs font-medium text-[#D4D4D8]">
+				<label
+					htmlFor="ppid-phone"
+					className="text-portal-fg-secondary mb-2 block text-xs font-medium"
+				>
 					Nomor telepon / WhatsApp {isComplaint && formValues.isAnonymous ? '(Opsional)' : ''}
 				</label>
 				<input
@@ -386,13 +401,13 @@ export function PpidRequestForm({
 					aria-invalid={Boolean(errors.phone)}
 					aria-describedby={errors.phone ? 'ppid-phone-error' : undefined}
 					placeholder="081234567890"
-					className="h-11 w-full border border-white/15 bg-[#0B0B0C] px-3.5 text-sm text-[#F4F4F0] placeholder:text-[#52525B] focus:border-[#FF4D24] focus:outline-none"
+					className="bg-portal-bg text-portal-fg placeholder:text-portal-dim focus:border-portal-accent h-11 w-full border border-white/15 px-3.5 text-sm focus:outline-none"
 				/>
 				{errors.phone && (
 					<p
 						id="ppid-phone-error"
 						role="alert"
-						className="mt-2 flex items-center gap-1.5 text-xs text-[#FF6B4A]"
+						className="text-portal-accent-hover mt-2 flex items-center gap-1.5 text-xs"
 					>
 						<RiErrorWarningLine className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 						<span>{errors.phone}</span>
@@ -401,7 +416,10 @@ export function PpidRequestForm({
 			</div>
 
 			<div>
-				<label htmlFor="ppid-details" className="mb-2 block text-xs font-medium text-[#D4D4D8]">
+				<label
+					htmlFor="ppid-details"
+					className="text-portal-fg-secondary mb-2 block text-xs font-medium"
+				>
 					{isComplaint
 						? 'Uraian kronologi laporan atau kendala lapangan'
 						: 'Rincian informasi publik yang dimohonkan'}
@@ -419,13 +437,13 @@ export function PpidRequestForm({
 							? 'Jelaskan kondisi di lapangan, patokan jalan/fasilitas, dan waktu kejadian...'
 							: 'Tuliskan judul dokumen publik, tahun anggaran, atau alasan pengajuan keberatan...'
 					}
-					className="w-full resize-y border border-white/15 bg-[#0B0B0C] p-3.5 text-sm leading-relaxed text-[#F4F4F0] placeholder:text-[#52525B] focus:border-[#FF4D24] focus:outline-none"
+					className="bg-portal-bg text-portal-fg placeholder:text-portal-dim focus:border-portal-accent w-full resize-y border border-white/15 p-3.5 text-sm leading-relaxed focus:outline-none"
 				/>
 				{errors.details && (
 					<p
 						id="ppid-details-error"
 						role="alert"
-						className="mt-2 flex items-center gap-1.5 text-xs text-[#FF6B4A]"
+						className="text-portal-accent-hover mt-2 flex items-center gap-1.5 text-xs"
 					>
 						<RiErrorWarningLine className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 						<span>{errors.details}</span>
@@ -434,15 +452,15 @@ export function PpidRequestForm({
 			</div>
 
 			<div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-4">
-				<p className="inline-flex items-center gap-1.5 text-xs text-[#8E8E95]">
-					<RiShieldCheckLine className="h-4 w-4 text-[#FF4D24]" aria-hidden="true" />
+				<p className="text-portal-muted inline-flex items-center gap-1.5 text-xs">
+					<RiShieldCheckLine className="text-portal-accent h-4 w-4" aria-hidden="true" />
 					<span>
 						Data hanya digunakan untuk pemrosesan tiket ini · Dilindungi UU PDP No. 27/2022
 					</span>
 				</p>
 				<button
 					type="submit"
-					className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 bg-[#FF4D24] px-6 text-sm font-semibold whitespace-nowrap text-[#0B0B0C] transition-colors duration-150 hover:bg-[#FF623D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4F4F0]"
+					className="bg-portal-accent text-portal-bg hover:bg-portal-accent-hover focus-visible:outline-portal-fg inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 px-6 text-sm font-semibold whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2"
 				>
 					<span>{isComplaint ? 'Kirim Pengaduan SP4N' : 'Kirim Permohonan Resmi'}</span>
 					<RiArrowRightUpLine className="h-4 w-4" aria-hidden="true" />

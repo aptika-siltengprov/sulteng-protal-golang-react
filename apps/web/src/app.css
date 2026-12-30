@@ -90,6 +90,25 @@
 	--radius-4xl: calc(var(--radius) * 2.6);
 }
 
+@theme {
+	--color-portal-accent: #ff4d24;
+	--color-portal-accent-hover: #ff623d;
+	--color-portal-fg: #f4f4f0;
+	--color-portal-fg-secondary: #d4d4d8;
+	--color-portal-fg-muted: #a1a1aa;
+	--color-portal-muted: #8e8e95;
+	--color-portal-subtle: #71717a;
+	--color-portal-dim: #52525b;
+	--color-portal-bg-deep: #070709;
+	--color-portal-bg: #0b0b0c;
+	--color-portal-surface: #0e0e11;
+	--color-portal-surface-hover: #111114;
+	--color-portal-elevated: #131316;
+	--color-portal-surface-warm: #141010;
+	--color-portal-danger: #f87171;
+	--color-portal-success: #4ade80;
+}
+
 .dark {
 	--background: oklch(0.145 0 0);
 	--foreground: oklch(0.985 0 0);
