@@ -136,18 +136,20 @@ func TestHandler_GetPublicNavigationFiltersHiddenMenusAndSetsNoCache(t *testing.
 
 func TestHandler_GetAdminNavigationEnforcesAuthAndReturnsFullTree(t *testing.T) {
 	const (
-		adminID    = "01950000-0000-7000-8000-000000000001"
-		editorID   = "01950000-0000-7000-8000-000000000002"
-		operatorID = "01950000-0000-7000-8000-000000000003"
+		adminID               = "01950000-0000-7000-8000-000000000001"
+		editorID              = "01950000-0000-7000-8000-000000000002"
+		operatorID            = "01950000-0000-7000-8000-000000000003"
+		passwordChangeAdminID = "01950000-0000-7000-8000-000000000004"
 	)
 
 	mgr := scs.New()
 	repo := &fakeRepo{data: seededNavigation()}
 	staffReader := &fakeStaffReader{
 		members: map[string]StaffIdentity{
-			adminID:    {ID: adminID, IsActive: true, SessionVersion: 1, Roles: []string{"administrator"}},
-			editorID:   {ID: editorID, IsActive: true, SessionVersion: 1, Roles: []string{"editor"}},
-			operatorID: {ID: operatorID, IsActive: true, SessionVersion: 1, Roles: []string{"operator"}},
+			adminID:               {ID: adminID, IsActive: true, SessionVersion: 1, Roles: []string{"administrator"}},
+			editorID:              {ID: editorID, IsActive: true, SessionVersion: 1, Roles: []string{"editor"}},
+			operatorID:            {ID: operatorID, IsActive: true, SessionVersion: 1, Roles: []string{"operator"}},
+			passwordChangeAdminID: {ID: passwordChangeAdminID, IsActive: true, MustChangePassword: true, SessionVersion: 1, Roles: []string{"administrator"}},
 		},
 	}
 	h := NewHandler(NewService(repo, staffReader), mgr)
@@ -186,5 +188,30 @@ func TestHandler_GetAdminNavigationEnforcesAuthAndReturnsFullTree(t *testing.T) 
 		require.NotNil(t, okResp.UpdatedBy)
 		assert.Equal(t, adminID, okResp.UpdatedBy.Id.String())
 		assert.Equal(t, "Portal Administrator", okResp.UpdatedBy.DisplayName)
+	})
+
+	t.Run("password_change_required returns 403", func(t *testing.T) {
+		ctx := sessionCtx(t, mgr, passwordChangeAdminID, 1)
+		resp, err := h.GetAdminNavigation(ctx, openapi.GetAdminNavigationRequestObject{})
+		require.NoError(t, err)
+		prob403, is403 := resp.(openapi.GetAdminNavigation403ApplicationProblemPlusJSONResponse)
+		require.True(t, is403)
+		assert.Equal(t, int32(403), prob403.Status)
+		assert.Equal(t, "https://gov-portal.local/problems/password-change-required", prob403.Type)
+	})
+
+	t.Run("initial seeded state returns updatedBy null", func(t *testing.T) {
+		initial := seededNavigation()
+		initial.Version = 1
+		initial.UpdatedBy = nil
+		initialHandler := NewHandler(NewService(&fakeRepo{data: initial}, staffReader), mgr)
+
+		adminCtx := sessionCtx(t, mgr, adminID, 1)
+		resp, err := initialHandler.GetAdminNavigation(adminCtx, openapi.GetAdminNavigationRequestObject{})
+		require.NoError(t, err)
+		okResp, is200 := resp.(openapi.GetAdminNavigation200JSONResponse)
+		require.True(t, is200)
+		assert.Equal(t, int32(1), okResp.Version)
+		assert.Nil(t, okResp.UpdatedBy)
 	})
 }

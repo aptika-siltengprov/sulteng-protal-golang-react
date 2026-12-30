@@ -3,6 +3,7 @@ package navigation
 import (
 	"context"
 	"errors"
+	"net/http"
 	"time"
 
 	"github.com/alexedwards/scs/v2"
@@ -75,18 +76,22 @@ func (h *Handler) GetAdminNavigation(ctx context.Context, _ openapi.GetAdminNavi
 
 func (h *Handler) UpdateAdminNavigation(_ context.Context, _ openapi.UpdateAdminNavigationRequestObject) (openapi.UpdateAdminNavigationResponseObject, error) {
 	return openapi.UpdateAdminNavigation501ApplicationProblemPlusJSONResponse(
-		httpserver.NewProblem(501, "https://gov-portal.local/problems/not-implemented", "Not Implemented", "Portal navigation update is not yet implemented.", "/api/v1/admin/navigation"),
+		httpserver.NewProblem(http.StatusNotImplemented, "https://gov-portal.local/problems/not-implemented", "Not Implemented", "Portal navigation update is not yet implemented.", "/api/v1/admin/navigation"),
 	), nil
+}
+
+func toNavCtaDTO(cta NavCta) openapi.NavCta {
+	return openapi.NavCta{
+		Label:   cta.Label,
+		Href:    cta.Href,
+		Visible: cta.Visible,
+	}
 }
 
 func toPublicNavigationDTO(item PortalNavigation) openapi.PublicPortalNavigation {
 	return openapi.PublicPortalNavigation{
-		Variant: openapi.NavVariantId(item.Variant),
-		Cta: openapi.NavCta{
-			Label:   item.Cta.Label,
-			Href:    item.Cta.Href,
-			Visible: item.Cta.Visible,
-		},
+		Variant:   openapi.NavVariantId(item.Variant),
+		Cta:       toNavCtaDTO(item.Cta),
 		Menus:     toNavMenusDTO(item.Menus),
 		UpdatedAt: item.UpdatedAt.UTC(),
 	}
@@ -106,12 +111,8 @@ func toAdminNavigationDTO(item PortalNavigation) (openapi.AdminPortalNavigation,
 	}
 
 	return openapi.AdminPortalNavigation{
-		Variant: openapi.NavVariantId(item.Variant),
-		Cta: openapi.NavCta{
-			Label:   item.Cta.Label,
-			Href:    item.Cta.Href,
-			Visible: item.Cta.Visible,
-		},
+		Variant:   openapi.NavVariantId(item.Variant),
+		Cta:       toNavCtaDTO(item.Cta),
 		Menus:     toNavMenusDTO(item.Menus),
 		Version:   item.Version,
 		UpdatedAt: item.UpdatedAt.UTC(),

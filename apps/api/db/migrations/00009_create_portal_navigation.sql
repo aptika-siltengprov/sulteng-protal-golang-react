@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS portal_navigation (
     variant TEXT NOT NULL DEFAULT 'priority-rail' CHECK (variant IN ('priority-rail', 'editorial-index')),
     cta JSONB NOT NULL,
     menus JSONB NOT NULL DEFAULT '[]'::jsonb,
-    version INTEGER NOT NULL DEFAULT 1,
+    version INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_by UUID REFERENCES staff_members(id) ON DELETE SET NULL
 );
