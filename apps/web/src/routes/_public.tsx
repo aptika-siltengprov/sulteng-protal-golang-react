@@ -18,7 +18,7 @@ export const Route = createFileRoute('/_public')({
 				})
 				.catch(() => DEFAULT_SITE_SETTINGS),
 			context.queryClient
-				.ensureQueryData({
+				.fetchQuery({
 					...publicNavigationQueryOptions(context.apiClient),
 					staleTime: 0
 				})

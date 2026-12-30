@@ -189,9 +189,10 @@ func fromNavSubItemsDTO(items []openapi.NavSubItem) []NavSubItem {
 			children := make([]NavNestedChild, 0, len(*s.Children))
 			for _, c := range *s.Children {
 				children = append(children, NavNestedChild{
-					ID:    c.Id,
-					Label: c.Label,
-					Href:  c.Href,
+					ID:          c.Id,
+					Label:       c.Label,
+					Href:        c.Href,
+					HasChildren: c.Children != nil && len(*c.Children) > 0,
 				})
 			}
 			sub.Children = children

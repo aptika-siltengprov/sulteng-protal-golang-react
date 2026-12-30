@@ -411,6 +411,38 @@ func TestHandler_UpdateAdminNavigation(t *testing.T) {
 					req.Cta.Href = "javascript:alert(1)"
 				},
 			},
+			{
+				name: "depth exceeds 3",
+				mutate: func(req *openapi.UpdatePortalNavigationRequest) {
+					deepChildren := []map[string]any{
+						{"id": "level-4", "label": "Too Deep", "href": "/deep"},
+					}
+					req.Menus = []openapi.NavMenuItem{
+						{
+							Id:      "menu-dd",
+							Label:   "Info",
+							Href:    "/info",
+							Type:    openapi.Dropdown,
+							Visible: true,
+							Items: &[]openapi.NavSubItem{
+								{
+									Id:    "sub-1",
+									Label: "Sub",
+									Href:  "/sub",
+									Children: &[]openapi.NavNestedChild{
+										{
+											Id:       "nest-1",
+											Label:    "Nested",
+											Href:     "/nested",
+											Children: &deepChildren,
+										},
+									},
+								},
+							},
+						},
+					}
+				},
+			},
 		}
 
 		for _, tc := range cases {

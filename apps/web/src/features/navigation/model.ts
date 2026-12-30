@@ -86,12 +86,8 @@ export function toNavigationDraft(data: AdminPortalNavigation): NavigationDraft 
 
 export interface NavVariantMeta {
 	id: NavVariantId;
-	index: string;
 	name: string;
-	shortName: string;
-	pattern: string;
 	summary: string;
-	bestFor: string;
 }
 
 export interface OverflowPartition {
@@ -108,14 +104,6 @@ export interface MenuSearchHit {
 	rootMenuId: string;
 }
 
-export interface MenuStats {
-	totalTopMenus: number;
-	visibleTopMenus: number;
-	megaMenus: number;
-	dropdownMenus: number;
-	totalSubItems: number;
-}
-
 const EXTERNAL_URL_PATTERN = /^https?:\/\//i;
 
 export function isExternalUrl(href: string): boolean {
@@ -125,43 +113,16 @@ export function isExternalUrl(href: string): boolean {
 export const NAV_VARIANTS: ReadonlyArray<NavVariantMeta> = [
 	{
 		id: 'priority-rail',
-		index: '01',
 		name: 'Kinetic Priority+ Rail',
-		shortName: '01 · Priority+ Rail',
-		pattern: 'Adaptive Overflow + Morphing Mega-Stage',
 		summary:
-			'Rel magnetik halus yang otomatis memindahkan menu berlebih ke laci "Lainnya" agar tidak pernah turun baris, lengkap dengan panggung mega-menu lebar.',
-		bestFor: '5–15 menu top-level dengan mega-menu mendalam'
+			'Adaptive single-row navigation bar that moves overflowing top-level items into a "More" menu, paired with wide mega-menu panels.'
 	},
 	{
 		id: 'editorial-index',
-		index: '04',
 		name: 'Editorial Master Index',
-		shortName: '04 · Master Index',
-		pattern: 'Minimal Topbar + Full-Canvas Animated Directory',
 		summary:
-			'Topbar editorial minimalis yang membuka indeks layar penuh dua panel (daftar menu di kiri, kolom mega-menu & sub-level 3 di kanan) dengan filter langsung.',
-		bestFor: 'Skala CMS tak terbatas (10–30+ menu & ratusan sub-menu)'
+			'Minimal editorial topbar that opens a full-screen two-panel directory (top-level sections on the left, mega-menu columns and level-3 links on the right) with live filtering.'
 	}
-];
-
-export const PORTAL_ROUTE_OPTIONS: ReadonlyArray<{
-	value: string;
-	label: string;
-}> = [
-	{ value: '/', label: 'Beranda (/)' },
-	{ value: '/profil', label: 'Profil & Pemerintahan (/profil)' },
-	{ value: '/layanan', label: 'Layanan Publik (/layanan)' },
-	{ value: '/berita', label: 'Berita & Partisipasi (/berita)' },
-	{ value: '/acara', label: 'Agenda & Acara Daerah (/acara)' },
-	{ value: '/media', label: 'Media & Galeri (/media)' },
-	{ value: '/transparansi', label: 'Transparansi & Data (/transparansi)' },
-	{ value: '/ppid', label: 'PPID & Pengaduan (/ppid)' },
-	{ value: '/halaman', label: 'Halaman Dinamis — Acak (/halaman)' },
-	{ value: '/blok', label: 'Katalog Semua Blok (/blok)' },
-	{ value: '/transparansi#lpse', label: 'Pengadaan LPSE (/transparansi#lpse)' },
-	{ value: '/transparansi#satu-data', label: 'Satu Data CSV (/transparansi#satu-data)' },
-	{ value: '/ppid#permohonan', label: 'Formulir SP4N & PPID (/ppid#permohonan)' }
 ];
 
 export const DEFAULT_NAV_CTA: NavCta = {
@@ -552,129 +513,6 @@ export const DEFAULT_PORTAL_NAVIGATION: PublicPortalNavigation = {
 	updatedAt: '2026-12-30T00:00:00Z'
 };
 
-export const STRESS_TEST_EXTRA_MENUS: NavMenuItem[] = [
-	{
-		id: 'menu-investasi',
-		label: 'Investasi & PTSP',
-		href: '/layanan',
-		type: 'mega',
-		visible: true,
-		description: 'Peluang investasi hilirisasi nikel, agromaritim, dan KEK Palu.',
-		columns: [
-			{
-				id: 'col-inv-sektor',
-				title: 'Sektor Unggulan',
-				items: [
-					{
-						id: 'sub-inv-kek',
-						label: 'Kawasan Ekonomi Khusus Palu',
-						description: 'Insentif fiskal, logistik pelabuhan, dan lahan siap bangun.',
-						href: '/layanan'
-					},
-					{
-						id: 'sub-inv-agro',
-						label: 'Agromaritim & Kakao',
-						description: 'Sentra pengolahan kakao, kelapa dalam, dan perikanan tangkap.',
-						href: '/transparansi'
-					}
-				]
-			},
-			{
-				id: 'col-inv-izin',
-				title: 'Layanan Investor',
-				items: [
-					{
-						id: 'sub-inv-klinik',
-						label: 'Klinik OSS & LKPM',
-						description: 'Bantuan pelaporan kegiatan penanaman modal berkala.',
-						href: '/layanan'
-					},
-					{
-						id: 'sub-inv-peta',
-						label: 'Peta Potensi & RTRW',
-						description: 'Kesesuaian kegiatan pemanfaatan ruang provinsi.',
-						href: '/transparansi'
-					}
-				]
-			}
-		],
-		spotlight: {
-			kicker: 'DPMPTSP Sulteng',
-			title: 'Pendampingan Izin Berusaha Terpadu',
-			description:
-				'Konsultasi langsung tata ruang, insentif daerah, dan pelaporan LKPM bagi investor.',
-			ctaLabel: 'Lihat Layanan Usaha',
-			href: '/layanan'
-		}
-	},
-	{
-		id: 'menu-pariwisata',
-		label: 'Pariwisata',
-		href: '/media',
-		type: 'dropdown',
-		visible: true,
-		description: 'Destinasi unggulan Kepulauan Togean, Lore Lindu, dan kalender budaya.',
-		items: [
-			{
-				id: 'sub-par-togean',
-				label: 'Kepulauan Togean & Bahari',
-				description: 'Akses transportasi, konservasi terumbu karang, dan ekowisata.',
-				href: '/media'
-			},
-			{
-				id: 'sub-par-megalit',
-				label: 'Lembah Megalit Lore Lindu',
-				description: 'Warisan arkeologi Lembah Bada, Behoa, dan Napu.',
-				href: '/media'
-			},
-			{
-				id: 'sub-par-event',
-				label: 'Kalender Festival Budaya',
-				description: 'Festival Pesona Palu Nomoni, Pameran Wastra Donggala & agenda daerah.',
-				href: '/acara'
-			}
-		]
-	},
-	{
-		id: 'menu-infrastruktur',
-		label: 'Infrastruktur',
-		href: '/transparansi',
-		type: 'dropdown',
-		visible: true,
-		description: 'Progres jalan provinsi, irigasi pertanian, dan pelabuhan regional.',
-		items: [
-			{
-				id: 'sub-inf-jalan',
-				label: 'Pemeliharaan Jalan Provinsi',
-				description: 'Peta ruas mantap dan jadwal perbaikan koridor strategis.',
-				href: '/transparansi'
-			},
-			{
-				id: 'sub-inf-air',
-				label: 'Sumber Daya Air & Irigasi',
-				description: 'Monitoring bendung, jaringan irigasi, dan pengendali banjir.',
-				href: '/transparansi'
-			}
-		]
-	},
-	{
-		id: 'menu-pendidikan',
-		label: 'Pendidikan',
-		href: '/layanan',
-		type: 'link',
-		visible: true,
-		description: 'Portal PPDB SMA/SMK dan Beasiswa Berani Cerdas.'
-	},
-	{
-		id: 'menu-smart-province',
-		label: 'Smart Province',
-		href: '/transparansi#satu-data',
-		type: 'link',
-		visible: true,
-		description: 'Integrasi SPBE, command center, dan layanan digital terpadu.'
-	}
-];
-
 export function createMenuId(prefix: string): string {
 	const rand = Math.random().toString(36).slice(2, 7);
 	return `${prefix}-${Date.now().toString(36)}-${rand}`;
@@ -736,38 +574,6 @@ export function estimateItemWidthPx(item: NavMenuItem): number {
 	return Math.ceil(item.label.length * charWidth + chevronSpace + horizontalPadding);
 }
 
-export function countMenuStats(menus: ReadonlyArray<NavMenuItem>): MenuStats {
-	let visibleTopMenus = 0;
-	let megaMenus = 0;
-	let dropdownMenus = 0;
-	let totalSubItems = 0;
-
-	for (const menu of menus) {
-		if (menu.visible) visibleTopMenus += 1;
-		if (menu.type === 'mega') {
-			megaMenus += 1;
-			for (const col of menu.columns ?? []) {
-				for (const item of col.items) {
-					totalSubItems += 1 + (item.children?.length ?? 0);
-				}
-			}
-		} else if (menu.type === 'dropdown') {
-			dropdownMenus += 1;
-			for (const item of menu.items ?? []) {
-				totalSubItems += 1 + (item.children?.length ?? 0);
-			}
-		}
-	}
-
-	return {
-		totalTopMenus: menus.length,
-		visibleTopMenus,
-		megaMenus,
-		dropdownMenus,
-		totalSubItems
-	};
-}
-
 export function addTopMenuItem(
 	menus: ReadonlyArray<NavMenuItem>,
 	draft: {
@@ -779,7 +585,7 @@ export function addTopMenuItem(
 ): NavMenuItem[] {
 	const trimmedLabel = draft.label.trim();
 	if (!trimmedLabel) {
-		throw new Error('Nama menu tidak boleh kosong.');
+		throw new Error('Menu label cannot be empty.');
 	}
 	const safeHref = draft.href.trim() || '/';
 
@@ -854,9 +660,11 @@ export function updateTopMenuItem(
 	return menus.map((menu) => {
 		if (menu.id !== menuId) return menu;
 
-		const nextLabel = patch.label !== undefined ? patch.label.trim() || menu.label : menu.label;
-		const nextHref = patch.href !== undefined ? patch.href.trim() || '/' : menu.href;
+		const nextLabel = patch.label !== undefined ? patch.label : menu.label;
+		const nextHref = patch.href !== undefined ? patch.href : menu.href;
 		const nextType = patch.type ?? menu.type;
+		const seedLabel = nextLabel.trim() || 'Menu';
+		const seedHref = nextHref.trim() || '/';
 
 		const updated: NavMenuItem = {
 			...menu,
@@ -870,9 +678,9 @@ export function updateTopMenuItem(
 			updated.items = [
 				{
 					id: createMenuId('sub'),
-					label: `Ikhtisar ${nextLabel}`,
-					description: `Halaman pengantar ${nextLabel}.`,
-					href: nextHref
+					label: `Ikhtisar ${seedLabel}`,
+					description: `Halaman pengantar ${seedLabel}.`,
+					href: seedHref
 				}
 			];
 		}
@@ -888,9 +696,9 @@ export function updateTopMenuItem(
 							: [
 									{
 										id: createMenuId('sub'),
-										label: `Layanan ${nextLabel}`,
-										description: `Kanal utama ${nextLabel}.`,
-										href: nextHref
+										label: `Layanan ${seedLabel}`,
+										description: `Kanal utama ${seedLabel}.`,
+										href: seedHref
 									}
 								]
 				}
@@ -898,10 +706,10 @@ export function updateTopMenuItem(
 			if (!updated.spotlight) {
 				updated.spotlight = {
 					kicker: 'Sorotan Utama',
-					title: nextLabel,
-					description: updated.description || `Informasi terpadu untuk ${nextLabel}.`,
+					title: seedLabel,
+					description: updated.description || `Informasi terpadu untuk ${seedLabel}.`,
 					ctaLabel: 'Buka Halaman',
-					href: nextHref
+					href: seedHref
 				};
 			}
 		}
@@ -949,7 +757,7 @@ export function addSubMenuItem(
 ): NavMenuItem[] {
 	const label = subItem.label.trim();
 	if (!label) {
-		throw new Error('Nama sub-menu tidak boleh kosong.');
+		throw new Error('Sub-item label cannot be empty.');
 	}
 	const newSub: NavSubItem = {
 		id: createMenuId('sub'),
@@ -974,8 +782,8 @@ function applyLinkPatch<T extends { label: string; href: string }>(
 	return {
 		...item,
 		...patch,
-		label: patch.label !== undefined ? patch.label.trim() || item.label : item.label,
-		href: patch.href !== undefined ? patch.href.trim() || '/' : item.href
+		label: patch.label !== undefined ? patch.label : item.label,
+		href: patch.href !== undefined ? patch.href : item.href
 	};
 }
 
@@ -1017,7 +825,7 @@ export function addMegaColumn(
 ): NavMenuItem[] {
 	const trimmed = title.trim();
 	if (!trimmed) {
-		throw new Error('Judul kolom mega-menu tidak boleh kosong.');
+		throw new Error('Mega-menu column title cannot be empty.');
 	}
 
 	const newCol: NavMegaColumn = {
@@ -1041,18 +849,11 @@ export function updateMegaColumn(
 	columnId: string,
 	title: string
 ): NavMenuItem[] {
-	const trimmed = title.trim();
-	if (!trimmed) {
-		throw new Error('Judul kolom mega-menu tidak boleh kosong.');
-	}
-
 	return menus.map((menu) => {
 		if (menu.id !== menuId) return menu;
 		return {
 			...menu,
-			columns: (menu.columns ?? []).map((col) =>
-				col.id === columnId ? { ...col, title: trimmed } : col
-			)
+			columns: (menu.columns ?? []).map((col) => (col.id === columnId ? { ...col, title } : col))
 		};
 	});
 }
@@ -1079,7 +880,7 @@ export function addMegaColumnItem(
 ): NavMenuItem[] {
 	const trimmed = item.label.trim();
 	if (!trimmed) {
-		throw new Error('Nama item kolom tidak boleh kosong.');
+		throw new Error('Column item label cannot be empty.');
 	}
 	const newItem: NavSubItem = {
 		id: createMenuId('sub'),
@@ -1139,6 +940,33 @@ export function deleteMegaColumnItem(
 	});
 }
 
+function mapNestedChildren(
+	menus: ReadonlyArray<NavMenuItem>,
+	menuId: string,
+	parentSubId: string,
+	columnId: string | undefined,
+	transform: (children: NavNestedChild[]) => NavNestedChild[]
+): NavMenuItem[] {
+	const updateSub = (sub: NavSubItem): NavSubItem =>
+		sub.id === parentSubId ? { ...sub, children: transform(sub.children ?? []) } : sub;
+
+	return menus.map((menu) => {
+		if (menu.id !== menuId) return menu;
+		if (columnId) {
+			return {
+				...menu,
+				columns: (menu.columns ?? []).map((col) =>
+					col.id !== columnId ? col : { ...col, items: col.items.map(updateSub) }
+				)
+			};
+		}
+		return {
+			...menu,
+			items: (menu.items ?? []).map(updateSub)
+		};
+	});
+}
+
 export function addNestedChildItem(
 	menus: ReadonlyArray<NavMenuItem>,
 	menuId: string,
@@ -1148,7 +976,7 @@ export function addNestedChildItem(
 ): NavMenuItem[] {
 	const trimmed = child.label.trim();
 	if (!trimmed) {
-		throw new Error('Nama sub-item tingkat 3 tidak boleh kosong.');
+		throw new Error('Level-3 item label cannot be empty.');
 	}
 
 	const newChild: NavNestedChild = {
@@ -1157,32 +985,10 @@ export function addNestedChildItem(
 		href: child.href.trim() || '/'
 	};
 
-	return menus.map((menu) => {
-		if (menu.id !== menuId) return menu;
-		if (columnId) {
-			return {
-				...menu,
-				columns: (menu.columns ?? []).map((col) =>
-					col.id !== columnId
-						? col
-						: {
-								...col,
-								items: col.items.map((sub) =>
-									sub.id === parentSubId
-										? { ...sub, children: [...(sub.children ?? []), newChild] }
-										: sub
-								)
-							}
-				)
-			};
-		}
-		return {
-			...menu,
-			items: (menu.items ?? []).map((sub) =>
-				sub.id === parentSubId ? { ...sub, children: [...(sub.children ?? []), newChild] } : sub
-			)
-		};
-	});
+	return mapNestedChildren(menus, menuId, parentSubId, columnId, (children) => [
+		...children,
+		newChild
+	]);
 }
 
 export function updateNestedChildItem(
@@ -1193,35 +999,9 @@ export function updateNestedChildItem(
 	patch: Partial<Pick<NavNestedChild, 'label' | 'href'>>,
 	columnId?: string
 ): NavMenuItem[] {
-	const applyPatch = (c: NavNestedChild): NavNestedChild =>
-		c.id === childId ? applyLinkPatch(c, patch) : c;
-
-	return menus.map((menu) => {
-		if (menu.id !== menuId) return menu;
-		if (columnId) {
-			return {
-				...menu,
-				columns: (menu.columns ?? []).map((col) =>
-					col.id !== columnId
-						? col
-						: {
-								...col,
-								items: col.items.map((sub) =>
-									sub.id === parentSubId
-										? { ...sub, children: (sub.children ?? []).map(applyPatch) }
-										: sub
-								)
-							}
-				)
-			};
-		}
-		return {
-			...menu,
-			items: (menu.items ?? []).map((sub) =>
-				sub.id === parentSubId ? { ...sub, children: (sub.children ?? []).map(applyPatch) } : sub
-			)
-		};
-	});
+	return mapNestedChildren(menus, menuId, parentSubId, columnId, (children) =>
+		children.map((c) => (c.id === childId ? applyLinkPatch(c, patch) : c))
+	);
 }
 
 export function deleteNestedChildItem(
@@ -1231,40 +1011,9 @@ export function deleteNestedChildItem(
 	childId: string,
 	columnId?: string
 ): NavMenuItem[] {
-	return menus.map((menu) => {
-		if (menu.id !== menuId) return menu;
-		if (columnId) {
-			return {
-				...menu,
-				columns: (menu.columns ?? []).map((col) =>
-					col.id !== columnId
-						? col
-						: {
-								...col,
-								items: col.items.map((sub) =>
-									sub.id === parentSubId
-										? {
-												...sub,
-												children: (sub.children ?? []).filter((c) => c.id !== childId)
-											}
-										: sub
-								)
-							}
-				)
-			};
-		}
-		return {
-			...menu,
-			items: (menu.items ?? []).map((sub) =>
-				sub.id === parentSubId
-					? {
-							...sub,
-							children: (sub.children ?? []).filter((c) => c.id !== childId)
-						}
-					: sub
-			)
-		};
-	});
+	return mapNestedChildren(menus, menuId, parentSubId, columnId, (children) =>
+		children.filter((c) => c.id !== childId)
+	);
 }
 
 export function filterMenuTree(
@@ -1354,10 +1103,6 @@ export function filterMenuTree(
 	return hits.slice(0, 14);
 }
 
-export function buildStressTestMenus(): NavMenuItem[] {
-	return [...DEFAULT_PORTAL_MENUS, ...STRESS_TEST_EXTRA_MENUS];
-}
-
 export function serializeMenuConfig(menus: ReadonlyArray<NavMenuItem>): string {
 	return JSON.stringify(menus, null, 2);
 }
@@ -1367,22 +1112,22 @@ export function parseMenuConfig(rawJson: string): NavMenuItem[] {
 	try {
 		parsed = JSON.parse(rawJson);
 	} catch {
-		throw new Error('Format JSON tidak valid. Periksa tanda kutip atau koma.');
+		throw new Error('Invalid JSON format. Check quotes and commas.');
 	}
 
 	if (!Array.isArray(parsed) || parsed.length === 0) {
-		throw new Error('Konfigurasi menu harus berupa array JSON berisi minimal 1 menu.');
+		throw new Error('Menu configuration must be a JSON array with at least 1 menu.');
 	}
 
 	const validTypes: NavMenuType[] = ['link', 'dropdown', 'mega'];
 	return parsed.map((entry, idx) => {
 		if (!entry || typeof entry !== 'object') {
-			throw new Error(`Item menu ke-${idx + 1} bukan objek valid.`);
+			throw new Error(`Menu item #${idx + 1} is not a valid object.`);
 		}
 		const obj = entry as Record<string, unknown>;
 		const label = typeof obj.label === 'string' ? obj.label.trim() : '';
 		if (!label) {
-			throw new Error(`Item menu ke-${idx + 1} wajib memiliki properti "label".`);
+			throw new Error(`Menu item #${idx + 1} must include a "label" property.`);
 		}
 		const type = validTypes.includes(obj.type as NavMenuType) ? (obj.type as NavMenuType) : 'link';
 		const href = typeof obj.href === 'string' && obj.href.trim() ? obj.href.trim() : '/';
@@ -1403,8 +1148,4 @@ export function parseMenuConfig(rawJson: string): NavMenuItem[] {
 					: undefined
 		};
 	});
-}
-
-export function toggleNavVariant(current: NavVariantId): NavVariantId {
-	return current === 'priority-rail' ? 'editorial-index' : 'priority-rail';
 }

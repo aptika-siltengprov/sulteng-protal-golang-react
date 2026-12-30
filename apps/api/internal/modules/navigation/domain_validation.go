@@ -8,7 +8,7 @@ import (
 
 func ValidateAndNormalize(input UpdateInput) (UpdateInput, error) {
 	if input.Variant != VariantPriorityRail && input.Variant != VariantEditorialIndex {
-		return UpdateInput{}, invalid("Unsupported navigation variant: %s.", input.Variant)
+		return UpdateInput{}, invalid("Unsupported navigation mode: %s.", input.Variant)
 	}
 
 	cta, err := validateCta(input.Cta)
@@ -201,6 +201,9 @@ func validateNestedChildren(children []NavNestedChild, parent string, seenIDs ma
 		href, err := validateSafeHref(c.Href, prefix+" href")
 		if err != nil {
 			return nil, err
+		}
+		if c.HasChildren {
+			return nil, invalid("%s exceeds maximum navigation depth of 3.", prefix)
 		}
 		out = append(out, NavNestedChild{
 			ID:    id,

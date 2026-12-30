@@ -61,11 +61,11 @@ export function NavigationAdminPage({
 
 	if (navQuery.isPending) {
 		return (
-			<div className="grid gap-6">
+			<>
 				<Skeleton className="h-40 w-full" />
 				<Skeleton className="h-48 w-full" />
 				<Skeleton className="h-72 w-full" />
-			</div>
+			</>
 		);
 	}
 
@@ -232,164 +232,160 @@ function NavigationEditor({
 				</Button>
 			</HeaderActions>
 
-			<div className="grid gap-6">
-				<div className="flex flex-wrap items-center justify-between gap-2">
-					<p className="text-muted-foreground text-xs">
-						Last updated {updatedLabel}
-						{initialNavigation.updatedBy
-							? ` by ${initialNavigation.updatedBy.displayName}`
-							: ' (initial seed)'}{' '}
-						· v{initialNavigation.version}
-					</p>
-					{isDirty ? <Badge variant="secondary">Unsaved changes</Badge> : null}
-				</div>
+			<div className="flex flex-wrap items-center justify-between gap-2">
+				<p className="text-muted-foreground text-xs">
+					Last updated {updatedLabel}
+					{initialNavigation.updatedBy
+						? ` by ${initialNavigation.updatedBy.displayName}`
+						: ' (initial seed)'}{' '}
+					· v{initialNavigation.version}
+				</p>
+				{isDirty ? <Badge variant="secondary">Unsaved changes</Badge> : null}
+			</div>
 
-				{saveNotice ? (
-					<Alert>
-						<RiCheckLine />
-						<AlertTitle>{saveNotice}</AlertTitle>
-						<AlertDescription>
-							Changes are now live across the public portal header.
-						</AlertDescription>
-					</Alert>
-				) : null}
+			{saveNotice ? (
+				<Alert>
+					<RiCheckLine />
+					<AlertTitle>{saveNotice}</AlertTitle>
+					<AlertDescription>Changes are now live across the public portal header.</AlertDescription>
+				</Alert>
+			) : null}
 
-				{conflictError ? (
-					<Alert variant="destructive">
-						<RiErrorWarningLine />
-						<AlertTitle>Conflict detected</AlertTitle>
-						<AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-							<span>{conflictError}</span>
-							<Button
-								type="button"
-								variant="secondary"
-								disabled={isReloading}
-								onClick={() => void handleReload()}
-							>
-								<RiRefreshLine />
-								{isReloading ? 'Reloading...' : 'Reload'}
-							</Button>
-						</AlertDescription>
-					</Alert>
-				) : null}
+			{conflictError ? (
+				<Alert variant="destructive">
+					<RiErrorWarningLine />
+					<AlertTitle>Conflict detected</AlertTitle>
+					<AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+						<span>{conflictError}</span>
+						<Button
+							type="button"
+							variant="secondary"
+							disabled={isReloading}
+							onClick={() => void handleReload()}
+						>
+							<RiRefreshLine />
+							{isReloading ? 'Reloading...' : 'Reload'}
+						</Button>
+					</AlertDescription>
+				</Alert>
+			) : null}
 
-				{validationError ? (
-					<Alert variant="destructive">
-						<RiErrorWarningLine />
-						<AlertTitle>Validation error</AlertTitle>
-						<AlertDescription>{validationError}</AlertDescription>
-					</Alert>
-				) : null}
+			{validationError ? (
+				<Alert variant="destructive">
+					<RiErrorWarningLine />
+					<AlertTitle>Validation error</AlertTitle>
+					<AlertDescription>{validationError}</AlertDescription>
+				</Alert>
+			) : null}
 
-				{serverError ? (
-					<Alert variant="destructive">
-						<RiErrorWarningLine />
-						<AlertTitle>Could not save portal navigation</AlertTitle>
-						<AlertDescription>{serverError}</AlertDescription>
-					</Alert>
-				) : null}
+			{serverError ? (
+				<Alert variant="destructive">
+					<RiErrorWarningLine />
+					<AlertTitle>Could not save portal navigation</AlertTitle>
+					<AlertDescription>{serverError}</AlertDescription>
+				</Alert>
+			) : null}
 
-				<Tabs defaultValue="builder" className="grid gap-6">
-					<TabsList className="w-fit">
-						<TabsTrigger value="builder">Builder</TabsTrigger>
-						<TabsTrigger value="json">JSON Schema</TabsTrigger>
-					</TabsList>
+			<Tabs defaultValue="builder" className="grid gap-6">
+				<TabsList className="w-fit">
+					<TabsTrigger value="builder">Builder</TabsTrigger>
+					<TabsTrigger value="json">JSON Schema</TabsTrigger>
+				</TabsList>
 
-					<TabsContent value="builder" className="grid gap-6">
-						<section className="grid gap-3">
-							<h2 className="font-semibold">Navigation Mode</h2>
-							<div className="grid gap-4 md:grid-cols-2">
-								{NAV_VARIANTS.map((meta) => (
-									<VariantOptionCard
-										key={meta.id}
-										meta={meta}
-										isSelected={draft.variant === meta.id}
-										disabled={updateMutation.isPending}
-										onSelect={() => updateDraft((prev) => ({ ...prev, variant: meta.id }))}
-									/>
-								))}
-							</div>
-						</section>
+				<TabsContent value="builder" className="grid gap-6">
+					<section className="grid gap-3">
+						<h2 className="font-semibold">Navigation Mode</h2>
+						<div className="grid gap-4 md:grid-cols-2">
+							{NAV_VARIANTS.map((meta) => (
+								<VariantOptionCard
+									key={meta.id}
+									meta={meta}
+									isSelected={draft.variant === meta.id}
+									disabled={updateMutation.isPending}
+									onSelect={() => updateDraft((prev) => ({ ...prev, variant: meta.id }))}
+								/>
+							))}
+						</div>
+					</section>
 
-						<section className="grid gap-3">
-							<h2 className="font-semibold">Live Preview</h2>
-							<NavigationPreview variant={draft.variant} cta={draft.cta} menus={draft.menus} />
-						</section>
+					<section className="grid gap-3">
+						<h2 className="font-semibold">Live Preview</h2>
+						<NavigationPreview variant={draft.variant} cta={draft.cta} menus={draft.menus} />
+					</section>
 
-						<section className="grid gap-3">
-							<h2 className="font-semibold">Primary CTA</h2>
-							<Card>
-								<CardHeader>
-									<CardTitle>Header Action Button</CardTitle>
-									<CardDescription>
-										Configure the primary call-to-action button shown at the right edge of the
-										public header.
-									</CardDescription>
-								</CardHeader>
-								<CardContent className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-									<FormField
-										id="cta-label"
-										label="CTA label"
-										value={draft.cta.label}
-										disabled={updateMutation.isPending}
-										onValueChange={(label) =>
-											updateDraft((prev) => ({
-												...prev,
-												cta: { ...prev.cta, label }
-											}))
-										}
-									/>
-									<FormField
-										id="cta-href"
-										label="CTA href"
-										value={draft.cta.href}
-										disabled={updateMutation.isPending}
-										onValueChange={(href) =>
-											updateDraft((prev) => ({
-												...prev,
-												cta: { ...prev.cta, href }
-											}))
-										}
-									/>
-									<FormField
-										id="cta-visible"
-										type="switch"
-										label="Visible"
-										className="w-auto pb-2"
-										checked={draft.cta.visible}
-										disabled={updateMutation.isPending}
-										onCheckedChange={(visible) =>
-											updateDraft((prev) => ({
-												...prev,
-												cta: { ...prev.cta, visible }
-											}))
-										}
-									/>
-								</CardContent>
-							</Card>
-						</section>
+					<section className="grid gap-3">
+						<h2 className="font-semibold">Primary CTA</h2>
+						<Card>
+							<CardHeader>
+								<CardTitle>Header Action Button</CardTitle>
+								<CardDescription>
+									Configure the primary call-to-action button shown at the right edge of the public
+									header.
+								</CardDescription>
+							</CardHeader>
+							<CardContent className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+								<FormField
+									id="cta-label"
+									label="CTA label"
+									value={draft.cta.label}
+									disabled={updateMutation.isPending}
+									onValueChange={(label) =>
+										updateDraft((prev) => ({
+											...prev,
+											cta: { ...prev.cta, label }
+										}))
+									}
+								/>
+								<FormField
+									id="cta-href"
+									label="CTA href"
+									value={draft.cta.href}
+									disabled={updateMutation.isPending}
+									onValueChange={(href) =>
+										updateDraft((prev) => ({
+											...prev,
+											cta: { ...prev.cta, href }
+										}))
+									}
+								/>
+								<FormField
+									id="cta-visible"
+									type="switch"
+									label="Visible"
+									className="w-auto pb-2"
+									checked={draft.cta.visible}
+									disabled={updateMutation.isPending}
+									onCheckedChange={(visible) =>
+										updateDraft((prev) => ({
+											...prev,
+											cta: { ...prev.cta, visible }
+										}))
+									}
+								/>
+							</CardContent>
+						</Card>
+					</section>
 
-						<section className="grid gap-3">
-							<h2 className="font-semibold">Menu Hierarchy</h2>
-							<MenuTreeBuilder
-								key={discardVersion}
-								menus={draft.menus}
-								disabled={updateMutation.isPending}
-								onChange={(nextMenus) => updateDraft((prev) => ({ ...prev, menus: nextMenus }))}
-							/>
-						</section>
-					</TabsContent>
-
-					<TabsContent value="json">
-						<NavigationJsonTab
-							key={`${initialNavigation.version}-${discardVersion}`}
+					<section className="grid gap-3">
+						<h2 className="font-semibold">Menu Hierarchy</h2>
+						<MenuTreeBuilder
+							key={discardVersion}
 							menus={draft.menus}
 							disabled={updateMutation.isPending}
-							onApplyMenus={(nextMenus) => updateDraft((prev) => ({ ...prev, menus: nextMenus }))}
+							onChange={(nextMenus) => updateDraft((prev) => ({ ...prev, menus: nextMenus }))}
 						/>
-					</TabsContent>
-				</Tabs>
-			</div>
+					</section>
+				</TabsContent>
+
+				<TabsContent value="json">
+					<NavigationJsonTab
+						key={`${initialNavigation.version}-${discardVersion}`}
+						menus={draft.menus}
+						disabled={updateMutation.isPending}
+						onApplyMenus={(nextMenus) => updateDraft((prev) => ({ ...prev, menus: nextMenus }))}
+					/>
+				</TabsContent>
+			</Tabs>
 		</>
 	);
 }

@@ -58,9 +58,10 @@ type NavCta struct {
 }
 
 type NavNestedChild struct {
-	ID    string `json:"id"`
-	Label string `json:"label"`
-	Href  string `json:"href"`
+	ID          string `json:"id"`
+	Label       string `json:"label"`
+	Href        string `json:"href"`
+	HasChildren bool   `json:"-"`
 }
 
 type NavSubItem struct {

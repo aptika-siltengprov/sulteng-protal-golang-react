@@ -247,6 +247,14 @@ func TestValidateAndNormalize_Rejections(t *testing.T) {
 			mutate: func(in *UpdateInput) { in.Menus[2].Columns[0].Items[0].Children[0].Label = "" },
 		},
 		{
+			name:   "depth exceeds 3 on dropdown nested child",
+			mutate: func(in *UpdateInput) { in.Menus[1].Items[0].Children[0].HasChildren = true },
+		},
+		{
+			name:   "depth exceeds 3 on mega column nested child",
+			mutate: func(in *UpdateInput) { in.Menus[2].Columns[0].Items[0].Children[0].HasChildren = true },
+		},
+		{
 			name:   "empty spotlight field when spotlight present",
 			mutate: func(in *UpdateInput) { in.Menus[2].Spotlight.Title = "   " },
 		},

@@ -1255,6 +1255,8 @@ export interface components {
             id: string;
             label: string;
             href: string;
+            /** @description Rejected during validation when non-empty; maximum navigation depth is 3. */
+            children?: Record<string, never>[];
         };
         NavSubItem: {
             id: string;

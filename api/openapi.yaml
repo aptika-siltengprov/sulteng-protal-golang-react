@@ -3514,6 +3514,12 @@ components:
           type: string
         href:
           type: string
+        children:
+          type: array
+          maxItems: 0
+          description: Rejected during validation when non-empty; maximum navigation depth is 3.
+          items:
+            type: object
     NavSubItem:
       type: object
       required:

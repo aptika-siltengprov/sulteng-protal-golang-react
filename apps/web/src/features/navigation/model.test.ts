@@ -5,9 +5,7 @@ import {
 	addNestedChildItem,
 	addSubMenuItem,
 	addTopMenuItem,
-	buildStressTestMenus,
 	computeVisibleMenus,
-	countMenuStats,
 	DEFAULT_NAV_CTA,
 	DEFAULT_PORTAL_MENUS,
 	DEFAULT_PORTAL_NAVIGATION,
@@ -21,7 +19,6 @@ import {
 	parseMenuConfig,
 	reorderTopMenuItem,
 	serializeMenuConfig,
-	toggleNavVariant,
 	updateMegaColumn,
 	updateMegaColumnItem,
 	updateMenuSpotlight,
@@ -60,7 +57,7 @@ describe('navigation model', () => {
 	});
 
 	it('moves excess items to overflow on tight width', () => {
-		const menus = buildStressTestMenus();
+		const menus = DEFAULT_PORTAL_MENUS;
 		const widths = menus.map(() => 110);
 		const result = computeVisibleMenus(menus, widths, 560, 16, 110);
 		expect(result.visible.length).toBeGreaterThanOrEqual(2);
@@ -220,26 +217,38 @@ describe('navigation model', () => {
 		expect(filterMenuTree(DEFAULT_PORTAL_MENUS, '   ')).toHaveLength(0);
 	});
 
-	it('counts stats and roundtrips JSON configuration', () => {
-		const stats = countMenuStats(DEFAULT_PORTAL_MENUS);
-		expect(stats.totalTopMenus).toBe(8);
-		expect(stats.megaMenus).toBe(3);
-		expect(stats.dropdownMenus).toBe(4);
-		expect(stats.totalSubItems).toBeGreaterThanOrEqual(20);
+	it('preserves trailing spaces and empty values during interactive draft edits', () => {
+		const withSpace = updateTopMenuItem(DEFAULT_PORTAL_MENUS, 'menu-beranda', {
+			label: 'Profil ',
+			href: ''
+		});
+		const edited = withSpace.find((m) => m.id === 'menu-beranda');
+		expect(edited?.label).toBe('Profil ');
+		expect(edited?.href).toBe('');
 
+		const beritaSubId = DEFAULT_PORTAL_MENUS.find((m) => m.id === 'menu-berita')!.items![0]!.id;
+		const subEdited = updateSubMenuItem(DEFAULT_PORTAL_MENUS, 'menu-berita', beritaSubId, {
+			label: 'Berita ',
+			href: ''
+		});
+		const sub = subEdited
+			.find((m) => m.id === 'menu-berita')
+			?.items?.find((s) => s.id === beritaSubId);
+		expect(sub?.label).toBe('Berita ');
+		expect(sub?.href).toBe('');
+	});
+
+	it('roundtrips JSON configuration and reports English validation errors', () => {
 		const json = serializeMenuConfig(DEFAULT_PORTAL_MENUS);
 		const parsed = parseMenuConfig(json);
 		expect(parsed).toHaveLength(DEFAULT_PORTAL_MENUS.length);
 		expect(parsed[0]?.label).toBe(DEFAULT_PORTAL_MENUS[0]?.label);
 
-		expect(() => parseMenuConfig('{ invalid json')).toThrow();
-		expect(() => parseMenuConfig('[]')).toThrow();
-		expect(() => parseMenuConfig('[null]')).toThrow();
-		expect(() => parseMenuConfig('[{"href":"/a"}]')).toThrow();
-	});
-
-	it('toggles between priority-rail and editorial-index', () => {
-		expect(toggleNavVariant('priority-rail')).toBe('editorial-index');
-		expect(toggleNavVariant('editorial-index')).toBe('priority-rail');
+		expect(() => parseMenuConfig('{ invalid json')).toThrow('Invalid JSON format');
+		expect(() => parseMenuConfig('[]')).toThrow('JSON array with at least 1 menu');
+		expect(() => parseMenuConfig('[null]')).toThrow('Menu item #1 is not a valid object');
+		expect(() => parseMenuConfig('[{"href":"/a"}]')).toThrow(
+			'Menu item #1 must include a "label" property'
+		);
 	});
 });

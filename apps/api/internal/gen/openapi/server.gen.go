@@ -440,9 +440,11 @@ type NavMenuType string
 
 // NavNestedChild defines model for NavNestedChild.
 type NavNestedChild struct {
-	Href  string `json:"href"`
-	Id    string `json:"id"`
-	Label string `json:"label"`
+	// Children Rejected during validation when non-empty; maximum navigation depth is 3.
+	Children *[]map[string]interface{} `json:"children,omitempty"`
+	Href     string                    `json:"href"`
+	Id       string                    `json:"id"`
+	Label    string                    `json:"label"`
 }
 
 // NavSpotlight defines model for NavSpotlight.

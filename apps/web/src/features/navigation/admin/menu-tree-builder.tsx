@@ -11,7 +11,6 @@ import { FormField } from '@/components/common/forms';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import {
 	addMegaColumn,
 	addMegaColumnItem,
@@ -30,13 +29,12 @@ import {
 	updateNestedChildItem,
 	updateSubMenuItem,
 	updateTopMenuItem,
-	type NavMegaColumn,
-	type NavMegaSpotlight,
 	type NavMenuItem,
-	type NavMenuType,
-	type NavNestedChild,
-	type NavSubItem
+	type NavMenuType
 } from '../model';
+import { MegaColumnCard } from './mega-column-card';
+import { SpotlightEditor } from './spotlight-editor';
+import { SubItemCard } from './sub-item-card';
 
 const MENU_TYPE_OPTIONS = [
 	{ value: 'link', label: 'Link' },
@@ -429,11 +427,30 @@ function SelectedMenuEditor({ menu, menus, disabled, onChange }: SelectedMenuEdi
 						{(menu.columns ?? []).map((column) => (
 							<MegaColumnCard
 								key={column.id}
-								menuId={menu.id}
 								column={column}
-								menus={menus}
 								disabled={disabled}
-								onChange={onChange}
+								onUpdateTitle={(title) =>
+									onChange(updateMegaColumn(menus, menu.id, column.id, title))
+								}
+								onDelete={() => onChange(deleteMegaColumn(menus, menu.id, column.id))}
+								onAddItem={(item) => onChange(addMegaColumnItem(menus, menu.id, column.id, item))}
+								onUpdateItem={(itemId, patch) =>
+									onChange(updateMegaColumnItem(menus, menu.id, column.id, itemId, patch))
+								}
+								onDeleteItem={(itemId) =>
+									onChange(deleteMegaColumnItem(menus, menu.id, column.id, itemId))
+								}
+								onAddChild={(parentSubId, child) =>
+									onChange(addNestedChildItem(menus, menu.id, parentSubId, child, column.id))
+								}
+								onUpdateChild={(parentSubId, childId, patch) =>
+									onChange(
+										updateNestedChildItem(menus, menu.id, parentSubId, childId, patch, column.id)
+									)
+								}
+								onDeleteChild={(parentSubId, childId) =>
+									onChange(deleteNestedChildItem(menus, menu.id, parentSubId, childId, column.id))
+								}
 							/>
 						))}
 						<div className="flex flex-wrap items-end gap-2">
@@ -467,376 +484,6 @@ function SelectedMenuEditor({ menu, menus, disabled, onChange }: SelectedMenuEdi
 					/>
 				</div>
 			) : null}
-		</div>
-	);
-}
-
-interface MegaColumnCardProps {
-	menuId: string;
-	column: NavMegaColumn;
-	menus: ReadonlyArray<NavMenuItem>;
-	disabled: boolean;
-	onChange: (nextMenus: NavMenuItem[]) => void;
-}
-
-function MegaColumnCard({ menuId, column, menus, disabled, onChange }: MegaColumnCardProps) {
-	const [title, setTitle] = useState(column.title);
-	const [newItemLabel, setNewItemLabel] = useState('');
-	const [newItemHref, setNewItemHref] = useState('/');
-
-	const handleAddItem = () => {
-		if (!newItemLabel.trim()) return;
-		onChange(
-			addMegaColumnItem(menus, menuId, column.id, { label: newItemLabel, href: newItemHref })
-		);
-		setNewItemLabel('');
-		setNewItemHref('/');
-	};
-
-	return (
-		<div className="border-border bg-muted/20 grid gap-3 rounded-lg border p-3">
-			<div className="flex items-center gap-2">
-				<Input
-					aria-label="Column title"
-					value={title}
-					disabled={disabled}
-					onChange={(e) => {
-						const next = e.target.value;
-						setTitle(next);
-						if (next.trim()) {
-							onChange(updateMegaColumn(menus, menuId, column.id, next));
-						}
-					}}
-					onBlur={() => {
-						if (!title.trim()) {
-							setTitle(column.title);
-						}
-					}}
-				/>
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon"
-					className="text-destructive hover:text-destructive shrink-0"
-					aria-label={`Delete column ${column.title}`}
-					disabled={disabled}
-					onClick={() => onChange(deleteMegaColumn(menus, menuId, column.id))}
-				>
-					<RiDeleteBinLine />
-				</Button>
-			</div>
-
-			<div className="grid gap-2">
-				{column.items.map((item) => (
-					<SubItemCard
-						key={item.id}
-						item={item}
-						disabled={disabled}
-						onUpdate={(patch) =>
-							onChange(updateMegaColumnItem(menus, menuId, column.id, item.id, patch))
-						}
-						onDelete={() => onChange(deleteMegaColumnItem(menus, menuId, column.id, item.id))}
-						onAddChild={(child) =>
-							onChange(addNestedChildItem(menus, menuId, item.id, child, column.id))
-						}
-						onUpdateChild={(childId, patch) =>
-							onChange(updateNestedChildItem(menus, menuId, item.id, childId, patch, column.id))
-						}
-						onDeleteChild={(childId) =>
-							onChange(deleteNestedChildItem(menus, menuId, item.id, childId, column.id))
-						}
-					/>
-				))}
-			</div>
-
-			<div className="flex flex-wrap items-end gap-2">
-				<Input
-					aria-label={`New item in ${column.title}`}
-					value={newItemLabel}
-					onChange={(e) => setNewItemLabel(e.target.value)}
-					placeholder="Item label"
-					className="min-w-[140px] flex-1"
-					disabled={disabled}
-				/>
-				<Input
-					aria-label={`New item href in ${column.title}`}
-					value={newItemHref}
-					onChange={(e) => setNewItemHref(e.target.value)}
-					placeholder="/path"
-					className="w-36"
-					disabled={disabled}
-				/>
-				<Button
-					type="button"
-					variant="secondary"
-					size="sm"
-					disabled={disabled}
-					onClick={handleAddItem}
-				>
-					<RiAddLine />
-					Add item
-				</Button>
-			</div>
-		</div>
-	);
-}
-
-interface SubItemCardProps {
-	item: NavSubItem;
-	disabled: boolean;
-	onUpdate: (patch: Partial<Pick<NavSubItem, 'label' | 'href' | 'description' | 'badge'>>) => void;
-	onDelete: () => void;
-	onAddChild: (child: { label: string; href: string }) => void;
-	onUpdateChild: (childId: string, patch: { label?: string; href?: string }) => void;
-	onDeleteChild: (childId: string) => void;
-}
-
-function SubItemCard({
-	item,
-	disabled,
-	onUpdate,
-	onDelete,
-	onAddChild,
-	onUpdateChild,
-	onDeleteChild
-}: SubItemCardProps) {
-	const [newChildLabel, setNewChildLabel] = useState('');
-	const [newChildHref, setNewChildHref] = useState('/');
-
-	const handleAddChild = () => {
-		if (!newChildLabel.trim()) return;
-		onAddChild({ label: newChildLabel, href: newChildHref });
-		setNewChildLabel('');
-		setNewChildHref('/');
-	};
-
-	return (
-		<div className="border-border bg-card grid gap-2 rounded-md border p-2.5">
-			<div className="flex flex-wrap items-center gap-2">
-				<Input
-					aria-label="Sub-item label"
-					value={item.label}
-					disabled={disabled}
-					onChange={(e) => onUpdate({ label: e.target.value })}
-					className="min-w-[140px] flex-1"
-				/>
-				<Input
-					aria-label="Sub-item href"
-					value={item.href}
-					disabled={disabled}
-					onChange={(e) => onUpdate({ href: e.target.value })}
-					className="w-36"
-				/>
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon"
-					className="text-destructive hover:text-destructive shrink-0"
-					aria-label={`Delete sub-item ${item.label}`}
-					disabled={disabled}
-					onClick={onDelete}
-				>
-					<RiDeleteBinLine className="size-3.5" />
-				</Button>
-			</div>
-
-			<div className="flex flex-wrap items-center gap-2">
-				<Input
-					aria-label="Sub-item description"
-					value={item.description ?? ''}
-					placeholder="Optional description"
-					disabled={disabled}
-					onChange={(e) => onUpdate({ description: e.target.value || undefined })}
-					className="h-8 min-w-[160px] flex-1 text-xs"
-				/>
-				<Input
-					aria-label="Sub-item badge"
-					value={item.badge ?? ''}
-					placeholder="Badge (optional)"
-					disabled={disabled}
-					onChange={(e) => onUpdate({ badge: e.target.value || undefined })}
-					className="h-8 w-36 text-xs"
-				/>
-			</div>
-
-			<div className="border-border grid gap-1.5 border-l-2 pl-3">
-				{(item.children ?? []).map((child) => (
-					<NestedChildRow
-						key={child.id}
-						child={child}
-						disabled={disabled}
-						onUpdate={(patch) => onUpdateChild(child.id, patch)}
-						onDelete={() => onDeleteChild(child.id)}
-					/>
-				))}
-				<div className="flex flex-wrap items-center gap-2">
-					<Input
-						aria-label={`New child under ${item.label}`}
-						value={newChildLabel}
-						onChange={(e) => setNewChildLabel(e.target.value)}
-						placeholder="Add level-3 link"
-						className="h-8 min-w-[120px] flex-1 text-xs"
-						disabled={disabled}
-					/>
-					<Input
-						aria-label={`New child href under ${item.label}`}
-						value={newChildHref}
-						onChange={(e) => setNewChildHref(e.target.value)}
-						placeholder="/path"
-						className="h-8 w-32 text-xs"
-						disabled={disabled}
-					/>
-					<Button
-						type="button"
-						variant="outline"
-						size="sm"
-						disabled={disabled}
-						onClick={handleAddChild}
-					>
-						<RiAddLine />
-						Add child
-					</Button>
-				</div>
-			</div>
-		</div>
-	);
-}
-
-interface NestedChildRowProps {
-	child: NavNestedChild;
-	disabled: boolean;
-	onUpdate: (patch: { label?: string; href?: string }) => void;
-	onDelete: () => void;
-}
-
-function NestedChildRow({ child, disabled, onUpdate, onDelete }: NestedChildRowProps) {
-	return (
-		<div className="flex flex-wrap items-center gap-2">
-			<Input
-				aria-label="Child link label"
-				value={child.label}
-				disabled={disabled}
-				onChange={(e) => onUpdate({ label: e.target.value })}
-				className="h-8 min-w-[120px] flex-1 text-xs"
-			/>
-			<Input
-				aria-label="Child link href"
-				value={child.href}
-				disabled={disabled}
-				onChange={(e) => onUpdate({ href: e.target.value })}
-				className="h-8 w-32 text-xs"
-			/>
-			<Button
-				type="button"
-				variant="ghost"
-				size="icon-sm"
-				className="text-destructive hover:text-destructive shrink-0"
-				aria-label={`Delete child ${child.label}`}
-				disabled={disabled}
-				onClick={onDelete}
-			>
-				<RiDeleteBinLine className="size-3.5" />
-			</Button>
-		</div>
-	);
-}
-
-interface SpotlightEditorProps {
-	spotlight: NavMegaSpotlight | undefined;
-	disabled: boolean;
-	onChange: (next: NavMegaSpotlight | undefined) => void;
-}
-
-function SpotlightEditor({ spotlight, disabled, onChange }: SpotlightEditorProps) {
-	if (!spotlight) {
-		return (
-			<div className="border-border flex items-center justify-between gap-3 rounded-lg border p-3">
-				<div>
-					<h3 className="text-foreground text-sm font-semibold">Spotlight Card</h3>
-					<p className="text-muted-foreground text-xs">
-						Optional featured card rendered inside the mega-menu panel.
-					</p>
-				</div>
-				<Button
-					type="button"
-					variant="secondary"
-					size="sm"
-					disabled={disabled}
-					onClick={() =>
-						onChange({
-							kicker: 'Featured',
-							title: 'Spotlight Title',
-							description: 'Short summary for this mega-menu section.',
-							ctaLabel: 'Learn more',
-							href: '/'
-						})
-					}
-				>
-					<RiAddLine />
-					Add spotlight
-				</Button>
-			</div>
-		);
-	}
-
-	const patch = (next: Partial<NavMegaSpotlight>) => onChange({ ...spotlight, ...next });
-
-	return (
-		<div className="border-border grid gap-3 rounded-lg border p-3">
-			<div className="flex items-center justify-between gap-2">
-				<h3 className="text-foreground text-sm font-semibold">Spotlight Card</h3>
-				<Button
-					type="button"
-					variant="ghost"
-					size="sm"
-					className="text-destructive hover:text-destructive"
-					disabled={disabled}
-					onClick={() => onChange(undefined)}
-				>
-					Clear spotlight
-				</Button>
-			</div>
-			<div className="grid gap-3 sm:grid-cols-2">
-				<FormField
-					id="spotlight-kicker"
-					label="Kicker"
-					value={spotlight.kicker}
-					disabled={disabled}
-					onValueChange={(kicker) => patch({ kicker })}
-				/>
-				<FormField
-					id="spotlight-title"
-					label="Title"
-					value={spotlight.title}
-					disabled={disabled}
-					onValueChange={(title) => patch({ title })}
-				/>
-			</div>
-			<FormField
-				id="spotlight-description"
-				type="textarea"
-				label="Description"
-				rows={2}
-				value={spotlight.description}
-				disabled={disabled}
-				onValueChange={(description) => patch({ description })}
-			/>
-			<div className="grid gap-3 sm:grid-cols-2">
-				<FormField
-					id="spotlight-cta"
-					label="Spotlight CTA label"
-					value={spotlight.ctaLabel}
-					disabled={disabled}
-					onValueChange={(ctaLabel) => patch({ ctaLabel })}
-				/>
-				<FormField
-					id="spotlight-href"
-					label="Spotlight CTA href"
-					value={spotlight.href}
-					disabled={disabled}
-					onValueChange={(href) => patch({ href })}
-				/>
-			</div>
 		</div>
 	);
 }
