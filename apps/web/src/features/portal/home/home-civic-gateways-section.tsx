@@ -1,5 +1,5 @@
 import { RiArrowRightUpLine } from '@remixicon/react';
-import type { PortalRoute } from '../model.types';
+import type { PortalRoute } from '@/components/portal';
 
 interface HomeCivicGatewaysSectionProps {
 	onNavigate: (route: PortalRoute) => void;

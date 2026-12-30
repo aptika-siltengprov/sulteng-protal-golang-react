@@ -1,27 +1,79 @@
-import { NO_WRONG_DOOR_CATEGORIES } from './model.civic-data';
-import type { PortalEvent } from './model.events-data';
-import type {
-	ActivityPhoto,
-	ActivityVideo,
-	ApbdSector,
-	CitizenPersona,
-	JdihRegulation,
-	LifeEventStage,
-	LpseTender,
-	MediaKindFilter,
-	MediaTopic,
-	NewsArticle,
-	NoWrongDoorCategory,
-	OpdAgency,
-	OpdCluster,
-	OpenDataset,
-	PortalRoute,
-	PpidDocument,
-	PublicServiceItem,
-	ServiceCategory,
-	ServiceTicket,
-	UmkmProduct
-} from './model.types';
+import type { PortalRoute } from '@/components/portal';
+import type { NewsArticle } from '@/features/articles';
+import type { PublicPortalEvent } from '@/features/events';
+import type { ActivityPhoto, ActivityVideo } from '@/features/media';
+import type { PpidDocument } from '@/features/ppid';
+import type { OpdAgency } from '@/features/profile';
+import type { PublicServiceItem } from '@/features/services';
+import {
+	formatBillionRupiah,
+	type ApbdSector,
+	type JdihRegulation,
+	type LpseTender,
+	type OpenDataset,
+	type UmkmProduct
+} from '@/features/transparency';
+
+export interface HeroSlide {
+	id: string;
+	index: string;
+	kicker: string;
+	title: string;
+	summary: string;
+	ctaLabel: string;
+	targetRoute: PortalRoute;
+	image: string;
+	imageAlt: string;
+}
+
+export interface EmergencyAlert {
+	id: string;
+	level: 'Waspada' | 'Siaga' | 'Informasi';
+	category: string;
+	title: string;
+	summary: string;
+	affectedAreas: string;
+	updatedAt: string;
+	sourceAgency: string;
+	legalBasis: string;
+	actionSteps: string[];
+	evacuationPoints: string[];
+	hotlines: ReadonlyArray<{ label: string; number: string; note: string }>;
+}
+
+export interface DailyEssentialPulse {
+	weather: {
+		location: string;
+		tempC: number;
+		condition: string;
+		humidity: string;
+		windKmh: string;
+		advisory: string;
+	};
+	floodMonitor: {
+		station: string;
+		waterLevelCm: number;
+		status: 'Normal' | 'Waspada' | 'Siaga';
+		updatedAt: string;
+		note: string;
+	};
+	staplePrices: ReadonlyArray<{
+		commodity: string;
+		price: string;
+		trend: string;
+		market: string;
+	}>;
+	counterStatus: {
+		statusLabel: string;
+		hoursToday: string;
+		holidayNotice: string;
+	};
+}
+
+export interface PopularSearchTag {
+	label: string;
+	query: string;
+}
 
 export interface PortalSearchResult {
 	id: string;
@@ -48,28 +100,7 @@ export interface PortalRouteMeta {
 	breadcrumbLabel: string;
 }
 
-export interface PpidRequestFormValues {
-	fullName: string;
-	email: string;
-	phone: string;
-	requestType: string;
-	details: string;
-	issueCategoryId?: string;
-	location?: string;
-	isAnonymous?: boolean;
-	isConfidential?: boolean;
-}
-
-export interface PpidRequestFormErrors {
-	fullName?: string;
-	email?: string;
-	phone?: string;
-	location?: string;
-	details?: string;
-}
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const PHONE_REGEX = /^[0-9+\-\s()]{9,18}$/;
+export type PortalTextScale = 'normal' | 'large';
 
 export function resolvePortalRoute(rawPath: string): PortalRoute {
 	const cleaned = rawPath.trim().toLowerCase().replace(/\/+$/, '') || '/';
@@ -150,113 +181,6 @@ export function getPortalPageMeta(route: PortalRoute): PortalRouteMeta {
 	}
 }
 
-export function filterByCategory<T extends { category?: string; classification?: string }>(
-	items: readonly T[],
-	activeCategory: string,
-	allLabel: string
-): T[] {
-	if (activeCategory === allLabel) {
-		return [...items];
-	}
-	return items.filter(
-		(item) => item.category === activeCategory || item.classification === activeCategory
-	);
-}
-
-export function filterServices(
-	services: readonly PublicServiceItem[],
-	persona: CitizenPersona,
-	lifeEvent: LifeEventStage,
-	rawQuery = '',
-	category: ServiceCategory = 'Semua Layanan'
-): PublicServiceItem[] {
-	const q = rawQuery.trim().toLowerCase();
-	return services.filter((service) => {
-		const personaMatch = persona === 'Semua Warga' || service.personas.includes(persona);
-		if (!personaMatch) return false;
-
-		const lifeEventMatch = lifeEvent === 'Semua Kebutuhan' || service.lifeEvent === lifeEvent;
-		if (!lifeEventMatch) return false;
-
-		const categoryMatch = category === 'Semua Layanan' || service.category === category;
-		if (!categoryMatch) return false;
-
-		if (!q) return true;
-		const haystack = [
-			service.title,
-			service.category,
-			service.lifeEvent,
-			service.summary,
-			service.agency,
-			service.fee,
-			service.serviceProduct,
-			service.jurisdictionNote,
-			...service.requirements
-		]
-			.join(' ')
-			.toLowerCase();
-		return haystack.includes(q);
-	});
-}
-
-export function filterJdihRegulations(
-	regulations: readonly JdihRegulation[],
-	typeFilter: 'Semua Regulasi' | 'Perda' | 'Pergub' | 'Raperda',
-	rawQuery = ''
-): JdihRegulation[] {
-	const q = rawQuery.trim().toLowerCase();
-	return regulations.filter((reg) => {
-		const typeMatch = typeFilter === 'Semua Regulasi' || reg.type === typeFilter;
-		if (!typeMatch) return false;
-		if (!q) return true;
-		const haystack =
-			`${reg.number} ${reg.type} ${reg.title} ${reg.topic} ${reg.summary} ${reg.unit}`.toLowerCase();
-		return haystack.includes(q);
-	});
-}
-
-export function filterMediaCollections(
-	videos: readonly ActivityVideo[],
-	photos: readonly ActivityPhoto[],
-	kind: MediaKindFilter,
-	topic: MediaTopic
-): { videos: ActivityVideo[]; photos: ActivityPhoto[] } {
-	const matchesTopic = (itemTopic: string) => topic === 'Semua Bidang' || itemTopic === topic;
-
-	const filteredVideos =
-		kind === 'Foto Kegiatan' ? [] : videos.filter((v) => matchesTopic(v.topic));
-	const filteredPhotos =
-		kind === 'Video Kegiatan' ? [] : photos.filter((p) => matchesTopic(p.topic));
-
-	return {
-		videos: filteredVideos,
-		photos: filteredPhotos
-	};
-}
-
-export function filterOpdAgencies(
-	agencies: readonly OpdAgency[],
-	cluster: OpdCluster,
-	rawQuery = ''
-): OpdAgency[] {
-	const q = rawQuery.trim().toLowerCase();
-	return agencies.filter((agency) => {
-		const clusterMatch = cluster === 'Semua Unit' || agency.cluster === cluster;
-		if (!clusterMatch) return false;
-		if (!q) return true;
-		const haystack =
-			`${agency.code} ${agency.name} ${agency.headName} ${agency.mandate} ${agency.cluster}`.toLowerCase();
-		return haystack.includes(q);
-	});
-}
-
-export function formatDurationSeconds(totalSeconds: number): string {
-	const safe = Math.max(0, Math.floor(totalSeconds));
-	const mins = Math.floor(safe / 60);
-	const secs = safe % 60;
-	return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-}
-
 export function searchPortalItems(
 	rawQuery: string,
 	services: readonly PublicServiceItem[],
@@ -270,7 +194,7 @@ export function searchPortalItems(
 	tenders: readonly LpseTender[] = [],
 	datasets: readonly OpenDataset[] = [],
 	apbdSectors: readonly ApbdSector[] = [],
-	events: readonly PortalEvent[] = []
+	events: readonly PublicPortalEvent[] = []
 ): PortalSearchResult[] {
 	const query = rawQuery.trim().toLowerCase();
 	if (query.length < 2) {
@@ -468,93 +392,4 @@ export function searchPortalItems(
 	}
 
 	return results.slice(0, 10);
-}
-
-export function computeBudgetUtilization(realized: number, allocated: number): number {
-	if (allocated <= 0 || realized < 0) {
-		return 0;
-	}
-	const pct = (realized / allocated) * 100;
-	return Math.min(100, Math.round(pct * 10) / 10);
-}
-
-export function formatBillionRupiah(amountBillion: number): string {
-	if (amountBillion >= 1000) {
-		const trillion = amountBillion / 1000;
-		return `Rp ${trillion.toFixed(2).replace('.', ',')} T`;
-	}
-	return `Rp ${Math.round(amountBillion)} M`;
-}
-
-export function resolveNoWrongDoorUnit(categoryId?: string): NoWrongDoorCategory {
-	return (
-		NO_WRONG_DOOR_CATEGORIES.find((cat) => cat.id === categoryId) ?? NO_WRONG_DOOR_CATEGORIES[0]!
-	);
-}
-
-export function validatePpidRequestForm(values: PpidRequestFormValues): PpidRequestFormErrors {
-	const errors: PpidRequestFormErrors = {};
-	const isComplaint = values.requestType === 'Pengaduan Layanan Publik (SP4N)';
-	const allowAnonymous = isComplaint && Boolean(values.isAnonymous);
-
-	if (!allowAnonymous) {
-		if (values.fullName.trim().length < 3) {
-			errors.fullName = 'Masukkan nama lengkap pemohon minimal 3 karakter.';
-		}
-
-		if (!EMAIL_REGEX.test(values.email.trim())) {
-			errors.email = 'Masukkan alamat email aktif yang valid untuk bukti registrasi.';
-		}
-
-		if (!PHONE_REGEX.test(values.phone.trim())) {
-			errors.phone = 'Masukkan nomor telepon / WhatsApp aktif (9–18 digit).';
-		}
-	} else {
-		if (values.email.trim().length > 0 && !EMAIL_REGEX.test(values.email.trim())) {
-			errors.email = 'Format email tidak valid (atau kosongkan jika ingin anonim penuh).';
-		}
-		if (values.phone.trim().length > 0 && !PHONE_REGEX.test(values.phone.trim())) {
-			errors.phone = 'Format telepon tidak valid (atau kosongkan jika ingin anonim penuh).';
-		}
-	}
-
-	if (isComplaint && (!values.location || values.location.trim().length < 3)) {
-		errors.location =
-			'Masukkan lokasi kejadian (Kabupaten/Kota & Kecamatan) agar laporan cepat diteruskan.';
-	}
-
-	if (values.details.trim().length < 20) {
-		errors.details = 'Tuliskan uraian permohonan atau laporan minimal 20 karakter.';
-	}
-
-	return errors;
-}
-
-export function generateTicketCode(existingCount: number): string {
-	const sequence = 850 + existingCount;
-	return `REG-2026-${String(sequence).padStart(4, '0')}`;
-}
-
-export function lookupTicket(
-	tickets: readonly ServiceTicket[],
-	rawCode: string
-): ServiceTicket | null {
-	const normalized = rawCode.trim().toUpperCase();
-	if (!normalized) {
-		return null;
-	}
-	return tickets.find((ticket) => ticket.code.toUpperCase() === normalized) ?? null;
-}
-
-function escapeCsvCell(value: string): string {
-	if (/[",\n\r]/.test(value)) {
-		return `"${value.replace(/"/g, '""')}"`;
-	}
-	return value;
-}
-
-export function generateCsvContent(headers: readonly string[], rows: readonly string[][]): string {
-	const headerLine = headers.map(escapeCsvCell).join(',');
-	const bodyLines = rows.map((row) => row.map(escapeCsvCell).join(','));
-	return [headerLine, ...bodyLines].join('\n');
 }

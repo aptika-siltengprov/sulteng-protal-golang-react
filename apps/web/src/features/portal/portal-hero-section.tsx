@@ -7,31 +7,25 @@ import {
 	RiSearchLine
 } from '@remixicon/react';
 import { useMemo, useRef, useState } from 'react';
-import { searchPortalItems, type PortalSearchResult } from './model';
+import { NEWS_ARTICLES } from '@/features/articles';
+import { PORTAL_EVENTS } from '@/features/events';
+import { ACTIVITY_PHOTOS, ACTIVITY_VIDEOS } from '@/features/media';
+import { PPID_DOCUMENTS } from '@/features/ppid';
+import { OPD_DIRECTORY } from '@/features/profile';
+import { PUBLIC_SERVICES } from '@/features/services';
 import {
+	APBD_SECTORS,
 	JDIH_REGULATIONS,
 	LPSE_TENDERS,
 	OPEN_DATASETS,
-	POPULAR_SEARCH_TAGS
-} from './model.civic-data';
-import { PORTAL_EVENTS } from './model.events-data';
-import {
-	ACTIVITY_PHOTOS,
-	ACTIVITY_VIDEOS,
-	APBD_SECTORS,
-	HERO_SLIDES,
-	INTEGRATED_SYSTEMS,
-	NEWS_ARTICLES,
-	OPD_DIRECTORY,
-	PORTAL_METRICS,
-	PPID_DOCUMENTS,
-	PUBLIC_SERVICES,
 	UMKM_PRODUCTS
-} from './model.data';
-import { computeParallaxOffset } from './model.scroll';
-import type { PortalRoute } from './model.types';
-import { ResilientImage } from './resilient-image';
-import { useSectionScrollProgress } from './use-scroll-motion';
+} from '@/features/transparency';
+import { searchPortalItems, type PortalSearchResult } from './model';
+import { HERO_SLIDES, INTEGRATED_SYSTEMS, POPULAR_SEARCH_TAGS, PORTAL_METRICS } from './model.mock';
+import { computeParallaxOffset } from '@/components/portal';
+import type { PortalRoute } from '@/components/portal';
+import { ResilientImage } from '@/components/portal';
+import { useSectionScrollProgress } from '@/components/portal';
 
 interface PortalHeroSectionProps {
 	onSelectSearchResult: (result: PortalSearchResult) => void;

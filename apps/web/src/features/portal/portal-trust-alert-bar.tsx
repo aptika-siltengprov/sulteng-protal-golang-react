@@ -7,8 +7,8 @@ import {
 	RiShieldCheckLine
 } from '@remixicon/react';
 import { useState } from 'react';
-import { ACTIVE_EMERGENCY_ALERT } from './model.civic-data';
-import type { PortalTextScale } from './portal-context';
+import { ACTIVE_EMERGENCY_ALERT } from './model.mock';
+import type { PortalTextScale } from './model';
 
 interface PortalTrustAlertBarProps {
 	showEmergencyBanner?: boolean;

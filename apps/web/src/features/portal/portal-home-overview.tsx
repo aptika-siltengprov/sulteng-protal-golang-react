@@ -1,19 +1,15 @@
-import { PortalEventsHomeBlock } from './events/portal-events-home-block';
+import type { PortalRoute } from '@/components/portal';
+import type { NewsArticle } from '@/features/articles';
+import { PortalEventsHomeBlock, type PublicPortalEvent } from '@/features/events';
+import type { ActivityPhoto, ActivityVideo } from '@/features/media';
+import type { PublicServiceItem } from '@/features/services';
 import { HomeCivicGatewaysSection } from './home/home-civic-gateways-section';
 import { HomeEssentialsSection } from './home/home-essentials-section';
 import { HomeNewsMediaSection } from './home/home-news-media-section';
 import { HomePriorityServicesSection } from './home/home-priority-services-section';
-import type { PortalEvent } from './model.events-data';
-import type {
-	ActivityPhoto,
-	ActivityVideo,
-	NewsArticle,
-	PortalRoute,
-	PublicServiceItem
-} from './model.types';
 
 interface PortalHomeOverviewProps {
-	events: readonly PortalEvent[];
+	events: readonly PublicPortalEvent[];
 	onNavigate: (route: PortalRoute) => void;
 	onSelectService: (service: PublicServiceItem) => void;
 	onSelectArticle: (article: NewsArticle) => void;

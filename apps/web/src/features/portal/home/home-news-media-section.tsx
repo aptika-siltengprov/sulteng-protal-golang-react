@@ -1,7 +1,12 @@
 import { RiArrowRightUpLine, RiFilmLine, RiImageLine, RiPlayFill } from '@remixicon/react';
-import { ACTIVITY_PHOTOS, ACTIVITY_VIDEOS, NEWS_ARTICLES } from '../model.data';
-import type { ActivityPhoto, ActivityVideo, NewsArticle, PortalRoute } from '../model.types';
-import { ResilientImage } from '../resilient-image';
+import { ResilientImage, type PortalRoute } from '@/components/portal';
+import { NEWS_ARTICLES, type NewsArticle } from '@/features/articles';
+import {
+	ACTIVITY_PHOTOS,
+	ACTIVITY_VIDEOS,
+	type ActivityPhoto,
+	type ActivityVideo
+} from '@/features/media';
 
 interface HomeNewsMediaSectionProps {
 	onNavigate: (route: PortalRoute) => void;

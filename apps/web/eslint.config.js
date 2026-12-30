@@ -17,7 +17,12 @@ const noRoutesPattern = {
 
 const noFeaturesPattern = {
 	group: ['@/features', '@/features/*'],
-	message: 'lib must not depend on features (routes -> features -> lib).'
+	message: 'This layer must not depend on features (routes -> features -> components/lib).'
+};
+
+const noPortalFeaturePattern = {
+	group: ['@/features/portal', '@/features/portal/*'],
+	message: 'Domain features must not import portal (portal composes domains one-way).'
 };
 
 export default ts.config(
@@ -62,12 +67,35 @@ export default ts.config(
 		}
 	},
 	{
+		files: ['src/components/portal/**/*.{ts,tsx}'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [noRoutesPattern, noFeaturesPattern]
+				}
+			]
+		}
+	},
+	{
 		files: ['src/features/**/*.{ts,tsx}'],
 		rules: {
 			'no-restricted-imports': [
 				'error',
 				{
 					patterns: [featureEncapsulationPattern, noRoutesPattern]
+				}
+			]
+		}
+	},
+	{
+		files: ['src/features/**/*.{ts,tsx}'],
+		ignores: ['src/features/portal/**'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [featureEncapsulationPattern, noRoutesPattern, noPortalFeaturePattern]
 				}
 			]
 		}

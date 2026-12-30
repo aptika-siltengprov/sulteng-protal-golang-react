@@ -1,8 +1,13 @@
-export { ArticleFormPage, type ArticleFormPageProps } from './article-form-page';
+export { ArticleFormPage, type ArticleFormPageProps } from './admin/article-form-page';
 export {
 	ArticlesManagementPage,
 	type ArticlesManagementPageProps
-} from './articles-management-page';
+} from './admin/articles-management-page';
+export { PortalNewsPage } from './public/news-page';
+export {
+	PortalArticleDetailPage,
+	type PortalArticleDetailPageProps
+} from './public/portal-article-detail-page';
 export {
 	ARTICLE_STATUSES,
 	ARTICLE_STATUS_LABELS,
@@ -14,6 +19,15 @@ export {
 	type ArticleFormInput,
 	type ArticleStatusValue
 } from './model';
+export {
+	filterNewsByCategory,
+	type ConsultationComment,
+	type NewsArticle,
+	type NewsCategory,
+	type PolicyConsultation
+} from './model.public';
+export { resolveArticleSlugFromPath, type ArticleBlock } from './model.blocks';
+export { NEWS_ARTICLES, NEWS_CATEGORIES, POLICY_CONSULTATIONS, SERVICE_HOURS } from './model.mock';
 export {
 	ArticleApiError,
 	archiveArticleMutationOptions,

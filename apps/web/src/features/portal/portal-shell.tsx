@@ -1,6 +1,8 @@
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
-import { resolveArticleSlugFromPath } from './model.article-blocks';
-import { resolveEventSlugFromPath } from './model.events';
+import type { PortalNavigateFn, PortalRoute } from '@/components/portal';
+import { resolveArticleSlugFromPath } from '@/features/articles';
+import { resolveEventSlugFromPath } from '@/features/events';
+import type { PortalTextScale } from './model';
 import {
 	DEFAULT_PORTAL_MENUS,
 	loadSavedMenus,
@@ -12,19 +14,10 @@ import {
 	type NavMenuItem,
 	type NavVariantId
 } from './model.nav-menu';
-import type { PortalNavigateFn, PortalRoute } from './model.types';
 import { FloatingNavbarSwitcher } from './navbar/floating-navbar-switcher';
 import { MenuManagerDrawer } from './navbar/menu-manager-drawer';
-import { PortalProvider, usePortal } from './portal-context';
 import { PortalFooter } from './portal-footer';
 import { PortalHeader } from './portal-header';
-import {
-	AgendaDetailModal,
-	DocumentPreviewModal,
-	RegulationDetailModal,
-	ServiceDetailModal,
-	UmkmDetailModal
-} from './portal-modals';
 import { PortalTrustAlertBar } from './portal-trust-alert-bar';
 
 const KNOWN_PORTAL_ROUTES: ReadonlyArray<PortalRoute> = [
@@ -92,18 +85,14 @@ interface PortalShellProps {
 	children: ReactNode;
 }
 
-function PortalShellInner({ children }: { children: ReactNode }) {
-	const {
-		activeRoute,
-		textScale,
-		setTextScale,
-		navigate,
-		openArticle,
-		openEvent,
-		goToRequestForm,
-		activeModal,
-		closeModal
-	} = usePortal();
+export function PortalShell({
+	activeRoute,
+	onNavigate,
+	onOpenArticle,
+	onOpenEvent,
+	children
+}: PortalShellProps) {
+	const [textScale, setTextScale] = useState<PortalTextScale>('normal');
 	const navVariant = useSyncExternalStore(
 		subscribeNavStore,
 		loadSavedVariant,
@@ -119,6 +108,14 @@ function PortalShellInner({ children }: { children: ReactNode }) {
 		label: string;
 		href: string;
 	} | null>(null);
+
+	const goToComplaintForm = () => {
+		onNavigate({
+			to: '/ppid',
+			hash: 'permohonan',
+			search: { type: 'Pengaduan Layanan Publik (SP4N)' }
+		});
+	};
 
 	const handleSelectVariant = (nextVariant: NavVariantId) => {
 		saveVariantToStorage(nextVariant);
@@ -138,20 +135,20 @@ function PortalShellInner({ children }: { children: ReactNode }) {
 		const articleSlug = resolveArticleSlugFromPath(pathPart);
 		if (articleSlug) {
 			setCustomRouteNotice(null);
-			openArticle(articleSlug);
+			onOpenArticle(articleSlug);
 			return;
 		}
 
 		const eventSlug = resolveEventSlugFromPath(pathPart);
 		if (eventSlug) {
 			setCustomRouteNotice(null);
-			openEvent(eventSlug);
+			onOpenEvent(eventSlug);
 			return;
 		}
 
 		if (KNOWN_PORTAL_ROUTES.includes(pathPart as PortalRoute)) {
 			setCustomRouteNotice(null);
-			navigate({
+			onNavigate({
 				to: pathPart as PortalRoute,
 				hash: hashPart || undefined
 			});
@@ -179,7 +176,7 @@ function PortalShellInner({ children }: { children: ReactNode }) {
 				variant={navVariant}
 				menus={navMenus}
 				onNavigateHref={handleNavigateHref}
-				onOpenRequestPage={() => goToRequestForm('Pengaduan Layanan Publik (SP4N)')}
+				onOpenRequestPage={goToComplaintForm}
 				onOpenManager={() => setMenuManagerOpen(true)}
 			/>
 
@@ -187,7 +184,7 @@ function PortalShellInner({ children }: { children: ReactNode }) {
 				showEmergencyBanner={activeRoute === '/'}
 				textScale={textScale}
 				onChangeTextScale={setTextScale}
-				onOpenComplaint={() => goToRequestForm('Pengaduan Layanan Publik (SP4N)')}
+				onOpenComplaint={goToComplaintForm}
 			/>
 
 			<main id="portal-main-content">{children}</main>
@@ -208,56 +205,6 @@ function PortalShellInner({ children }: { children: ReactNode }) {
 				onChangeMenus={handleChangeNavMenus}
 				onClose={() => setMenuManagerOpen(false)}
 			/>
-
-			<ServiceDetailModal
-				service={activeModal?.kind === 'service' ? activeModal.data : null}
-				onClose={closeModal}
-				onProceedToForm={(type) => goToRequestForm(type)}
-			/>
-
-			<RegulationDetailModal
-				regulation={activeModal?.kind === 'regulation' ? activeModal.data : null}
-				onClose={closeModal}
-				onOpenPpidRequest={() => goToRequestForm('Permohonan Informasi PPID')}
-			/>
-
-			<AgendaDetailModal
-				agenda={activeModal?.kind === 'agenda' ? activeModal.data : null}
-				onClose={closeModal}
-				onRegisterInterest={() => goToRequestForm('Konsultasi Perizinan & UMKM')}
-			/>
-
-			<UmkmDetailModal
-				product={activeModal?.kind === 'umkm' ? activeModal.data : null}
-				onClose={closeModal}
-				onRequestConnection={() => goToRequestForm('Konsultasi Perizinan & UMKM')}
-			/>
-
-			<DocumentPreviewModal
-				document={activeModal?.kind === 'document' ? activeModal.data : null}
-				sectorDoc={activeModal?.kind === 'sectorDoc' ? activeModal.data : null}
-				onClose={closeModal}
-				onRequestOfficialCopy={() => goToRequestForm('Permohonan Informasi PPID')}
-			/>
 		</div>
-	);
-}
-
-export function PortalShell({
-	activeRoute,
-	onNavigate,
-	onOpenArticle,
-	onOpenEvent,
-	children
-}: PortalShellProps) {
-	return (
-		<PortalProvider
-			activeRoute={activeRoute}
-			onNavigate={onNavigate}
-			onOpenArticle={onOpenArticle}
-			onOpenEvent={onOpenEvent}
-		>
-			<PortalShellInner>{children}</PortalShellInner>
-		</PortalProvider>
 	);
 }

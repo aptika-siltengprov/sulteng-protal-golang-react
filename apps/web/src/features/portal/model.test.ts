@@ -1,35 +1,36 @@
 import { describe, expect, it } from 'vitest';
-import { JDIH_REGULATIONS, LPSE_TENDERS, OPEN_DATASETS } from './model.civic-data';
-import { PORTAL_EVENTS } from './model.events-data';
+import { generateCsvContent } from '@/lib/csv';
+import { NEWS_ARTICLES } from '@/features/articles';
+import { PORTAL_EVENTS } from '@/features/events';
 import {
 	ACTIVITY_PHOTOS,
 	ACTIVITY_VIDEOS,
-	APBD_SECTORS,
-	NEWS_ARTICLES,
-	OPD_DIRECTORY,
-	PPID_DOCUMENTS,
-	PUBLIC_SERVICES,
-	SEED_TICKETS,
-	UMKM_PRODUCTS
-} from './model.data';
-import {
-	computeBudgetUtilization,
-	filterByCategory,
-	filterJdihRegulations,
 	filterMediaCollections,
-	filterOpdAgencies,
-	filterServices,
-	formatBillionRupiah,
-	formatDurationSeconds,
-	generateCsvContent,
+	formatDurationSeconds
+} from '@/features/media';
+import {
+	filterByClassification,
 	generateTicketCode,
-	getPortalPageMeta,
 	lookupTicket,
+	NO_WRONG_DOOR_CATEGORIES,
+	PPID_DOCUMENTS,
 	resolveNoWrongDoorUnit,
-	resolvePortalRoute,
-	searchPortalItems,
+	SEED_TICKETS,
 	validatePpidRequestForm
-} from './model';
+} from '@/features/ppid';
+import { filterOpdAgencies, OPD_DIRECTORY } from '@/features/profile';
+import { filterServices, PUBLIC_SERVICES } from '@/features/services';
+import {
+	APBD_SECTORS,
+	computeBudgetUtilization,
+	filterJdihRegulations,
+	formatBillionRupiah,
+	JDIH_REGULATIONS,
+	LPSE_TENDERS,
+	OPEN_DATASETS,
+	UMKM_PRODUCTS
+} from '@/features/transparency';
+import { getPortalPageMeta, resolvePortalRoute, searchPortalItems } from './model';
 
 describe('portal route resolution and metadata', () => {
 	it('maps multi-page government portal paths accurately and excludes /studio', () => {
@@ -251,10 +252,10 @@ describe('PPID and SP4N-LAPOR form validation & routing', () => {
 	});
 
 	it('routes citizen issues to the right provincial unit without bouncing', () => {
-		const roadUnit = resolveNoWrongDoorUnit('jalan-drainase');
+		const roadUnit = resolveNoWrongDoorUnit(NO_WRONG_DOOR_CATEGORIES, 'jalan-drainase');
 		expect(roadUnit.routedUnit).toMatch(/Pekerjaan Umum/i);
 
-		const pungliUnit = resolveNoWrongDoorUnit('pungli-maladmin');
+		const pungliUnit = resolveNoWrongDoorUnit(NO_WRONG_DOOR_CATEGORIES, 'pungli-maladmin');
 		expect(pungliUnit.routedUnit).toMatch(/Inspektorat/i);
 	});
 });
@@ -274,6 +275,8 @@ describe('CSV export and utility math', () => {
 		expect(formatDurationSeconds(225)).toBe('03:45');
 		expect(generateTicketCode(3)).toBe('REG-2026-0853');
 		expect(lookupTicket(SEED_TICKETS, '  reg-2026-0841 ')?.applicantName).toBe('Rahmawati Suryani');
-		expect(filterByCategory(PPID_DOCUMENTS, 'Informasi Berkala', 'Semua Dokumen')).toHaveLength(2);
+		expect(
+			filterByClassification(PPID_DOCUMENTS, 'Informasi Berkala', 'Semua Dokumen')
+		).toHaveLength(2);
 	});
 });

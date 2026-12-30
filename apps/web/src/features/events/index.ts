@@ -1,5 +1,16 @@
-export { EventFormPage, type EventFormPageProps } from './event-form-page';
-export { EventsManagementPage, type EventsManagementPageProps } from './events-management-page';
+export { EventFormPage, type EventFormPageProps } from './admin/event-form-page';
+export {
+	EventsManagementPage,
+	type EventsManagementPageProps
+} from './admin/events-management-page';
+export { AgendaDetailModal } from './public/agenda-detail-modal';
+export {
+	PortalEventDetailPage,
+	type PortalEventDetailPageProps
+} from './public/portal-event-detail-page';
+export { PortalEventsHomeBlock } from './public/portal-events-home-block';
+export { PortalEventsPage } from './public/portal-events-page';
+export { registerForEvent, resetEventRegistrationStore, useEventRegistrations } from './store';
 export {
 	DEFAULT_PAGE,
 	DEFAULT_PAGE_SIZE,
@@ -18,6 +29,30 @@ export {
 	type EventFormInput,
 	type EventStatusValue
 } from './model';
+export {
+	buildEventIcsContent,
+	computeEventCapacityStats,
+	downloadEventIcs,
+	filterEvents,
+	generateEventRegistrationCode,
+	resolveEventsByIds,
+	resolveEventSlugFromPath,
+	validateEventRegistration,
+	type EventRegistrationFormErrors,
+	type EventRegistrationFormValues,
+	type EventRegistrationRecord,
+	type EventTimeFilter
+} from './model.public';
+export {
+	EVENT_CATEGORIES,
+	EVENT_FORMATS,
+	PORTAL_EVENTS,
+	REGIONAL_AGENDA,
+	type AgendaItem,
+	type EventCategory,
+	type EventFormat,
+	type PortalEvent as PublicPortalEvent
+} from './model.mock';
 export {
 	EventApiError,
 	archiveEventMutationOptions,

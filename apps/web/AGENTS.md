@@ -20,13 +20,15 @@ Reserve `useEffect` strictly for synchronizing with an external non-React system
 
 ## Domain feature structure
 
-Organize domain code in flat files under `src/features/<domain>/` using names from the repository’s `GLOSSARY.md` (see repository path `docs/adr/0003-domain-module-architecture.md`). Omit empty files for trivial features rather than creating pass-through boilerplate:
+Organize domain code under `src/features/<domain>/` using names from the repository’s `GLOSSARY.md` (see repository path `docs/adr/0003-domain-module-architecture.md`). Omit empty files for trivial features rather than creating pass-through boilerplate:
 
-- **`model.ts` (and `model.*.ts`)**: pure domain types, Zod schemas, and helpers. Must not import React, TanStack, `@/lib/api`, or `@/routes`.
-- **`queries.ts`**: TanStack Query options and mutations wrapping `@/lib/api`.
+- **`model.ts` (and `model.*.ts`)**: pure domain types, Zod schemas, and helpers. Must not import React, TanStack, `@/lib/api`, or `@/routes`. Isolate static mock datasets in `model.mock.ts` until live endpoints exist.
+- **`queries.ts`**: TanStack Query options and mutations wrapping `@/lib/api` (add only when wiring live API endpoints).
 - **`index.ts`**: public entry point. External imports must target `@/features/<domain>` rather than internal files.
+- **Dual-surface domains** (`articles`, `events`): keep `index.ts`, `model*.ts`, and `queries.ts` flat at the domain root and group UI components under `admin/` and `public/`.
+- **Public portal boundary**: stateless public UI primitives (`PortalPageHero`, `ResilientImage`, `Reveal`, scroll-motion hooks, and `portal.css`) live in `src/components/portal/` and must not import feature modules. `src/features/portal/` is a thin shell, navbar manager, landing-page composer, and global search aggregator; non-portal domain features must not import `@/features/portal`.
 
-Keep dependencies one-way (`routes` -> `features` -> `lib`). Keep extracted files private until an external caller needs them.
+Keep dependencies strictly one-way (`routes` -> `portal` -> domain features -> `components`/`lib`, and `articles` -> `events`). Keep extracted files private until an external caller needs them.
 
 ## Routes and components
 

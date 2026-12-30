@@ -1,6 +1,6 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { z } from 'zod';
-import { PortalMediaPage } from '@/features/portal';
+import { PortalMediaPage } from '@/features/media';
 
 const mediaSearchSchema = z.object({
 	video: z.string().optional().catch(undefined),
@@ -24,5 +24,32 @@ export const Route = createFileRoute('/_public/media')({
 
 function MediaRoute() {
 	const { video, photo } = Route.useSearch();
-	return <PortalMediaPage initialVideoId={video ?? null} initialPhotoId={photo ?? null} />;
+	const navigate = useNavigate();
+
+	const clearPhotoParam = () => {
+		if (!photo) return;
+		void navigate({
+			to: '/media',
+			search: video ? { video } : {},
+			replace: true
+		});
+	};
+
+	const clearVideoParam = () => {
+		if (!video) return;
+		void navigate({
+			to: '/media',
+			search: photo ? { photo } : {},
+			replace: true
+		});
+	};
+
+	return (
+		<PortalMediaPage
+			initialVideoId={video ?? null}
+			initialPhotoId={photo ?? null}
+			onClearPhotoParam={clearPhotoParam}
+			onClearVideoParam={clearVideoParam}
+		/>
+	);
 }

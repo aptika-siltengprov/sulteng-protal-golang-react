@@ -1,4 +1,4 @@
-import type { PortalRoute } from './model.types';
+import type { PortalRoute } from '@/components/portal';
 
 export type NavVariantId = 'priority-rail' | 'editorial-index';
 

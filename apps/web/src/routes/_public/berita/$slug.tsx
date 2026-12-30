@@ -1,5 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { NEWS_ARTICLES, PortalArticleDetailPage } from '@/features/portal';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { useCallback } from 'react';
+import type { PortalNavigateFn } from '@/components/portal';
+import { NEWS_ARTICLES, PortalArticleDetailPage } from '@/features/articles';
 
 export const Route = createFileRoute('/_public/berita/$slug')({
 	head: ({ params }) => {
@@ -25,5 +27,44 @@ export const Route = createFileRoute('/_public/berita/$slug')({
 
 function ArticleDetailRoute() {
 	const { slug } = Route.useParams();
-	return <PortalArticleDetailPage slug={slug} />;
+	const navigate = useNavigate();
+
+	const handleNavigate = useCallback<PortalNavigateFn>(
+		(routeOrTarget) => {
+			const target = typeof routeOrTarget === 'string' ? { to: routeOrTarget } : routeOrTarget;
+			if (target.to === '/ppid') {
+				void navigate({
+					to: '/ppid',
+					search: target.search?.type ? { type: target.search.type } : {},
+					hash: target.hash
+				});
+				return;
+			}
+			void navigate({ to: target.to, hash: target.hash });
+		},
+		[navigate]
+	);
+
+	const handleOpenArticle = useCallback(
+		(articleId: string) => {
+			void navigate({ to: '/berita/$slug', params: { slug: articleId } });
+		},
+		[navigate]
+	);
+
+	const handleOpenEvent = useCallback(
+		(eventId: string) => {
+			void navigate({ to: '/acara/$slug', params: { slug: eventId } });
+		},
+		[navigate]
+	);
+
+	return (
+		<PortalArticleDetailPage
+			slug={slug}
+			onNavigate={handleNavigate}
+			onOpenArticle={handleOpenArticle}
+			onOpenEvent={handleOpenEvent}
+		/>
+	);
 }

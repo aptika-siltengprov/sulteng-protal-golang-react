@@ -1,11 +1,7 @@
 import { createFileRoute, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useCallback } from 'react';
-import {
-	PortalShell,
-	portalCssUrl,
-	resolvePortalRoute,
-	type PortalNavigateFn
-} from '@/features/portal';
+import { portalCssUrl, type PortalNavigateFn } from '@/components/portal';
+import { PortalShell, resolvePortalRoute } from '@/features/portal';
 
 const GOOGLE_FONTS_URL =
 	'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap';
@@ -33,7 +29,30 @@ function PublicLayout() {
 			if (target.to === '/ppid') {
 				void navigate({
 					to: '/ppid',
-					search: target.search?.type ? { type: target.search.type } : {},
+					search: {
+						...(target.search?.type ? { type: target.search.type } : {}),
+						...(target.search?.doc ? { doc: target.search.doc } : {})
+					},
+					hash: target.hash
+				});
+				return;
+			}
+			if (target.to === '/layanan') {
+				void navigate({
+					to: '/layanan',
+					search: target.search?.service ? { service: target.search.service } : {},
+					hash: target.hash
+				});
+				return;
+			}
+			if (target.to === '/transparansi') {
+				void navigate({
+					to: '/transparansi',
+					search: {
+						...(target.search?.reg ? { reg: target.search.reg } : {}),
+						...(target.search?.sector ? { sector: target.search.sector } : {}),
+						...(target.search?.umkm ? { umkm: target.search.umkm } : {})
+					},
 					hash: target.hash
 				});
 				return;

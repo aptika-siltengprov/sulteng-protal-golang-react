@@ -1,5 +1,5 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { PortalProfilePage } from '@/features/portal';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { PortalProfilePage } from '@/features/profile';
 
 export const Route = createFileRoute('/_public/profil')({
 	head: () => ({
@@ -12,5 +12,10 @@ export const Route = createFileRoute('/_public/profil')({
 			}
 		]
 	}),
-	component: PortalProfilePage
+	component: ProfileRoute
 });
+
+function ProfileRoute() {
+	const navigate = useNavigate();
+	return <PortalProfilePage onNavigate={(to) => void navigate({ to })} />;
+}

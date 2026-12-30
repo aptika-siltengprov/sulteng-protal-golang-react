@@ -82,9 +82,9 @@ describe('Public portal shell and landing page (/)', () => {
 		expect(counter).toHaveTextContent('03 / 03');
 	});
 
-	it('returns live categorized search results and opens the service detail modal with checklist & Escape/backdrop close', async () => {
+	it('returns live categorized search results and deep-links to /layanan?service=<id> with checklist & Escape/backdrop close', async () => {
 		const user = userEvent.setup();
-		renderPortalApp('/');
+		const { router } = renderPortalApp('/');
 
 		const searchInput = await screen.findByLabelText(/Cari layanan publik, pajak kendaraan/i);
 		await user.type(searchInput, 'Pajak Kendaraan');
@@ -99,6 +99,8 @@ describe('Public portal shell and landing page (/)', () => {
 		fireEvent.mouseDown(taxResult);
 
 		const dialog = await screen.findByRole('dialog');
+		expect(router.state.location.pathname).toBe('/layanan');
+		expect(router.state.location.searchStr).toContain('service=');
 		expect(within(dialog).getByText(/Standar Pelayanan Wajib/i)).toBeInTheDocument();
 		expect(within(dialog).getByTestId('service-checklist-counter')).toHaveTextContent(
 			'0 / 4 berkas siap'
@@ -113,11 +115,13 @@ describe('Public portal shell and landing page (/)', () => {
 		await user.keyboard('{Escape}');
 		await waitFor(() => {
 			expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+			expect(router.state.location.searchStr).not.toContain('service=');
 		});
 
-		const serviceButton = screen.getAllByRole('button', { name: /6 Standar & Syarat/i })[0]!;
+		const serviceButton = screen.getByRole('button', { name: /Lihat Panduan & Tarif/i });
 		await user.click(serviceButton);
 		const reopenedDialog = await screen.findByRole('dialog');
+		expect(router.state.location.searchStr).toContain('service=');
 		expect(within(reopenedDialog).getByTestId('service-checklist-counter')).toHaveTextContent(
 			'0 / 4 berkas siap'
 		);
@@ -125,6 +129,7 @@ describe('Public portal shell and landing page (/)', () => {
 		await user.click(reopenedDialog);
 		await waitFor(() => {
 			expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+			expect(router.state.location.searchStr).not.toContain('service=');
 		});
 	});
 

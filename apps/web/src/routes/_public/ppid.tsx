@@ -1,9 +1,12 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { useCallback } from 'react';
 import { z } from 'zod';
-import { PortalPpidPage } from '@/features/portal';
+import type { PortalNavigateFn } from '@/components/portal';
+import { PortalPpidPage } from '@/features/ppid';
 
 const ppidSearchSchema = z.object({
-	type: z.string().optional().catch(undefined)
+	type: z.string().optional().catch(undefined),
+	doc: z.string().optional().catch(undefined)
 });
 
 export const Route = createFileRoute('/_public/ppid')({
@@ -22,6 +25,48 @@ export const Route = createFileRoute('/_public/ppid')({
 });
 
 function PpidRoute() {
-	const { type } = Route.useSearch();
-	return <PortalPpidPage defaultRequestType={type} />;
+	const { type, doc } = Route.useSearch();
+	const navigate = useNavigate();
+
+	const handleNavigate = useCallback<PortalNavigateFn>(
+		(routeOrTarget) => {
+			const target = typeof routeOrTarget === 'string' ? { to: routeOrTarget } : routeOrTarget;
+			if (target.to === '/ppid') {
+				void navigate({
+					to: '/ppid',
+					search: {
+						...(target.search?.type ? { type: target.search.type } : {}),
+						...(target.search?.doc ? { doc: target.search.doc } : {})
+					},
+					hash: target.hash
+				});
+				return;
+			}
+			void navigate({ to: target.to, hash: target.hash });
+		},
+		[navigate]
+	);
+
+	const handleSelectDocId = useCallback(
+		(docId: string | null) => {
+			void navigate({
+				to: '/ppid',
+				search: {
+					...(type ? { type } : {}),
+					...(docId ? { doc: docId } : {})
+				},
+				replace: !docId
+			});
+		},
+		[navigate, type]
+	);
+
+	return (
+		<PortalPpidPage
+			defaultRequestType={type}
+			initialDocId={doc ?? null}
+			onNavigate={handleNavigate}
+			onSelectDocId={handleSelectDocId}
+		/>
+	);
 }

@@ -2,6 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
+import { resetEventRegistrationStore } from '@/features/events';
+import { resetDynamicPageStore } from '@/features/page-blocks';
+import { resetServiceTicketStore } from '@/features/ppid';
 import { createApiClient } from '@/lib/api/client';
 import { routeTree } from '@/routeTree.gen';
 
@@ -29,6 +32,9 @@ function createUnauthenticatedFetchMock() {
 }
 
 export function renderPortalApp(initialEntry = '/') {
+	resetDynamicPageStore();
+	resetServiceTicketStore();
+	resetEventRegistrationStore();
 	vi.stubGlobal('matchMedia', () => ({
 		matches: false,
 		addEventListener: vi.fn(),

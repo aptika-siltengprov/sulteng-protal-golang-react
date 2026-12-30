@@ -1,5 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { PortalEventsPage } from '@/features/portal';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { useCallback } from 'react';
+import type { PortalNavigateFn } from '@/components/portal';
+import { PortalEventsPage } from '@/features/events';
 
 export const Route = createFileRoute('/_public/acara/')({
 	head: () => ({
@@ -12,5 +14,34 @@ export const Route = createFileRoute('/_public/acara/')({
 			}
 		]
 	}),
-	component: PortalEventsPage
+	component: EventsRoute
 });
+
+function EventsRoute() {
+	const navigate = useNavigate();
+
+	const handleNavigate = useCallback<PortalNavigateFn>(
+		(routeOrTarget) => {
+			const target = typeof routeOrTarget === 'string' ? { to: routeOrTarget } : routeOrTarget;
+			if (target.to === '/ppid') {
+				void navigate({
+					to: '/ppid',
+					search: target.search?.type ? { type: target.search.type } : {},
+					hash: target.hash
+				});
+				return;
+			}
+			void navigate({ to: target.to, hash: target.hash });
+		},
+		[navigate]
+	);
+
+	const handleOpenEvent = useCallback(
+		(eventId: string) => {
+			void navigate({ to: '/acara/$slug', params: { slug: eventId } });
+		},
+		[navigate]
+	);
+
+	return <PortalEventsPage onNavigate={handleNavigate} onOpenEvent={handleOpenEvent} />;
+}

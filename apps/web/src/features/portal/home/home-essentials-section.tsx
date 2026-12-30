@@ -1,4 +1,4 @@
-import { DAILY_ESSENTIALS_PULSE } from '../model.civic-data';
+import { DAILY_ESSENTIALS_PULSE } from '../model.mock';
 
 export function HomeEssentialsSection() {
 	return (

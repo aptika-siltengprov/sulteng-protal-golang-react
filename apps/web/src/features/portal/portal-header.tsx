@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import type { NavMenuItem, NavVariantId } from './model.nav-menu';
-import type { PortalRoute } from './model.types';
+import type { PortalRoute } from '@/components/portal';
 import { MobileNavDrawer } from './navbar/mobile-nav-drawer';
 import { NavbarVariantEditorialIndex } from './navbar/navbar-variant-editorial-index';
 import { NavbarVariantPriorityRail } from './navbar/navbar-variant-priority-rail';
-import { useDocumentScrollProgress } from './use-scroll-motion';
+import { useDocumentScrollProgress } from '@/components/portal';
 
 interface PortalHeaderProps {
 	activeRoute: PortalRoute;

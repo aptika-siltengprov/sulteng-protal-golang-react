@@ -1,5 +1,5 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { PortalDynamicPage } from '@/features/portal';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { PortalDynamicPage } from '@/features/page-blocks';
 
 export const Route = createFileRoute('/_public/halaman')({
 	head: () => ({
@@ -12,5 +12,10 @@ export const Route = createFileRoute('/_public/halaman')({
 			}
 		]
 	}),
-	component: PortalDynamicPage
+	component: DynamicPageRoute
 });
+
+function DynamicPageRoute() {
+	const navigate = useNavigate();
+	return <PortalDynamicPage onNavigate={(to) => void navigate({ to })} />;
+}

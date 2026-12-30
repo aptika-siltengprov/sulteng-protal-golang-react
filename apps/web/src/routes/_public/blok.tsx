@@ -1,5 +1,5 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { PortalAllBlocksPage } from '@/features/portal';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { PortalAllBlocksPage } from '@/features/page-blocks';
 
 export const Route = createFileRoute('/_public/blok')({
 	head: () => ({
@@ -12,5 +12,10 @@ export const Route = createFileRoute('/_public/blok')({
 			}
 		]
 	}),
-	component: PortalAllBlocksPage
+	component: AllBlocksRoute
 });
+
+function AllBlocksRoute() {
+	const navigate = useNavigate();
+	return <PortalAllBlocksPage onNavigate={(to) => void navigate({ to })} />;
+}

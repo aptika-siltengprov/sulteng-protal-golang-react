@@ -1,7 +1,6 @@
 import { RiArrowRightUpLine } from '@remixicon/react';
-import { PUBLIC_SERVICES } from '../model.data';
-import type { PortalRoute, PublicServiceItem } from '../model.types';
-import { Reveal } from '../reveal';
+import { Reveal, type PortalRoute } from '@/components/portal';
+import { PUBLIC_SERVICES, type PublicServiceItem } from '@/features/services';
 
 interface HomePriorityServicesSectionProps {
 	onNavigate: (route: PortalRoute) => void;
