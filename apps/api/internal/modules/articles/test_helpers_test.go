@@ -351,7 +351,7 @@ func (navigationStubHandler) GetAdminNavigation(context.Context, openapi.GetAdmi
 }
 
 func (navigationStubHandler) UpdateAdminNavigation(context.Context, openapi.UpdateAdminNavigationRequestObject) (openapi.UpdateAdminNavigationResponseObject, error) {
-	return openapi.UpdateAdminNavigation501ApplicationProblemPlusJSONResponse{}, nil
+	return openapi.UpdateAdminNavigation200JSONResponse{}, nil
 }
 
 type authHandler struct{ *auth.Handler }

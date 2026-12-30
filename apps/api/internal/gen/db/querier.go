@@ -86,6 +86,7 @@ type Querier interface {
 	UpdateArticle(ctx context.Context, arg UpdateArticleParams) (Article, error)
 	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (Category, error)
 	UpdateEvent(ctx context.Context, arg UpdateEventParams) (Event, error)
+	UpdatePortalNavigation(ctx context.Context, arg UpdatePortalNavigationParams) (UpdatePortalNavigationRow, error)
 	UpdateSiteSettings(ctx context.Context, arg UpdateSiteSettingsParams) (int16, error)
 	UpdateStaffMemberDetails(ctx context.Context, arg UpdateStaffMemberDetailsParams) (UpdateStaffMemberDetailsRow, error)
 	UpdateStaffMemberLastLogin(ctx context.Context, arg UpdateStaffMemberLastLoginParams) error

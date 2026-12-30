@@ -3,21 +3,38 @@ package navigation
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	platformauth "gov-portal/api/internal/platform/auth"
 )
 
-const roleAdministrator = "administrator"
+const (
+	roleAdministrator = "administrator"
+	MaxTopLevelMenus  = 30
+)
 
 type StaffIdentity = platformauth.StaffIdentity
 
 var (
 	ErrNotFound               = errors.New("not found")
+	ErrConflict               = errors.New("conflict")
 	ErrUnauthorized           = platformauth.ErrUnauthorized
 	ErrPasswordChangeRequired = platformauth.ErrPasswordChangeRequired
 	ErrForbidden              = errors.New("forbidden")
 )
+
+type ValidationError struct {
+	Message string
+}
+
+func (e *ValidationError) Error() string {
+	return e.Message
+}
+
+func invalid(format string, args ...any) error {
+	return &ValidationError{Message: fmt.Sprintf(format, args...)}
+}
 
 type NavVariantID string
 
@@ -95,8 +112,16 @@ type PortalNavigation struct {
 	UpdatedBy *Actor
 }
 
+type UpdateInput struct {
+	Variant NavVariantID
+	Cta     NavCta
+	Menus   []NavMenuItem
+	Version int32
+}
+
 type Repository interface {
 	Get(ctx context.Context) (PortalNavigation, error)
+	Update(ctx context.Context, input UpdateInput, updatedBy string) (PortalNavigation, error)
 }
 
 type StaffReader interface {

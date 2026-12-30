@@ -164,7 +164,7 @@ func (c *composedServer) GetAdminNavigation(context.Context, openapi.GetAdminNav
 	return openapi.GetAdminNavigation200JSONResponse{}, nil
 }
 func (c *composedServer) UpdateAdminNavigation(context.Context, openapi.UpdateAdminNavigationRequestObject) (openapi.UpdateAdminNavigationResponseObject, error) {
-	return openapi.UpdateAdminNavigation501ApplicationProblemPlusJSONResponse{}, nil
+	return openapi.UpdateAdminNavigation200JSONResponse{}, nil
 }
 func (c *composedServer) UpdateSiteSettings(context.Context, openapi.UpdateSiteSettingsRequestObject) (openapi.UpdateSiteSettingsResponseObject, error) {
 	return openapi.UpdateSiteSettings200JSONResponse{}, nil

@@ -60,3 +60,14 @@ func (s *Service) GetAdmin(ctx context.Context, actor StaffIdentity) (PortalNavi
 	}
 	return s.repo.Get(ctx)
 }
+
+func (s *Service) Update(ctx context.Context, actor StaffIdentity, input UpdateInput) (PortalNavigation, error) {
+	if !CanManagePortalNavigation(actor) {
+		return PortalNavigation{}, ErrForbidden
+	}
+	normalized, err := ValidateAndNormalize(input)
+	if err != nil {
+		return PortalNavigation{}, err
+	}
+	return s.repo.Update(ctx, normalized, actor.ID)
+}

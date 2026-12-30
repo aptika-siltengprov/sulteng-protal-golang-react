@@ -52,3 +52,70 @@ func (q *Queries) GetPortalNavigation(ctx context.Context) (GetPortalNavigationR
 	)
 	return i, err
 }
+
+const updatePortalNavigation = `-- name: UpdatePortalNavigation :one
+WITH updated AS (
+    UPDATE portal_navigation
+    SET
+        variant = $1,
+        cta = $2,
+        menus = $3,
+        version = version + 1,
+        updated_at = NOW(),
+        updated_by = $4
+    WHERE id = 1 AND version = $5
+    RETURNING id, variant, cta, menus, version, updated_at, updated_by
+)
+SELECT
+    u.id,
+    u.variant,
+    u.cta,
+    u.menus,
+    u.version,
+    u.updated_at,
+    u.updated_by,
+    m.display_name AS updated_by_display_name
+FROM updated u
+LEFT JOIN staff_members m ON m.id = u.updated_by
+`
+
+type UpdatePortalNavigationParams struct {
+	Variant   string      `json:"variant"`
+	Cta       []byte      `json:"cta"`
+	Menus     []byte      `json:"menus"`
+	UpdatedBy pgtype.UUID `json:"updated_by"`
+	Version   int32       `json:"version"`
+}
+
+type UpdatePortalNavigationRow struct {
+	ID                   int16              `json:"id"`
+	Variant              string             `json:"variant"`
+	Cta                  []byte             `json:"cta"`
+	Menus                []byte             `json:"menus"`
+	Version              int32              `json:"version"`
+	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy            pgtype.UUID        `json:"updated_by"`
+	UpdatedByDisplayName pgtype.Text        `json:"updated_by_display_name"`
+}
+
+func (q *Queries) UpdatePortalNavigation(ctx context.Context, arg UpdatePortalNavigationParams) (UpdatePortalNavigationRow, error) {
+	row := q.db.QueryRow(ctx, updatePortalNavigation,
+		arg.Variant,
+		arg.Cta,
+		arg.Menus,
+		arg.UpdatedBy,
+		arg.Version,
+	)
+	var i UpdatePortalNavigationRow
+	err := row.Scan(
+		&i.ID,
+		&i.Variant,
+		&i.Cta,
+		&i.Menus,
+		&i.Version,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.UpdatedByDisplayName,
+	)
+	return i, err
+}

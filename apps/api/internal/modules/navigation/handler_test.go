@@ -14,10 +14,38 @@ import (
 )
 
 type fakeRepo struct {
-	data PortalNavigation
+	data  PortalNavigation
+	actor map[string]string
+	now   time.Time
 }
 
 func (r *fakeRepo) Get(_ context.Context) (PortalNavigation, error) {
+	return r.data, nil
+}
+
+func (r *fakeRepo) Update(_ context.Context, input UpdateInput, updatedBy string) (PortalNavigation, error) {
+	if input.Version != r.data.Version {
+		return PortalNavigation{}, ErrConflict
+	}
+	displayName := r.actor[updatedBy]
+	if displayName == "" {
+		displayName = "Unknown"
+	}
+	ts := r.now
+	if ts.IsZero() {
+		ts = time.Now().UTC()
+	}
+	r.data = PortalNavigation{
+		Variant:   input.Variant,
+		Cta:       input.Cta,
+		Menus:     input.Menus,
+		Version:   r.data.Version + 1,
+		UpdatedAt: ts,
+		UpdatedBy: &Actor{
+			ID:          updatedBy,
+			DisplayName: displayName,
+		},
+	}
 	return r.data, nil
 }
 
@@ -213,5 +241,196 @@ func TestHandler_GetAdminNavigationEnforcesAuthAndReturnsFullTree(t *testing.T) 
 		require.True(t, is200)
 		assert.Equal(t, int32(1), okResp.Version)
 		assert.Nil(t, okResp.UpdatedBy)
+	})
+}
+
+func validUpdateBody(version int32) openapi.UpdatePortalNavigationRequest {
+	return openapi.UpdatePortalNavigationRequest{
+		Variant: openapi.EditorialIndex,
+		Cta: openapi.NavCta{
+			Label:   "  Hubungi Kami  ",
+			Href:    "  /kontak  ",
+			Visible: true,
+		},
+		Menus: []openapi.NavMenuItem{
+			{
+				Id:      "menu-beranda",
+				Label:   "  Beranda  ",
+				Href:    "/",
+				Type:    openapi.Link,
+				Visible: true,
+				Items: &[]openapi.NavSubItem{
+					{Id: "strip-me", Label: "X", Href: "/x"},
+				},
+			},
+			{
+				Id:      "menu-arsip",
+				Label:   "Arsip",
+				Href:    "/arsip",
+				Type:    openapi.Link,
+				Visible: false,
+			},
+		},
+		Version: version,
+	}
+}
+
+func TestHandler_UpdateAdminNavigation(t *testing.T) {
+	const (
+		adminID               = "01950000-0000-7000-8000-000000000001"
+		editorID              = "01950000-0000-7000-8000-000000000002"
+		operatorID            = "01950000-0000-7000-8000-000000000003"
+		passwordChangeAdminID = "01950000-0000-7000-8000-000000000004"
+	)
+	updatedTime := time.Date(2026, 12, 30, 14, 0, 0, 0, time.UTC)
+
+	newFixture := func() (*scs.SessionManager, *fakeRepo, *Handler) {
+		mgr := scs.New()
+		repo := &fakeRepo{
+			data:  seededNavigation(),
+			actor: map[string]string{adminID: "Portal Administrator"},
+			now:   updatedTime,
+		}
+		staffReader := &fakeStaffReader{
+			members: map[string]StaffIdentity{
+				adminID:               {ID: adminID, IsActive: true, SessionVersion: 1, Roles: []string{"administrator"}},
+				editorID:              {ID: editorID, IsActive: true, SessionVersion: 1, Roles: []string{"editor"}},
+				operatorID:            {ID: operatorID, IsActive: true, SessionVersion: 1, Roles: []string{"operator"}},
+				passwordChangeAdminID: {ID: passwordChangeAdminID, IsActive: true, MustChangePassword: true, SessionVersion: 1, Roles: []string{"administrator"}},
+			},
+		}
+		h := NewHandler(NewService(repo, staffReader), mgr)
+		return mgr, repo, h
+	}
+
+	t.Run("unauthenticated returns 401", func(t *testing.T) {
+		mgr, _, h := newFixture()
+		unauthCtx, err := mgr.Load(context.Background(), "")
+		require.NoError(t, err)
+		body := validUpdateBody(3)
+		resp, err := h.UpdateAdminNavigation(unauthCtx, openapi.UpdateAdminNavigationRequestObject{Body: &body})
+		require.NoError(t, err)
+		_, is401 := resp.(openapi.UpdateAdminNavigation401ApplicationProblemPlusJSONResponse)
+		assert.True(t, is401)
+	})
+
+	t.Run("non-administrator returns 403", func(t *testing.T) {
+		mgr, _, h := newFixture()
+		body := validUpdateBody(3)
+		for _, id := range []string{editorID, operatorID} {
+			ctx := sessionCtx(t, mgr, id, 1)
+			resp, err := h.UpdateAdminNavigation(ctx, openapi.UpdateAdminNavigationRequestObject{Body: &body})
+			require.NoError(t, err)
+			_, is403 := resp.(openapi.UpdateAdminNavigation403ApplicationProblemPlusJSONResponse)
+			assert.True(t, is403)
+		}
+	})
+
+	t.Run("password_change_required returns 403", func(t *testing.T) {
+		mgr, _, h := newFixture()
+		body := validUpdateBody(3)
+		ctx := sessionCtx(t, mgr, passwordChangeAdminID, 1)
+		resp, err := h.UpdateAdminNavigation(ctx, openapi.UpdateAdminNavigationRequestObject{Body: &body})
+		require.NoError(t, err)
+		prob, is403 := resp.(openapi.UpdateAdminNavigation403ApplicationProblemPlusJSONResponse)
+		require.True(t, is403)
+		assert.Equal(t, int32(403), prob.Status)
+		assert.Equal(t, "https://gov-portal.local/problems/password-change-required", prob.Type)
+	})
+
+	t.Run("valid update persists normalized tree, increments version, sets updatedBy and updatedAt", func(t *testing.T) {
+		mgr, repo, h := newFixture()
+		body := validUpdateBody(3)
+		ctx := sessionCtx(t, mgr, adminID, 1)
+		resp, err := h.UpdateAdminNavigation(ctx, openapi.UpdateAdminNavigationRequestObject{Body: &body})
+		require.NoError(t, err)
+		okResp, is200 := resp.(openapi.UpdateAdminNavigation200JSONResponse)
+		require.True(t, is200)
+		assert.Equal(t, openapi.EditorialIndex, okResp.Variant)
+		assert.Equal(t, "Hubungi Kami", okResp.Cta.Label)
+		assert.Equal(t, "/kontak", okResp.Cta.Href)
+		assert.Equal(t, int32(4), okResp.Version)
+		assert.Equal(t, updatedTime, okResp.UpdatedAt)
+		require.NotNil(t, okResp.UpdatedBy)
+		assert.Equal(t, adminID, okResp.UpdatedBy.Id.String())
+		assert.Equal(t, "Portal Administrator", okResp.UpdatedBy.DisplayName)
+		require.Len(t, okResp.Menus, 2)
+		assert.Equal(t, "Beranda", okResp.Menus[0].Label)
+		assert.Nil(t, okResp.Menus[0].Items)
+		assert.Equal(t, int32(4), repo.data.Version)
+	})
+
+	t.Run("stale version returns 409 conflict without overwriting newer data", func(t *testing.T) {
+		mgr, repo, h := newFixture()
+		body := validUpdateBody(2)
+		ctx := sessionCtx(t, mgr, adminID, 1)
+		resp, err := h.UpdateAdminNavigation(ctx, openapi.UpdateAdminNavigationRequestObject{Body: &body})
+		require.NoError(t, err)
+		prob, is409 := resp.(openapi.UpdateAdminNavigation409ApplicationProblemPlusJSONResponse)
+		require.True(t, is409)
+		assert.Equal(t, int32(409), prob.Status)
+		assert.Equal(t, "https://gov-portal.local/problems/conflict", prob.Type)
+		assert.Equal(t, int32(3), repo.data.Version)
+		assert.Equal(t, VariantPriorityRail, repo.data.Variant)
+	})
+
+	t.Run("invalid payloads return 422 problem details", func(t *testing.T) {
+		cases := []struct {
+			name   string
+			mutate func(*openapi.UpdatePortalNavigationRequest)
+		}{
+			{
+				name:   "bad variant",
+				mutate: func(req *openapi.UpdatePortalNavigationRequest) { req.Variant = openapi.NavVariantId("unknown") },
+			},
+			{
+				name: "zero visible menus",
+				mutate: func(req *openapi.UpdatePortalNavigationRequest) {
+					for i := range req.Menus {
+						req.Menus[i].Visible = false
+					}
+				},
+			},
+			{
+				name: "duplicate ids",
+				mutate: func(req *openapi.UpdatePortalNavigationRequest) {
+					req.Menus[1].Id = req.Menus[0].Id
+				},
+			},
+			{
+				name: "unsafe javascript url",
+				mutate: func(req *openapi.UpdatePortalNavigationRequest) {
+					req.Menus[0].Href = "javascript:alert(1)"
+				},
+			},
+			{
+				name: "unsafe data url",
+				mutate: func(req *openapi.UpdatePortalNavigationRequest) {
+					req.Menus[0].Href = "data:text/html,hi"
+				},
+			},
+			{
+				name: "visible cta with empty label",
+				mutate: func(req *openapi.UpdatePortalNavigationRequest) {
+					req.Cta.Label = "   "
+				},
+			},
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				mgr, repo, h := newFixture()
+				body := validUpdateBody(3)
+				tc.mutate(&body)
+				ctx := sessionCtx(t, mgr, adminID, 1)
+				resp, err := h.UpdateAdminNavigation(ctx, openapi.UpdateAdminNavigationRequestObject{Body: &body})
+				require.NoError(t, err)
+				prob, is422 := resp.(openapi.UpdateAdminNavigation422ApplicationProblemPlusJSONResponse)
+				require.True(t, is422)
+				assert.Equal(t, int32(422), prob.Status)
+				assert.Equal(t, "https://gov-portal.local/problems/validation-error", prob.Type)
+				assert.Equal(t, int32(3), repo.data.Version)
+			})
+		}
 	})
 }

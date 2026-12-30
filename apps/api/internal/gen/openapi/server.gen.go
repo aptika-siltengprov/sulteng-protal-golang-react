@@ -3091,24 +3091,6 @@ func (response UpdateAdminNavigation422ApplicationProblemPlusJSONResponse) Visit
 	return json.NewEncoder(w).Encode(response)
 }
 
-type UpdateAdminNavigation500ApplicationProblemPlusJSONResponse ProblemDetails
-
-func (response UpdateAdminNavigation500ApplicationProblemPlusJSONResponse) VisitUpdateAdminNavigationResponse(w http.ResponseWriter) error {
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.WriteHeader(500)
-
-	return json.NewEncoder(w).Encode(response)
-}
-
-type UpdateAdminNavigation501ApplicationProblemPlusJSONResponse ProblemDetails
-
-func (response UpdateAdminNavigation501ApplicationProblemPlusJSONResponse) VisitUpdateAdminNavigationResponse(w http.ResponseWriter) error {
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.WriteHeader(501)
-
-	return json.NewEncoder(w).Encode(response)
-}
-
 type ListArticlesRequestObject struct {
 	Params ListArticlesParams
 }

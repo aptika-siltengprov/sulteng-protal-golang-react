@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"gov-portal/api/internal/gen/db"
@@ -31,38 +32,80 @@ func (r *PostgresRepository) Get(ctx context.Context) (PortalNavigation, error) 
 		}
 		return PortalNavigation{}, fmt.Errorf("get portal navigation: %w", err)
 	}
-	return mapRowToDomain(row)
+	return mapFieldsToDomain(row.Variant, row.Cta, row.Menus, row.Version, row.UpdatedAt, row.UpdatedBy, row.UpdatedByDisplayName)
 }
 
-func mapRowToDomain(row db.GetPortalNavigationRow) (PortalNavigation, error) {
+func (r *PostgresRepository) Update(ctx context.Context, input UpdateInput, updatedBy string) (PortalNavigation, error) {
+	ctaJSON, err := json.Marshal(input.Cta)
+	if err != nil {
+		return PortalNavigation{}, fmt.Errorf("marshal cta: %w", err)
+	}
+	menus := input.Menus
+	if menus == nil {
+		menus = []NavMenuItem{}
+	}
+	menusJSON, err := json.Marshal(menus)
+	if err != nil {
+		return PortalNavigation{}, fmt.Errorf("marshal menus: %w", err)
+	}
+	actorID, err := platformdb.ParseUUID(updatedBy)
+	if err != nil {
+		return PortalNavigation{}, fmt.Errorf("parse actor id: %w", err)
+	}
+
+	row, err := r.q.UpdatePortalNavigation(ctx, db.UpdatePortalNavigationParams{
+		Variant:   string(input.Variant),
+		Cta:       ctaJSON,
+		Menus:     menusJSON,
+		UpdatedBy: actorID,
+		Version:   input.Version,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return PortalNavigation{}, ErrConflict
+		}
+		return PortalNavigation{}, fmt.Errorf("update portal navigation: %w", err)
+	}
+	return mapFieldsToDomain(row.Variant, row.Cta, row.Menus, row.Version, row.UpdatedAt, row.UpdatedBy, row.UpdatedByDisplayName)
+}
+
+func mapFieldsToDomain(
+	variant string,
+	ctaRaw []byte,
+	menusRaw []byte,
+	version int32,
+	updatedAt pgtype.Timestamptz,
+	updatedBy pgtype.UUID,
+	updatedByDisplayName pgtype.Text,
+) (PortalNavigation, error) {
 	var cta NavCta
-	if len(row.Cta) > 0 {
-		if err := json.Unmarshal(row.Cta, &cta); err != nil {
+	if len(ctaRaw) > 0 {
+		if err := json.Unmarshal(ctaRaw, &cta); err != nil {
 			return PortalNavigation{}, fmt.Errorf("unmarshal cta: %w", err)
 		}
 	}
 
 	menus := []NavMenuItem{}
-	if len(row.Menus) > 0 {
-		if err := json.Unmarshal(row.Menus, &menus); err != nil {
+	if len(menusRaw) > 0 {
+		if err := json.Unmarshal(menusRaw, &menus); err != nil {
 			return PortalNavigation{}, fmt.Errorf("unmarshal menus: %w", err)
 		}
 	}
 
 	var actor *Actor
-	if row.UpdatedBy.Valid && row.UpdatedByDisplayName.Valid {
+	if updatedBy.Valid && updatedByDisplayName.Valid {
 		actor = &Actor{
-			ID:          platformdb.UUIDString(row.UpdatedBy),
-			DisplayName: row.UpdatedByDisplayName.String,
+			ID:          platformdb.UUIDString(updatedBy),
+			DisplayName: updatedByDisplayName.String,
 		}
 	}
 
 	return PortalNavigation{
-		Variant:   NavVariantID(row.Variant),
+		Variant:   NavVariantID(variant),
 		Cta:       cta,
 		Menus:     menus,
-		Version:   row.Version,
-		UpdatedAt: row.UpdatedAt.Time.UTC(),
+		Version:   version,
+		UpdatedAt: updatedAt.Time.UTC(),
 		UpdatedBy: actor,
 	}, nil
 }
