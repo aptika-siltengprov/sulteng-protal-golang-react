@@ -1,8 +1,47 @@
-import { RiCheckboxCircleLine, RiCheckLine, RiExternalLinkLine } from '@remixicon/react';
-import type { PortalEvent } from '../queries';
+import {
+	RiCheckboxCircleLine,
+	RiCheckLine,
+	RiExternalLinkLine,
+	type RemixiconComponentType
+} from '@remixicon/react';
+import type { EventRundownItem, EventSpeaker, PortalEvent } from '../queries';
 
 interface EventDetailContentProps {
 	event: PortalEvent;
+}
+
+function RundownRow({ session }: { session: EventRundownItem }) {
+	return (
+		<li className="grid grid-cols-1 gap-2 py-4 sm:grid-cols-12 sm:gap-4">
+			<span className="text-portal-accent font-mono text-xs tabular-nums sm:col-span-4">
+				{session.time}
+			</span>
+			<div className="space-y-1 sm:col-span-8">
+				<p className="font-display text-portal-fg text-sm font-bold">{session.title}</p>
+				{session.speaker && <p className="text-portal-fg-muted text-xs">{session.speaker}</p>}
+				{session.note && <p className="text-portal-muted font-mono text-[11px]">{session.note}</p>}
+			</div>
+		</li>
+	);
+}
+
+function SpeakerCard({ speaker }: { speaker: EventSpeaker }) {
+	return (
+		<div className="bg-portal-surface space-y-1 border border-white/10 p-5">
+			<p className="font-display text-portal-fg text-base font-bold">{speaker.name}</p>
+			<p className="text-portal-accent text-xs">{speaker.role}</p>
+			<p className="text-portal-muted text-xs">{speaker.institution}</p>
+		</div>
+	);
+}
+
+function ChecklistItem({ icon: Icon, text }: { icon: RemixiconComponentType; text: string }) {
+	return (
+		<li className="flex items-start gap-2">
+			<Icon className="text-portal-accent mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+			<span>{text}</span>
+		</li>
+	);
 }
 
 export function EventDetailContent({ event }: EventDetailContentProps) {
@@ -58,23 +97,7 @@ export function EventDetailContent({ event }: EventDetailContentProps) {
 					</h2>
 					<ol className="divide-y divide-white/10 border-y border-white/10">
 						{event.rundown.map((session) => (
-							<li
-								key={`${session.time}-${session.title}`}
-								className="grid grid-cols-1 gap-2 py-4 sm:grid-cols-12 sm:gap-4"
-							>
-								<span className="text-portal-accent font-mono text-xs tabular-nums sm:col-span-4">
-									{session.time}
-								</span>
-								<div className="space-y-1 sm:col-span-8">
-									<p className="font-display text-portal-fg text-sm font-bold">{session.title}</p>
-									{session.speaker && (
-										<p className="text-portal-fg-muted text-xs">{session.speaker}</p>
-									)}
-									{session.note && (
-										<p className="text-portal-muted font-mono text-[11px]">{session.note}</p>
-									)}
-								</div>
-							</li>
+							<RundownRow key={`${session.time}-${session.title}`} session={session} />
 						))}
 					</ol>
 				</section>
@@ -91,14 +114,7 @@ export function EventDetailContent({ event }: EventDetailContentProps) {
 					</h2>
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 						{event.speakers.map((speaker) => (
-							<div
-								key={speaker.name}
-								className="bg-portal-surface space-y-1 border border-white/10 p-5"
-							>
-								<p className="font-display text-portal-fg text-base font-bold">{speaker.name}</p>
-								<p className="text-portal-accent text-xs">{speaker.role}</p>
-								<p className="text-portal-muted text-xs">{speaker.institution}</p>
-							</div>
+							<SpeakerCard key={speaker.name} speaker={speaker} />
 						))}
 					</div>
 				</section>
@@ -111,13 +127,7 @@ export function EventDetailContent({ event }: EventDetailContentProps) {
 							<h3 className="text-portal-accent font-mono text-xs">Persyaratan Peserta</h3>
 							<ul className="text-portal-fg-secondary space-y-2.5 text-xs leading-relaxed">
 								{event.requirements.map((item) => (
-									<li key={item} className="flex items-start gap-2">
-										<RiCheckLine
-											className="text-portal-accent mt-0.5 h-3.5 w-3.5 shrink-0"
-											aria-hidden="true"
-										/>
-										<span>{item}</span>
-									</li>
+									<ChecklistItem key={item} icon={RiCheckLine} text={item} />
 								))}
 							</ul>
 						</section>
@@ -127,13 +137,7 @@ export function EventDetailContent({ event }: EventDetailContentProps) {
 							<h3 className="text-portal-accent font-mono text-xs">Manfaat &amp; Fasilitas</h3>
 							<ul className="text-portal-fg-secondary space-y-2.5 text-xs leading-relaxed">
 								{event.benefits.map((item) => (
-									<li key={item} className="flex items-start gap-2">
-										<RiCheckboxCircleLine
-											className="text-portal-accent mt-0.5 h-3.5 w-3.5 shrink-0"
-											aria-hidden="true"
-										/>
-										<span>{item}</span>
-									</li>
+									<ChecklistItem key={item} icon={RiCheckboxCircleLine} text={item} />
 								))}
 							</ul>
 						</section>

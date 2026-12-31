@@ -195,7 +195,9 @@ describe('Public event detail route (/acara/$slug)', () => {
 		expect(screen.getByText('Dinas Koperasi & UMKM Sulteng')).toBeInTheDocument();
 		expect(screen.getByText('Bidang Pemberdayaan · 0812-3333-4444')).toBeInTheDocument();
 		expect(screen.getByText(/Kota Palu/)).toBeInTheDocument();
-		expect(screen.getByText(/Sisa 60 dari 100 kursi/)).toBeInTheDocument();
+		expect(
+			screen.getByText('40 terdaftar · Sisa 60 dari 100 kursi (40% terisi)')
+		).toBeInTheDocument();
 
 		const imgs = screen.getAllByAltText('Peserta pelatihan UMKM di Gedung Pogombo');
 		expect(imgs.length).toBeGreaterThanOrEqual(1);
@@ -226,6 +228,7 @@ describe('Public event detail route (/acara/$slug)', () => {
 		expect(screen.queryByRole('heading', { name: /Persyaratan Peserta/i })).not.toBeInTheDocument();
 		expect(screen.queryByRole('heading', { name: /Manfaat & Fasilitas/i })).not.toBeInTheDocument();
 		expect(screen.queryByText(/kursi/i)).not.toBeInTheDocument();
+		expect(screen.queryByText(/terdaftar/i)).not.toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: /Baca Artikel Terkait/i })).not.toBeInTheDocument();
 		expect(screen.getByText(/Terbuka untuk Umum · Tanpa Pendaftaran Daring/i)).toBeInTheDocument();
 		expect(screen.getByAltText(OPEN_MINIMAL_EVENT.title)).toBeInTheDocument();

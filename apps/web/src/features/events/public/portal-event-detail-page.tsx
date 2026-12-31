@@ -142,7 +142,6 @@ export function PortalEventDetailPage({
 		<article className="bg-portal-bg" data-testid="event-detail-page" data-event-id={event.slug}>
 			<EventDetailHero
 				event={event}
-				capacityStats={capacityStats}
 				copiedUrl={copiedUrl}
 				icsDownloaded={icsDownloaded}
 				onNavigateHome={() => onNavigate('/')}

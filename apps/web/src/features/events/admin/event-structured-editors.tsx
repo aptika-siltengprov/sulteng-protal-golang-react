@@ -46,6 +46,35 @@ function useStableRowKeys(count: number) {
 	};
 }
 
+function useOrderedListEditor<T>(
+	items: readonly T[],
+	onChange: (items: T[]) => void,
+	createEmpty: () => T
+) {
+	const { rowKeys, addKey, moveKey, removeKey } = useStableRowKeys(items.length);
+
+	return {
+		rowKeys,
+		add: () => {
+			addKey();
+			onChange([...items, createEmpty()]);
+		},
+		updateAt: (index: number, nextItem: T) => onChange(updateItemAt(items, index, nextItem)),
+		moveUp: (index: number) => {
+			moveKey(index, index - 1);
+			onChange(moveItem(items, index, index - 1));
+		},
+		moveDown: (index: number) => {
+			moveKey(index, index + 1);
+			onChange(moveItem(items, index, index + 1));
+		},
+		remove: (index: number) => {
+			removeKey(index);
+			onChange(items.filter((_, i) => i !== index));
+		}
+	};
+}
+
 interface ListEditorSectionProps {
 	label: string;
 	addLabel: string;
@@ -214,7 +243,12 @@ export interface EventRundownEditorProps {
 }
 
 export function EventRundownEditor({ items, disabled, error, onChange }: EventRundownEditorProps) {
-	const { rowKeys, addKey, moveKey, removeKey } = useStableRowKeys(items.length);
+	const list = useOrderedListEditor(items, onChange, () => ({
+		time: '',
+		title: '',
+		speaker: '',
+		note: ''
+	}));
 
 	return (
 		<ListEditorSection
@@ -224,32 +258,20 @@ export function EventRundownEditor({ items, disabled, error, onChange }: EventRu
 			isEmpty={items.length === 0}
 			disabled={disabled}
 			error={error}
-			onAdd={() => {
-				addKey();
-				onChange([...items, { time: '', title: '', speaker: '', note: '' }]);
-			}}
+			onAdd={list.add}
 		>
 			<div className="space-y-3">
 				{items.map((item, index) => (
 					<RundownItemRow
-						key={rowKeys[index]}
+						key={list.rowKeys[index]}
 						item={item}
 						index={index}
 						count={items.length}
 						disabled={disabled}
-						onUpdate={(patch) => onChange(updateItemAt(items, index, { ...item, ...patch }))}
-						onMoveUp={() => {
-							moveKey(index, index - 1);
-							onChange(moveItem(items, index, index - 1));
-						}}
-						onMoveDown={() => {
-							moveKey(index, index + 1);
-							onChange(moveItem(items, index, index + 1));
-						}}
-						onRemove={() => {
-							removeKey(index);
-							onChange(items.filter((_, i) => i !== index));
-						}}
+						onUpdate={(patch) => list.updateAt(index, { ...item, ...patch })}
+						onMoveUp={() => list.moveUp(index)}
+						onMoveDown={() => list.moveDown(index)}
+						onRemove={() => list.remove(index)}
 					/>
 				))}
 			</div>
@@ -332,7 +354,11 @@ export function EventSpeakersEditor({
 	error,
 	onChange
 }: EventSpeakersEditorProps) {
-	const { rowKeys, addKey, moveKey, removeKey } = useStableRowKeys(items.length);
+	const list = useOrderedListEditor(items, onChange, () => ({
+		name: '',
+		role: '',
+		institution: ''
+	}));
 
 	return (
 		<ListEditorSection
@@ -342,32 +368,20 @@ export function EventSpeakersEditor({
 			isEmpty={items.length === 0}
 			disabled={disabled}
 			error={error}
-			onAdd={() => {
-				addKey();
-				onChange([...items, { name: '', role: '', institution: '' }]);
-			}}
+			onAdd={list.add}
 		>
 			<div className="space-y-3">
 				{items.map((item, index) => (
 					<SpeakerItemRow
-						key={rowKeys[index]}
+						key={list.rowKeys[index]}
 						item={item}
 						index={index}
 						count={items.length}
 						disabled={disabled}
-						onUpdate={(patch) => onChange(updateItemAt(items, index, { ...item, ...patch }))}
-						onMoveUp={() => {
-							moveKey(index, index - 1);
-							onChange(moveItem(items, index, index - 1));
-						}}
-						onMoveDown={() => {
-							moveKey(index, index + 1);
-							onChange(moveItem(items, index, index + 1));
-						}}
-						onRemove={() => {
-							removeKey(index);
-							onChange(items.filter((_, i) => i !== index));
-						}}
+						onUpdate={(patch) => list.updateAt(index, { ...item, ...patch })}
+						onMoveUp={() => list.moveUp(index)}
+						onMoveDown={() => list.moveDown(index)}
+						onRemove={() => list.remove(index)}
 					/>
 				))}
 			</div>
@@ -445,7 +459,7 @@ export function EventStringListEditor({
 	error,
 	onChange
 }: EventStringListEditorProps) {
-	const { rowKeys, addKey, moveKey, removeKey } = useStableRowKeys(items.length);
+	const list = useOrderedListEditor(items, onChange, () => '');
 
 	return (
 		<ListEditorSection
@@ -455,34 +469,22 @@ export function EventStringListEditor({
 			isEmpty={items.length === 0}
 			disabled={disabled}
 			error={error}
-			onAdd={() => {
-				addKey();
-				onChange([...items, '']);
-			}}
+			onAdd={list.add}
 		>
 			<div className="space-y-2">
 				{items.map((item, index) => (
 					<StringListItemRow
-						key={rowKeys[index]}
+						key={list.rowKeys[index]}
 						value={item}
 						itemLabel={itemLabel}
 						placeholder={placeholder}
 						index={index}
 						count={items.length}
 						disabled={disabled}
-						onUpdate={(nextValue) => onChange(updateItemAt(items, index, nextValue))}
-						onMoveUp={() => {
-							moveKey(index, index - 1);
-							onChange(moveItem(items, index, index - 1));
-						}}
-						onMoveDown={() => {
-							moveKey(index, index + 1);
-							onChange(moveItem(items, index, index + 1));
-						}}
-						onRemove={() => {
-							removeKey(index);
-							onChange(items.filter((_, i) => i !== index));
-						}}
+						onUpdate={(nextValue) => list.updateAt(index, nextValue)}
+						onMoveUp={() => list.moveUp(index)}
+						onMoveDown={() => list.moveDown(index)}
+						onRemove={() => list.remove(index)}
 					/>
 				))}
 			</div>

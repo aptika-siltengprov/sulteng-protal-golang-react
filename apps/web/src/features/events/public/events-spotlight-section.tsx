@@ -1,12 +1,6 @@
 import { RiArrowRightUpLine, RiCalendarLine, RiCheckLine } from '@remixicon/react';
 import { ResilientImage } from '@/components/portal';
-import {
-	computePublicEventCapacityStats,
-	derivePublicEventStatus,
-	formatPublicEventDisplay,
-	formatPublicEventLocation,
-	PUBLIC_ATTENDANCE_MODE_LABELS
-} from '../model.public';
+import { derivePublicEventPresentation } from '../model.public';
 import type { PortalEvent } from '../queries';
 
 interface EventsSpotlightSectionProps {
@@ -22,12 +16,8 @@ export function EventsSpotlightSection({
 	onSaveIcs,
 	onOpenEvent
 }: EventsSpotlightSectionProps) {
-	const stats = computePublicEventCapacityStats(event.capacity, event.registeredCount);
-	const display = formatPublicEventDisplay(event);
-	const statusLabel = derivePublicEventStatus(event);
-	const modeLabel = PUBLIC_ATTENDANCE_MODE_LABELS[event.attendanceMode];
-	const locationLabel = formatPublicEventLocation(event) ?? '—';
-	const isCancelled = event.status === 'cancelled';
+	const { display, statusLabel, modeLabel, locationLabel, capacityStats, isCancelled } =
+		derivePublicEventPresentation(event);
 
 	return (
 		<section
@@ -98,11 +88,11 @@ export function EventsSpotlightSection({
 							</div>
 							<div>
 								<dt className="text-portal-muted font-mono text-[11px]">
-									{stats ? 'Ketersediaan Kursi' : 'Biaya'}
+									{capacityStats ? 'Ketersediaan Kursi' : 'Biaya'}
 								</dt>
-								{stats && event.capacity !== null && (
+								{capacityStats && event.capacity !== null && (
 									<dd className="text-portal-fg mt-1 font-mono tabular-nums">
-										Sisa {stats.remaining} / {event.capacity}
+										Sisa {capacityStats.remaining} / {event.capacity}
 									</dd>
 								)}
 								{event.feeLabel && (

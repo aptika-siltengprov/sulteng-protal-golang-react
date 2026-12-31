@@ -568,3 +568,20 @@ func TestEventsAdjustRegisteredCount(t *testing.T) {
 	// -1 goes below 0 -> 422
 	assert.Equal(t, http.StatusUnprocessableEntity, doJSON(env.router, http.MethodPost, path, map[string]any{"delta": -1}, editorCookie).Code)
 }
+
+func TestEventsAdjustRegisteredCountRejectsInt4OverflowWhenUnlimited(t *testing.T) {
+	env := setupEventsTestServer(t)
+	editorCookie, _ := env.loginAsRole("ed-overflow@events.test", "editor")
+
+	createRec := doJSON(env.router, http.MethodPost, "/api/v1/events", map[string]any{
+		"title":           "Unlimited Event",
+		"startsAt":        "2027-07-01T01:00:00Z",
+		"registeredCount": 5,
+	}, editorCookie)
+	require.Equal(t, http.StatusCreated, createRec.Code)
+	var ev openapi.Event
+	require.NoError(t, json.Unmarshal(createRec.Body.Bytes(), &ev))
+
+	path := "/api/v1/events/" + ev.Id.String() + "/registered-count"
+	assert.Equal(t, http.StatusUnprocessableEntity, doJSON(env.router, http.MethodPost, path, map[string]any{"delta": math.MaxInt32}, editorCookie).Code)
+}

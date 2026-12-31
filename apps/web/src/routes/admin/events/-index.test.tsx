@@ -832,6 +832,41 @@ describe('Events management table and forms', () => {
 		expect(await screen.findByText('Capacity reached.')).toBeInTheDocument();
 	});
 
+	it('disables the stepper at the bound before the background refetch completes', async () => {
+		const user = userEvent.setup();
+		let detailLoads = 0;
+
+		const fetchMock = withAuthSession(adminSession, async (req, url) => {
+			if (url.pathname === `/api/v1/events/${sampleEvent.id}` && req.method === 'GET') {
+				detailLoads += 1;
+				if (detailLoads > 1) return new Promise<Response>(() => {});
+				return jsonResponse({ ...sampleEvent, capacity: 100, registeredCount: 99 });
+			}
+			if (url.pathname === '/api/v1/categories') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/tags') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/articles') {
+				return jsonResponse({ items: [], page: 1, pageSize: 100, totalItems: 0, totalPages: 0 });
+			}
+			if (
+				url.pathname === `/api/v1/events/${sampleEvent.id}/registered-count` &&
+				req.method === 'POST'
+			) {
+				return jsonResponse({ ...sampleEvent, capacity: 100, registeredCount: 100 });
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		renderEventsApp(`/admin/events/${sampleEvent.id}`, fetchMock);
+		expect(await screen.findByDisplayValue('Digital Public Briefing')).toBeInTheDocument();
+
+		const incBtn = screen.getByRole('button', { name: /increase registered count/i });
+		await user.click(incBtn);
+
+		await waitFor(() => expect(screen.getByLabelText('Registered count')).toHaveValue(100));
+		await waitFor(() => expect(detailLoads).toBeGreaterThan(1));
+		expect(incBtn).toBeDisabled();
+	});
+
 	it('redirects to login on 401 when adjusting registered count on the edit form', async () => {
 		const user = userEvent.setup();
 		let unauthorizedTriggered = false;

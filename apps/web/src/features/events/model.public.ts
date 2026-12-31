@@ -1,11 +1,4 @@
-import {
-	PORTAL_EVENTS,
-	type EventCategory,
-	type EventFormat,
-	type PortalEvent
-} from './model.mock';
-
-export type EventTimeFilter = 'Semua Jadwal' | 'Mendatang' | 'Kuota Terbuka';
+import { PORTAL_EVENTS, type PortalEvent } from './model.mock';
 
 export type PublicEventTimeframe = 'all' | 'upcoming' | 'past';
 
@@ -55,39 +48,6 @@ export interface EventCapacityStats {
 	isFull: boolean;
 }
 
-export interface EventRegistrationFormValues {
-	fullName: string;
-	email: string;
-	phone: string;
-	regency: string;
-	organization: string;
-	attendanceMode: 'Luring' | 'Daring';
-	notes?: string;
-}
-
-export interface EventRegistrationFormErrors {
-	fullName?: string;
-	email?: string;
-	phone?: string;
-	regency?: string;
-}
-
-export interface EventRegistrationRecord {
-	code: string;
-	eventId: string;
-	eventTitle: string;
-	fullName: string;
-	email: string;
-	phone: string;
-	regency: string;
-	organization: string;
-	attendanceMode: 'Luring' | 'Daring';
-	submittedAt: string;
-}
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const PHONE_REGEX = /^[0-9+\-\s()]{9,18}$/;
-
 export function resolveEventSlugFromPath(rawPath: string): string | null {
 	const withoutQuery = rawPath.split('?')[0]?.split('#')[0] ?? '';
 	const normalized = withoutQuery.trim().replace(/\/+$/, '');
@@ -100,58 +60,10 @@ export function resolveEventSlugFromPath(rawPath: string): string | null {
 	}
 }
 
-export function filterEvents(
-	events: readonly PortalEvent[],
-	category: EventCategory,
-	format: EventFormat,
-	rawQuery = '',
-	timeFilter: EventTimeFilter = 'Semua Jadwal'
-): PortalEvent[] {
-	const q = rawQuery.trim().toLowerCase();
-	return events.filter((event) => {
-		const categoryMatch = category === 'Semua Acara' || event.category === category;
-		if (!categoryMatch) return false;
-
-		const formatMatch = format === 'Semua Format' || event.format === format;
-		if (!formatMatch) return false;
-
-		if (timeFilter === 'Mendatang' && event.status === 'Selesai') {
-			return false;
-		}
-		if (
-			timeFilter === 'Kuota Terbuka' &&
-			event.status !== 'Pendaftaran Dibuka' &&
-			event.status !== 'Terbuka untuk Umum'
-		) {
-			return false;
-		}
-
-		if (!q) return true;
-
-		const haystack = [
-			event.code,
-			event.title,
-			event.category,
-			event.format,
-			event.locationName,
-			event.regency,
-			event.organizer,
-			event.summary,
-			event.dateRangeLabel,
-			...event.tags,
-			...event.speakers.map((s) => `${s.name} ${s.institution}`)
-		]
-			.join(' ')
-			.toLowerCase();
-
-		return haystack.includes(q);
-	});
-}
-
 export function computeEventCapacityStats(
 	capacity: number,
 	registeredCount: number
-): { remaining: number; percentFilled: number; isNearlyFull: boolean; isFull: boolean } {
+): EventCapacityStats {
 	const safeCap = Math.max(0, Math.floor(capacity));
 	const safeReg = Math.max(0, Math.floor(registeredCount));
 	if (safeCap === 0) {
@@ -162,39 +74,9 @@ export function computeEventCapacityStats(
 	return {
 		remaining,
 		percentFilled,
-		isNearlyFull: remaining > 0 && percentFilled >= 80,
+		isNearlyFull: remaining > 0 && safeReg * 100 >= safeCap * 80,
 		isFull: remaining === 0
 	};
-}
-
-export function validateEventRegistration(
-	values: EventRegistrationFormValues
-): EventRegistrationFormErrors {
-	const errors: EventRegistrationFormErrors = {};
-
-	if (values.fullName.trim().length < 3) {
-		errors.fullName = 'Masukkan nama lengkap peserta minimal 3 karakter.';
-	}
-
-	if (!EMAIL_REGEX.test(values.email.trim())) {
-		errors.email = 'Masukkan alamat email aktif untuk pengiriman konfirmasi acara.';
-	}
-
-	if (!PHONE_REGEX.test(values.phone.trim())) {
-		errors.phone = 'Masukkan nomor telepon / WhatsApp aktif (9–18 digit).';
-	}
-
-	if (values.regency.trim().length < 3) {
-		errors.regency = 'Pilih atau tuliskan asal Kabupaten/Kota peserta.';
-	}
-
-	return errors;
-}
-
-export function generateEventRegistrationCode(eventCode: string, sequenceOffset: number): string {
-	const suffix = eventCode.replace(/[^0-9]/g, '').slice(-2) || '01';
-	const seq = 101 + Math.max(0, sequenceOffset);
-	return `EV-2027-${suffix}-${String(seq).padStart(4, '0')}`;
 }
 
 function escapeIcsText(raw: string): string {
@@ -219,6 +101,32 @@ function formatIsoToIcsUtc(isoDate: string): string {
 	return `${y}${m}${d}T${hh}${mm}${ss}Z`;
 }
 
+function wrapVcalendar(eventLines: readonly string[]): string {
+	return [
+		'BEGIN:VCALENDAR',
+		'VERSION:2.0',
+		'PRODID:-//Pemerintah Provinsi Sulawesi Tengah//Portal Acara Resmi//ID',
+		'CALSCALE:GREGORIAN',
+		'METHOD:PUBLISH',
+		'BEGIN:VEVENT',
+		...eventLines,
+		'END:VEVENT',
+		'END:VCALENDAR'
+	].join('\r\n');
+}
+
+function triggerIcsDownload(filename: string, content: string): void {
+	const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });
+	const url = URL.createObjectURL(blob);
+	const link = document.createElement('a');
+	link.href = url;
+	link.download = filename;
+	document.body.appendChild(link);
+	link.click();
+	document.body.removeChild(link);
+	window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function buildEventIcsContent(
 	event: PortalEvent,
 	organizerEmail = 'ppid@sultengprov.go.id'
@@ -235,13 +143,7 @@ export function buildEventIcsContent(
 		`Info resmi: https://sultengprov.go.id/acara/${event.id}`
 	].join('\n');
 
-	return [
-		'BEGIN:VCALENDAR',
-		'VERSION:2.0',
-		'PRODID:-//Pemerintah Provinsi Sulawesi Tengah//Portal Acara Resmi//ID',
-		'CALSCALE:GREGORIAN',
-		'METHOD:PUBLISH',
-		'BEGIN:VEVENT',
+	return wrapVcalendar([
 		`UID:${uid}`,
 		`DTSTAMP:${dtStamp}`,
 		`DTSTART:${dtStart}`,
@@ -249,10 +151,8 @@ export function buildEventIcsContent(
 		`SUMMARY:${escapeIcsText(event.title)}`,
 		`LOCATION:${escapeIcsText(location)}`,
 		`DESCRIPTION:${escapeIcsText(description)}`,
-		`ORGANIZER;CN=${escapeIcsText(event.organizer)}:mailto:${organizerEmail}`,
-		'END:VEVENT',
-		'END:VCALENDAR'
-	].join('\r\n');
+		`ORGANIZER;CN=${escapeIcsText(event.organizer)}:mailto:${organizerEmail}`
+	]);
 }
 
 export function resolveEventsByIds(
@@ -271,16 +171,7 @@ export function resolveEventsByIds(
 }
 
 export function downloadEventIcs(event: PortalEvent, organizerEmail?: string): void {
-	const ics = buildEventIcsContent(event, organizerEmail);
-	const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-	const url = URL.createObjectURL(blob);
-	const link = document.createElement('a');
-	link.href = url;
-	link.download = `${event.id}.ics`;
-	document.body.appendChild(link);
-	link.click();
-	document.body.removeChild(link);
-	window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+	triggerIcsDownload(`${event.id}.ics`, buildEventIcsContent(event, organizerEmail));
 }
 
 export function computePublicEventCapacityStats(
@@ -314,13 +205,32 @@ export function derivePublicEventStatus(
 }
 
 export interface PublicEventPresentation {
+	display: PublicEventDisplay;
 	statusLabel: PublicEventStatusLabel;
+	statusMetaLabel: string;
+	modeLabel: string;
+	location: string | null;
+	locationLabel: string;
 	capacityStats: EventCapacityStats | null;
 	isCancelled: boolean;
 	isPast: boolean;
 	isFull: boolean;
 	hasRegistrationUrl: boolean;
 	canRegister: boolean;
+}
+
+const STATUS_ONLY_LABELS: readonly PublicEventStatusLabel[] = [
+	'Dibatalkan',
+	'Selesai',
+	'Kuota Penuh'
+];
+
+function formatStatusMetaLabel(
+	statusLabel: PublicEventStatusLabel,
+	capacityStats: EventCapacityStats | null
+): string {
+	if (!capacityStats || STATUS_ONLY_LABELS.includes(statusLabel)) return statusLabel;
+	return `${statusLabel} · Sisa ${capacityStats.remaining} kursi`;
 }
 
 export function derivePublicEventPresentation(
@@ -333,9 +243,15 @@ export function derivePublicEventPresentation(
 	const isPast = statusLabel === 'Selesai';
 	const isFull = capacityStats?.isFull ?? false;
 	const hasRegistrationUrl = Boolean(event.registrationUrl && event.registrationUrl.trim() !== '');
+	const location = formatPublicEventLocation(event);
 
 	return {
+		display: formatPublicEventDisplay(event),
 		statusLabel,
+		statusMetaLabel: formatStatusMetaLabel(statusLabel, capacityStats),
+		modeLabel: PUBLIC_ATTENDANCE_MODE_LABELS[event.attendanceMode],
+		location,
+		locationLabel: location ?? '—',
 		capacityStats,
 		isCancelled,
 		isPast,
@@ -377,13 +293,15 @@ function resolveDisplayTimeZone(timeZone?: string): string {
 	}
 }
 
-export function formatPublicEventDisplay(event: PublicEventData): {
+export interface PublicEventDisplay {
 	dayNumber: string;
 	monthShort: string;
 	year: string;
 	dateRangeLabel: string;
 	timeRangeLabel: string;
-} {
+}
+
+export function formatPublicEventDisplay(event: PublicEventData): PublicEventDisplay {
 	const tz = resolveDisplayTimeZone(event.timezone);
 	const start = new Date(event.startsAt);
 	if (Number.isNaN(start.getTime())) {
@@ -452,6 +370,20 @@ function formatDateToIcsDate(isoDate: string, timeZone?: string): string {
 	return `${year}${month}${day}`;
 }
 
+function addDaysToIcsDate(icsDate: string, days: number): string {
+	const shifted = new Date(
+		Date.UTC(
+			Number(icsDate.slice(0, 4)),
+			Number(icsDate.slice(4, 6)) - 1,
+			Number(icsDate.slice(6, 8)) + days
+		)
+	);
+	const y = shifted.getUTCFullYear();
+	const m = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+	const d = String(shifted.getUTCDate()).padStart(2, '0');
+	return `${y}${m}${d}`;
+}
+
 export function buildPublicEventIcsContent(
 	event: PublicEventData,
 	organizerEmail = 'ppid@sultengprov.go.id',
@@ -472,21 +404,13 @@ export function buildPublicEventIcsContent(
 		`Info resmi: https://sultengprov.go.id/acara/${event.slug}`
 	].filter(Boolean);
 
-	const lines = [
-		'BEGIN:VCALENDAR',
-		'VERSION:2.0',
-		'PRODID:-//Pemerintah Provinsi Sulawesi Tengah//Portal Acara Resmi//ID',
-		'CALSCALE:GREGORIAN',
-		'METHOD:PUBLISH',
-		'BEGIN:VEVENT',
-		`UID:${uid}`,
-		`DTSTAMP:${dtStamp}`
-	];
+	const lines = [`UID:${uid}`, `DTSTAMP:${dtStamp}`];
 
 	if (event.isAllDay) {
 		lines.push(`DTSTART;VALUE=DATE:${formatDateToIcsDate(event.startsAt, event.timezone)}`);
 		if (event.endsAt) {
-			lines.push(`DTEND;VALUE=DATE:${formatDateToIcsDate(event.endsAt, event.timezone)}`);
+			const inclusiveEnd = formatDateToIcsDate(event.endsAt, event.timezone);
+			lines.push(`DTEND;VALUE=DATE:${addDaysToIcsDate(inclusiveEnd, 1)}`);
 		}
 	} else {
 		lines.push(`DTSTART:${formatIsoToIcsUtc(event.startsAt)}`);
@@ -501,12 +425,10 @@ export function buildPublicEventIcsContent(
 	}
 	lines.push(
 		`DESCRIPTION:${escapeIcsText(descriptionLines.join('\n'))}`,
-		`ORGANIZER;CN=${escapeIcsText(organizer)}:mailto:${organizerEmail}`,
-		'END:VEVENT',
-		'END:VCALENDAR'
+		`ORGANIZER;CN=${escapeIcsText(organizer)}:mailto:${organizerEmail}`
 	);
 
-	return lines.join('\r\n');
+	return wrapVcalendar(lines);
 }
 
 export function downloadPublicEventIcs(
@@ -514,14 +436,5 @@ export function downloadPublicEventIcs(
 	organizerEmail?: string,
 	now?: Date
 ): void {
-	const ics = buildPublicEventIcsContent(event, organizerEmail, now);
-	const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-	const url = URL.createObjectURL(blob);
-	const link = document.createElement('a');
-	link.href = url;
-	link.download = `${event.slug}.ics`;
-	document.body.appendChild(link);
-	link.click();
-	document.body.removeChild(link);
-	window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+	triggerIcsDownload(`${event.slug}.ics`, buildPublicEventIcsContent(event, organizerEmail, now));
 }

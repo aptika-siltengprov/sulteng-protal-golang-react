@@ -7,6 +7,7 @@ Compose list views from the shared components in `apps/web/src/components/common
 - Put list-level primary actions (e.g. Create) in `<HeaderActions>`.
 - Put faceted filters in `subToolbar` via `<DataTableSubToolbar>`.
 - Put row mutations in the trailing `actions` column via `<TableActions>`.
+- Exception: an inline quick-adjust stepper (`-`/`+`) for a single numeric cell, such as Event seats, may live in that cell; every other or destructive row mutation still goes through `<TableActions>`.
 - Pass `PAGE_SIZE_OPTIONS` from `@/lib/search-params` instead of hardcoding page sizes.
 
 ## Server pagination and search
@@ -38,29 +39,40 @@ Compose list views from the shared components in `apps/web/src/components/common
 ## Minimal wiring
 
 ```tsx
-const [localSearch, setLocalSearch] = useDebouncedSearchParam(searchState.search, navigateSearch);
-const columns = useMemo(() => getItemColumns({ onEdit, onDelete }), [onEdit, onDelete]);
+const [localSearch, setLocalSearch] = useDebouncedSearchParam(
+  searchState.search,
+  navigateSearch,
+);
+const columns = useMemo(
+  () => getItemColumns({ onEdit, onDelete }),
+  [onEdit, onDelete],
+);
 
 <DataTable
-	columns={columns}
-	data={items}
-	isLoading={query.isFetching}
-	pageSize={pageSize}
-	pageSizeOptions={[...PAGE_SIZE_OPTIONS]}
-	searchPlaceholder="Search by name"
-	searchValue={localSearch}
-	onSearchChange={setLocalSearch}
-	manualPagination
-	pageCount={totalPages}
-	pageIndex={(data?.page ?? page) - 1}
-	totalRows={totalItems}
-	onPageChange={(index) => goToPage(index + 1)}
-	onPageSizeChange={handlePageSizeChange}
-	emptyMessage={hasActiveFilters ? 'No items match the current filters.' : 'No items found.'}
-	subToolbar={
-		<DataTableSubToolbar activeCount={activeFilterCount} onReset={clearAllFilters}>
-			<FacetedFilterPill /* ... */ />
-		</DataTableSubToolbar>
-	}
-/>
+  columns={columns}
+  data={items}
+  isLoading={query.isFetching}
+  pageSize={pageSize}
+  pageSizeOptions={[...PAGE_SIZE_OPTIONS]}
+  searchPlaceholder="Search by name"
+  searchValue={localSearch}
+  onSearchChange={setLocalSearch}
+  manualPagination
+  pageCount={totalPages}
+  pageIndex={(data?.page ?? page) - 1}
+  totalRows={totalItems}
+  onPageChange={(index) => goToPage(index + 1)}
+  onPageSizeChange={handlePageSizeChange}
+  emptyMessage={
+    hasActiveFilters ? "No items match the current filters." : "No items found."
+  }
+  subToolbar={
+    <DataTableSubToolbar
+      activeCount={activeFilterCount}
+      onReset={clearAllFilters}
+    >
+      <FacetedFilterPill /* ... */ />
+    </DataTableSubToolbar>
+  }
+/>;
 ```

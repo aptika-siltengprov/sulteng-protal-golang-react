@@ -12,19 +12,11 @@ import {
 	RiTimeLine
 } from '@remixicon/react';
 import { ResilientImage } from '@/components/portal';
-import {
-	derivePublicEventPresentation,
-	formatPublicEventDisplay,
-	formatPublicEventLocation,
-	PUBLIC_ATTENDANCE_MODE_LABELS,
-	truncateEventBreadcrumb,
-	type EventCapacityStats
-} from '../model.public';
+import { derivePublicEventPresentation, truncateEventBreadcrumb } from '../model.public';
 import type { PortalEvent } from '../queries';
 
 interface EventDetailHeroProps {
 	event: PortalEvent;
-	capacityStats: EventCapacityStats | null;
 	copiedUrl: boolean;
 	icsDownloaded: boolean;
 	onNavigateHome: () => void;
@@ -35,7 +27,6 @@ interface EventDetailHeroProps {
 
 export function EventDetailHero({
 	event,
-	capacityStats,
 	copiedUrl,
 	icsDownloaded,
 	onNavigateHome,
@@ -43,10 +34,15 @@ export function EventDetailHero({
 	onDownloadIcs,
 	onCopyLink
 }: EventDetailHeroProps) {
-	const display = formatPublicEventDisplay(event);
-	const { statusLabel, isCancelled, canRegister } = derivePublicEventPresentation(event);
-	const modeLabel = PUBLIC_ATTENDANCE_MODE_LABELS[event.attendanceMode];
-	const locationPrimary = formatPublicEventLocation(event);
+	const {
+		display,
+		statusLabel,
+		modeLabel,
+		location: locationPrimary,
+		capacityStats,
+		isCancelled,
+		canRegister
+	} = derivePublicEventPresentation(event);
 
 	return (
 		<>
@@ -258,8 +254,8 @@ export function EventDetailHero({
 										<div className="w-full">
 											<dt className="sr-only">Kuota</dt>
 											<dd className="text-portal-fg font-mono tabular-nums">
-												Sisa {capacityStats.remaining} dari {event.capacity} kursi (
-												{capacityStats.percentFilled}% terisi)
+												{event.registeredCount} terdaftar · Sisa {capacityStats.remaining} dari{' '}
+												{event.capacity} kursi ({capacityStats.percentFilled}% terisi)
 											</dd>
 											<div className="mt-2 h-1.5 w-full bg-white/10">
 												<div

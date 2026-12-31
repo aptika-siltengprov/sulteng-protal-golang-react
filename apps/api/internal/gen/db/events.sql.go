@@ -35,6 +35,7 @@ SET
     updated_at = NOW()
 WHERE id = $3
     AND registered_count::bigint + $1::bigint >= 0
+    AND registered_count::bigint + $1::bigint <= 2147483647
     AND (capacity IS NULL OR registered_count::bigint + $1::bigint <= capacity::bigint)
 RETURNING id, title, slug, summary, description,
     starts_at, ends_at, is_all_day, timezone,

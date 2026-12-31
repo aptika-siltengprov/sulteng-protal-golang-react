@@ -391,7 +391,7 @@ func setupArticlesTestServer(t *testing.T) testEnv {
 	eventsRepo := events.NewRepository(tx)
 	articlesRepo := articles.NewRepository(tx)
 
-	eventsSvc := events.NewService(eventsRepo, eventsStaffAuthAdapter{repo: staffRepo}, eventsTaxonomyAdapter{repo: taxonomyRepo})
+	eventsSvc := events.NewService(eventsRepo, eventsStaffAuthAdapter{repo: staffRepo}, eventsTaxonomyAdapter{repo: taxonomyRepo}, nil)
 	articlesSvc := articles.NewService(articlesRepo, articlesStaffAuthAdapter{repo: staffRepo}, articlesTaxonomyAdapter{repo: taxonomyRepo})
 	taxonomySvc := taxonomy.NewService(
 		taxonomyRepo,

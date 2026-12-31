@@ -1,13 +1,7 @@
 import { RiArrowRightUpLine, RiMapPinLine, RiTimeLine } from '@remixicon/react';
 import type { PortalRoute } from '@/components/portal';
 import { Reveal } from '@/components/portal';
-import {
-	computePublicEventCapacityStats,
-	derivePublicEventStatus,
-	formatPublicEventDisplay,
-	formatPublicEventLocation,
-	PUBLIC_ATTENDANCE_MODE_LABELS
-} from '../model.public';
+import { derivePublicEventPresentation } from '../model.public';
 import type { PortalEvent } from '../queries';
 
 interface PortalEventsHomeBlockProps {
@@ -29,12 +23,8 @@ function HomeEventCard({
 	index: number;
 	onOpenEvent: (slug: string) => void;
 }) {
-	const cap = computePublicEventCapacityStats(event.capacity, event.registeredCount);
-	const display = formatPublicEventDisplay(event);
-	const statusLabel = derivePublicEventStatus(event);
-	const modeLabel = PUBLIC_ATTENDANCE_MODE_LABELS[event.attendanceMode];
-	const locationLabel = formatPublicEventLocation(event) ?? '—';
-	const isCancelled = event.status === 'cancelled';
+	const { display, statusLabel, statusMetaLabel, modeLabel, locationLabel, isCancelled } =
+		derivePublicEventPresentation(event);
 
 	return (
 		<Reveal
@@ -97,11 +87,7 @@ function HomeEventCard({
 						isCancelled ? 'text-portal-danger' : 'text-portal-muted'
 					}`}
 				>
-					{isCancelled
-						? statusLabel
-						: cap
-							? `${statusLabel} · Sisa ${cap.remaining} kursi`
-							: statusLabel}
+					{statusMetaLabel}
 				</span>
 				<button
 					type="button"

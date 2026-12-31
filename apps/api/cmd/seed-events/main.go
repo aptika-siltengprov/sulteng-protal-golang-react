@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"html"
 	"log/slog"
 	"os"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"gov-portal/api/internal/modules/events"
 	"gov-portal/api/internal/modules/taxonomy"
 	"gov-portal/api/internal/platform/db"
+	"gov-portal/api/internal/platform/richtext"
 )
 
 type seedConfig struct {
@@ -123,7 +125,11 @@ func seedEvents(
 		}
 
 		summaryText := item.summary
-		descHTML := paragraphsToHTML(item.description)
+		rawHTML := paragraphsToHTML(item.description)
+		descHTML, err := richtext.Sanitize(&rawHTML)
+		if err != nil {
+			return summary, fmt.Errorf("sanitize description for %s: %w", item.slug, err)
+		}
 		venueName := item.locationName
 		venueAddr := item.address
 		organizer := item.organizer
@@ -143,7 +149,7 @@ func seedEvents(
 			Title:            item.title,
 			Slug:             item.slug,
 			Summary:          &summaryText,
-			Description:      &descHTML,
+			Description:      descHTML,
 			StartsAt:         startsAt.UTC(),
 			EndsAt:           timePtr(endsAt.UTC()),
 			IsAllDay:         false,
@@ -222,7 +228,7 @@ func paragraphsToHTML(paragraphs []string) string {
 	var b strings.Builder
 	for _, p := range paragraphs {
 		b.WriteString("<p>")
-		b.WriteString(p)
+		b.WriteString(html.EscapeString(p))
 		b.WriteString("</p>")
 	}
 	return b.String()

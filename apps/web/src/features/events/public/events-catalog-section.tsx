@@ -11,11 +11,7 @@ import {
 } from '@remixicon/react';
 import { Reveal } from '@/components/portal';
 import {
-	computePublicEventCapacityStats,
-	derivePublicEventStatus,
-	formatPublicEventDisplay,
-	formatPublicEventLocation,
-	PUBLIC_ATTENDANCE_MODE_LABELS,
+	derivePublicEventPresentation,
 	type PublicEventAttendanceMode,
 	type PublicEventTimeframe
 } from '../model.public';
@@ -40,6 +36,59 @@ const TIMEFRAME_OPTIONS: ReadonlyArray<{
 	{ value: 'past', label: 'Selesai' }
 ];
 
+const MODE_OPTION_ACTIVE_CLASS = 'bg-portal-fg text-portal-bg';
+const TIMEFRAME_OPTION_ACTIVE_CLASS = 'bg-portal-accent text-portal-bg font-semibold';
+
+function SegmentedOptionButton({
+	label,
+	isActive,
+	activeClassName,
+	onSelect
+}: {
+	label: string;
+	isActive: boolean;
+	activeClassName: string;
+	onSelect: () => void;
+}) {
+	return (
+		<button
+			type="button"
+			aria-pressed={isActive}
+			onClick={onSelect}
+			className={`h-8 flex-1 shrink-0 cursor-pointer px-2.5 text-xs font-medium whitespace-nowrap transition-colors ${
+				isActive ? activeClassName : 'text-portal-muted hover:text-portal-fg'
+			}`}
+		>
+			{label}
+		</button>
+	);
+}
+
+function CategoryFilterButton({
+	label,
+	isActive,
+	onSelect
+}: {
+	label: string;
+	isActive: boolean;
+	onSelect: () => void;
+}) {
+	return (
+		<button
+			type="button"
+			aria-pressed={isActive}
+			onClick={onSelect}
+			className={`h-9 shrink-0 cursor-pointer border px-3 text-xs font-medium whitespace-nowrap transition-colors ${
+				isActive
+					? 'border-portal-fg bg-portal-fg text-portal-bg'
+					: 'bg-portal-elevated text-portal-fg-secondary hover:border-portal-accent hover:text-portal-fg border-white/15'
+			}`}
+		>
+			{label}
+		</button>
+	);
+}
+
 function EventRowCard({
 	event,
 	index,
@@ -53,12 +102,8 @@ function EventRowCard({
 	onSaveIcs: (event: PortalEvent) => void;
 	onOpenEvent: (slug: string) => void;
 }) {
-	const stats = computePublicEventCapacityStats(event.capacity, event.registeredCount);
-	const display = formatPublicEventDisplay(event);
-	const statusLabel = derivePublicEventStatus(event);
-	const modeLabel = PUBLIC_ATTENDANCE_MODE_LABELS[event.attendanceMode];
-	const locationLabel = formatPublicEventLocation(event) ?? '—';
-	const isCancelled = event.status === 'cancelled';
+	const { display, statusLabel, modeLabel, locationLabel, capacityStats, isCancelled } =
+		derivePublicEventPresentation(event);
 
 	return (
 		<Reveal
@@ -150,11 +195,12 @@ function EventRowCard({
 				</div>
 
 				<div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-					{stats && event.capacity !== null ? (
+					{capacityStats && event.capacity !== null ? (
 						<span className="text-portal-muted inline-flex items-center gap-1.5 font-mono text-[11px] tabular-nums">
 							<RiGroupLine className="text-portal-subtle h-3.5 w-3.5" aria-hidden="true" />
 							<span>
-								Sisa {stats.remaining} dari {event.capacity} kursi ({stats.percentFilled}%)
+								Sisa {capacityStats.remaining} dari {event.capacity} kursi (
+								{capacityStats.percentFilled}%)
 							</span>
 						</span>
 					) : (
@@ -305,24 +351,15 @@ export function EventsCatalogSection({
 							aria-label="Saring format acara"
 							className="bg-portal-elevated inline-flex flex-wrap items-center gap-1 border border-white/10 p-1 lg:col-span-4"
 						>
-							{ATTENDANCE_MODE_OPTIONS.map((option) => {
-								const isActive = activeAttendanceMode === option.value;
-								return (
-									<button
-										key={option.label}
-										type="button"
-										aria-pressed={isActive}
-										onClick={() => onAttendanceModeChange(option.value)}
-										className={`h-8 flex-1 shrink-0 cursor-pointer px-2.5 text-xs font-medium whitespace-nowrap transition-colors ${
-											isActive
-												? 'bg-portal-fg text-portal-bg'
-												: 'text-portal-muted hover:text-portal-fg'
-										}`}
-									>
-										{option.label}
-									</button>
-								);
-							})}
+							{ATTENDANCE_MODE_OPTIONS.map((option) => (
+								<SegmentedOptionButton
+									key={option.label}
+									label={option.label}
+									isActive={activeAttendanceMode === option.value}
+									activeClassName={MODE_OPTION_ACTIVE_CLASS}
+									onSelect={() => onAttendanceModeChange(option.value)}
+								/>
+							))}
 						</div>
 
 						<div
@@ -330,24 +367,15 @@ export function EventsCatalogSection({
 							aria-label="Saring status jadwal"
 							className="bg-portal-elevated inline-flex flex-wrap items-center gap-1 border border-white/10 p-1 lg:col-span-3"
 						>
-							{TIMEFRAME_OPTIONS.map((option) => {
-								const isActive = timeframe === option.value;
-								return (
-									<button
-										key={option.value}
-										type="button"
-										aria-pressed={isActive}
-										onClick={() => onTimeframeChange(option.value)}
-										className={`h-8 flex-1 shrink-0 cursor-pointer px-2.5 text-xs font-medium whitespace-nowrap transition-colors ${
-											isActive
-												? 'bg-portal-accent text-portal-bg font-semibold'
-												: 'text-portal-muted hover:text-portal-fg'
-										}`}
-									>
-										{option.label}
-									</button>
-								);
-							})}
+							{TIMEFRAME_OPTIONS.map((option) => (
+								<SegmentedOptionButton
+									key={option.value}
+									label={option.label}
+									isActive={timeframe === option.value}
+									activeClassName={TIMEFRAME_OPTION_ACTIVE_CLASS}
+									onSelect={() => onTimeframeChange(option.value)}
+								/>
+							))}
 						</div>
 					</div>
 
@@ -357,36 +385,19 @@ export function EventsCatalogSection({
 							aria-label="Saring kategori acara"
 							className="flex flex-wrap items-center gap-1.5"
 						>
-							<button
-								type="button"
-								aria-pressed={activeCategorySlug === ''}
-								onClick={() => onCategoryChange('')}
-								className={`h-9 shrink-0 cursor-pointer border px-3 text-xs font-medium whitespace-nowrap transition-colors ${
-									activeCategorySlug === ''
-										? 'border-portal-fg bg-portal-fg text-portal-bg'
-										: 'bg-portal-elevated text-portal-fg-secondary hover:border-portal-accent hover:text-portal-fg border-white/15'
-								}`}
-							>
-								Semua Acara
-							</button>
-							{categories.map((category) => {
-								const isActive = activeCategorySlug === category.slug;
-								return (
-									<button
-										key={category.id}
-										type="button"
-										aria-pressed={isActive}
-										onClick={() => onCategoryChange(category.slug)}
-										className={`h-9 shrink-0 cursor-pointer border px-3 text-xs font-medium whitespace-nowrap transition-colors ${
-											isActive
-												? 'border-portal-fg bg-portal-fg text-portal-bg'
-												: 'bg-portal-elevated text-portal-fg-secondary hover:border-portal-accent hover:text-portal-fg border-white/15'
-										}`}
-									>
-										{category.name}
-									</button>
-								);
-							})}
+							<CategoryFilterButton
+								label="Semua Acara"
+								isActive={activeCategorySlug === ''}
+								onSelect={() => onCategoryChange('')}
+							/>
+							{categories.map((category) => (
+								<CategoryFilterButton
+									key={category.id}
+									label={category.name}
+									isActive={activeCategorySlug === category.slug}
+									onSelect={() => onCategoryChange(category.slug)}
+								/>
+							))}
 						</div>
 
 						{hasActiveFilters && (

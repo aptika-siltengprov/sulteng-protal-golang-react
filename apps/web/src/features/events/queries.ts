@@ -2,6 +2,17 @@ import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import { extractProblemMessage, type ProblemDetailsLike } from '@/features/auth';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
+import {
+	DEFAULT_TIMEZONE,
+	fromDateTimeLocalValue,
+	normalizeEventRundown,
+	normalizeEventSpeakers,
+	normalizeEventStringList,
+	parseNonNegativeInt,
+	parseOptionalNonNegativeInt,
+	toDateTimeLocalValue,
+	type EventFormInput
+} from './model';
 
 export type PortalEvent = components['schemas']['Event'];
 export type EventListResponse = components['schemas']['EventListResponse'];
@@ -196,6 +207,89 @@ export function adjustEventRegisteredCountMutationOptions(
 			return unwrapEventResponse(res, 'Failed to update registered count.');
 		}
 	});
+}
+
+export function toEventFormValues(event?: PortalEvent): EventFormInput {
+	const timezone = event?.timezone ?? DEFAULT_TIMEZONE;
+	return {
+		title: event?.title ?? '',
+		slug: event?.slug ?? '',
+		summary: event?.summary ?? '',
+		description: event?.description ?? '',
+		startsAt: toDateTimeLocalValue(event?.startsAt, timezone),
+		endsAt: toDateTimeLocalValue(event?.endsAt, timezone),
+		isAllDay: event?.isAllDay ?? false,
+		timezone,
+		attendanceMode: event?.attendanceMode ?? 'in_person',
+		venueName: event?.venueName ?? '',
+		venueAddress: event?.venueAddress ?? '',
+		onlineUrl: event?.onlineUrl ?? '',
+		organizer: event?.organizer ?? '',
+		coverImageUrl: event?.coverImageUrl ?? '',
+		contactInfo: event?.contactInfo ?? '',
+		registrationUrl: event?.registrationUrl ?? '',
+		featured: event?.featured ?? false,
+		feeLabel: event?.feeLabel ?? '',
+		regency: event?.regency ?? '',
+		imageAlt: event?.imageAlt ?? '',
+		capacity:
+			event?.capacity !== null && event?.capacity !== undefined ? String(event.capacity) : '',
+		registeredCount: String(event?.registeredCount ?? 0),
+		rundown: (event?.rundown ?? []).map((item) => ({
+			time: item.time,
+			title: item.title,
+			speaker: item.speaker ?? '',
+			note: item.note ?? ''
+		})),
+		speakers: (event?.speakers ?? []).map((speaker) => ({
+			name: speaker.name,
+			role: speaker.role,
+			institution: speaker.institution
+		})),
+		requirements: [...(event?.requirements ?? [])],
+		benefits: [...(event?.benefits ?? [])],
+		relatedArticleId: event?.relatedArticleId ?? '',
+		categoryId: event?.categoryId ?? '',
+		tagIds: event?.tags.map((tag) => tag.id) ?? [],
+		status: event?.status ?? 'draft',
+		cancellationReason: event?.cancellationReason ?? ''
+	};
+}
+
+export function toEventWritePayload(data: EventFormInput) {
+	const capacity = parseOptionalNonNegativeInt(data.capacity);
+	const registeredCount = parseNonNegativeInt(data.registeredCount);
+	return {
+		title: data.title,
+		summary: data.summary || null,
+		description: data.description || null,
+		startsAt: fromDateTimeLocalValue(data.startsAt, data.timezone),
+		endsAt: data.endsAt ? fromDateTimeLocalValue(data.endsAt, data.timezone) : null,
+		isAllDay: data.isAllDay,
+		timezone: data.timezone,
+		attendanceMode: data.attendanceMode,
+		venueName: data.venueName || null,
+		venueAddress: data.venueAddress || null,
+		onlineUrl: data.onlineUrl || null,
+		organizer: data.organizer || null,
+		coverImageUrl: data.coverImageUrl || null,
+		contactInfo: data.contactInfo || null,
+		registrationUrl: data.registrationUrl || null,
+		featured: data.featured,
+		feeLabel: data.feeLabel || null,
+		regency: data.regency || null,
+		imageAlt: data.imageAlt || null,
+		capacity: capacity === 'invalid' ? null : capacity,
+		registeredCount: registeredCount === 'invalid' ? 0 : registeredCount,
+		rundown: normalizeEventRundown(data.rundown),
+		speakers: normalizeEventSpeakers(data.speakers),
+		requirements: normalizeEventStringList(data.requirements),
+		benefits: normalizeEventStringList(data.benefits),
+		relatedArticleId: data.relatedArticleId || null,
+		categoryId: data.categoryId || null,
+		tagIds: data.tagIds,
+		status: data.status
+	};
 }
 
 export function listEventRelatedArticlesQueryOptions(

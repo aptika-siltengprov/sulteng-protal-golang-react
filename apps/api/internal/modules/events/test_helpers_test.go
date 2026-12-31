@@ -335,7 +335,7 @@ func setupEventsTestServer(t *testing.T) testEnv {
 		eventsRepo,
 		eventsStaffAuthAdapter{repo: staffRepo},
 		eventsTaxonomyAdapter{repo: taxonomyRepo},
-		events.WithArticleReader(eventsArticleAdapter{repo: articlesRepo}),
+		eventsArticleAdapter{repo: articlesRepo},
 	)
 	taxonomySvc := taxonomy.NewService(taxonomyRepo, taxonomyStaffAuthAdapter{repo: staffRepo}, eventsRepo)
 

@@ -4,14 +4,12 @@ import {
 	buildPublicEventIcsContent,
 	computeEventCapacityStats,
 	computePublicEventCapacityStats,
+	derivePublicEventPresentation,
 	derivePublicEventStatus,
-	filterEvents,
-	generateEventRegistrationCode,
 	resolveEventsByIds,
 	resolveEventSlugFromPath,
 	selectSpotlightEvent,
-	truncateEventBreadcrumb,
-	validateEventRegistration
+	truncateEventBreadcrumb
 } from './model.public';
 import { PORTAL_EVENTS } from './model.mock';
 import type { PortalEvent } from './queries';
@@ -77,36 +75,6 @@ describe('portal events model', () => {
 		expect(resolveEventSlugFromPath('/')).toBeNull();
 	});
 
-	it('filters events by category, format, query, and time status', () => {
-		const all = filterEvents(PORTAL_EVENTS, 'Semua Acara', 'Semua Format');
-		expect(all).toHaveLength(PORTAL_EVENTS.length);
-
-		const hybrid = filterEvents(PORTAL_EVENTS, 'Semua Acara', 'Hibrida');
-		expect(hybrid.length).toBeGreaterThanOrEqual(2);
-		expect(hybrid.every((ev) => ev.format === 'Hibrida')).toBe(true);
-
-		const forum = filterEvents(PORTAL_EVENTS, 'Forum & Uji Publik', 'Semua Format');
-		expect(forum).toHaveLength(1);
-		expect(forum[0]?.id).toBe('agenda-konsultasi-raperda');
-
-		const byQuery = filterEvents(PORTAL_EVENTS, 'Semua Acara', 'Semua Format', 'Donggala');
-		expect(byQuery).toHaveLength(1);
-		expect(byQuery[0]?.id).toBe('agenda-temu-bisnis');
-
-		const openQuota = filterEvents(
-			PORTAL_EVENTS,
-			'Semua Acara',
-			'Semua Format',
-			'',
-			'Kuota Terbuka'
-		);
-		expect(
-			openQuota.every(
-				(ev) => ev.status === 'Pendaftaran Dibuka' || ev.status === 'Terbuka untuk Umum'
-			)
-		).toBe(true);
-	});
-
 	it('computes capacity stats safely with bounds', () => {
 		expect(computeEventCapacityStats(100, 85)).toEqual({
 			remaining: 15,
@@ -125,32 +93,26 @@ describe('portal events model', () => {
 		expect(computeEventCapacityStats(0, 0).isFull).toBe(true);
 	});
 
-	it('validates registration forms and generates deterministic codes', () => {
-		const invalid = validateEventRegistration({
-			fullName: 'A',
-			email: 'bukan-email',
-			phone: '123',
-			regency: '',
-			organization: '',
-			attendanceMode: 'Luring'
+	it('flags nearly full from the exact ratio rather than the rounded percent', () => {
+		expect(computeEventCapacityStats(200, 159)).toMatchObject({
+			percentFilled: 80,
+			isNearlyFull: false
 		});
-		expect(invalid.fullName).toBeTruthy();
-		expect(invalid.email).toBeTruthy();
-		expect(invalid.phone).toBeTruthy();
-		expect(invalid.regency).toBeTruthy();
+		expect(computeEventCapacityStats(200, 160).isNearlyFull).toBe(true);
+		expect(computeEventCapacityStats(100, 79).isNearlyFull).toBe(false);
+		expect(computeEventCapacityStats(100, 80).isNearlyFull).toBe(true);
+		expect(computeEventCapacityStats(100, 100).isNearlyFull).toBe(false);
+	});
 
-		const valid = validateEventRegistration({
-			fullName: 'Siti Aminah',
-			email: 'siti@example.go.id',
-			phone: '081234567890',
-			regency: 'Kota Palu',
-			organization: 'Koperasi Tani',
-			attendanceMode: 'Hibrida' as 'Luring'
-		});
-		expect(valid).toEqual({});
-
-		expect(generateEventRegistrationCode('ACARA-2027-01', 0)).toBe('EV-2027-01-0101');
-		expect(generateEventRegistrationCode('ACARA-2027-04', 2)).toBe('EV-2027-04-0103');
+	it('keeps derived status consistent with the exact nearly-full threshold', () => {
+		const now = new Date('2027-01-15T00:00:00Z');
+		const base = { registrationUrl: 'https://example.com', capacity: 200 };
+		expect(derivePublicEventStatus(makeApiEvent({ ...base, registeredCount: 159 }), now)).toBe(
+			'Pendaftaran Dibuka'
+		);
+		expect(derivePublicEventStatus(makeApiEvent({ ...base, registeredCount: 160 }), now)).toBe(
+			'Kuota Terbatas'
+		);
 	});
 
 	it('builds RFC 5545 .ics calendar invitations and resolves event IDs in order', () => {
@@ -327,7 +289,7 @@ describe('portal events model', () => {
 		const allDayIcs = buildPublicEventIcsContent(allDay, 'ppid@sultengprov.go.id', stampNow);
 		expect(allDayIcs).toContain('DTSTAMP:20270105T083015Z');
 		expect(allDayIcs).toContain('DTSTART;VALUE=DATE:20270815');
-		expect(allDayIcs).toContain('DTEND;VALUE=DATE:20270817');
+		expect(allDayIcs).toContain('DTEND;VALUE=DATE:20270818');
 		expect(allDayIcs).toContain('UID:festival-danau-poso@sultengprov.go.id');
 
 		const noEnd = makeApiEvent({
@@ -353,6 +315,69 @@ describe('portal events model', () => {
 		});
 		const ics = buildPublicEventIcsContent(witaAllDay, 'ppid@sultengprov.go.id', stampNow);
 		expect(ics).toContain('DTSTART;VALUE=DATE:20270115');
-		expect(ics).toContain('DTEND;VALUE=DATE:20270116');
+		expect(ics).toContain('DTEND;VALUE=DATE:20270117');
+	});
+
+	it('emits an exclusive all-day DTEND one day after the inclusive end date', () => {
+		const stampNow = new Date('2027-01-05T08:30:15Z');
+		const build = (overrides: Partial<PortalEvent>) =>
+			buildPublicEventIcsContent(
+				makeApiEvent({ timezone: 'Asia/Makassar', isAllDay: true, ...overrides }),
+				'ppid@sultengprov.go.id',
+				stampNow
+			);
+
+		const singleDay = build({
+			startsAt: '2027-03-10T00:00:00+08:00',
+			endsAt: '2027-03-10T23:59:00+08:00'
+		});
+		expect(singleDay).toContain('DTSTART;VALUE=DATE:20270310');
+		expect(singleDay).toContain('DTEND;VALUE=DATE:20270311');
+
+		const monthRollover = build({
+			startsAt: '2027-01-30T00:00:00+08:00',
+			endsAt: '2027-01-31T23:59:00+08:00'
+		});
+		expect(monthRollover).toContain('DTSTART;VALUE=DATE:20270130');
+		expect(monthRollover).toContain('DTEND;VALUE=DATE:20270201');
+
+		const yearRollover = build({
+			startsAt: '2027-12-30T00:00:00+08:00',
+			endsAt: '2027-12-31T00:00:00+08:00'
+		});
+		expect(yearRollover).toContain('DTEND;VALUE=DATE:20280101');
+
+		const noEnd = build({ startsAt: '2027-03-10T00:00:00+08:00', endsAt: null });
+		expect(noEnd).toContain('DTSTART;VALUE=DATE:20270310');
+		expect(noEnd).not.toContain('DTEND');
+	});
+
+	it('builds one presentation view-model with display, labels, and status meta', () => {
+		const now = new Date('2027-01-15T00:00:00Z');
+		const open = derivePublicEventPresentation(
+			makeApiEvent({ capacity: 100, registeredCount: 20, startsAt: '2027-02-10T01:00:00Z' }),
+			now
+		);
+		expect(open.modeLabel).toBe('Hibrida');
+		expect(open.location).toBe('Gedung Pogombo');
+		expect(open.display.dayNumber).toBe('10');
+		expect(open.statusMetaLabel).toBe('Pendaftaran Dibuka · Sisa 80 kursi');
+
+		const full = derivePublicEventPresentation(
+			makeApiEvent({ capacity: 50, registeredCount: 50 }),
+			now
+		);
+		expect(full.statusMetaLabel).toBe('Kuota Penuh');
+
+		const cancelled = derivePublicEventPresentation(makeApiEvent({ status: 'cancelled' }), now);
+		expect(cancelled.statusMetaLabel).toBe('Dibatalkan');
+
+		const noVenue = derivePublicEventPresentation(
+			makeApiEvent({ venueName: null, regency: null, onlineUrl: null, capacity: null }),
+			now
+		);
+		expect(noVenue.location).toBeNull();
+		expect(noVenue.locationLabel).toBe('—');
+		expect(noVenue.statusMetaLabel).toBe(noVenue.statusLabel);
 	});
 });

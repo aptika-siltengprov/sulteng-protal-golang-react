@@ -305,6 +305,20 @@ export const eventFormSchema = z
 
 export type EventFormInput = z.infer<typeof eventFormSchema>;
 
+export type EventFormValidation =
+	{ success: true; data: EventFormInput } | { success: false; errors: Record<string, string> };
+
+export function validateEventForm(values: EventFormInput): EventFormValidation {
+	const parsed = eventFormSchema.safeParse(values);
+	if (parsed.success) return { success: true, data: parsed.data };
+	const errors: Record<string, string> = {};
+	for (const issue of parsed.error.issues) {
+		const key = String(issue.path[0] ?? 'form');
+		if (!errors[key]) errors[key] = issue.message;
+	}
+	return { success: false, errors };
+}
+
 function getTimeZoneDateParts(date: Date, timeZone: string) {
 	const formatter = new Intl.DateTimeFormat('en-CA', {
 		timeZone,

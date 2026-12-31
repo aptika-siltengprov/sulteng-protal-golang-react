@@ -1,17 +1,43 @@
 import { RiArrowRightUpLine, RiCheckLine, RiShareLine } from '@remixicon/react';
 import { useMemo, useState } from 'react';
-import {
-	computePublicEventCapacityStats,
-	derivePublicEventStatus,
-	formatPublicEventDisplay,
-	formatPublicEventLocation,
-	type PortalEvent
-} from '@/features/events';
+import { derivePublicEventPresentation, type PortalEvent } from '@/features/events';
 import { filterNewsByCategory } from '../model.public';
 import { NEWS_ARTICLES, NEWS_CATEGORIES, SERVICE_HOURS } from '../model.mock';
 import type { NewsArticle, NewsCategory } from '../model.public';
 import { ResilientImage } from '@/components/portal';
 import { Reveal } from '@/components/portal';
+
+function NewsCategoryButton({
+	category,
+	isActive,
+	onSelect
+}: {
+	category: NewsCategory;
+	isActive: boolean;
+	onSelect: (category: NewsCategory) => void;
+}) {
+	return (
+		<button
+			type="button"
+			aria-pressed={isActive}
+			onClick={() => onSelect(category)}
+			className={`focus-visible:outline-portal-accent h-9 shrink-0 cursor-pointer px-3.5 text-xs font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+				isActive ? 'bg-portal-fg text-portal-bg' : 'text-portal-muted hover:text-portal-fg'
+			}`}
+		>
+			{category}
+		</button>
+	);
+}
+
+function ServiceHoursRow({ label, value }: { label: string; value: string }) {
+	return (
+		<div className="flex items-baseline justify-between gap-4 py-3 text-xs">
+			<dt className="text-portal-muted">{label}</dt>
+			<dd className="text-portal-fg text-right font-mono tabular-nums">{value}</dd>
+		</div>
+	);
+}
 
 function SecondaryNewsRow({
 	article,
@@ -55,17 +81,8 @@ function SecondaryNewsRow({
 }
 
 function AgendaRow({ event, onSelect }: { event: PortalEvent; onSelect: (slug: string) => void }) {
-	const display = formatPublicEventDisplay(event);
-	const cap = computePublicEventCapacityStats(event.capacity, event.registeredCount);
-	const statusLabel = derivePublicEventStatus(event);
-	const isCancelled = event.status === 'cancelled';
-	const locationLabel = formatPublicEventLocation(event) ?? '—';
-	const metaLabel =
-		isCancelled || statusLabel === 'Selesai' || statusLabel === 'Kuota Penuh'
-			? statusLabel
-			: cap
-				? `${statusLabel} · Sisa ${cap.remaining} kursi`
-				: statusLabel;
+	const { display, statusMetaLabel, locationLabel, isCancelled } =
+		derivePublicEventPresentation(event);
 
 	return (
 		<button
@@ -86,7 +103,7 @@ function AgendaRow({ event, onSelect }: { event: PortalEvent; onSelect: (slug: s
 				</p>
 				<p className="text-portal-muted text-xs">
 					{locationLabel} ·{' '}
-					<span className={isCancelled ? 'text-portal-danger' : undefined}>{metaLabel}</span>
+					<span className={isCancelled ? 'text-portal-danger' : undefined}>{statusMetaLabel}</span>
 				</p>
 			</div>
 
@@ -165,24 +182,14 @@ export function NewsAgendaSection({
 							aria-label="Saring berita dan informasi"
 							className="bg-portal-elevated inline-flex flex-wrap items-center gap-1 border border-white/10 p-1"
 						>
-							{NEWS_CATEGORIES.map((category) => {
-								const isActive = activeCategory === category;
-								return (
-									<button
-										key={category}
-										type="button"
-										aria-pressed={isActive}
-										onClick={() => setActiveCategory(category)}
-										className={`focus-visible:outline-portal-accent h-9 shrink-0 cursor-pointer px-3.5 text-xs font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 ${
-											isActive
-												? 'bg-portal-fg text-portal-bg'
-												: 'text-portal-muted hover:text-portal-fg'
-										}`}
-									>
-										{category}
-									</button>
-								);
-							})}
+							{NEWS_CATEGORIES.map((category) => (
+								<NewsCategoryButton
+									key={category}
+									category={category}
+									isActive={activeCategory === category}
+									onSelect={setActiveCategory}
+								/>
+							))}
 						</div>
 						<p
 							className="text-portal-muted font-mono text-xs tabular-nums"
@@ -286,15 +293,7 @@ export function NewsAgendaSection({
 
 							<dl className="divide-y divide-white/10 border-y border-white/10">
 								{SERVICE_HOURS.map((item) => (
-									<div
-										key={item.label}
-										className="flex items-baseline justify-between gap-4 py-3 text-xs"
-									>
-										<dt className="text-portal-muted">{item.label}</dt>
-										<dd className="text-portal-fg text-right font-mono tabular-nums">
-											{item.value}
-										</dd>
-									</div>
+									<ServiceHoursRow key={item.label} label={item.label} value={item.value} />
 								))}
 							</dl>
 						</div>
