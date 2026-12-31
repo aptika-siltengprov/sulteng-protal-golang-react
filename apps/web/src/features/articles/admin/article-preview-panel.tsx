@@ -6,12 +6,22 @@ import {
 	type ArticleBlock,
 	type ArticleMediaImage
 } from '../model.blocks';
-import type { ArticleFormInput } from '../model';
+import {
+	isDataBlock,
+	isEditorialBlock,
+	isMediaBlock,
+	type ArticleFormInput,
+	type EditableArticleBlock
+} from '../model';
 import type { NewsArticle } from '../model.public';
 import { ArticleBlockRenderer } from '../public/article-block-renderer';
 import { ArticleDetailHero } from '../public/article-detail-hero';
 import { ArticleDetailSidebar } from '../public/article-detail-sidebar';
 import { ArticleLightboxModal } from '../public/article-lightbox-modal';
+
+function isKnownArticleBlock(block: EditableArticleBlock): block is ArticleBlock {
+	return isEditorialBlock(block) || isMediaBlock(block) || isDataBlock(block);
+}
 
 export interface ArticlePreviewPanelProps {
 	values: ArticleFormInput;
@@ -25,14 +35,14 @@ export function ArticlePreviewPanel({ values, categoryLabel }: ArticlePreviewPan
 	const previewId = values.slug.trim() || 'preview';
 	const publishingUnit = values.publishingUnit.trim() || 'Diskominfo Sulawesi Tengah';
 
-	const blocks = useMemo(() => values.blocks as readonly ArticleBlock[], [values.blocks]);
+	const blocks = useMemo(() => values.blocks.filter(isKnownArticleBlock), [values.blocks]);
 	const outline = useMemo(() => extractArticleOutline(blocks), [blocks]);
 	const stats = useMemo(() => getArticleBlockStats(blocks), [blocks]);
 
 	const article = useMemo<NewsArticle>(
 		() => ({
 			id: previewId,
-			title: values.title.trim() || 'Untitled article',
+			title: values.title.trim() || 'Artikel tanpa judul',
 			category:
 				categoryLabel === 'Pelatihan' || categoryLabel === 'Pengumuman' ? categoryLabel : 'Berita',
 			date: new Date().toLocaleDateString('id-ID', {
@@ -93,7 +103,8 @@ export function ArticlePreviewPanel({ values, categoryLabel }: ArticlePreviewPan
 	return (
 		<div
 			data-testid="article-preview-panel"
-			className="bg-portal-bg overflow-hidden rounded-lg border"
+			data-portal-preview="true"
+			className="portal-theme bg-portal-bg overflow-hidden rounded-lg border"
 		>
 			<article className="bg-portal-bg">
 				<ArticleDetailHero

@@ -833,9 +833,17 @@ describe('Admin article metadata, uploader, and editorial block builder', () => 
 		await user.click(screen.getByLabelText('Event layout'));
 		await user.click(await screen.findByRole('option', { name: 'Compact' }));
 
-		await user.type(screen.getByLabelText('Search events'), 'Musrenbang');
+		const searchInput = screen.getByLabelText('Search events');
+		await user.type(searchInput, 'Musrenbang');
 		const addBtn = await screen.findByRole('button', { name: /Add Musrenbang Provinsi 2026/i });
 		await user.click(addBtn);
+
+		await user.clear(searchInput);
+		await user.type(searchInput, 'SPBE');
+		expect(
+			await screen.findByRole('button', { name: /Add Forum SPBE Sulawesi Tengah/i })
+		).toBeInTheDocument();
+		expect(screen.getByText('Musrenbang Provinsi 2026')).toBeInTheDocument();
 
 		await user.click(screen.getByRole('button', { name: 'Create article' }));
 		await waitFor(() => expect(createPayload).not.toBeNull());
@@ -888,7 +896,10 @@ describe('Admin article metadata, uploader, and editorial block builder', () => 
 
 		await user.click(screen.getByRole('tab', { name: /Preview/i }));
 
-		expect(await screen.findByTestId('article-preview-panel')).toBeInTheDocument();
+		const previewPanel = await screen.findByTestId('article-preview-panel');
+		expect(previewPanel).toBeInTheDocument();
+		expect(previewPanel).toHaveAttribute('data-portal-preview', 'true');
+		expect(previewPanel).toHaveClass('portal-theme');
 		expect(screen.getByRole('heading', { name: 'Pratinjau Artikel Langsung' })).toBeInTheDocument();
 		expect(screen.getByText('Ringkasan pratinjau tanpa simpan.')).toBeInTheDocument();
 		expect(screen.getByText('Isi paragraf pratinjau.')).toBeInTheDocument();

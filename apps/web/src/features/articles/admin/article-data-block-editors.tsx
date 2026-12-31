@@ -694,6 +694,7 @@ function EventBlockEditor({
 }) {
 	const prefix = `block-${block.id}`;
 	const [search, setSearch] = useState('');
+	const [cachedLabels, setCachedLabels] = useState<Record<string, string>>({});
 
 	const eventsQuery = useQuery(
 		listEventsQueryOptions(
@@ -712,9 +713,10 @@ function EventBlockEditor({
 	);
 	const eventsById = new Map((eventsQuery.data?.items ?? []).map((event) => [event.id, event]));
 
-	const handleAddEvent = (eventId: string) => {
-		if (block.eventIds.includes(eventId)) return;
-		onChange({ ...block, eventIds: [...block.eventIds, eventId] });
+	const handleAddEvent = (event: PortalEvent) => {
+		if (block.eventIds.includes(event.id)) return;
+		setCachedLabels((prev) => ({ ...prev, [event.id]: event.title }));
+		onChange({ ...block, eventIds: [...block.eventIds, event.id] });
 	};
 
 	const handleRemoveEvent = (eventId: string) => {
@@ -757,7 +759,7 @@ function EventBlockEditor({
 					<div className="text-xs font-medium">Selected events ({block.eventIds.length})</div>
 					<div className="flex flex-wrap gap-2">
 						{block.eventIds.map((eventId) => {
-							const label = eventsById.get(eventId)?.title ?? eventId;
+							const label = cachedLabels[eventId] ?? eventsById.get(eventId)?.title ?? eventId;
 							return (
 								<Badge key={eventId} variant="secondary" className="gap-1 pr-1">
 									<span>{label}</span>
@@ -800,7 +802,7 @@ function EventBlockEditor({
 							key={event.id}
 							event={event}
 							disabled={disabled}
-							onAdd={() => handleAddEvent(event.id)}
+							onAdd={() => handleAddEvent(event)}
 						/>
 					))
 				)}

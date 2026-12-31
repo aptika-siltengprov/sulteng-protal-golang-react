@@ -172,14 +172,16 @@ export function createEditorialBlock(type: EditorialBlockType): EditorialArticle
 }
 
 export function createArticleBlock(type: ArticleBlockType): EditableArticleBlock {
-	if ((EDITORIAL_BLOCK_TYPES as readonly string[]).includes(type)) {
-		return createEditorialBlock(type as EditorialBlockType);
-	}
-	const id = generateBlockId(type);
 	switch (type) {
+		case 'text':
+		case 'quote':
+		case 'callout':
+		case 'list':
+		case 'divider':
+			return createEditorialBlock(type);
 		case 'image':
 			return {
-				id,
+				id: generateBlockId(type),
 				type: 'image',
 				layout: 'standard',
 				hideText: false,
@@ -187,20 +189,20 @@ export function createArticleBlock(type: ArticleBlockType): EditableArticleBlock
 			};
 		case 'image-grid':
 			return {
-				id,
+				id: generateBlockId(type),
 				type: 'image-grid',
 				layout: 'auto',
 				items: [createMediaImage('grid-img')]
 			};
 		case 'image-carousel':
 			return {
-				id,
+				id: generateBlockId(type),
 				type: 'image-carousel',
 				slides: [createMediaImage('slide')]
 			};
 		case 'video':
 			return {
-				id,
+				id: generateBlockId(type),
 				type: 'video',
 				title: '',
 				caption: '',
@@ -213,7 +215,7 @@ export function createArticleBlock(type: ArticleBlockType): EditableArticleBlock
 			};
 		case 'file':
 			return {
-				id,
+				id: generateBlockId(type),
 				type: 'file',
 				title: '',
 				subtitle: '',
@@ -221,7 +223,7 @@ export function createArticleBlock(type: ArticleBlockType): EditableArticleBlock
 			};
 		case 'table':
 			return {
-				id,
+				id: generateBlockId(type),
 				type: 'table',
 				title: '',
 				columns: [createTableColumn(1)],
@@ -229,15 +231,13 @@ export function createArticleBlock(type: ArticleBlockType): EditableArticleBlock
 			};
 		case 'event':
 			return {
-				id,
+				id: generateBlockId(type),
 				type: 'event',
 				title: '',
 				subtitle: '',
 				layout: 'featured',
 				eventIds: []
 			};
-		default:
-			return { id, type };
 	}
 }
 
