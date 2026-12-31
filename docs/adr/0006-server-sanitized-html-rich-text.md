@@ -1,6 +1,6 @@
 # Server-sanitized HTML for rich text content
 
-Article bodies and Event descriptions are stored as server-sanitized HTML in their existing nullable `text` columns instead of ProseMirror JSON or dual JSON/HTML storage.
+Article bodies and Event descriptions were originally stored as server-sanitized HTML in their existing nullable `text` columns instead of ProseMirror JSON or dual JSON/HTML storage. **Article** bodies have since moved to structured `blocks JSONB` (see [ADR-0007](0007-structured-article-blocks.md)); this ADR continues to govern **Event** descriptions and legacy `articles.body` fallback values.
 
 ## Decision
 

@@ -17,6 +17,14 @@ An **Article** visible to the public on the portal.
 **Archived Article**:
 An **Article** removed from active management and public visibility while remaining preserved for historical attribution and possible restoration.
 
+**Article Block**:
+A structured content unit within an **Article** (such as text, quote, callout, image gallery, video, table, file attachment, or embedded **Event**) assembled in sequence to compose the article body. Distinct from **Page Block**, which composes standalone portal pages.
+_Avoid_: Component, widget, section, content module
+
+**Publishing Unit**:
+The public-facing agency unit or editorial desk credited as the issuer of an **Article** (for example, PPID Pelaksana or a Regional Agency/OPD), distinct from the internal **Staff Member** who created or edited the record.
+_Avoid_: Author, creator, writer
+
 **Event**:
 A scheduled public activity, such as a briefing, workshop, or community session.
 _Avoid_: Program, activity, session
