@@ -14,6 +14,7 @@ Managing Categories and Tags (Taxonomy) or Staff Member Roles (Staff).
 - Atomically adjust Event `registeredCount` via `POST /events/{id}/registered-count`.
 - Publish, cancel, archive and restore Events.
 - List public Events by timeframe, Category or Tag.
+- Provide live published Events by IDs (`ListPublicByIDs`, filtering `archived_at IS NULL AND status = 'published'` to exclude draft, archived, and cancelled Events).
 
 ## Policy rules
 
@@ -40,3 +41,4 @@ Managing Categories and Tags (Taxonomy) or Staff Member Roles (Staff).
 
 - Uses Staff for identity and Roles, Taxonomy for Categories and Tags, and Articles for optional `relatedArticle` visibility hydration.
 - Provides Taxonomy with usage counts, including archived Events.
+- Provides Articles with live published Events via `ListPublicByIDs`.

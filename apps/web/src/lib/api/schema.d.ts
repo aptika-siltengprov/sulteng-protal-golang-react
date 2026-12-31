@@ -1461,8 +1461,8 @@ export interface components {
         PublicArticleDetailResponse: components["schemas"]["Article"] & {
             embeddedEvents: components["schemas"]["Event"][];
             relatedArticles: components["schemas"]["Article"][];
-            prevArticle?: components["schemas"]["Article"] | null;
-            nextArticle?: components["schemas"]["Article"] | null;
+            prevArticle: components["schemas"]["Article"] | null;
+            nextArticle: components["schemas"]["Article"] | null;
         };
         CreateArticleRequest: {
             title: string;

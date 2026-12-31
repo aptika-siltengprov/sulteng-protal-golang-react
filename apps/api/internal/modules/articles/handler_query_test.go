@@ -350,6 +350,19 @@ func TestPublicArticleDetailHydration(t *testing.T) {
 	})
 	rec := doJSON(env.router, http.MethodPost, "/api/v1/events/"+archivedEvent.Id.String()+"/archive", nil, adminCookie)
 	require.Equal(t, http.StatusOK, rec.Code)
+	cancelledEvent := createEvent(map[string]any{
+		"title":          "Forum Sulteng Cancelled",
+		"startsAt":       "2026-12-31T09:00:00Z",
+		"attendanceMode": "in_person",
+		"venueName":      "Gedung Batal",
+		"categoryId":     eventCat.Id.String(),
+		"status":         "published",
+	})
+	rec = doJSON(env.router, http.MethodPatch, "/api/v1/events/"+cancelledEvent.Id.String(), map[string]any{
+		"status":             "cancelled",
+		"cancellationReason": "Weather advisory",
+	}, adminCookie)
+	require.Equal(t, http.StatusOK, rec.Code)
 
 	createArt := func(payload map[string]any) openapi.Article {
 		t.Helper()
@@ -387,7 +400,7 @@ func TestPublicArticleDetailHydration(t *testing.T) {
 				"id":       "b2",
 				"type":     "event",
 				"title":    "Agenda Terkait",
-				"eventIds": []string{liveEvent.Id.String(), draftEvent.Id.String(), archivedEvent.Id.String()},
+				"eventIds": []string{liveEvent.Id.String(), draftEvent.Id.String(), archivedEvent.Id.String(), cancelledEvent.Id.String()},
 			},
 		},
 		"categoryId": catA.Id.String(),

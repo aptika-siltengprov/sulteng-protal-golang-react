@@ -221,20 +221,23 @@ func (r *Repository) ListRelatedPublic(ctx context.Context, excludeID string, ca
 	return r.hydrate(ctx, rows)
 }
 
-func (r *Repository) GetPrevPublic(ctx context.Context, publishedAt time.Time, articleID string) (*Article, error) {
+func (r *Repository) getAdjacentPublic(
+	ctx context.Context,
+	publishedAt time.Time,
+	articleID string,
+	label string,
+	query func(context.Context, pgtype.Timestamptz, pgtype.UUID) (db.Article, error),
+) (*Article, error) {
 	id, err := platformdb.ParseUUID(articleID)
 	if err != nil {
 		return nil, fmt.Errorf("parse article id: %w", err)
 	}
-	row, err := r.q.GetPrevPublicArticle(ctx, db.GetPrevPublicArticleParams{
-		PublishedAt: pgtype.Timestamptz{Time: publishedAt.UTC(), Valid: true},
-		ArticleID:   id,
-	})
+	row, err := query(ctx, pgtype.Timestamptz{Time: publishedAt.UTC(), Valid: true}, id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, nil
 		}
-		return nil, fmt.Errorf("get prev public article: %w", err)
+		return nil, fmt.Errorf("%s: %w", label, err)
 	}
 	items, err := r.hydrate(ctx, []db.Article{row})
 	if err != nil {
@@ -243,24 +246,20 @@ func (r *Repository) GetPrevPublic(ctx context.Context, publishedAt time.Time, a
 	return &items[0], nil
 }
 
-func (r *Repository) GetNextPublic(ctx context.Context, publishedAt time.Time, articleID string) (*Article, error) {
-	id, err := platformdb.ParseUUID(articleID)
-	if err != nil {
-		return nil, fmt.Errorf("parse article id: %w", err)
-	}
-	row, err := r.q.GetNextPublicArticle(ctx, db.GetNextPublicArticleParams{
-		PublishedAt: pgtype.Timestamptz{Time: publishedAt.UTC(), Valid: true},
-		ArticleID:   id,
+func (r *Repository) GetPrevPublic(ctx context.Context, publishedAt time.Time, articleID string) (*Article, error) {
+	return r.getAdjacentPublic(ctx, publishedAt, articleID, "get prev public article", func(ctx context.Context, ts pgtype.Timestamptz, id pgtype.UUID) (db.Article, error) {
+		return r.q.GetPrevPublicArticle(ctx, db.GetPrevPublicArticleParams{
+			PublishedAt: ts,
+			ArticleID:   id,
+		})
 	})
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, nil
-		}
-		return nil, fmt.Errorf("get next public article: %w", err)
-	}
-	items, err := r.hydrate(ctx, []db.Article{row})
-	if err != nil {
-		return nil, err
-	}
-	return &items[0], nil
+}
+
+func (r *Repository) GetNextPublic(ctx context.Context, publishedAt time.Time, articleID string) (*Article, error) {
+	return r.getAdjacentPublic(ctx, publishedAt, articleID, "get next public article", func(ctx context.Context, ts pgtype.Timestamptz, id pgtype.UUID) (db.Article, error) {
+		return r.q.GetNextPublicArticle(ctx, db.GetNextPublicArticleParams{
+			PublishedAt: ts,
+			ArticleID:   id,
+		})
+	})
 }

@@ -279,6 +279,23 @@ func (a articlesEventReaderAdapter) ListPublicByIDs(ctx context.Context, ids []s
 	}
 	out := make([]articles.EmbeddedEvent, 0, len(items))
 	for _, ev := range items {
+		rundown := make([]articles.EventRundownItem, 0, len(ev.Rundown))
+		for _, item := range ev.Rundown {
+			rundown = append(rundown, articles.EventRundownItem{
+				Time:    item.Time,
+				Title:   item.Title,
+				Speaker: item.Speaker,
+				Note:    item.Note,
+			})
+		}
+		speakers := make([]articles.EventSpeaker, 0, len(ev.Speakers))
+		for _, item := range ev.Speakers {
+			speakers = append(speakers, articles.EventSpeaker{
+				Name:        item.Name,
+				Role:        item.Role,
+				Institution: item.Institution,
+			})
+		}
 		tags := make([]articles.TaxonomyRef, 0, len(ev.Tags))
 		for _, t := range ev.Tags {
 			tags = append(tags, articles.TaxonomyRef{ID: t.ID, Name: t.Name, Slug: t.Slug, ArchivedAt: t.ArchivedAt})
@@ -307,6 +324,8 @@ func (a articlesEventReaderAdapter) ListPublicByIDs(ctx context.Context, ids []s
 			ImageAlt:           ev.ImageAlt,
 			Capacity:           ev.Capacity,
 			RegisteredCount:    ev.RegisteredCount,
+			Rundown:            rundown,
+			Speakers:           speakers,
 			Requirements:       ev.Requirements,
 			Benefits:           ev.Benefits,
 			RelatedArticleID:   ev.RelatedArticleID,
@@ -325,6 +344,13 @@ func (a articlesEventReaderAdapter) ListPublicByIDs(ctx context.Context, ids []s
 		if ev.Category != nil {
 			catCopy := articles.TaxonomyRef{ID: ev.Category.ID, Name: ev.Category.Name, Slug: ev.Category.Slug, ArchivedAt: ev.Category.ArchivedAt}
 			embedded.Category = &catCopy
+		}
+		if ev.RelatedArticle != nil {
+			embedded.RelatedArticle = &articles.EventRelatedArticleRef{
+				ID:    ev.RelatedArticle.ID,
+				Slug:  ev.RelatedArticle.Slug,
+				Title: ev.RelatedArticle.Title,
+			}
 		}
 		out = append(out, embedded)
 	}

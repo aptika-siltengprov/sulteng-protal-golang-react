@@ -3969,6 +3969,8 @@ components:
           required:
             - embeddedEvents
             - relatedArticles
+            - prevArticle
+            - nextArticle
           properties:
             embeddedEvents:
               type: array
