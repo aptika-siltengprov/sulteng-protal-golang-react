@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { PortalArticle } from '@/features/articles';
+import { articleKeys, type PortalArticle } from '@/features/articles';
 import type { PortalEvent } from '@/features/events';
 import { renderPortalApp } from './-portal-test-utils';
 
@@ -71,6 +71,45 @@ function makeHomeEvent(index: number, overrides: Partial<PortalEvent> = {}): Por
 		updatedAt: '2026-12-20T00:00:00Z',
 		...overrides
 	};
+}
+
+function createHomeArticlesFetchMock(
+	options: {
+		articles?: PortalArticle[];
+		error?: boolean;
+		onArticlesRequest?: () => Promise<Response> | null;
+	} = {}
+) {
+	const { articles = [], error = false, onArticlesRequest } = options;
+	return vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
+		const req = input as Request;
+		if (req.url.includes('/api/v1/public/articles')) {
+			const custom = onArticlesRequest?.();
+			if (custom) {
+				return custom;
+			}
+			if (error) {
+				return new Response(JSON.stringify({ status: 500, title: 'Server Error' }), {
+					status: 500,
+					headers: { 'Content-Type': 'application/problem+json' }
+				});
+			}
+			return new Response(
+				JSON.stringify({
+					items: articles,
+					page: 1,
+					pageSize: 10,
+					totalItems: articles.length,
+					totalPages: articles.length > 0 ? 1 : 0
+				}),
+				{ status: 200, headers: { 'Content-Type': 'application/json' } }
+			);
+		}
+		return new Response(JSON.stringify({ status: 401 }), {
+			status: 401,
+			headers: { 'Content-Type': 'application/problem+json' }
+		});
+	});
 }
 
 describe('Public portal shell and landing page (/)', () => {
@@ -342,27 +381,8 @@ describe('Public portal shell and landing page (/)', () => {
 			makeHomeArticle(3),
 			makeHomeArticle(4)
 		];
-		const fetchWithArticles = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-			const req = input as Request;
-			if (req.url.includes('/api/v1/public/articles')) {
-				return new Response(
-					JSON.stringify({
-						items: articles,
-						page: 1,
-						pageSize: 10,
-						totalItems: articles.length,
-						totalPages: 1
-					}),
-					{ status: 200, headers: { 'Content-Type': 'application/json' } }
-				);
-			}
-			return new Response(JSON.stringify({ status: 401 }), {
-				status: 401,
-				headers: { 'Content-Type': 'application/problem+json' }
-			});
-		});
 
-		renderPortalApp('/', { fetchMock: fetchWithArticles });
+		renderPortalApp('/', { fetchMock: createHomeArticlesFetchMock({ articles }) });
 		const newsSection = await screen.findByTestId('home-news-section');
 		expect(within(newsSection).getByText('Artikel Utama Terpilih')).toBeInTheDocument();
 		expect(within(newsSection).getByText('Artikel Beranda 4')).toBeInTheDocument();
@@ -374,41 +394,56 @@ describe('Public portal shell and landing page (/)', () => {
 
 		cleanup();
 
-		const fetchEmpty = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-			const req = input as Request;
-			if (req.url.includes('/api/v1/public/articles')) {
-				return new Response(
-					JSON.stringify({ items: [], page: 1, pageSize: 10, totalItems: 0, totalPages: 0 }),
-					{ status: 200, headers: { 'Content-Type': 'application/json' } }
-				);
-			}
-			return new Response(JSON.stringify({ status: 401 }), {
-				status: 401,
-				headers: { 'Content-Type': 'application/problem+json' }
-			});
-		});
-
-		renderPortalApp('/', { fetchMock: fetchEmpty });
+		renderPortalApp('/', { fetchMock: createHomeArticlesFetchMock({ articles: [] }) });
 		expect(await screen.findByTestId('home-news-empty')).toBeInTheDocument();
 
 		cleanup();
 
-		const fetchError = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-			const req = input as Request;
-			if (req.url.includes('/api/v1/public/articles')) {
-				return new Response(JSON.stringify({ status: 500, title: 'Server Error' }), {
-					status: 500,
-					headers: { 'Content-Type': 'application/problem+json' }
-				});
+		renderPortalApp('/', { fetchMock: createHomeArticlesFetchMock({ error: true }) });
+		expect(await screen.findByTestId('home-news-error')).toBeInTheDocument();
+	});
+
+	it('renders loading state on / while the public articles request is pending', async () => {
+		let holdPending = false;
+		let resolvePending!: (response: Response) => void;
+		const article = makeHomeArticle(1, { title: 'Artikel Setelah Memuat' });
+
+		const fetchMock = createHomeArticlesFetchMock({
+			articles: [article],
+			onArticlesRequest: () => {
+				if (holdPending) {
+					return new Promise<Response>((resolve) => {
+						resolvePending = resolve;
+					});
+				}
+				return null;
 			}
-			return new Response(JSON.stringify({ status: 401 }), {
-				status: 401,
-				headers: { 'Content-Type': 'application/problem+json' }
-			});
 		});
 
-		renderPortalApp('/', { fetchMock: fetchError });
-		expect(await screen.findByTestId('home-news-error')).toBeInTheDocument();
+		const { queryClient } = renderPortalApp('/', { fetchMock });
+		const newsSection = await screen.findByTestId('home-news-section');
+		expect(within(newsSection).getByText('Artikel Setelah Memuat')).toBeInTheDocument();
+
+		holdPending = true;
+		void queryClient.resetQueries({ queryKey: articleKeys.publicLists() });
+
+		expect(await within(newsSection).findByText('Memuat publikasi terbaru...')).toBeInTheDocument();
+
+		holdPending = false;
+		resolvePending(
+			new Response(
+				JSON.stringify({
+					items: [article],
+					page: 1,
+					pageSize: 10,
+					totalItems: 1,
+					totalPages: 1
+				}),
+				{ status: 200, headers: { 'Content-Type': 'application/json' } }
+			)
+		);
+
+		expect(await within(newsSection).findByText('Artikel Setelah Memuat')).toBeInTheDocument();
 	});
 
 	it('queries live published articles in hero search and links to /berita/$slug', async () => {

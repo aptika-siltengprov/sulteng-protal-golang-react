@@ -238,11 +238,17 @@ function getArticleTimestamp(article: { publishedAt?: string | null; createdAt?:
 	return Number.isNaN(parsed) ? 0 : parsed;
 }
 
+export function sortArticlesByDate<T extends { publishedAt?: string | null; createdAt?: string }>(
+	articles: readonly T[]
+): T[] {
+	return [...articles].sort((a, b) => getArticleTimestamp(b) - getArticleTimestamp(a));
+}
+
 export function selectLeadArticle<
 	T extends { featured?: boolean; publishedAt?: string | null; createdAt?: string }
 >(articles: readonly T[]): T | null {
 	if (articles.length === 0) return null;
-	const sorted = [...articles].sort((a, b) => getArticleTimestamp(b) - getArticleTimestamp(a));
+	const sorted = sortArticlesByDate(articles);
 	return sorted.find((article) => article.featured) ?? sorted[0] ?? null;
 }
 

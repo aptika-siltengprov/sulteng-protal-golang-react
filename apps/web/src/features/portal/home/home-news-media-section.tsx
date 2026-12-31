@@ -3,6 +3,7 @@ import { ResilientImage, type PortalRoute } from '@/components/portal';
 import {
 	derivePublicArticlePresentation,
 	selectLeadArticle,
+	sortArticlesByDate,
 	type PortalArticle
 } from '@/features/articles';
 import {
@@ -65,13 +66,7 @@ export function HomeNewsMediaSection({
 }: HomeNewsMediaSectionProps) {
 	const leadNews = selectLeadArticle(articles);
 	const recentNews = leadNews
-		? [...articles]
-				.filter((article) => article.id !== leadNews.id)
-				.sort(
-					(a, b) =>
-						Date.parse(b.publishedAt ?? b.createdAt) - Date.parse(a.publishedAt ?? a.createdAt)
-				)
-				.slice(0, 2)
+		? sortArticlesByDate(articles.filter((article) => article.id !== leadNews.id)).slice(0, 2)
 		: [];
 	const leadMeta = leadNews ? derivePublicArticlePresentation(leadNews) : null;
 	const featuredVideo = ACTIVITY_VIDEOS[0]!;

@@ -1,7 +1,7 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { PortalArticle, PublicArticleCategory } from '@/features/articles';
+import { articleKeys, type PortalArticle, type PublicArticleCategory } from '@/features/articles';
 import type { PortalEvent } from '@/features/events';
 import { renderPortalApp } from './-portal-test-utils';
 
@@ -155,6 +155,7 @@ interface BeritaFetchOptions {
 	events?: PortalEvent[];
 	articlesError?: boolean;
 	eventsError?: boolean;
+	onArticlesRequest?: () => Promise<Response> | null;
 }
 
 function createBeritaFetchMock(options: BeritaFetchOptions = {}) {
@@ -163,7 +164,8 @@ function createBeritaFetchMock(options: BeritaFetchOptions = {}) {
 		categories = TEST_ARTICLE_CATEGORIES,
 		events = [TEST_AGENDA_EVENT],
 		articlesError = false,
-		eventsError = false
+		eventsError = false,
+		onArticlesRequest
 	} = options;
 
 	return vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
@@ -171,6 +173,10 @@ function createBeritaFetchMock(options: BeritaFetchOptions = {}) {
 		const url = new URL(req.url);
 
 		if (url.pathname === '/api/v1/public/articles') {
+			const custom = onArticlesRequest?.();
+			if (custom) {
+				return custom;
+			}
 			if (articlesError) {
 				return new Response(JSON.stringify({ status: 500, title: 'Server Error' }), {
 					status: 500,
@@ -407,6 +413,47 @@ describe('Public news, agenda, and policy consultation page (/berita)', () => {
 
 		renderPortalApp('/berita', { fetchMock: createBeritaFetchMock({ articlesError: true }) });
 		expect(await screen.findByTestId('news-error-state')).toBeInTheDocument();
+	});
+
+	it('renders loading state on /berita while the public articles request is pending', async () => {
+		let holdPending = false;
+		let resolvePending!: (response: Response) => void;
+
+		const { queryClient } = renderPortalApp('/berita', {
+			fetchMock: createBeritaFetchMock({
+				onArticlesRequest: () => {
+					if (holdPending) {
+						return new Promise<Response>((resolve) => {
+							resolvePending = resolve;
+						});
+					}
+					return null;
+				}
+			})
+		});
+
+		await screen.findByTestId('news-lead-article');
+
+		holdPending = true;
+		void queryClient.resetQueries({ queryKey: articleKeys.publicLists() });
+
+		expect(await screen.findByText('Memuat publikasi resmi...')).toBeInTheDocument();
+
+		holdPending = false;
+		resolvePending(
+			new Response(
+				JSON.stringify({
+					items: TEST_ARTICLES,
+					page: 1,
+					pageSize: 20,
+					totalItems: TEST_ARTICLES.length,
+					totalPages: 1
+				}),
+				{ status: 200, headers: { 'Content-Type': 'application/json' } }
+			)
+		);
+
+		expect(await screen.findByTestId('news-lead-article')).toBeInTheDocument();
 	});
 
 	it('switches consultation topics, validates input, and records citizen feedback in-memory', async () => {

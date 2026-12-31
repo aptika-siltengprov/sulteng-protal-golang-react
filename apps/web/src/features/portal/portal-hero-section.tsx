@@ -32,6 +32,10 @@ import type { PortalRoute } from '@/components/portal';
 import { ResilientImage } from '@/components/portal';
 import { useSectionScrollProgress } from '@/components/portal';
 
+const MIN_ARTICLE_SEARCH_LENGTH = 2;
+const ARTICLE_SEARCH_PAGE_SIZE = 5;
+const MAX_HERO_SEARCH_RESULTS = 10;
+
 interface PortalHeroSectionProps {
 	apiClient?: typeof defaultApiClient;
 	onSelectSearchResult: (result: PortalSearchResult) => void;
@@ -56,11 +60,11 @@ export function PortalHeroSection({
 
 	const activeSlide = HERO_SLIDES[slideIndex]!;
 	const trimmedSearchQuery = searchQuery.trim();
-	const isSearchActive = trimmedSearchQuery.length >= 2;
+	const isSearchActive = trimmedSearchQuery.length >= MIN_ARTICLE_SEARCH_LENGTH;
 
 	const liveArticlesQuery = useQuery({
 		...listPublicArticlesQueryOptions(
-			{ search: trimmedSearchQuery, page: 1, pageSize: 5 },
+			{ search: trimmedSearchQuery, page: 1, pageSize: ARTICLE_SEARCH_PAGE_SIZE },
 			apiClient
 		),
 		enabled: isSearchActive
@@ -100,7 +104,10 @@ export function PortalHeroSection({
 		if (articleResults.length === 0) {
 			return staticResults;
 		}
-		return [...staticResults.slice(0, Math.max(0, 10 - articleResults.length)), ...articleResults];
+		return [
+			...staticResults.slice(0, Math.max(0, MAX_HERO_SEARCH_RESULTS - articleResults.length)),
+			...articleResults
+		];
 	}, [searchQuery, isSearchActive, liveArticlesQuery.data?.items]);
 
 	const handlePrevSlide = () => {
@@ -117,7 +124,8 @@ export function PortalHeroSection({
 		searchInputRef.current?.focus();
 	};
 
-	const showResultsDropdown = searchFocused && searchQuery.trim().length >= 2;
+	const showResultsDropdown =
+		searchFocused && trimmedSearchQuery.length >= MIN_ARTICLE_SEARCH_LENGTH;
 
 	return (
 		<section id="portal-top" className="relative border-b border-white/10">

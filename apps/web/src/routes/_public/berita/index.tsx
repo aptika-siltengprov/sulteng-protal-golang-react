@@ -29,12 +29,6 @@ const beritaSearchSchema = z.object({
 		.trim()
 		.transform((value) => value || undefined)
 		.optional()
-		.catch(undefined),
-	q: z
-		.string()
-		.trim()
-		.transform((value) => value || undefined)
-		.optional()
 		.catch(undefined)
 });
 
@@ -44,7 +38,6 @@ function toArticleListParams(search: BeritaSearch): ListPublicArticlesParams {
 	return {
 		categorySlug: search.category,
 		tagSlug: search.tag,
-		search: search.q,
 		page: 1,
 		pageSize: 20
 	};
@@ -54,8 +47,7 @@ export const Route = createFileRoute('/_public/berita/')({
 	validateSearch: beritaSearchSchema,
 	loaderDeps: ({ search }) => ({
 		category: search.category,
-		tag: search.tag,
-		q: search.q
+		tag: search.tag
 	}),
 	loader: async ({ context, deps }) => {
 		const articleListParams = toArticleListParams(deps);

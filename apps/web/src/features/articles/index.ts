@@ -25,6 +25,7 @@ export {
 	filterNewsByCategory,
 	formatPublicArticleDate,
 	selectLeadArticle,
+	sortArticlesByDate,
 	type ConsultationComment,
 	type NewsArticle,
 	type NewsCategory,

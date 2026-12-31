@@ -4,7 +4,8 @@ import {
 	computeArticleReadTime,
 	derivePublicArticlePresentation,
 	formatPublicArticleDate,
-	selectLeadArticle
+	selectLeadArticle,
+	sortArticlesByDate
 } from './model.public';
 
 function words(count: number): string {
@@ -154,6 +155,37 @@ describe('computeArticleReadTime', () => {
 	it('prefers blocks over legacy HTML body when blocks contain text', () => {
 		const blocks: ArticleBlock[] = [{ id: 't1', type: 'text', paragraphs: [words(20)] }];
 		expect(computeArticleReadTime({ blocks, body: `<p>${words(600)}</p>` })).toBe('1 menit baca');
+	});
+});
+
+describe('sortArticlesByDate', () => {
+	it('sorts articles descending by publishedAt without mutating the input array', () => {
+		const items = [
+			{ id: 'oldest', publishedAt: '2026-12-01T00:00:00Z' },
+			{ id: 'newest', publishedAt: '2026-12-20T00:00:00Z' },
+			{ id: 'middle', publishedAt: '2026-12-10T00:00:00Z' }
+		];
+		expect(sortArticlesByDate(items).map((item) => item.id)).toEqual([
+			'newest',
+			'middle',
+			'oldest'
+		]);
+		expect(items.map((item) => item.id)).toEqual(['oldest', 'newest', 'middle']);
+	});
+
+	it('handles missing or invalid dates safely and falls back to createdAt', () => {
+		const items = [
+			{ id: 'invalid', publishedAt: 'not-a-date', createdAt: '2026-12-30T00:00:00Z' },
+			{ id: 'missing-both' },
+			{ id: 'created-only', publishedAt: null, createdAt: '2026-12-15T00:00:00Z' },
+			{ id: 'published', publishedAt: '2026-12-20T00:00:00Z' }
+		];
+		expect(sortArticlesByDate(items).map((item) => item.id)).toEqual([
+			'published',
+			'created-only',
+			'invalid',
+			'missing-both'
+		]);
 	});
 });
 
