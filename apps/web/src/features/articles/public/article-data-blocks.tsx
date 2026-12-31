@@ -66,6 +66,23 @@ export function FileBlockView({ block }: { block: ArticleFileBlock }) {
 				{block.files.map((file) => {
 					const isExpanded = expandedFileId === file.id;
 					const isDownloaded = downloadedId === file.id;
+					const downloadAriaLabel = `Unduh berkas ${file.title}`;
+					const downloadClassName = `inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 px-3.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+						isDownloaded
+							? 'bg-portal-accent text-portal-bg'
+							: 'bg-portal-fg text-portal-bg hover:bg-portal-accent'
+					}`;
+					const downloadContent = isDownloaded ? (
+						<>
+							<RiCheckLine className="h-3.5 w-3.5" aria-hidden="true" />
+							<span>Terunduh</span>
+						</>
+					) : (
+						<>
+							<RiDownloadLine className="h-3.5 w-3.5" aria-hidden="true" />
+							<span>Unduh</span>
+						</>
+					);
 
 					return (
 						<li
@@ -116,47 +133,19 @@ export function FileBlockView({ block }: { block: ArticleFileBlock }) {
 											rel="noopener noreferrer"
 											download={file.downloadFilename || undefined}
 											onClick={() => handleDownload(file)}
-											aria-label={`Unduh berkas ${file.title}`}
-											className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 px-3.5 text-xs font-semibold whitespace-nowrap transition-colors ${
-												isDownloaded
-													? 'bg-portal-accent text-portal-bg'
-													: 'bg-portal-fg text-portal-bg hover:bg-portal-accent'
-											}`}
+											aria-label={downloadAriaLabel}
+											className={downloadClassName}
 										>
-											{isDownloaded ? (
-												<>
-													<RiCheckLine className="h-3.5 w-3.5" aria-hidden="true" />
-													<span>Terunduh</span>
-												</>
-											) : (
-												<>
-													<RiDownloadLine className="h-3.5 w-3.5" aria-hidden="true" />
-													<span>Unduh</span>
-												</>
-											)}
+											{downloadContent}
 										</a>
 									) : (
 										<button
 											type="button"
 											onClick={() => handleDownload(file)}
-											aria-label={`Unduh berkas ${file.title}`}
-											className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 px-3.5 text-xs font-semibold whitespace-nowrap transition-colors ${
-												isDownloaded
-													? 'bg-portal-accent text-portal-bg'
-													: 'bg-portal-fg text-portal-bg hover:bg-portal-accent'
-											}`}
+											aria-label={downloadAriaLabel}
+											className={downloadClassName}
 										>
-											{isDownloaded ? (
-												<>
-													<RiCheckLine className="h-3.5 w-3.5" aria-hidden="true" />
-													<span>Terunduh</span>
-												</>
-											) : (
-												<>
-													<RiDownloadLine className="h-3.5 w-3.5" aria-hidden="true" />
-													<span>Unduh</span>
-												</>
-											)}
+											{downloadContent}
 										</button>
 									)}
 								</div>

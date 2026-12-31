@@ -1,6 +1,6 @@
 import { RiArrowRightUpLine } from '@remixicon/react';
 import type { ArticleBlockStats, ArticleOutlineItem } from '../model.blocks';
-import type { NewsArticle } from '../model.public';
+import type { ArticleHeroArticle } from './article-detail-hero';
 
 export interface ArticleSummaryItem {
 	slug: string;
@@ -10,7 +10,7 @@ export interface ArticleSummaryItem {
 }
 
 interface ArticleDetailSidebarProps {
-	article: NewsArticle;
+	article: ArticleHeroArticle;
 	outline: ArticleOutlineItem[];
 	stats: ArticleBlockStats;
 	relatedArticles: readonly ArticleSummaryItem[];

@@ -6,11 +6,11 @@ import {
 	type ArticleBlock,
 	type ArticleMediaImage
 } from '../model.blocks';
-import { derivePublicArticlePresentation, type NewsArticle } from '../model.public';
+import { derivePublicArticlePresentation } from '../model.public';
 import type { PortalArticle, PublicArticleDetailResponse } from '../queries';
 import type { PortalNavigateFn } from '@/components/portal';
 import { ArticleBlockRenderer } from './article-block-renderer';
-import { ArticleDetailHero } from './article-detail-hero';
+import { ArticleDetailHero, type ArticleHeroArticle } from './article-detail-hero';
 import { ArticleDetailNav, ArticleNotFound } from './article-detail-nav';
 import { ArticleDetailSidebar, type ArticleSummaryItem } from './article-detail-sidebar';
 import { ArticleLightboxModal } from './article-lightbox-modal';
@@ -25,15 +25,12 @@ function toSummaryItem(article: PortalArticle): ArticleSummaryItem {
 	};
 }
 
-function toHeroArticleView(article: PublicArticleDetailResponse): NewsArticle {
+function toHeroArticleView(article: PublicArticleDetailResponse): ArticleHeroArticle {
 	const presentation = derivePublicArticlePresentation(article);
 	return {
 		id: article.slug,
 		title: article.title,
-		category: (presentation.categoryLabel === 'Pelatihan' ||
-		presentation.categoryLabel === 'Pengumuman'
-			? presentation.categoryLabel
-			: 'Berita') as NewsArticle['category'],
+		category: presentation.categoryLabel,
 		date: presentation.dateLabel,
 		readTime: presentation.readTimeLabel,
 		author: presentation.authorLabel,
@@ -256,6 +253,7 @@ export function PortalArticleDetailPage({
 								<div
 									data-testid="article-legacy-body"
 									className="text-portal-fg-secondary [&_a]:text-portal-accent [&_h2]:font-display [&_h2]:text-portal-fg [&_h3]:font-display [&_h3]:text-portal-fg [&_strong]:text-portal-fg max-w-[68ch] space-y-5 text-[15.5px] leading-[1.8] [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-white/20 [&_blockquote]:pl-5 [&_blockquote]:italic [&_h2]:pt-2 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:tracking-[-0.02em] [&_h3]:pt-1 [&_h3]:text-xl [&_h3]:font-bold [&_li]:ml-5 [&_ol]:list-decimal [&_ul]:list-disc"
+									// Backend sanitizes legacy body HTML against an allowlist before returning it.
 									dangerouslySetInnerHTML={{ __html: legacyBodyHtml }}
 								/>
 							) : (

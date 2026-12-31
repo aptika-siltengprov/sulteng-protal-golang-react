@@ -30,6 +30,7 @@ export const Route = createFileRoute('/_public/berita/$slug')({
 			if (err instanceof ArticleApiError && err.status === 404) {
 				missing = true;
 			}
+			// Swallow non-404 errors here so client useQuery can render the retryable error state.
 		}
 
 		if (missing) {

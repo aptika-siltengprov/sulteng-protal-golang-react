@@ -8,14 +8,35 @@ import {
 import type { NewsArticle } from '../model.public';
 import { ResilientImage } from '@/components/portal';
 
+export type ArticleHeroArticle = Omit<NewsArticle, 'category'> & {
+	category: string;
+};
+
 interface ArticleHeroTag {
 	id: string;
 	name: string;
 	slug: string;
 }
 
+interface ArticleHeroTagChipProps {
+	tag: ArticleHeroTag;
+	onOpenTag?: (tagSlug: string) => void;
+}
+
+function ArticleHeroTagChip({ tag, onOpenTag }: ArticleHeroTagChipProps) {
+	return (
+		<button
+			type="button"
+			onClick={() => onOpenTag?.(tag.slug)}
+			className="bg-portal-surface text-portal-fg-secondary hover:border-portal-accent hover:text-portal-accent cursor-pointer border border-white/15 px-3 py-1 font-mono text-xs transition-colors"
+		>
+			#{tag.name}
+		</button>
+	);
+}
+
 interface ArticleDetailHeroProps {
-	article: NewsArticle;
+	article: ArticleHeroArticle;
 	tags?: readonly ArticleHeroTag[];
 	onOpenTag?: (tagSlug: string) => void;
 	copiedUrl: boolean;
@@ -126,14 +147,7 @@ export function ArticleDetailHero({
 						{tags.length > 0 && (
 							<div className="flex flex-wrap items-center gap-2 pt-1" aria-label="Label artikel">
 								{tags.map((tag) => (
-									<button
-										key={tag.id}
-										type="button"
-										onClick={() => onOpenTag?.(tag.slug)}
-										className="bg-portal-surface text-portal-fg-secondary hover:border-portal-accent hover:text-portal-accent cursor-pointer border border-white/15 px-3 py-1 font-mono text-xs transition-colors"
-									>
-										#{tag.name}
-									</button>
+									<ArticleHeroTagChip key={tag.id} tag={tag} onOpenTag={onOpenTag} />
 								))}
 							</div>
 						)}

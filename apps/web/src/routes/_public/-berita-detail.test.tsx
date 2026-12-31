@@ -467,6 +467,35 @@ describe('Public article detail route (/berita/$slug)', () => {
 		expect(router.state.location.pathname).toBe('/berita');
 	});
 
+	it('renders custom category names verbatim in breadcrumb and hero without coercing to Berita', async () => {
+		const customCategoryArticle: PublicArticleDetailResponse = {
+			...HYDRATED_ARTICLE,
+			slug: 'perda-digital-2026',
+			categoryId: 'cat-kebijakan',
+			category: {
+				id: 'cat-kebijakan',
+				name: 'Kebijakan',
+				slug: 'kebijakan',
+				status: 'active'
+			}
+		};
+
+		renderPortalApp('/berita/perda-digital-2026', {
+			fetchMock: createArticleDetailFetchMock({
+				articlesBySlug: { [customCategoryArticle.slug]: customCategoryArticle }
+			})
+		});
+
+		const detailPage = await screen.findByTestId('article-detail-page');
+
+		const breadcrumb = screen.getByRole('navigation', { name: 'Breadcrumb artikel' });
+		expect(within(breadcrumb).getByText('Kebijakan')).toBeInTheDocument();
+
+		const header = detailPage.querySelector('header');
+		expect(header).not.toBeNull();
+		expect(within(header!).getByText('Kebijakan')).toBeInTheDocument();
+	});
+
 	it('renders an Indonesian error state when the API fails with a non-404 status', async () => {
 		renderPortalApp('/berita/rakor-koperasi-desa-2026', {
 			fetchMock: createArticleDetailFetchMock({ failWithStatus: 500 })
