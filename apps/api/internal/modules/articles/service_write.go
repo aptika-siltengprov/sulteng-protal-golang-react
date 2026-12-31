@@ -48,21 +48,31 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (Article, error
 		return Article{}, err
 	}
 
-	art := Article{
-		Title:         title,
-		Slug:          slug,
-		Excerpt:       trimOptionalString(input.Excerpt),
-		Body:          body,
-		CoverImageUrl: trimOptionalString(input.CoverImageUrl),
-		CategoryID:    trimOptionalString(input.CategoryID),
-		Status:        status,
-		CreatedBy:     trimOptionalString(&input.ActorID),
-		UpdatedBy:     trimOptionalString(&input.ActorID),
+	featured := false
+	if input.Featured != nil {
+		featured = *input.Featured
+	}
+	blocks := input.Blocks
+	if blocks == nil {
+		blocks = []Block{}
 	}
 
-	if err := validateHTTPURL("coverImageUrl", art.CoverImageUrl); err != nil {
-		return Article{}, err
+	art := Article{
+		Title:          title,
+		Slug:           slug,
+		Excerpt:        trimOptionalString(input.Excerpt),
+		Body:           body,
+		CoverImageUrl:  trimOptionalString(input.CoverImageUrl),
+		CoverImageAlt:  trimOptionalString(input.CoverImageAlt),
+		PublishingUnit: trimOptionalString(input.PublishingUnit),
+		Featured:       featured,
+		Blocks:         blocks,
+		CategoryID:     trimOptionalString(input.CategoryID),
+		Status:         status,
+		CreatedBy:      trimOptionalString(&input.ActorID),
+		UpdatedBy:      trimOptionalString(&input.ActorID),
 	}
+
 	if err := validatePublishRequirements(art); err != nil {
 		return Article{}, err
 	}
@@ -139,6 +149,29 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) (Article, error
 		art.CoverImageUrl = v
 		patch.CoverImageUrl = OptionalString{Set: true, Value: v}
 	}
+	if input.CoverImageAlt.Set {
+		v := trimOptionalString(input.CoverImageAlt.Value)
+		art.CoverImageAlt = v
+		patch.CoverImageAlt = OptionalString{Set: true, Value: v}
+	}
+	if input.PublishingUnit.Set {
+		v := trimOptionalString(input.PublishingUnit.Value)
+		art.PublishingUnit = v
+		patch.PublishingUnit = OptionalString{Set: true, Value: v}
+	}
+	if input.Featured != nil {
+		art.Featured = *input.Featured
+		patch.Featured = input.Featured
+	}
+	if input.BlocksSet {
+		blocks := input.Blocks
+		if blocks == nil {
+			blocks = []Block{}
+		}
+		art.Blocks = blocks
+		patch.BlocksSet = true
+		patch.Blocks = blocks
+	}
 	if input.CategoryID.Set {
 		v := trimOptionalString(input.CategoryID.Value)
 		art.CategoryID = v
@@ -155,9 +188,6 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) (Article, error
 		patch.Status = input.Status
 	}
 
-	if err := validateHTTPURL("coverImageUrl", art.CoverImageUrl); err != nil {
-		return Article{}, err
-	}
 	if err := validatePublishRequirements(art); err != nil {
 		return Article{}, err
 	}

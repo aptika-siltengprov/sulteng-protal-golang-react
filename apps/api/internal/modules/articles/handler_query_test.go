@@ -42,10 +42,11 @@ func TestArticlesListFilteringOrderingAndPagination(t *testing.T) {
 	}
 
 	firstPublished := create(map[string]any{
-		"title":      "First Published",
-		"body":       "Body 1",
-		"categoryId": catA.Id.String(),
-		"status":     "published",
+		"title":          "First Published",
+		"body":           "Body 1",
+		"publishingUnit": "Biro Humas",
+		"categoryId":     catA.Id.String(),
+		"status":         "published",
 	})
 	draftArt := create(map[string]any{
 		"title":      "Draft Only",
@@ -53,16 +54,18 @@ func TestArticlesListFilteringOrderingAndPagination(t *testing.T) {
 		"status":     "draft",
 	})
 	secondPublished := create(map[string]any{
-		"title":      "Second Published",
-		"body":       "Body 2",
-		"categoryId": catB.Id.String(),
-		"status":     "published",
+		"title":          "Second Published",
+		"body":           "Body 2",
+		"publishingUnit": "Biro Humas",
+		"categoryId":     catB.Id.String(),
+		"status":         "published",
 	})
 	archivedArt := create(map[string]any{
-		"title":      "Archived Published",
-		"body":       "Body 3",
-		"categoryId": catA.Id.String(),
-		"status":     "published",
+		"title":          "Archived Published",
+		"body":           "Body 3",
+		"publishingUnit": "Biro Humas",
+		"categoryId":     catA.Id.String(),
+		"status":         "published",
 	})
 	rec = doJSON(env.router, http.MethodPost, "/api/v1/articles/"+archivedArt.Id.String()+"/archive", nil, adminCookie)
 	require.Equal(t, http.StatusOK, rec.Code)

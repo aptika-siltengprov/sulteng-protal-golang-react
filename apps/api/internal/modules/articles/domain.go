@@ -62,23 +62,27 @@ type CategoryInfo struct {
 }
 
 type Article struct {
-	ID            string
-	Title         string
-	Slug          string
-	Excerpt       *string
-	Body          *string
-	CoverImageUrl *string
-	CategoryID    *string
-	Category      *TaxonomyRef
-	TagIDs        []string
-	Tags          []TaxonomyRef
-	Status        string
-	PublishedAt   *time.Time
-	ArchivedAt    *time.Time
-	CreatedBy     *string
-	UpdatedBy     *string
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
+	ID             string
+	Title          string
+	Slug           string
+	Excerpt        *string
+	Body           *string
+	CoverImageUrl  *string
+	CoverImageAlt  *string
+	PublishingUnit *string
+	Featured       bool
+	Blocks         []Block
+	CategoryID     *string
+	Category       *TaxonomyRef
+	TagIDs         []string
+	Tags           []TaxonomyRef
+	Status         string
+	PublishedAt    *time.Time
+	ArchivedAt     *time.Time
+	CreatedBy      *string
+	UpdatedBy      *string
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 }
 
 type AdminListFilter struct {
@@ -109,15 +113,19 @@ type ListResult struct {
 }
 
 type CreateInput struct {
-	Title         string
-	Slug          *string
-	Excerpt       *string
-	Body          *string
-	CoverImageUrl *string
-	CategoryID    *string
-	TagIDs        []string
-	Status        *string
-	ActorID       string
+	Title          string
+	Slug           *string
+	Excerpt        *string
+	Body           *string
+	CoverImageUrl  *string
+	CoverImageAlt  *string
+	PublishingUnit *string
+	Featured       *bool
+	Blocks         []Block
+	CategoryID     *string
+	TagIDs         []string
+	Status         *string
+	ActorID        string
 }
 
 type OptionalString struct {
@@ -131,30 +139,40 @@ type OptionalTime struct {
 }
 
 type UpdateInput struct {
-	ID            string
-	Title         OptionalString
-	Slug          OptionalString
-	Excerpt       OptionalString
-	Body          OptionalString
-	CoverImageUrl OptionalString
-	CategoryID    OptionalString
-	TagIDsSet     bool
-	TagIDs        []string
-	Status        *string
-	ActorID       string
+	ID             string
+	Title          OptionalString
+	Slug           OptionalString
+	Excerpt        OptionalString
+	Body           OptionalString
+	CoverImageUrl  OptionalString
+	CoverImageAlt  OptionalString
+	PublishingUnit OptionalString
+	Featured       *bool
+	BlocksSet      bool
+	Blocks         []Block
+	CategoryID     OptionalString
+	TagIDsSet      bool
+	TagIDs         []string
+	Status         *string
+	ActorID        string
 }
 
 type UpdatePatch struct {
-	ID            string
-	Title         OptionalString
-	Slug          OptionalString
-	Excerpt       OptionalString
-	Body          OptionalString
-	CoverImageUrl OptionalString
-	CategoryID    OptionalString
-	Status        *string
-	PublishedAt   OptionalTime
-	UpdatedBy     *string
+	ID             string
+	Title          OptionalString
+	Slug           OptionalString
+	Excerpt        OptionalString
+	Body           OptionalString
+	CoverImageUrl  OptionalString
+	CoverImageAlt  OptionalString
+	PublishingUnit OptionalString
+	Featured       *bool
+	BlocksSet      bool
+	Blocks         []Block
+	CategoryID     OptionalString
+	Status         *string
+	PublishedAt    OptionalTime
+	UpdatedBy      *string
 }
 
 type StaffIdentity struct {
@@ -221,13 +239,27 @@ func IsValidStatus(status string) bool {
 	return status == StatusDraft || status == StatusPublished
 }
 
+func isSafeUploadPath(raw string) bool {
+	if !strings.HasPrefix(raw, "/uploads/") || len(raw) <= len("/uploads/") {
+		return false
+	}
+	if strings.Contains(raw, "..") || strings.Contains(raw, `\`) || strings.ContainsAny(raw, "\r\n\t ") {
+		return false
+	}
+	return true
+}
+
 func validateHTTPURL(fieldName string, raw *string) error {
 	if raw == nil || strings.TrimSpace(*raw) == "" {
 		return nil
 	}
-	u, err := url.Parse(strings.TrimSpace(*raw))
+	trimmed := strings.TrimSpace(*raw)
+	if isSafeUploadPath(trimmed) {
+		return nil
+	}
+	u, err := url.Parse(trimmed)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return ValidationError{Detail: fieldName + " must be a valid http:// or https:// URL."}
+		return ValidationError{Detail: fieldName + " must be a valid http://, https://, or /uploads/ URL."}
 	}
 	return nil
 }

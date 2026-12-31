@@ -2,6 +2,7 @@ package articles
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -10,6 +11,17 @@ import (
 	"gov-portal/api/internal/gen/db"
 	platformdb "gov-portal/api/internal/platform/db"
 )
+
+func marshalBlocksJSON(blocks []Block) ([]byte, error) {
+	if blocks == nil {
+		return []byte("[]"), nil
+	}
+	raw, err := json.Marshal(blocks)
+	if err != nil {
+		return nil, fmt.Errorf("marshal article blocks: %w", err)
+	}
+	return raw, nil
+}
 
 func (r *Repository) Create(ctx context.Context, article Article, tagIDs []string) (Article, error) {
 	id, err := platformdb.NewUUIDv7()
@@ -28,21 +40,29 @@ func (r *Repository) Create(ctx context.Context, article Article, tagIDs []strin
 	if err != nil {
 		return Article{}, fmt.Errorf("parse updated_by id: %w", err)
 	}
+	blocksJSON, err := marshalBlocksJSON(article.Blocks)
+	if err != nil {
+		return Article{}, err
+	}
 	var created db.Article
 	err = r.withTx(ctx, func(q *db.Queries) error {
 		var createErr error
 		created, createErr = q.CreateArticle(ctx, db.CreateArticleParams{
-			ID:            id,
-			Title:         article.Title,
-			Slug:          article.Slug,
-			Excerpt:       platformdb.ToPgText(article.Excerpt),
-			Body:          platformdb.ToPgText(article.Body),
-			CoverImageUrl: platformdb.ToPgText(article.CoverImageUrl),
-			CategoryID:    catID,
-			Status:        article.Status,
-			PublishedAt:   platformdb.ToNullTimestamptz(article.PublishedAt),
-			CreatedBy:     createdBy,
-			UpdatedBy:     updatedBy,
+			ID:             id,
+			Title:          article.Title,
+			Slug:           article.Slug,
+			Excerpt:        platformdb.ToPgText(article.Excerpt),
+			Body:           platformdb.ToPgText(article.Body),
+			CoverImageUrl:  platformdb.ToPgText(article.CoverImageUrl),
+			CoverImageAlt:  platformdb.ToPgText(article.CoverImageAlt),
+			PublishingUnit: platformdb.ToPgText(article.PublishingUnit),
+			Featured:       article.Featured,
+			Blocks:         blocksJSON,
+			CategoryID:     catID,
+			Status:         article.Status,
+			PublishedAt:    platformdb.ToNullTimestamptz(article.PublishedAt),
+			CreatedBy:      createdBy,
+			UpdatedBy:      updatedBy,
 		})
 		if createErr != nil {
 			return mapPGError(createErr)
@@ -73,21 +93,39 @@ func (r *Repository) Update(ctx context.Context, patch UpdatePatch, replaceTags 
 		return Article{}, fmt.Errorf("parse updated_by id: %w", err)
 	}
 	params := db.UpdateArticleParams{
-		ID:               pgID,
-		SetTitle:         patch.Title.Set && patch.Title.Value != nil,
-		SetSlug:          patch.Slug.Set && patch.Slug.Value != nil,
-		SetExcerpt:       patch.Excerpt.Set,
-		Excerpt:          platformdb.ToPgText(patch.Excerpt.Value),
-		SetBody:          patch.Body.Set,
-		Body:             platformdb.ToPgText(patch.Body.Value),
-		SetCoverImageUrl: patch.CoverImageUrl.Set,
-		CoverImageUrl:    platformdb.ToPgText(patch.CoverImageUrl.Value),
-		SetCategoryID:    patch.CategoryID.Set,
-		CategoryID:       catID,
-		SetStatus:        patch.Status != nil,
-		SetPublishedAt:   patch.PublishedAt.Set,
-		PublishedAt:      platformdb.ToNullTimestamptz(patch.PublishedAt.Value),
-		UpdatedBy:        updatedBy,
+		ID:                pgID,
+		SetTitle:          patch.Title.Set && patch.Title.Value != nil,
+		SetSlug:           patch.Slug.Set && patch.Slug.Value != nil,
+		SetExcerpt:        patch.Excerpt.Set,
+		Excerpt:           platformdb.ToPgText(patch.Excerpt.Value),
+		SetBody:           patch.Body.Set,
+		Body:              platformdb.ToPgText(patch.Body.Value),
+		SetCoverImageUrl:  patch.CoverImageUrl.Set,
+		CoverImageUrl:     platformdb.ToPgText(patch.CoverImageUrl.Value),
+		SetCoverImageAlt:  patch.CoverImageAlt.Set,
+		CoverImageAlt:     platformdb.ToPgText(patch.CoverImageAlt.Value),
+		SetPublishingUnit: patch.PublishingUnit.Set,
+		PublishingUnit:    platformdb.ToPgText(patch.PublishingUnit.Value),
+		SetFeatured:       patch.Featured != nil,
+		SetBlocks:         patch.BlocksSet,
+		SetCategoryID:     patch.CategoryID.Set,
+		CategoryID:        catID,
+		SetStatus:         patch.Status != nil,
+		SetPublishedAt:    patch.PublishedAt.Set,
+		PublishedAt:       platformdb.ToNullTimestamptz(patch.PublishedAt.Value),
+		UpdatedBy:         updatedBy,
+	}
+	if params.SetFeatured {
+		params.Featured = *patch.Featured
+	}
+	if params.SetBlocks {
+		blocksJSON, err := marshalBlocksJSON(patch.Blocks)
+		if err != nil {
+			return Article{}, err
+		}
+		params.Blocks = blocksJSON
+	} else {
+		params.Blocks = []byte("[]")
 	}
 	if params.SetTitle {
 		params.Title = *patch.Title.Value

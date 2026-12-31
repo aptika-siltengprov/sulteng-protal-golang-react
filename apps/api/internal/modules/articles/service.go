@@ -8,7 +8,6 @@ import (
 	"time"
 
 	platformauth "gov-portal/api/internal/platform/auth"
-	"gov-portal/api/internal/platform/richtext"
 )
 
 type Service struct {
@@ -96,13 +95,7 @@ func (s *Service) validateTags(ctx context.Context, tagIDs []string, prevTagIDs 
 }
 
 func validatePublishRequirements(art Article) error {
-	if art.Status != StatusPublished {
-		return nil
-	}
-	if art.Body == nil || !richtext.HasVisibleText(*art.Body) {
-		return ValidationError{Detail: "body is required when publishing an article."}
-	}
-	return nil
+	return validateArticleForSave(art)
 }
 
 func normalizePagination(page, pageSize int) (int, int) {

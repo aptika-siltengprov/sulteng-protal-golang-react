@@ -1200,6 +1200,215 @@ export interface components {
         };
         /** @enum {string} */
         ArticleStatus: "draft" | "published";
+        /** @enum {string} */
+        ArticleMediaOrientation: "landscape" | "portrait" | "square";
+        /** @enum {string} */
+        ArticleImageAspectRatio: "16/9" | "4/3" | "3/2" | "3/4" | "4/5" | "9/16" | "1/1";
+        ArticleMediaImage: {
+            id: string;
+            src: string;
+            alt: string;
+            title?: string;
+            orientation: components["schemas"]["ArticleMediaOrientation"];
+            aspectRatio?: components["schemas"]["ArticleImageAspectRatio"];
+            figureLabel?: string;
+            caption?: string;
+            credit?: string;
+        };
+        ArticleTextBlock: {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "text";
+            indexLabel?: string;
+            heading?: string;
+            /** @enum {integer} */
+            headingLevel?: 2 | 3;
+            lead?: boolean;
+            dropCap?: boolean;
+            paragraphs: string[];
+        };
+        ArticleQuoteBlock: {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "quote";
+            quote: string;
+            speaker: string;
+            role: string;
+            institution?: string;
+        };
+        ArticleCalloutBlock: {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "callout";
+            /** @enum {string} */
+            tone: "info" | "notice" | "legal";
+            eyebrow: string;
+            title: string;
+            body: string;
+            items?: string[];
+        };
+        ArticleListItem: {
+            label?: string;
+            text: string;
+        };
+        ArticleListBlock: {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "list";
+            title?: string;
+            ordered?: boolean;
+            items: components["schemas"]["ArticleListItem"][];
+        };
+        ArticleImageBlock: {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "image";
+            image: components["schemas"]["ArticleMediaImage"];
+            /** @enum {string} */
+            layout?: "standard" | "wide" | "split-portrait";
+            hideText?: boolean;
+        };
+        /** @enum {string} */
+        ArticleImageGridLayout: "auto" | "grid-2" | "grid-3" | "grid-4" | "grid-5" | "grid-6";
+        ArticleImageGridBlock: {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "image-grid";
+            title?: string;
+            subtitle?: string;
+            caption?: string;
+            layout?: components["schemas"]["ArticleImageGridLayout"];
+            items: components["schemas"]["ArticleMediaImage"][];
+        };
+        ArticleImageCarouselBlock: {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "image-carousel";
+            title?: string;
+            subtitle?: string;
+            slides: components["schemas"]["ArticleMediaImage"][];
+        };
+        /** @enum {string} */
+        ArticleAttachmentFormat: "PDF" | "XLSX" | "CSV" | "DOCX" | "ZIP";
+        ArticleAttachmentFile: {
+            id: string;
+            code: string;
+            title: string;
+            format: components["schemas"]["ArticleAttachmentFormat"];
+            sizeLabel: string;
+            updatedAt: string;
+            unit: string;
+            summary: string;
+            downloadFilename: string;
+            downloadUrl: string;
+        };
+        ArticleFileBlock: {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "file";
+            title?: string;
+            subtitle?: string;
+            files: components["schemas"]["ArticleAttachmentFile"][];
+        };
+        ArticleTableColumn: {
+            key: string;
+            label: string;
+            /** @enum {string} */
+            align?: "left" | "right" | "center";
+            numeric?: boolean;
+        };
+        ArticleTableBlock: {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "table";
+            title: string;
+            subtitle?: string;
+            columns: components["schemas"]["ArticleTableColumn"][];
+            rows: {
+                [key: string]: string;
+            }[];
+            footerRow?: {
+                [key: string]: string;
+            };
+            sourceNote?: string;
+            downloadableCsvName?: string;
+        };
+        /** @enum {string} */
+        ArticleVideoSourceType: "youtube" | "embed" | "native";
+        ArticleVideoChapter: {
+            timeLabel: string;
+            title: string;
+        };
+        ArticleVideoBlock: {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "video";
+            title: string;
+            caption: string;
+            sourceType: components["schemas"]["ArticleVideoSourceType"];
+            url: string;
+            /** @enum {string} */
+            orientation: "landscape" | "portrait";
+            durationLabel?: string;
+            credit?: string;
+            poster: string;
+            posterAlt: string;
+            chapters?: components["schemas"]["ArticleVideoChapter"][];
+            transcript?: string;
+        };
+        ArticleEventBlock: {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "event";
+            title?: string;
+            subtitle?: string;
+            /** @enum {string} */
+            layout?: "featured" | "compact";
+            eventIds: string[];
+        };
+        ArticleDividerBlock: {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "divider";
+            label?: string;
+        };
+        ArticleBlock: components["schemas"]["ArticleTextBlock"] | components["schemas"]["ArticleQuoteBlock"] | components["schemas"]["ArticleCalloutBlock"] | components["schemas"]["ArticleListBlock"] | components["schemas"]["ArticleImageBlock"] | components["schemas"]["ArticleImageGridBlock"] | components["schemas"]["ArticleImageCarouselBlock"] | components["schemas"]["ArticleFileBlock"] | components["schemas"]["ArticleTableBlock"] | components["schemas"]["ArticleVideoBlock"] | components["schemas"]["ArticleEventBlock"] | components["schemas"]["ArticleDividerBlock"];
         ArticleTaxonomyRef: {
             /** Format: uuid */
             id: string;
@@ -1213,9 +1422,13 @@ export interface components {
             title: string;
             slug: string;
             excerpt?: string | null;
-            /** @description Server-sanitized HTML content (strict allowlist). Empty markup is normalized to null. */
+            /** @description Legacy server-sanitized HTML content fallback (strict allowlist). Empty markup is normalized to null. */
             body?: string | null;
             coverImageUrl?: string | null;
+            coverImageAlt?: string | null;
+            publishingUnit?: string | null;
+            featured: boolean;
+            blocks: components["schemas"]["ArticleBlock"][];
             /** Format: uuid */
             categoryId?: string | null;
             category?: components["schemas"]["ArticleTaxonomyRef"];
@@ -1249,9 +1462,13 @@ export interface components {
             title: string;
             slug?: string | null;
             excerpt?: string | null;
-            /** @description Rich text HTML content (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null. Required to contain visible text when publishing. */
+            /** @description Legacy rich text HTML content fallback (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null. */
             body?: string | null;
             coverImageUrl?: string | null;
+            coverImageAlt?: string | null;
+            publishingUnit?: string | null;
+            featured?: boolean;
+            blocks?: components["schemas"]["ArticleBlock"][];
             /** Format: uuid */
             categoryId?: string | null;
             tagIds?: string[];
@@ -1261,9 +1478,13 @@ export interface components {
             title?: string;
             slug?: string;
             excerpt?: string | null;
-            /** @description Rich text HTML content (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null. Required to contain visible text when publishing. */
+            /** @description Legacy rich text HTML content fallback (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null. */
             body?: string | null;
             coverImageUrl?: string | null;
+            coverImageAlt?: string | null;
+            publishingUnit?: string | null;
+            featured?: boolean;
+            blocks?: components["schemas"]["ArticleBlock"][];
             /** Format: uuid */
             categoryId?: string | null;
             tagIds?: string[];

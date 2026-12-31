@@ -3359,6 +3359,491 @@ components:
       enum:
         - draft
         - published
+    ArticleMediaOrientation:
+      type: string
+      enum:
+        - landscape
+        - portrait
+        - square
+    ArticleImageAspectRatio:
+      type: string
+      enum:
+        - "16/9"
+        - "4/3"
+        - "3/2"
+        - "3/4"
+        - "4/5"
+        - "9/16"
+        - "1/1"
+    ArticleMediaImage:
+      type: object
+      required:
+        - id
+        - src
+        - alt
+        - orientation
+      properties:
+        id:
+          type: string
+        src:
+          type: string
+        alt:
+          type: string
+        title:
+          type: string
+        orientation:
+          $ref: "#/components/schemas/ArticleMediaOrientation"
+        aspectRatio:
+          $ref: "#/components/schemas/ArticleImageAspectRatio"
+        figureLabel:
+          type: string
+        caption:
+          type: string
+        credit:
+          type: string
+    ArticleTextBlock:
+      type: object
+      required:
+        - id
+        - type
+        - paragraphs
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum:
+            - text
+        indexLabel:
+          type: string
+        heading:
+          type: string
+        headingLevel:
+          type: integer
+          enum:
+            - 2
+            - 3
+        lead:
+          type: boolean
+        dropCap:
+          type: boolean
+        paragraphs:
+          type: array
+          items:
+            type: string
+    ArticleQuoteBlock:
+      type: object
+      required:
+        - id
+        - type
+        - quote
+        - speaker
+        - role
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum:
+            - quote
+        quote:
+          type: string
+        speaker:
+          type: string
+        role:
+          type: string
+        institution:
+          type: string
+    ArticleCalloutBlock:
+      type: object
+      required:
+        - id
+        - type
+        - tone
+        - eyebrow
+        - title
+        - body
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum:
+            - callout
+        tone:
+          type: string
+          enum:
+            - info
+            - notice
+            - legal
+        eyebrow:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        items:
+          type: array
+          items:
+            type: string
+    ArticleListItem:
+      type: object
+      required:
+        - text
+      properties:
+        label:
+          type: string
+        text:
+          type: string
+    ArticleListBlock:
+      type: object
+      required:
+        - id
+        - type
+        - items
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum:
+            - list
+        title:
+          type: string
+        ordered:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ArticleListItem"
+    ArticleImageBlock:
+      type: object
+      required:
+        - id
+        - type
+        - image
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum:
+            - image
+        image:
+          $ref: "#/components/schemas/ArticleMediaImage"
+        layout:
+          type: string
+          enum:
+            - standard
+            - wide
+            - split-portrait
+        hideText:
+          type: boolean
+    ArticleImageGridLayout:
+      type: string
+      enum:
+        - auto
+        - grid-2
+        - grid-3
+        - grid-4
+        - grid-5
+        - grid-6
+    ArticleImageGridBlock:
+      type: object
+      required:
+        - id
+        - type
+        - items
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum:
+            - image-grid
+        title:
+          type: string
+        subtitle:
+          type: string
+        caption:
+          type: string
+        layout:
+          $ref: "#/components/schemas/ArticleImageGridLayout"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ArticleMediaImage"
+    ArticleImageCarouselBlock:
+      type: object
+      required:
+        - id
+        - type
+        - slides
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum:
+            - image-carousel
+        title:
+          type: string
+        subtitle:
+          type: string
+        slides:
+          type: array
+          items:
+            $ref: "#/components/schemas/ArticleMediaImage"
+    ArticleAttachmentFormat:
+      type: string
+      enum:
+        - PDF
+        - XLSX
+        - CSV
+        - DOCX
+        - ZIP
+    ArticleAttachmentFile:
+      type: object
+      required:
+        - id
+        - code
+        - title
+        - format
+        - sizeLabel
+        - updatedAt
+        - unit
+        - summary
+        - downloadFilename
+        - downloadUrl
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+        title:
+          type: string
+        format:
+          $ref: "#/components/schemas/ArticleAttachmentFormat"
+        sizeLabel:
+          type: string
+        updatedAt:
+          type: string
+        unit:
+          type: string
+        summary:
+          type: string
+        downloadFilename:
+          type: string
+        downloadUrl:
+          type: string
+    ArticleFileBlock:
+      type: object
+      required:
+        - id
+        - type
+        - files
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum:
+            - file
+        title:
+          type: string
+        subtitle:
+          type: string
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/ArticleAttachmentFile"
+    ArticleTableColumn:
+      type: object
+      required:
+        - key
+        - label
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        align:
+          type: string
+          enum:
+            - left
+            - right
+            - center
+        numeric:
+          type: boolean
+    ArticleTableBlock:
+      type: object
+      required:
+        - id
+        - type
+        - title
+        - columns
+        - rows
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum:
+            - table
+        title:
+          type: string
+        subtitle:
+          type: string
+        columns:
+          type: array
+          items:
+            $ref: "#/components/schemas/ArticleTableColumn"
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties:
+              type: string
+        footerRow:
+          type: object
+          additionalProperties:
+            type: string
+        sourceNote:
+          type: string
+        downloadableCsvName:
+          type: string
+    ArticleVideoSourceType:
+      type: string
+      enum:
+        - youtube
+        - embed
+        - native
+    ArticleVideoChapter:
+      type: object
+      required:
+        - timeLabel
+        - title
+      properties:
+        timeLabel:
+          type: string
+        title:
+          type: string
+    ArticleVideoBlock:
+      type: object
+      required:
+        - id
+        - type
+        - title
+        - caption
+        - sourceType
+        - url
+        - orientation
+        - poster
+        - posterAlt
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum:
+            - video
+        title:
+          type: string
+        caption:
+          type: string
+        sourceType:
+          $ref: "#/components/schemas/ArticleVideoSourceType"
+        url:
+          type: string
+        orientation:
+          type: string
+          enum:
+            - landscape
+            - portrait
+        durationLabel:
+          type: string
+        credit:
+          type: string
+        poster:
+          type: string
+        posterAlt:
+          type: string
+        chapters:
+          type: array
+          items:
+            $ref: "#/components/schemas/ArticleVideoChapter"
+        transcript:
+          type: string
+    ArticleEventBlock:
+      type: object
+      required:
+        - id
+        - type
+        - eventIds
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum:
+            - event
+        title:
+          type: string
+        subtitle:
+          type: string
+        layout:
+          type: string
+          enum:
+            - featured
+            - compact
+        eventIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+    ArticleDividerBlock:
+      type: object
+      required:
+        - id
+        - type
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum:
+            - divider
+        label:
+          type: string
+    ArticleBlock:
+      oneOf:
+        - $ref: "#/components/schemas/ArticleTextBlock"
+        - $ref: "#/components/schemas/ArticleQuoteBlock"
+        - $ref: "#/components/schemas/ArticleCalloutBlock"
+        - $ref: "#/components/schemas/ArticleListBlock"
+        - $ref: "#/components/schemas/ArticleImageBlock"
+        - $ref: "#/components/schemas/ArticleImageGridBlock"
+        - $ref: "#/components/schemas/ArticleImageCarouselBlock"
+        - $ref: "#/components/schemas/ArticleFileBlock"
+        - $ref: "#/components/schemas/ArticleTableBlock"
+        - $ref: "#/components/schemas/ArticleVideoBlock"
+        - $ref: "#/components/schemas/ArticleEventBlock"
+        - $ref: "#/components/schemas/ArticleDividerBlock"
+      discriminator:
+        propertyName: type
+        mapping:
+          text: "#/components/schemas/ArticleTextBlock"
+          quote: "#/components/schemas/ArticleQuoteBlock"
+          callout: "#/components/schemas/ArticleCalloutBlock"
+          list: "#/components/schemas/ArticleListBlock"
+          image: "#/components/schemas/ArticleImageBlock"
+          image-grid: "#/components/schemas/ArticleImageGridBlock"
+          image-carousel: "#/components/schemas/ArticleImageCarouselBlock"
+          file: "#/components/schemas/ArticleFileBlock"
+          table: "#/components/schemas/ArticleTableBlock"
+          video: "#/components/schemas/ArticleVideoBlock"
+          event: "#/components/schemas/ArticleEventBlock"
+          divider: "#/components/schemas/ArticleDividerBlock"
     ArticleTaxonomyRef:
       type: object
       required:
@@ -3382,6 +3867,8 @@ components:
         - id
         - title
         - slug
+        - featured
+        - blocks
         - status
         - tags
         - createdAt
@@ -3400,10 +3887,22 @@ components:
         body:
           type: string
           nullable: true
-          description: Server-sanitized HTML content (strict allowlist). Empty markup is normalized to null.
+          description: Legacy server-sanitized HTML content fallback (strict allowlist). Empty markup is normalized to null.
         coverImageUrl:
           type: string
           nullable: true
+        coverImageAlt:
+          type: string
+          nullable: true
+        publishingUnit:
+          type: string
+          nullable: true
+        featured:
+          type: boolean
+        blocks:
+          type: array
+          items:
+            $ref: "#/components/schemas/ArticleBlock"
         categoryId:
           type: string
           format: uuid
@@ -3479,10 +3978,22 @@ components:
         body:
           type: string
           nullable: true
-          description: Rich text HTML content (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null. Required to contain visible text when publishing.
+          description: Legacy rich text HTML content fallback (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null.
         coverImageUrl:
           type: string
           nullable: true
+        coverImageAlt:
+          type: string
+          nullable: true
+        publishingUnit:
+          type: string
+          nullable: true
+        featured:
+          type: boolean
+        blocks:
+          type: array
+          items:
+            $ref: "#/components/schemas/ArticleBlock"
         categoryId:
           type: string
           format: uuid
@@ -3525,7 +4036,7 @@ components:
         body:
           type: string
           nullable: true
-          description: Rich text HTML content (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null. Required to contain visible text when publishing.
+          description: Legacy rich text HTML content fallback (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null.
           x-go-type: jsonfield.NullableString
           x-go-type-import:
             path: gov-portal/api/internal/platform/jsonfield
@@ -3541,6 +4052,30 @@ components:
           x-go-type-skip-optional-pointer: true
           x-oapi-codegen-extra-tags:
             json: coverImageUrl,omitzero
+        coverImageAlt:
+          type: string
+          nullable: true
+          x-go-type: jsonfield.NullableString
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: coverImageAlt,omitzero
+        publishingUnit:
+          type: string
+          nullable: true
+          x-go-type: jsonfield.NullableString
+          x-go-type-import:
+            path: gov-portal/api/internal/platform/jsonfield
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            json: publishingUnit,omitzero
+        featured:
+          type: boolean
+        blocks:
+          type: array
+          items:
+            $ref: "#/components/schemas/ArticleBlock"
         categoryId:
           type: string
           format: uuid

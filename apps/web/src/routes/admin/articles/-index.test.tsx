@@ -34,6 +34,8 @@ const sampleArticle: PortalArticle = {
 	excerpt: 'Pembaruan portal layanan publik.',
 	body: 'Isi lengkap pengumuman layanan publik.',
 	coverImageUrl: 'https://example.go.id/images/cover.jpg',
+	featured: false,
+	blocks: [],
 	categoryId: 'cat-archived-id',
 	category: {
 		id: 'cat-archived-id',

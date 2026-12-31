@@ -85,23 +85,31 @@ func (r *Repository) hydrate(ctx context.Context, rows []db.Article) ([]Article,
 	items := make([]Article, 0, len(rows))
 	for _, row := range rows {
 		idStr := platformdb.UUIDString(row.ID)
+		blocks, err := ParseBlocksJSON(row.Blocks)
+		if err != nil {
+			return nil, fmt.Errorf("parse article blocks: %w", err)
+		}
 		art := Article{
-			ID:            idStr,
-			Title:         row.Title,
-			Slug:          row.Slug,
-			Excerpt:       platformdb.FromPgText(row.Excerpt),
-			Body:          platformdb.FromPgText(row.Body),
-			CoverImageUrl: platformdb.FromPgText(row.CoverImageUrl),
-			CategoryID:    platformdb.FromNullUUID(row.CategoryID),
-			TagIDs:        tagMap[idStr],
-			Tags:          []TaxonomyRef{},
-			Status:        row.Status,
-			PublishedAt:   platformdb.FromPgTimestamptz(row.PublishedAt),
-			ArchivedAt:    platformdb.FromPgTimestamptz(row.ArchivedAt),
-			CreatedBy:     platformdb.FromNullUUID(row.CreatedBy),
-			UpdatedBy:     platformdb.FromNullUUID(row.UpdatedBy),
-			CreatedAt:     row.CreatedAt.Time.UTC(),
-			UpdatedAt:     row.UpdatedAt.Time.UTC(),
+			ID:             idStr,
+			Title:          row.Title,
+			Slug:           row.Slug,
+			Excerpt:        platformdb.FromPgText(row.Excerpt),
+			Body:           platformdb.FromPgText(row.Body),
+			CoverImageUrl:  platformdb.FromPgText(row.CoverImageUrl),
+			CoverImageAlt:  platformdb.FromPgText(row.CoverImageAlt),
+			PublishingUnit: platformdb.FromPgText(row.PublishingUnit),
+			Featured:       row.Featured,
+			Blocks:         blocks,
+			CategoryID:     platformdb.FromNullUUID(row.CategoryID),
+			TagIDs:         tagMap[idStr],
+			Tags:           []TaxonomyRef{},
+			Status:         row.Status,
+			PublishedAt:    platformdb.FromPgTimestamptz(row.PublishedAt),
+			ArchivedAt:     platformdb.FromPgTimestamptz(row.ArchivedAt),
+			CreatedBy:      platformdb.FromNullUUID(row.CreatedBy),
+			UpdatedBy:      platformdb.FromNullUUID(row.UpdatedBy),
+			CreatedAt:      row.CreatedAt.Time.UTC(),
+			UpdatedAt:      row.UpdatedAt.Time.UTC(),
 		}
 		if art.TagIDs == nil {
 			art.TagIDs = []string{}

@@ -28,13 +28,27 @@ func (h *Handler) CreateArticle(ctx context.Context, request openapi.CreateArtic
 	}
 
 	body := request.Body
+	blocks, err := blocksFromDTO(body.Blocks)
+	if err != nil {
+		var valErr ValidationError
+		if errors.As(err, &valErr) {
+			return openapi.CreateArticle422ApplicationProblemPlusJSONResponse(
+				httpserver.ValidationProblem(valErr.Detail, "/api/v1/articles"),
+			), nil
+		}
+		return nil, err
+	}
 	input := CreateInput{
-		Title:         body.Title,
-		Slug:          body.Slug,
-		Excerpt:       body.Excerpt,
-		Body:          body.Body,
-		CoverImageUrl: body.CoverImageUrl,
-		ActorID:       identity.ID,
+		Title:          body.Title,
+		Slug:           body.Slug,
+		Excerpt:        body.Excerpt,
+		Body:           body.Body,
+		CoverImageUrl:  body.CoverImageUrl,
+		CoverImageAlt:  body.CoverImageAlt,
+		PublishingUnit: body.PublishingUnit,
+		Featured:       body.Featured,
+		Blocks:         blocks,
+		ActorID:        identity.ID,
 	}
 	if body.CategoryId != nil {
 		s := body.CategoryId.String()
@@ -92,14 +106,31 @@ func (h *Handler) UpdateArticle(ctx context.Context, request openapi.UpdateArtic
 
 	body := request.Body
 	input := UpdateInput{
-		ID:            idStr,
-		Title:         toOptionalString(body.Title),
-		Slug:          toOptionalString(body.Slug),
-		Excerpt:       toOptionalString(body.Excerpt),
-		Body:          toOptionalString(body.Body),
-		CoverImageUrl: toOptionalString(body.CoverImageUrl),
-		CategoryID:    toOptionalString(body.CategoryId),
-		ActorID:       identity.ID,
+		ID:             idStr,
+		Title:          toOptionalString(body.Title),
+		Slug:           toOptionalString(body.Slug),
+		Excerpt:        toOptionalString(body.Excerpt),
+		Body:           toOptionalString(body.Body),
+		CoverImageUrl:  toOptionalString(body.CoverImageUrl),
+		CoverImageAlt:  toOptionalString(body.CoverImageAlt),
+		PublishingUnit: toOptionalString(body.PublishingUnit),
+		Featured:       body.Featured,
+		CategoryID:     toOptionalString(body.CategoryId),
+		ActorID:        identity.ID,
+	}
+	if body.Blocks != nil {
+		blocks, err := blocksFromDTO(body.Blocks)
+		if err != nil {
+			var valErr ValidationError
+			if errors.As(err, &valErr) {
+				return openapi.UpdateArticle422ApplicationProblemPlusJSONResponse(
+					httpserver.ValidationProblem(valErr.Detail, instance),
+				), nil
+			}
+			return nil, err
+		}
+		input.BlocksSet = true
+		input.Blocks = blocks
 	}
 	if body.Status != nil {
 		s := string(*body.Status)

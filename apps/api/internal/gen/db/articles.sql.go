@@ -36,7 +36,8 @@ SET
 WHERE id = $2
 RETURNING id, title, slug, excerpt, body, cover_image_url,
     category_id, status, published_at,
-    archived_at, created_by, updated_by, created_at, updated_at
+    archived_at, created_by, updated_by, created_at, updated_at,
+    publishing_unit, cover_image_alt, featured, blocks
 `
 
 type ArchiveArticleParams struct {
@@ -62,6 +63,10 @@ func (q *Queries) ArchiveArticle(ctx context.Context, arg ArchiveArticleParams) 
 		&i.UpdatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PublishingUnit,
+		&i.CoverImageAlt,
+		&i.Featured,
+		&i.Blocks,
 	)
 	return i, err
 }
@@ -229,30 +234,37 @@ const createArticle = `-- name: CreateArticle :one
 INSERT INTO articles (
     id, title, slug, excerpt, body, cover_image_url,
     category_id, status, published_at,
-    created_by, updated_by
+    created_by, updated_by,
+    publishing_unit, cover_image_alt, featured, blocks
 )
 VALUES (
     $1, $2, $3, $4, $5, $6,
     $7, $8, $9,
-    $10, $11
+    $10, $11,
+    $12, $13, $14::boolean, $15::jsonb
 )
 RETURNING id, title, slug, excerpt, body, cover_image_url,
     category_id, status, published_at,
-    archived_at, created_by, updated_by, created_at, updated_at
+    archived_at, created_by, updated_by, created_at, updated_at,
+    publishing_unit, cover_image_alt, featured, blocks
 `
 
 type CreateArticleParams struct {
-	ID            pgtype.UUID        `json:"id"`
-	Title         string             `json:"title"`
-	Slug          string             `json:"slug"`
-	Excerpt       pgtype.Text        `json:"excerpt"`
-	Body          pgtype.Text        `json:"body"`
-	CoverImageUrl pgtype.Text        `json:"cover_image_url"`
-	CategoryID    pgtype.UUID        `json:"category_id"`
-	Status        string             `json:"status"`
-	PublishedAt   pgtype.Timestamptz `json:"published_at"`
-	CreatedBy     pgtype.UUID        `json:"created_by"`
-	UpdatedBy     pgtype.UUID        `json:"updated_by"`
+	ID             pgtype.UUID        `json:"id"`
+	Title          string             `json:"title"`
+	Slug           string             `json:"slug"`
+	Excerpt        pgtype.Text        `json:"excerpt"`
+	Body           pgtype.Text        `json:"body"`
+	CoverImageUrl  pgtype.Text        `json:"cover_image_url"`
+	CategoryID     pgtype.UUID        `json:"category_id"`
+	Status         string             `json:"status"`
+	PublishedAt    pgtype.Timestamptz `json:"published_at"`
+	CreatedBy      pgtype.UUID        `json:"created_by"`
+	UpdatedBy      pgtype.UUID        `json:"updated_by"`
+	PublishingUnit pgtype.Text        `json:"publishing_unit"`
+	CoverImageAlt  pgtype.Text        `json:"cover_image_alt"`
+	Featured       bool               `json:"featured"`
+	Blocks         []byte             `json:"blocks"`
 }
 
 func (q *Queries) CreateArticle(ctx context.Context, arg CreateArticleParams) (Article, error) {
@@ -268,6 +280,10 @@ func (q *Queries) CreateArticle(ctx context.Context, arg CreateArticleParams) (A
 		arg.PublishedAt,
 		arg.CreatedBy,
 		arg.UpdatedBy,
+		arg.PublishingUnit,
+		arg.CoverImageAlt,
+		arg.Featured,
+		arg.Blocks,
 	)
 	var i Article
 	err := row.Scan(
@@ -285,6 +301,10 @@ func (q *Queries) CreateArticle(ctx context.Context, arg CreateArticleParams) (A
 		&i.UpdatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PublishingUnit,
+		&i.CoverImageAlt,
+		&i.Featured,
+		&i.Blocks,
 	)
 	return i, err
 }
@@ -302,7 +322,8 @@ func (q *Queries) DeleteArticleTags(ctx context.Context, articleID pgtype.UUID) 
 const getArticleByID = `-- name: GetArticleByID :one
 SELECT id, title, slug, excerpt, body, cover_image_url,
     category_id, status, published_at,
-    archived_at, created_by, updated_by, created_at, updated_at
+    archived_at, created_by, updated_by, created_at, updated_at,
+    publishing_unit, cover_image_alt, featured, blocks
 FROM articles
 WHERE id = $1
 `
@@ -325,6 +346,10 @@ func (q *Queries) GetArticleByID(ctx context.Context, id pgtype.UUID) (Article, 
 		&i.UpdatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PublishingUnit,
+		&i.CoverImageAlt,
+		&i.Featured,
+		&i.Blocks,
 	)
 	return i, err
 }
@@ -332,7 +357,8 @@ func (q *Queries) GetArticleByID(ctx context.Context, id pgtype.UUID) (Article, 
 const getPublicArticleBySlug = `-- name: GetPublicArticleBySlug :one
 SELECT id, title, slug, excerpt, body, cover_image_url,
     category_id, status, published_at,
-    archived_at, created_by, updated_by, created_at, updated_at
+    archived_at, created_by, updated_by, created_at, updated_at,
+    publishing_unit, cover_image_alt, featured, blocks
 FROM articles
 WHERE slug = $1
     AND archived_at IS NULL
@@ -357,6 +383,10 @@ func (q *Queries) GetPublicArticleBySlug(ctx context.Context, slug string) (Arti
 		&i.UpdatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PublishingUnit,
+		&i.CoverImageAlt,
+		&i.Featured,
+		&i.Blocks,
 	)
 	return i, err
 }
@@ -364,7 +394,8 @@ func (q *Queries) GetPublicArticleBySlug(ctx context.Context, slug string) (Arti
 const listAdminArticles = `-- name: ListAdminArticles :many
 SELECT a.id, a.title, a.slug, a.excerpt, a.body, a.cover_image_url,
     a.category_id, a.status, a.published_at,
-    a.archived_at, a.created_by, a.updated_by, a.created_at, a.updated_at
+    a.archived_at, a.created_by, a.updated_by, a.created_at, a.updated_at,
+    a.publishing_unit, a.cover_image_alt, a.featured, a.blocks
 FROM articles a
 WHERE (
         ($1::boolean = TRUE AND a.archived_at IS NOT NULL)
@@ -422,6 +453,10 @@ func (q *Queries) ListAdminArticles(ctx context.Context, arg ListAdminArticlesPa
 			&i.UpdatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.PublishingUnit,
+			&i.CoverImageAlt,
+			&i.Featured,
+			&i.Blocks,
 		); err != nil {
 			return nil, err
 		}
@@ -463,7 +498,8 @@ func (q *Queries) ListArticleTagIDsByArticleIDs(ctx context.Context, articleIds 
 const listArticlesByIDs = `-- name: ListArticlesByIDs :many
 SELECT id, title, slug, excerpt, body, cover_image_url,
     category_id, status, published_at,
-    archived_at, created_by, updated_by, created_at, updated_at
+    archived_at, created_by, updated_by, created_at, updated_at,
+    publishing_unit, cover_image_alt, featured, blocks
 FROM articles
 WHERE id = ANY($1::uuid[])
 `
@@ -492,6 +528,10 @@ func (q *Queries) ListArticlesByIDs(ctx context.Context, ids []pgtype.UUID) ([]A
 			&i.UpdatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.PublishingUnit,
+			&i.CoverImageAlt,
+			&i.Featured,
+			&i.Blocks,
 		); err != nil {
 			return nil, err
 		}
@@ -506,7 +546,8 @@ func (q *Queries) ListArticlesByIDs(ctx context.Context, ids []pgtype.UUID) ([]A
 const listPublicArticles = `-- name: ListPublicArticles :many
 SELECT a.id, a.title, a.slug, a.excerpt, a.body, a.cover_image_url,
     a.category_id, a.status, a.published_at,
-    a.archived_at, a.created_by, a.updated_by, a.created_at, a.updated_at
+    a.archived_at, a.created_by, a.updated_by, a.created_at, a.updated_at,
+    a.publishing_unit, a.cover_image_alt, a.featured, a.blocks
 FROM articles a
 WHERE a.archived_at IS NULL
     AND a.status = 'published'
@@ -567,6 +608,10 @@ func (q *Queries) ListPublicArticles(ctx context.Context, arg ListPublicArticles
 			&i.UpdatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.PublishingUnit,
+			&i.CoverImageAlt,
+			&i.Featured,
+			&i.Blocks,
 		); err != nil {
 			return nil, err
 		}
@@ -587,7 +632,8 @@ SET
 WHERE id = $2
 RETURNING id, title, slug, excerpt, body, cover_image_url,
     category_id, status, published_at,
-    archived_at, created_by, updated_by, created_at, updated_at
+    archived_at, created_by, updated_by, created_at, updated_at,
+    publishing_unit, cover_image_alt, featured, blocks
 `
 
 type RestoreArticleParams struct {
@@ -613,6 +659,10 @@ func (q *Queries) RestoreArticle(ctx context.Context, arg RestoreArticleParams) 
 		&i.UpdatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PublishingUnit,
+		&i.CoverImageAlt,
+		&i.Featured,
+		&i.Blocks,
 	)
 	return i, err
 }
@@ -628,33 +678,46 @@ SET
     category_id = CASE WHEN $11::boolean THEN $12 ELSE category_id END,
     status = CASE WHEN $13::boolean THEN $14 ELSE status END,
     published_at = CASE WHEN $15::boolean THEN $16 ELSE published_at END,
-    updated_by = $17,
+    publishing_unit = CASE WHEN $17::boolean THEN $18 ELSE publishing_unit END,
+    cover_image_alt = CASE WHEN $19::boolean THEN $20 ELSE cover_image_alt END,
+    featured = CASE WHEN $21::boolean THEN $22::boolean ELSE featured END,
+    blocks = CASE WHEN $23::boolean THEN $24::jsonb ELSE blocks END,
+    updated_by = $25,
     updated_at = NOW()
-WHERE id = $18
+WHERE id = $26
 RETURNING id, title, slug, excerpt, body, cover_image_url,
     category_id, status, published_at,
-    archived_at, created_by, updated_by, created_at, updated_at
+    archived_at, created_by, updated_by, created_at, updated_at,
+    publishing_unit, cover_image_alt, featured, blocks
 `
 
 type UpdateArticleParams struct {
-	SetTitle         bool               `json:"set_title"`
-	Title            string             `json:"title"`
-	SetSlug          bool               `json:"set_slug"`
-	Slug             string             `json:"slug"`
-	SetExcerpt       bool               `json:"set_excerpt"`
-	Excerpt          pgtype.Text        `json:"excerpt"`
-	SetBody          bool               `json:"set_body"`
-	Body             pgtype.Text        `json:"body"`
-	SetCoverImageUrl bool               `json:"set_cover_image_url"`
-	CoverImageUrl    pgtype.Text        `json:"cover_image_url"`
-	SetCategoryID    bool               `json:"set_category_id"`
-	CategoryID       pgtype.UUID        `json:"category_id"`
-	SetStatus        bool               `json:"set_status"`
-	Status           string             `json:"status"`
-	SetPublishedAt   bool               `json:"set_published_at"`
-	PublishedAt      pgtype.Timestamptz `json:"published_at"`
-	UpdatedBy        pgtype.UUID        `json:"updated_by"`
-	ID               pgtype.UUID        `json:"id"`
+	SetTitle          bool               `json:"set_title"`
+	Title             string             `json:"title"`
+	SetSlug           bool               `json:"set_slug"`
+	Slug              string             `json:"slug"`
+	SetExcerpt        bool               `json:"set_excerpt"`
+	Excerpt           pgtype.Text        `json:"excerpt"`
+	SetBody           bool               `json:"set_body"`
+	Body              pgtype.Text        `json:"body"`
+	SetCoverImageUrl  bool               `json:"set_cover_image_url"`
+	CoverImageUrl     pgtype.Text        `json:"cover_image_url"`
+	SetCategoryID     bool               `json:"set_category_id"`
+	CategoryID        pgtype.UUID        `json:"category_id"`
+	SetStatus         bool               `json:"set_status"`
+	Status            string             `json:"status"`
+	SetPublishedAt    bool               `json:"set_published_at"`
+	PublishedAt       pgtype.Timestamptz `json:"published_at"`
+	SetPublishingUnit bool               `json:"set_publishing_unit"`
+	PublishingUnit    pgtype.Text        `json:"publishing_unit"`
+	SetCoverImageAlt  bool               `json:"set_cover_image_alt"`
+	CoverImageAlt     pgtype.Text        `json:"cover_image_alt"`
+	SetFeatured       bool               `json:"set_featured"`
+	Featured          bool               `json:"featured"`
+	SetBlocks         bool               `json:"set_blocks"`
+	Blocks            []byte             `json:"blocks"`
+	UpdatedBy         pgtype.UUID        `json:"updated_by"`
+	ID                pgtype.UUID        `json:"id"`
 }
 
 func (q *Queries) UpdateArticle(ctx context.Context, arg UpdateArticleParams) (Article, error) {
@@ -675,6 +738,14 @@ func (q *Queries) UpdateArticle(ctx context.Context, arg UpdateArticleParams) (A
 		arg.Status,
 		arg.SetPublishedAt,
 		arg.PublishedAt,
+		arg.SetPublishingUnit,
+		arg.PublishingUnit,
+		arg.SetCoverImageAlt,
+		arg.CoverImageAlt,
+		arg.SetFeatured,
+		arg.Featured,
+		arg.SetBlocks,
+		arg.Blocks,
 		arg.UpdatedBy,
 		arg.ID,
 	)
@@ -694,6 +765,10 @@ func (q *Queries) UpdateArticle(ctx context.Context, arg UpdateArticleParams) (A
 		&i.UpdatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PublishingUnit,
+		&i.CoverImageAlt,
+		&i.Featured,
+		&i.Blocks,
 	)
 	return i, err
 }

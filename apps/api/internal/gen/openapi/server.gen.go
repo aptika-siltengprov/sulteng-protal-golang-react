@@ -6,6 +6,7 @@ package openapi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"mime/multipart"
 	"net/http"
@@ -19,10 +20,153 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for ArticleAttachmentFormat.
+const (
+	CSV  ArticleAttachmentFormat = "CSV"
+	DOCX ArticleAttachmentFormat = "DOCX"
+	PDF  ArticleAttachmentFormat = "PDF"
+	XLSX ArticleAttachmentFormat = "XLSX"
+	ZIP  ArticleAttachmentFormat = "ZIP"
+)
+
+// Defines values for ArticleCalloutBlockTone.
+const (
+	Info   ArticleCalloutBlockTone = "info"
+	Legal  ArticleCalloutBlockTone = "legal"
+	Notice ArticleCalloutBlockTone = "notice"
+)
+
+// Defines values for ArticleCalloutBlockType.
+const (
+	Callout ArticleCalloutBlockType = "callout"
+)
+
+// Defines values for ArticleDividerBlockType.
+const (
+	Divider ArticleDividerBlockType = "divider"
+)
+
+// Defines values for ArticleEventBlockLayout.
+const (
+	Compact  ArticleEventBlockLayout = "compact"
+	Featured ArticleEventBlockLayout = "featured"
+)
+
+// Defines values for ArticleEventBlockType.
+const (
+	ArticleEventBlockTypeEvent ArticleEventBlockType = "event"
+)
+
+// Defines values for ArticleFileBlockType.
+const (
+	File ArticleFileBlockType = "file"
+)
+
+// Defines values for ArticleImageAspectRatio.
+const (
+	N11  ArticleImageAspectRatio = "1/1"
+	N169 ArticleImageAspectRatio = "16/9"
+	N32  ArticleImageAspectRatio = "3/2"
+	N34  ArticleImageAspectRatio = "3/4"
+	N43  ArticleImageAspectRatio = "4/3"
+	N45  ArticleImageAspectRatio = "4/5"
+	N916 ArticleImageAspectRatio = "9/16"
+)
+
+// Defines values for ArticleImageBlockLayout.
+const (
+	SplitPortrait ArticleImageBlockLayout = "split-portrait"
+	Standard      ArticleImageBlockLayout = "standard"
+	Wide          ArticleImageBlockLayout = "wide"
+)
+
+// Defines values for ArticleImageBlockType.
+const (
+	Image ArticleImageBlockType = "image"
+)
+
+// Defines values for ArticleImageCarouselBlockType.
+const (
+	ImageCarousel ArticleImageCarouselBlockType = "image-carousel"
+)
+
+// Defines values for ArticleImageGridBlockType.
+const (
+	ImageGrid ArticleImageGridBlockType = "image-grid"
+)
+
+// Defines values for ArticleImageGridLayout.
+const (
+	Auto  ArticleImageGridLayout = "auto"
+	Grid2 ArticleImageGridLayout = "grid-2"
+	Grid3 ArticleImageGridLayout = "grid-3"
+	Grid4 ArticleImageGridLayout = "grid-4"
+	Grid5 ArticleImageGridLayout = "grid-5"
+	Grid6 ArticleImageGridLayout = "grid-6"
+)
+
+// Defines values for ArticleListBlockType.
+const (
+	List ArticleListBlockType = "list"
+)
+
+// Defines values for ArticleMediaOrientation.
+const (
+	ArticleMediaOrientationLandscape ArticleMediaOrientation = "landscape"
+	ArticleMediaOrientationPortrait  ArticleMediaOrientation = "portrait"
+	ArticleMediaOrientationSquare    ArticleMediaOrientation = "square"
+)
+
+// Defines values for ArticleQuoteBlockType.
+const (
+	Quote ArticleQuoteBlockType = "quote"
+)
+
 // Defines values for ArticleStatus.
 const (
 	ArticleStatusDraft     ArticleStatus = "draft"
 	ArticleStatusPublished ArticleStatus = "published"
+)
+
+// Defines values for ArticleTableBlockType.
+const (
+	Table ArticleTableBlockType = "table"
+)
+
+// Defines values for ArticleTableColumnAlign.
+const (
+	Center ArticleTableColumnAlign = "center"
+	Left   ArticleTableColumnAlign = "left"
+	Right  ArticleTableColumnAlign = "right"
+)
+
+// Defines values for ArticleTextBlockHeadingLevel.
+const (
+	N2 ArticleTextBlockHeadingLevel = 2
+	N3 ArticleTextBlockHeadingLevel = 3
+)
+
+// Defines values for ArticleTextBlockType.
+const (
+	Text ArticleTextBlockType = "text"
+)
+
+// Defines values for ArticleVideoBlockOrientation.
+const (
+	ArticleVideoBlockOrientationLandscape ArticleVideoBlockOrientation = "landscape"
+	ArticleVideoBlockOrientationPortrait  ArticleVideoBlockOrientation = "portrait"
+)
+
+// Defines values for ArticleVideoBlockType.
+const (
+	Video ArticleVideoBlockType = "video"
+)
+
+// Defines values for ArticleVideoSourceType.
+const (
+	ArticleVideoSourceTypeEmbed   ArticleVideoSourceType = "embed"
+	ArticleVideoSourceTypeNative  ArticleVideoSourceType = "native"
+	ArticleVideoSourceTypeYoutube ArticleVideoSourceType = "youtube"
 )
 
 // Defines values for CategoryStatus.
@@ -125,15 +269,15 @@ const (
 
 // Defines values for SocialPlatform.
 const (
-	Facebook  SocialPlatform = "facebook"
-	Instagram SocialPlatform = "instagram"
-	Linkedin  SocialPlatform = "linkedin"
-	Telegram  SocialPlatform = "telegram"
-	Tiktok    SocialPlatform = "tiktok"
-	Website   SocialPlatform = "website"
-	Whatsapp  SocialPlatform = "whatsapp"
-	X         SocialPlatform = "x"
-	Youtube   SocialPlatform = "youtube"
+	SocialPlatformFacebook  SocialPlatform = "facebook"
+	SocialPlatformInstagram SocialPlatform = "instagram"
+	SocialPlatformLinkedin  SocialPlatform = "linkedin"
+	SocialPlatformTelegram  SocialPlatform = "telegram"
+	SocialPlatformTiktok    SocialPlatform = "tiktok"
+	SocialPlatformWebsite   SocialPlatform = "website"
+	SocialPlatformWhatsapp  SocialPlatform = "whatsapp"
+	SocialPlatformX         SocialPlatform = "x"
+	SocialPlatformYoutube   SocialPlatform = "youtube"
 )
 
 // Defines values for StaffRole.
@@ -180,24 +324,170 @@ type AdminPortalNavigation struct {
 
 // Article defines model for Article.
 type Article struct {
-	ArchivedAt *time.Time `json:"archivedAt"`
+	ArchivedAt *time.Time     `json:"archivedAt"`
+	Blocks     []ArticleBlock `json:"blocks"`
 
-	// Body Server-sanitized HTML content (strict allowlist). Empty markup is normalized to null.
-	Body          *string              `json:"body"`
-	Category      *ArticleTaxonomyRef  `json:"category,omitempty"`
-	CategoryId    *openapi_types.UUID  `json:"categoryId"`
-	CoverImageUrl *string              `json:"coverImageUrl"`
-	CreatedAt     time.Time            `json:"createdAt"`
-	CreatedBy     *openapi_types.UUID  `json:"createdBy"`
-	Excerpt       *string              `json:"excerpt"`
-	Id            openapi_types.UUID   `json:"id"`
-	PublishedAt   *time.Time           `json:"publishedAt"`
-	Slug          string               `json:"slug"`
-	Status        ArticleStatus        `json:"status"`
-	Tags          []ArticleTaxonomyRef `json:"tags"`
-	Title         string               `json:"title"`
-	UpdatedAt     time.Time            `json:"updatedAt"`
-	UpdatedBy     *openapi_types.UUID  `json:"updatedBy"`
+	// Body Legacy server-sanitized HTML content fallback (strict allowlist). Empty markup is normalized to null.
+	Body           *string              `json:"body"`
+	Category       *ArticleTaxonomyRef  `json:"category,omitempty"`
+	CategoryId     *openapi_types.UUID  `json:"categoryId"`
+	CoverImageAlt  *string              `json:"coverImageAlt"`
+	CoverImageUrl  *string              `json:"coverImageUrl"`
+	CreatedAt      time.Time            `json:"createdAt"`
+	CreatedBy      *openapi_types.UUID  `json:"createdBy"`
+	Excerpt        *string              `json:"excerpt"`
+	Featured       bool                 `json:"featured"`
+	Id             openapi_types.UUID   `json:"id"`
+	PublishedAt    *time.Time           `json:"publishedAt"`
+	PublishingUnit *string              `json:"publishingUnit"`
+	Slug           string               `json:"slug"`
+	Status         ArticleStatus        `json:"status"`
+	Tags           []ArticleTaxonomyRef `json:"tags"`
+	Title          string               `json:"title"`
+	UpdatedAt      time.Time            `json:"updatedAt"`
+	UpdatedBy      *openapi_types.UUID  `json:"updatedBy"`
+}
+
+// ArticleAttachmentFile defines model for ArticleAttachmentFile.
+type ArticleAttachmentFile struct {
+	Code             string                  `json:"code"`
+	DownloadFilename string                  `json:"downloadFilename"`
+	DownloadUrl      string                  `json:"downloadUrl"`
+	Format           ArticleAttachmentFormat `json:"format"`
+	Id               string                  `json:"id"`
+	SizeLabel        string                  `json:"sizeLabel"`
+	Summary          string                  `json:"summary"`
+	Title            string                  `json:"title"`
+	Unit             string                  `json:"unit"`
+	UpdatedAt        string                  `json:"updatedAt"`
+}
+
+// ArticleAttachmentFormat defines model for ArticleAttachmentFormat.
+type ArticleAttachmentFormat string
+
+// ArticleBlock defines model for ArticleBlock.
+type ArticleBlock struct {
+	union json.RawMessage
+}
+
+// ArticleCalloutBlock defines model for ArticleCalloutBlock.
+type ArticleCalloutBlock struct {
+	Body    string                  `json:"body"`
+	Eyebrow string                  `json:"eyebrow"`
+	Id      string                  `json:"id"`
+	Items   *[]string               `json:"items,omitempty"`
+	Title   string                  `json:"title"`
+	Tone    ArticleCalloutBlockTone `json:"tone"`
+	Type    ArticleCalloutBlockType `json:"type"`
+}
+
+// ArticleCalloutBlockTone defines model for ArticleCalloutBlock.Tone.
+type ArticleCalloutBlockTone string
+
+// ArticleCalloutBlockType defines model for ArticleCalloutBlock.Type.
+type ArticleCalloutBlockType string
+
+// ArticleDividerBlock defines model for ArticleDividerBlock.
+type ArticleDividerBlock struct {
+	Id    string                  `json:"id"`
+	Label *string                 `json:"label,omitempty"`
+	Type  ArticleDividerBlockType `json:"type"`
+}
+
+// ArticleDividerBlockType defines model for ArticleDividerBlock.Type.
+type ArticleDividerBlockType string
+
+// ArticleEventBlock defines model for ArticleEventBlock.
+type ArticleEventBlock struct {
+	EventIds []openapi_types.UUID     `json:"eventIds"`
+	Id       string                   `json:"id"`
+	Layout   *ArticleEventBlockLayout `json:"layout,omitempty"`
+	Subtitle *string                  `json:"subtitle,omitempty"`
+	Title    *string                  `json:"title,omitempty"`
+	Type     ArticleEventBlockType    `json:"type"`
+}
+
+// ArticleEventBlockLayout defines model for ArticleEventBlock.Layout.
+type ArticleEventBlockLayout string
+
+// ArticleEventBlockType defines model for ArticleEventBlock.Type.
+type ArticleEventBlockType string
+
+// ArticleFileBlock defines model for ArticleFileBlock.
+type ArticleFileBlock struct {
+	Files    []ArticleAttachmentFile `json:"files"`
+	Id       string                  `json:"id"`
+	Subtitle *string                 `json:"subtitle,omitempty"`
+	Title    *string                 `json:"title,omitempty"`
+	Type     ArticleFileBlockType    `json:"type"`
+}
+
+// ArticleFileBlockType defines model for ArticleFileBlock.Type.
+type ArticleFileBlockType string
+
+// ArticleImageAspectRatio defines model for ArticleImageAspectRatio.
+type ArticleImageAspectRatio string
+
+// ArticleImageBlock defines model for ArticleImageBlock.
+type ArticleImageBlock struct {
+	HideText *bool                    `json:"hideText,omitempty"`
+	Id       string                   `json:"id"`
+	Image    ArticleMediaImage        `json:"image"`
+	Layout   *ArticleImageBlockLayout `json:"layout,omitempty"`
+	Type     ArticleImageBlockType    `json:"type"`
+}
+
+// ArticleImageBlockLayout defines model for ArticleImageBlock.Layout.
+type ArticleImageBlockLayout string
+
+// ArticleImageBlockType defines model for ArticleImageBlock.Type.
+type ArticleImageBlockType string
+
+// ArticleImageCarouselBlock defines model for ArticleImageCarouselBlock.
+type ArticleImageCarouselBlock struct {
+	Id       string                        `json:"id"`
+	Slides   []ArticleMediaImage           `json:"slides"`
+	Subtitle *string                       `json:"subtitle,omitempty"`
+	Title    *string                       `json:"title,omitempty"`
+	Type     ArticleImageCarouselBlockType `json:"type"`
+}
+
+// ArticleImageCarouselBlockType defines model for ArticleImageCarouselBlock.Type.
+type ArticleImageCarouselBlockType string
+
+// ArticleImageGridBlock defines model for ArticleImageGridBlock.
+type ArticleImageGridBlock struct {
+	Caption  *string                   `json:"caption,omitempty"`
+	Id       string                    `json:"id"`
+	Items    []ArticleMediaImage       `json:"items"`
+	Layout   *ArticleImageGridLayout   `json:"layout,omitempty"`
+	Subtitle *string                   `json:"subtitle,omitempty"`
+	Title    *string                   `json:"title,omitempty"`
+	Type     ArticleImageGridBlockType `json:"type"`
+}
+
+// ArticleImageGridBlockType defines model for ArticleImageGridBlock.Type.
+type ArticleImageGridBlockType string
+
+// ArticleImageGridLayout defines model for ArticleImageGridLayout.
+type ArticleImageGridLayout string
+
+// ArticleListBlock defines model for ArticleListBlock.
+type ArticleListBlock struct {
+	Id      string               `json:"id"`
+	Items   []ArticleListItem    `json:"items"`
+	Ordered *bool                `json:"ordered,omitempty"`
+	Title   *string              `json:"title,omitempty"`
+	Type    ArticleListBlockType `json:"type"`
+}
+
+// ArticleListBlockType defines model for ArticleListBlock.Type.
+type ArticleListBlockType string
+
+// ArticleListItem defines model for ArticleListItem.
+type ArticleListItem struct {
+	Label *string `json:"label,omitempty"`
+	Text  string  `json:"text"`
 }
 
 // ArticleListResponse defines model for ArticleListResponse.
@@ -209,8 +499,64 @@ type ArticleListResponse struct {
 	TotalPages int32     `json:"totalPages"`
 }
 
+// ArticleMediaImage defines model for ArticleMediaImage.
+type ArticleMediaImage struct {
+	Alt         string                   `json:"alt"`
+	AspectRatio *ArticleImageAspectRatio `json:"aspectRatio,omitempty"`
+	Caption     *string                  `json:"caption,omitempty"`
+	Credit      *string                  `json:"credit,omitempty"`
+	FigureLabel *string                  `json:"figureLabel,omitempty"`
+	Id          string                   `json:"id"`
+	Orientation ArticleMediaOrientation  `json:"orientation"`
+	Src         string                   `json:"src"`
+	Title       *string                  `json:"title,omitempty"`
+}
+
+// ArticleMediaOrientation defines model for ArticleMediaOrientation.
+type ArticleMediaOrientation string
+
+// ArticleQuoteBlock defines model for ArticleQuoteBlock.
+type ArticleQuoteBlock struct {
+	Id          string                `json:"id"`
+	Institution *string               `json:"institution,omitempty"`
+	Quote       string                `json:"quote"`
+	Role        string                `json:"role"`
+	Speaker     string                `json:"speaker"`
+	Type        ArticleQuoteBlockType `json:"type"`
+}
+
+// ArticleQuoteBlockType defines model for ArticleQuoteBlock.Type.
+type ArticleQuoteBlockType string
+
 // ArticleStatus defines model for ArticleStatus.
 type ArticleStatus string
+
+// ArticleTableBlock defines model for ArticleTableBlock.
+type ArticleTableBlock struct {
+	Columns             []ArticleTableColumn  `json:"columns"`
+	DownloadableCsvName *string               `json:"downloadableCsvName,omitempty"`
+	FooterRow           *map[string]string    `json:"footerRow,omitempty"`
+	Id                  string                `json:"id"`
+	Rows                []map[string]string   `json:"rows"`
+	SourceNote          *string               `json:"sourceNote,omitempty"`
+	Subtitle            *string               `json:"subtitle,omitempty"`
+	Title               string                `json:"title"`
+	Type                ArticleTableBlockType `json:"type"`
+}
+
+// ArticleTableBlockType defines model for ArticleTableBlock.Type.
+type ArticleTableBlockType string
+
+// ArticleTableColumn defines model for ArticleTableColumn.
+type ArticleTableColumn struct {
+	Align   *ArticleTableColumnAlign `json:"align,omitempty"`
+	Key     string                   `json:"key"`
+	Label   string                   `json:"label"`
+	Numeric *bool                    `json:"numeric,omitempty"`
+}
+
+// ArticleTableColumnAlign defines model for ArticleTableColumn.Align.
+type ArticleTableColumnAlign string
 
 // ArticleTaxonomyRef defines model for ArticleTaxonomyRef.
 type ArticleTaxonomyRef struct {
@@ -219,6 +565,56 @@ type ArticleTaxonomyRef struct {
 	Slug   string             `json:"slug"`
 	Status CategoryStatus     `json:"status"`
 }
+
+// ArticleTextBlock defines model for ArticleTextBlock.
+type ArticleTextBlock struct {
+	DropCap      *bool                         `json:"dropCap,omitempty"`
+	Heading      *string                       `json:"heading,omitempty"`
+	HeadingLevel *ArticleTextBlockHeadingLevel `json:"headingLevel,omitempty"`
+	Id           string                        `json:"id"`
+	IndexLabel   *string                       `json:"indexLabel,omitempty"`
+	Lead         *bool                         `json:"lead,omitempty"`
+	Paragraphs   []string                      `json:"paragraphs"`
+	Type         ArticleTextBlockType          `json:"type"`
+}
+
+// ArticleTextBlockHeadingLevel defines model for ArticleTextBlock.HeadingLevel.
+type ArticleTextBlockHeadingLevel int
+
+// ArticleTextBlockType defines model for ArticleTextBlock.Type.
+type ArticleTextBlockType string
+
+// ArticleVideoBlock defines model for ArticleVideoBlock.
+type ArticleVideoBlock struct {
+	Caption       string                       `json:"caption"`
+	Chapters      *[]ArticleVideoChapter       `json:"chapters,omitempty"`
+	Credit        *string                      `json:"credit,omitempty"`
+	DurationLabel *string                      `json:"durationLabel,omitempty"`
+	Id            string                       `json:"id"`
+	Orientation   ArticleVideoBlockOrientation `json:"orientation"`
+	Poster        string                       `json:"poster"`
+	PosterAlt     string                       `json:"posterAlt"`
+	SourceType    ArticleVideoSourceType       `json:"sourceType"`
+	Title         string                       `json:"title"`
+	Transcript    *string                      `json:"transcript,omitempty"`
+	Type          ArticleVideoBlockType        `json:"type"`
+	Url           string                       `json:"url"`
+}
+
+// ArticleVideoBlockOrientation defines model for ArticleVideoBlock.Orientation.
+type ArticleVideoBlockOrientation string
+
+// ArticleVideoBlockType defines model for ArticleVideoBlock.Type.
+type ArticleVideoBlockType string
+
+// ArticleVideoChapter defines model for ArticleVideoChapter.
+type ArticleVideoChapter struct {
+	TimeLabel string `json:"timeLabel"`
+	Title     string `json:"title"`
+}
+
+// ArticleVideoSourceType defines model for ArticleVideoSourceType.
+type ArticleVideoSourceType string
 
 // Category defines model for Category.
 type Category struct {
@@ -256,15 +652,20 @@ type ContentType string
 
 // CreateArticleRequest defines model for CreateArticleRequest.
 type CreateArticleRequest struct {
-	// Body Rich text HTML content (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null. Required to contain visible text when publishing.
-	Body          *string               `json:"body"`
-	CategoryId    *openapi_types.UUID   `json:"categoryId"`
-	CoverImageUrl *string               `json:"coverImageUrl"`
-	Excerpt       *string               `json:"excerpt"`
-	Slug          *string               `json:"slug"`
-	Status        *ArticleStatus        `json:"status,omitempty"`
-	TagIds        *[]openapi_types.UUID `json:"tagIds,omitempty"`
-	Title         string                `json:"title"`
+	Blocks *[]ArticleBlock `json:"blocks,omitempty"`
+
+	// Body Legacy rich text HTML content fallback (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null.
+	Body           *string               `json:"body"`
+	CategoryId     *openapi_types.UUID   `json:"categoryId"`
+	CoverImageAlt  *string               `json:"coverImageAlt"`
+	CoverImageUrl  *string               `json:"coverImageUrl"`
+	Excerpt        *string               `json:"excerpt"`
+	Featured       *bool                 `json:"featured,omitempty"`
+	PublishingUnit *string               `json:"publishingUnit"`
+	Slug           *string               `json:"slug"`
+	Status         *ArticleStatus        `json:"status,omitempty"`
+	TagIds         *[]openapi_types.UUID `json:"tagIds,omitempty"`
+	Title          string                `json:"title"`
 }
 
 // CreateCategoryRequest defines model for CreateCategoryRequest.
@@ -662,15 +1063,20 @@ type TagStatusFilter string
 
 // UpdateArticleRequest defines model for UpdateArticleRequest.
 type UpdateArticleRequest struct {
-	// Body Rich text HTML content (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null. Required to contain visible text when publishing.
-	Body          jsonfield.NullableString `json:"body,omitzero"`
-	CategoryId    jsonfield.NullableString `json:"categoryId,omitzero"`
-	CoverImageUrl jsonfield.NullableString `json:"coverImageUrl,omitzero"`
-	Excerpt       jsonfield.NullableString `json:"excerpt,omitzero"`
-	Slug          jsonfield.NullableString `json:"slug,omitzero"`
-	Status        *ArticleStatus           `json:"status,omitempty"`
-	TagIds        *[]openapi_types.UUID    `json:"tagIds,omitempty"`
-	Title         jsonfield.NullableString `json:"title,omitzero"`
+	Blocks *[]ArticleBlock `json:"blocks,omitempty"`
+
+	// Body Legacy rich text HTML content fallback (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null.
+	Body           jsonfield.NullableString `json:"body,omitzero"`
+	CategoryId     jsonfield.NullableString `json:"categoryId,omitzero"`
+	CoverImageAlt  jsonfield.NullableString `json:"coverImageAlt,omitzero"`
+	CoverImageUrl  jsonfield.NullableString `json:"coverImageUrl,omitzero"`
+	Excerpt        jsonfield.NullableString `json:"excerpt,omitzero"`
+	Featured       *bool                    `json:"featured,omitempty"`
+	PublishingUnit jsonfield.NullableString `json:"publishingUnit,omitzero"`
+	Slug           jsonfield.NullableString `json:"slug,omitzero"`
+	Status         *ArticleStatus           `json:"status,omitempty"`
+	TagIds         *[]openapi_types.UUID    `json:"tagIds,omitempty"`
+	Title          jsonfield.NullableString `json:"title,omitzero"`
 }
 
 // UpdateCategoryRequest defines model for UpdateCategoryRequest.
@@ -897,6 +1303,395 @@ type UpdateTagJSONRequestBody = UpdateTagRequest
 
 // PostUploadMultipartRequestBody defines body for PostUpload for multipart/form-data ContentType.
 type PostUploadMultipartRequestBody PostUploadMultipartBody
+
+// AsArticleTextBlock returns the union data inside the ArticleBlock as a ArticleTextBlock
+func (t ArticleBlock) AsArticleTextBlock() (ArticleTextBlock, error) {
+	var body ArticleTextBlock
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArticleTextBlock overwrites any union data inside the ArticleBlock as the provided ArticleTextBlock
+func (t *ArticleBlock) FromArticleTextBlock(v ArticleTextBlock) error {
+	v.Type = "text"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArticleTextBlock performs a merge with any union data inside the ArticleBlock, using the provided ArticleTextBlock
+func (t *ArticleBlock) MergeArticleTextBlock(v ArticleTextBlock) error {
+	v.Type = "text"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsArticleQuoteBlock returns the union data inside the ArticleBlock as a ArticleQuoteBlock
+func (t ArticleBlock) AsArticleQuoteBlock() (ArticleQuoteBlock, error) {
+	var body ArticleQuoteBlock
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArticleQuoteBlock overwrites any union data inside the ArticleBlock as the provided ArticleQuoteBlock
+func (t *ArticleBlock) FromArticleQuoteBlock(v ArticleQuoteBlock) error {
+	v.Type = "quote"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArticleQuoteBlock performs a merge with any union data inside the ArticleBlock, using the provided ArticleQuoteBlock
+func (t *ArticleBlock) MergeArticleQuoteBlock(v ArticleQuoteBlock) error {
+	v.Type = "quote"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsArticleCalloutBlock returns the union data inside the ArticleBlock as a ArticleCalloutBlock
+func (t ArticleBlock) AsArticleCalloutBlock() (ArticleCalloutBlock, error) {
+	var body ArticleCalloutBlock
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArticleCalloutBlock overwrites any union data inside the ArticleBlock as the provided ArticleCalloutBlock
+func (t *ArticleBlock) FromArticleCalloutBlock(v ArticleCalloutBlock) error {
+	v.Type = "callout"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArticleCalloutBlock performs a merge with any union data inside the ArticleBlock, using the provided ArticleCalloutBlock
+func (t *ArticleBlock) MergeArticleCalloutBlock(v ArticleCalloutBlock) error {
+	v.Type = "callout"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsArticleListBlock returns the union data inside the ArticleBlock as a ArticleListBlock
+func (t ArticleBlock) AsArticleListBlock() (ArticleListBlock, error) {
+	var body ArticleListBlock
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArticleListBlock overwrites any union data inside the ArticleBlock as the provided ArticleListBlock
+func (t *ArticleBlock) FromArticleListBlock(v ArticleListBlock) error {
+	v.Type = "list"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArticleListBlock performs a merge with any union data inside the ArticleBlock, using the provided ArticleListBlock
+func (t *ArticleBlock) MergeArticleListBlock(v ArticleListBlock) error {
+	v.Type = "list"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsArticleImageBlock returns the union data inside the ArticleBlock as a ArticleImageBlock
+func (t ArticleBlock) AsArticleImageBlock() (ArticleImageBlock, error) {
+	var body ArticleImageBlock
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArticleImageBlock overwrites any union data inside the ArticleBlock as the provided ArticleImageBlock
+func (t *ArticleBlock) FromArticleImageBlock(v ArticleImageBlock) error {
+	v.Type = "image"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArticleImageBlock performs a merge with any union data inside the ArticleBlock, using the provided ArticleImageBlock
+func (t *ArticleBlock) MergeArticleImageBlock(v ArticleImageBlock) error {
+	v.Type = "image"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsArticleImageGridBlock returns the union data inside the ArticleBlock as a ArticleImageGridBlock
+func (t ArticleBlock) AsArticleImageGridBlock() (ArticleImageGridBlock, error) {
+	var body ArticleImageGridBlock
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArticleImageGridBlock overwrites any union data inside the ArticleBlock as the provided ArticleImageGridBlock
+func (t *ArticleBlock) FromArticleImageGridBlock(v ArticleImageGridBlock) error {
+	v.Type = "image-grid"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArticleImageGridBlock performs a merge with any union data inside the ArticleBlock, using the provided ArticleImageGridBlock
+func (t *ArticleBlock) MergeArticleImageGridBlock(v ArticleImageGridBlock) error {
+	v.Type = "image-grid"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsArticleImageCarouselBlock returns the union data inside the ArticleBlock as a ArticleImageCarouselBlock
+func (t ArticleBlock) AsArticleImageCarouselBlock() (ArticleImageCarouselBlock, error) {
+	var body ArticleImageCarouselBlock
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArticleImageCarouselBlock overwrites any union data inside the ArticleBlock as the provided ArticleImageCarouselBlock
+func (t *ArticleBlock) FromArticleImageCarouselBlock(v ArticleImageCarouselBlock) error {
+	v.Type = "image-carousel"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArticleImageCarouselBlock performs a merge with any union data inside the ArticleBlock, using the provided ArticleImageCarouselBlock
+func (t *ArticleBlock) MergeArticleImageCarouselBlock(v ArticleImageCarouselBlock) error {
+	v.Type = "image-carousel"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsArticleFileBlock returns the union data inside the ArticleBlock as a ArticleFileBlock
+func (t ArticleBlock) AsArticleFileBlock() (ArticleFileBlock, error) {
+	var body ArticleFileBlock
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArticleFileBlock overwrites any union data inside the ArticleBlock as the provided ArticleFileBlock
+func (t *ArticleBlock) FromArticleFileBlock(v ArticleFileBlock) error {
+	v.Type = "file"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArticleFileBlock performs a merge with any union data inside the ArticleBlock, using the provided ArticleFileBlock
+func (t *ArticleBlock) MergeArticleFileBlock(v ArticleFileBlock) error {
+	v.Type = "file"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsArticleTableBlock returns the union data inside the ArticleBlock as a ArticleTableBlock
+func (t ArticleBlock) AsArticleTableBlock() (ArticleTableBlock, error) {
+	var body ArticleTableBlock
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArticleTableBlock overwrites any union data inside the ArticleBlock as the provided ArticleTableBlock
+func (t *ArticleBlock) FromArticleTableBlock(v ArticleTableBlock) error {
+	v.Type = "table"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArticleTableBlock performs a merge with any union data inside the ArticleBlock, using the provided ArticleTableBlock
+func (t *ArticleBlock) MergeArticleTableBlock(v ArticleTableBlock) error {
+	v.Type = "table"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsArticleVideoBlock returns the union data inside the ArticleBlock as a ArticleVideoBlock
+func (t ArticleBlock) AsArticleVideoBlock() (ArticleVideoBlock, error) {
+	var body ArticleVideoBlock
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArticleVideoBlock overwrites any union data inside the ArticleBlock as the provided ArticleVideoBlock
+func (t *ArticleBlock) FromArticleVideoBlock(v ArticleVideoBlock) error {
+	v.Type = "video"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArticleVideoBlock performs a merge with any union data inside the ArticleBlock, using the provided ArticleVideoBlock
+func (t *ArticleBlock) MergeArticleVideoBlock(v ArticleVideoBlock) error {
+	v.Type = "video"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsArticleEventBlock returns the union data inside the ArticleBlock as a ArticleEventBlock
+func (t ArticleBlock) AsArticleEventBlock() (ArticleEventBlock, error) {
+	var body ArticleEventBlock
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArticleEventBlock overwrites any union data inside the ArticleBlock as the provided ArticleEventBlock
+func (t *ArticleBlock) FromArticleEventBlock(v ArticleEventBlock) error {
+	v.Type = "event"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArticleEventBlock performs a merge with any union data inside the ArticleBlock, using the provided ArticleEventBlock
+func (t *ArticleBlock) MergeArticleEventBlock(v ArticleEventBlock) error {
+	v.Type = "event"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsArticleDividerBlock returns the union data inside the ArticleBlock as a ArticleDividerBlock
+func (t ArticleBlock) AsArticleDividerBlock() (ArticleDividerBlock, error) {
+	var body ArticleDividerBlock
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArticleDividerBlock overwrites any union data inside the ArticleBlock as the provided ArticleDividerBlock
+func (t *ArticleBlock) FromArticleDividerBlock(v ArticleDividerBlock) error {
+	v.Type = "divider"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArticleDividerBlock performs a merge with any union data inside the ArticleBlock, using the provided ArticleDividerBlock
+func (t *ArticleBlock) MergeArticleDividerBlock(v ArticleDividerBlock) error {
+	v.Type = "divider"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ArticleBlock) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"type"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t ArticleBlock) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "callout":
+		return t.AsArticleCalloutBlock()
+	case "divider":
+		return t.AsArticleDividerBlock()
+	case "event":
+		return t.AsArticleEventBlock()
+	case "file":
+		return t.AsArticleFileBlock()
+	case "image":
+		return t.AsArticleImageBlock()
+	case "image-carousel":
+		return t.AsArticleImageCarouselBlock()
+	case "image-grid":
+		return t.AsArticleImageGridBlock()
+	case "list":
+		return t.AsArticleListBlock()
+	case "quote":
+		return t.AsArticleQuoteBlock()
+	case "table":
+		return t.AsArticleTableBlock()
+	case "text":
+		return t.AsArticleTextBlock()
+	case "video":
+		return t.AsArticleVideoBlock()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t ArticleBlock) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ArticleBlock) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
