@@ -936,6 +936,36 @@ type ProblemDetails struct {
 	Type     string  `json:"type"`
 }
 
+// PublicArticleDetailResponse defines model for PublicArticleDetailResponse.
+type PublicArticleDetailResponse struct {
+	ArchivedAt *time.Time     `json:"archivedAt"`
+	Blocks     []ArticleBlock `json:"blocks"`
+
+	// Body Legacy server-sanitized HTML content fallback (strict allowlist). Empty markup is normalized to null.
+	Body            *string              `json:"body"`
+	Category        *ArticleTaxonomyRef  `json:"category,omitempty"`
+	CategoryId      *openapi_types.UUID  `json:"categoryId"`
+	CoverImageAlt   *string              `json:"coverImageAlt"`
+	CoverImageUrl   *string              `json:"coverImageUrl"`
+	CreatedAt       time.Time            `json:"createdAt"`
+	CreatedBy       *openapi_types.UUID  `json:"createdBy"`
+	EmbeddedEvents  []Event              `json:"embeddedEvents"`
+	Excerpt         *string              `json:"excerpt"`
+	Featured        bool                 `json:"featured"`
+	Id              openapi_types.UUID   `json:"id"`
+	NextArticle     *Article             `json:"nextArticle"`
+	PrevArticle     *Article             `json:"prevArticle"`
+	PublishedAt     *time.Time           `json:"publishedAt"`
+	PublishingUnit  *string              `json:"publishingUnit"`
+	RelatedArticles []Article            `json:"relatedArticles"`
+	Slug            string               `json:"slug"`
+	Status          ArticleStatus        `json:"status"`
+	Tags            []ArticleTaxonomyRef `json:"tags"`
+	Title           string               `json:"title"`
+	UpdatedAt       time.Time            `json:"updatedAt"`
+	UpdatedBy       *openapi_types.UUID  `json:"updatedBy"`
+}
+
 // PublicPortalNavigation defines model for PublicPortalNavigation.
 type PublicPortalNavigation struct {
 	Cta       NavCta        `json:"cta"`
@@ -5252,7 +5282,7 @@ type GetPublicArticleBySlugResponseObject interface {
 	VisitGetPublicArticleBySlugResponse(w http.ResponseWriter) error
 }
 
-type GetPublicArticleBySlug200JSONResponse Article
+type GetPublicArticleBySlug200JSONResponse PublicArticleDetailResponse
 
 func (response GetPublicArticleBySlug200JSONResponse) VisitGetPublicArticleBySlugResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/json")

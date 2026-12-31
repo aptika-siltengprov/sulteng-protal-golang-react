@@ -27,6 +27,95 @@ func (s *Service) GetPublicBySlug(ctx context.Context, slug string) (Article, er
 	return s.hydrateOne(ctx, art)
 }
 
+func (s *Service) GetPublicDetailBySlug(ctx context.Context, slug string) (PublicArticleDetail, error) {
+	normalized := strings.TrimSpace(slug)
+	if normalized == "" {
+		return PublicArticleDetail{}, ErrNotFound
+	}
+	art, err := s.store.GetPublicBySlug(ctx, normalized)
+	if err != nil {
+		return PublicArticleDetail{}, err
+	}
+
+	related, err := s.store.ListRelatedPublic(ctx, art.ID, art.CategoryID, RelatedArticlesLimit)
+	if err != nil {
+		return PublicArticleDetail{}, err
+	}
+
+	var prevArt, nextArt *Article
+	if art.PublishedAt != nil {
+		prevArt, err = s.store.GetPrevPublic(ctx, *art.PublishedAt, art.ID)
+		if err != nil {
+			return PublicArticleDetail{}, err
+		}
+		nextArt, err = s.store.GetNextPublic(ctx, *art.PublishedAt, art.ID)
+		if err != nil {
+			return PublicArticleDetail{}, err
+		}
+	}
+
+	batch := make([]Article, 0, 1+len(related)+2)
+	batch = append(batch, art)
+	batch = append(batch, related...)
+	prevIdx, nextIdx := -1, -1
+	if prevArt != nil {
+		prevIdx = len(batch)
+		batch = append(batch, *prevArt)
+	}
+	if nextArt != nil {
+		nextIdx = len(batch)
+		batch = append(batch, *nextArt)
+	}
+
+	hydrated, err := s.hydrateMany(ctx, batch)
+	if err != nil {
+		return PublicArticleDetail{}, err
+	}
+
+	detail := PublicArticleDetail{
+		Article:         hydrated[0],
+		EmbeddedEvents:  []EmbeddedEvent{},
+		RelatedArticles: hydrated[1 : 1+len(related)],
+	}
+	if prevIdx >= 0 {
+		p := hydrated[prevIdx]
+		detail.PrevArticle = &p
+	}
+	if nextIdx >= 0 {
+		n := hydrated[nextIdx]
+		detail.NextArticle = &n
+	}
+
+	eventIDs := extractBlockEventIDs(detail.Article.Blocks)
+	if s.events != nil && len(eventIDs) > 0 {
+		embedded, err := s.events.ListPublicByIDs(ctx, eventIDs)
+		if err != nil {
+			return PublicArticleDetail{}, err
+		}
+		byID := make(map[string]EmbeddedEvent, len(embedded))
+		for _, ev := range embedded {
+			byID[ev.ID] = ev
+		}
+		for _, id := range eventIDs {
+			if ev, ok := byID[id]; ok {
+				detail.EmbeddedEvents = append(detail.EmbeddedEvents, ev)
+			}
+		}
+	}
+
+	return detail, nil
+}
+
+func extractBlockEventIDs(blocks []Block) []string {
+	var raw []string
+	for _, b := range blocks {
+		if b.Type == BlockTypeEvent && b.Event != nil {
+			raw = append(raw, b.Event.EventIDs...)
+		}
+	}
+	return dedupeStrings(raw)
+}
+
 func (s *Service) ListAdmin(ctx context.Context, filter AdminListFilter) (ListResult, error) {
 	if filter.Status != "" && !IsValidStatus(filter.Status) {
 		return ListResult{}, ValidationError{Detail: "status must be draft or published."}

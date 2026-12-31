@@ -126,6 +126,25 @@ func (r *Repository) GetPublicBySlug(ctx context.Context, slug string) (Event, e
 	return items[0], nil
 }
 
+func (r *Repository) ListPublicByIDs(ctx context.Context, ids []string) ([]Event, error) {
+	pgIDs := make([]pgtype.UUID, 0, len(ids))
+	for _, raw := range ids {
+		id, err := platformdb.ParseUUID(raw)
+		if err != nil {
+			continue
+		}
+		pgIDs = append(pgIDs, id)
+	}
+	if len(pgIDs) == 0 {
+		return []Event{}, nil
+	}
+	rows, err := r.q.ListPublicEventsByIDs(ctx, pgIDs)
+	if err != nil {
+		return nil, fmt.Errorf("list public events by ids: %w", err)
+	}
+	return r.hydrate(ctx, rows)
+}
+
 func (r *Repository) ListAdmin(ctx context.Context, filter AdminListFilter) ([]Event, int64, error) {
 	search := platformdb.EscapeLikePattern(strings.TrimSpace(filter.Search))
 	catID, err := platformdb.ToNullUUID(filter.CategoryID)

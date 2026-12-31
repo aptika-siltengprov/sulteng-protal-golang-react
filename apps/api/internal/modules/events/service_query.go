@@ -27,6 +27,18 @@ func (s *Service) GetPublicBySlug(ctx context.Context, slug string) (Event, erro
 	return s.hydrateOne(ctx, ev, true)
 }
 
+func (s *Service) ListPublicByIDs(ctx context.Context, ids []string) ([]Event, error) {
+	unique := dedupeStrings(ids)
+	if len(unique) == 0 {
+		return []Event{}, nil
+	}
+	items, err := s.store.ListPublicByIDs(ctx, unique)
+	if err != nil {
+		return nil, err
+	}
+	return s.hydrateMany(ctx, items, true)
+}
+
 func (s *Service) ListAdmin(ctx context.Context, filter AdminListFilter) (ListResult, error) {
 	if filter.Status != "" && !IsValidStatus(filter.Status) {
 		return ListResult{}, ValidationError{Detail: "status must be draft, published, or cancelled."}

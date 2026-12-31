@@ -756,7 +756,7 @@ export interface paths {
         };
         /**
          * Get public Article by slug
-         * @description Returns a non-archived Published Article by slug.
+         * @description Returns a non-archived Published Article by slug with hydrated embedded live Events, related Articles, and previous/next Article links.
          */
         get: operations["getPublicArticleBySlug"];
         put?: never;
@@ -1457,6 +1457,12 @@ export interface components {
             totalItems: number;
             /** Format: int32 */
             totalPages: number;
+        };
+        PublicArticleDetailResponse: components["schemas"]["Article"] & {
+            embeddedEvents: components["schemas"]["Event"][];
+            relatedArticles: components["schemas"]["Article"][];
+            prevArticle?: components["schemas"]["Article"] | null;
+            nextArticle?: components["schemas"]["Article"] | null;
         };
         CreateArticleRequest: {
             title: string;
@@ -4237,7 +4243,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Article"];
+                    "application/json": components["schemas"]["PublicArticleDetailResponse"];
                 };
             };
             /** @description Article not found */

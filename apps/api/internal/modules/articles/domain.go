@@ -18,9 +18,10 @@ const (
 	StatusDraft     = "draft"
 	StatusPublished = "published"
 
-	DefaultPage     = 1
-	DefaultPageSize = 10
-	MaxPageSize     = 100
+	DefaultPage          = 1
+	DefaultPageSize      = 10
+	MaxPageSize          = 100
+	RelatedArticlesLimit = 4
 )
 
 var (
@@ -110,6 +111,81 @@ type ListResult struct {
 	PageSize   int
 	TotalItems int64
 	TotalPages int
+}
+
+type EventRundownItem struct {
+	Time    string
+	Title   string
+	Speaker *string
+	Note    *string
+}
+
+type EventSpeaker struct {
+	Name        string
+	Role        string
+	Institution string
+}
+
+type EventRelatedArticleRef struct {
+	ID    string
+	Slug  string
+	Title string
+}
+
+type EmbeddedEvent struct {
+	ID                 string
+	Title              string
+	Slug               string
+	Summary            *string
+	Description        *string
+	StartsAt           time.Time
+	EndsAt             *time.Time
+	IsAllDay           bool
+	Timezone           string
+	AttendanceMode     string
+	VenueName          *string
+	VenueAddress       *string
+	OnlineUrl          *string
+	Organizer          *string
+	CoverImageUrl      *string
+	ContactInfo        *string
+	RegistrationUrl    *string
+	Featured           bool
+	FeeLabel           *string
+	Regency            *string
+	ImageAlt           *string
+	Capacity           *int32
+	RegisteredCount    int32
+	Rundown            []EventRundownItem
+	Speakers           []EventSpeaker
+	Requirements       []string
+	Benefits           []string
+	RelatedArticleID   *string
+	RelatedArticle     *EventRelatedArticleRef
+	CategoryID         *string
+	Category           *TaxonomyRef
+	Tags               []TaxonomyRef
+	Status             string
+	PublishedAt        *time.Time
+	CancelledAt        *time.Time
+	CancellationReason *string
+	ArchivedAt         *time.Time
+	CreatedBy          *string
+	UpdatedBy          *string
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+}
+
+type PublicArticleDetail struct {
+	Article         Article
+	EmbeddedEvents  []EmbeddedEvent
+	RelatedArticles []Article
+	PrevArticle     *Article
+	NextArticle     *Article
+}
+
+type PublicEventReader interface {
+	ListPublicByIDs(ctx context.Context, ids []string) ([]EmbeddedEvent, error)
 }
 
 type CreateInput struct {
@@ -211,6 +287,9 @@ type Store interface {
 	GetPublicBySlug(ctx context.Context, slug string) (Article, error)
 	ListAdmin(ctx context.Context, filter AdminListFilter) ([]Article, int64, error)
 	ListPublic(ctx context.Context, filter PublicListFilter) ([]Article, int64, error)
+	ListRelatedPublic(ctx context.Context, excludeID string, categoryID *string, limit int) ([]Article, error)
+	GetPrevPublic(ctx context.Context, publishedAt time.Time, articleID string) (*Article, error)
+	GetNextPublic(ctx context.Context, publishedAt time.Time, articleID string) (*Article, error)
 	Update(ctx context.Context, patch UpdatePatch, replaceTags bool, tagIDs []string) (Article, error)
 	Archive(ctx context.Context, id string, actorID string) (Article, error)
 	Restore(ctx context.Context, id string, actorID string) (Article, error)

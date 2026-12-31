@@ -132,7 +132,7 @@ func (h *Handler) ListPublicArticles(ctx context.Context, request openapi.ListPu
 }
 
 func (h *Handler) GetPublicArticleBySlug(ctx context.Context, request openapi.GetPublicArticleBySlugRequestObject) (openapi.GetPublicArticleBySlugResponseObject, error) {
-	art, err := h.service.GetPublicBySlug(ctx, request.Slug)
+	detail, err := h.service.GetPublicDetailBySlug(ctx, request.Slug)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
 			return openapi.GetPublicArticleBySlug404ApplicationProblemPlusJSONResponse(
@@ -142,9 +142,58 @@ func (h *Handler) GetPublicArticleBySlug(ctx context.Context, request openapi.Ge
 		return nil, err
 	}
 
-	dto, err := toArticleDTO(art)
+	dto, err := toArticleDTO(detail.Article)
 	if err != nil {
 		return nil, err
 	}
-	return openapi.GetPublicArticleBySlug200JSONResponse(dto), nil
+	embeddedEvents, err := httpserver.MapSlice(detail.EmbeddedEvents, toEmbeddedEventDTO)
+	if err != nil {
+		return nil, err
+	}
+	relatedArticles, err := httpserver.MapSlice(detail.RelatedArticles, toArticleDTO)
+	if err != nil {
+		return nil, err
+	}
+	var prevDTO, nextDTO *openapi.Article
+	if detail.PrevArticle != nil {
+		p, parseErr := toArticleDTO(*detail.PrevArticle)
+		if parseErr != nil {
+			return nil, parseErr
+		}
+		prevDTO = &p
+	}
+	if detail.NextArticle != nil {
+		n, parseErr := toArticleDTO(*detail.NextArticle)
+		if parseErr != nil {
+			return nil, parseErr
+		}
+		nextDTO = &n
+	}
+
+	return openapi.GetPublicArticleBySlug200JSONResponse(openapi.PublicArticleDetailResponse{
+		ArchivedAt:      dto.ArchivedAt,
+		Blocks:          dto.Blocks,
+		Body:            dto.Body,
+		Category:        dto.Category,
+		CategoryId:      dto.CategoryId,
+		CoverImageAlt:   dto.CoverImageAlt,
+		CoverImageUrl:   dto.CoverImageUrl,
+		CreatedAt:       dto.CreatedAt,
+		CreatedBy:       dto.CreatedBy,
+		EmbeddedEvents:  embeddedEvents,
+		Excerpt:         dto.Excerpt,
+		Featured:        dto.Featured,
+		Id:              dto.Id,
+		NextArticle:     nextDTO,
+		PrevArticle:     prevDTO,
+		PublishedAt:     dto.PublishedAt,
+		PublishingUnit:  dto.PublishingUnit,
+		RelatedArticles: relatedArticles,
+		Slug:            dto.Slug,
+		Status:          dto.Status,
+		Tags:            dto.Tags,
+		Title:           dto.Title,
+		UpdatedAt:       dto.UpdatedAt,
+		UpdatedBy:       dto.UpdatedBy,
+	}), nil
 }

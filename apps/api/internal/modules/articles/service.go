@@ -10,20 +10,35 @@ import (
 	platformauth "gov-portal/api/internal/platform/auth"
 )
 
+type ServiceOption func(*Service)
+
+func WithEventReader(reader PublicEventReader) ServiceOption {
+	return func(s *Service) {
+		s.events = reader
+	}
+}
+
 type Service struct {
 	store    Store
 	staff    StaffAuthenticator
 	taxonomy TaxonomyReader
+	events   PublicEventReader
 	now      func() time.Time
 }
 
-func NewService(store Store, staff StaffAuthenticator, taxonomy TaxonomyReader) *Service {
-	return &Service{
+func NewService(store Store, staff StaffAuthenticator, taxonomy TaxonomyReader, opts ...ServiceOption) *Service {
+	s := &Service{
 		store:    store,
 		staff:    staff,
 		taxonomy: taxonomy,
 		now:      func() time.Time { return time.Now().UTC() },
 	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(s)
+		}
+	}
+	return s
 }
 
 func (s *Service) Authenticate(ctx context.Context, staffID string, sessionVersion int) (StaffIdentity, error) {

@@ -2137,7 +2137,7 @@ paths:
     get:
       operationId: getPublicArticleBySlug
       summary: Get public Article by slug
-      description: Returns a non-archived Published Article by slug.
+      description: Returns a non-archived Published Article by slug with hydrated embedded live Events, related Articles, and previous/next Article links.
       tags:
         - Articles
       parameters:
@@ -2152,7 +2152,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Article"
+                $ref: "#/components/schemas/PublicArticleDetailResponse"
         "404":
           description: Article not found
           content:
@@ -3962,6 +3962,34 @@ components:
         totalPages:
           type: integer
           format: int32
+    PublicArticleDetailResponse:
+      allOf:
+        - $ref: "#/components/schemas/Article"
+        - type: object
+          required:
+            - embeddedEvents
+            - relatedArticles
+          properties:
+            embeddedEvents:
+              type: array
+              items:
+                $ref: "#/components/schemas/Event"
+            relatedArticles:
+              type: array
+              items:
+                $ref: "#/components/schemas/Article"
+            prevArticle:
+              nullable: true
+              x-oapi-codegen-extra-tags:
+                json: prevArticle
+              allOf:
+                - $ref: "#/components/schemas/Article"
+            nextArticle:
+              nullable: true
+              x-oapi-codegen-extra-tags:
+                json: nextArticle
+              allOf:
+                - $ref: "#/components/schemas/Article"
     CreateArticleRequest:
       type: object
       required:

@@ -353,6 +353,7 @@ type Store interface {
 	GetPublicBySlug(ctx context.Context, slug string) (Event, error)
 	ListAdmin(ctx context.Context, filter AdminListFilter) ([]Event, int64, error)
 	ListPublic(ctx context.Context, filter PublicListFilter) ([]Event, int64, error)
+	ListPublicByIDs(ctx context.Context, ids []string) ([]Event, error)
 	Update(ctx context.Context, patch UpdatePatch, replaceTags bool, tagIDs []string) (Event, error)
 	AdjustRegisteredCount(ctx context.Context, id string, delta int32, actorID string) (Event, error)
 	Archive(ctx context.Context, id string, actorID string) (Event, error)

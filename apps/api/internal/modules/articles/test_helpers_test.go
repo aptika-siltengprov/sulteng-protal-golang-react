@@ -268,6 +268,69 @@ func (a articlesTaxonomyAdapter) ListTagsByIDs(ctx context.Context, ids []string
 	return out, nil
 }
 
+type articlesEventReaderAdapter struct {
+	service *events.Service
+}
+
+func (a articlesEventReaderAdapter) ListPublicByIDs(ctx context.Context, ids []string) ([]articles.EmbeddedEvent, error) {
+	items, err := a.service.ListPublicByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]articles.EmbeddedEvent, 0, len(items))
+	for _, ev := range items {
+		tags := make([]articles.TaxonomyRef, 0, len(ev.Tags))
+		for _, t := range ev.Tags {
+			tags = append(tags, articles.TaxonomyRef{ID: t.ID, Name: t.Name, Slug: t.Slug, ArchivedAt: t.ArchivedAt})
+		}
+		embedded := articles.EmbeddedEvent{
+			ID:                 ev.ID,
+			Title:              ev.Title,
+			Slug:               ev.Slug,
+			Summary:            ev.Summary,
+			Description:        ev.Description,
+			StartsAt:           ev.StartsAt,
+			EndsAt:             ev.EndsAt,
+			IsAllDay:           ev.IsAllDay,
+			Timezone:           ev.Timezone,
+			AttendanceMode:     ev.AttendanceMode,
+			VenueName:          ev.VenueName,
+			VenueAddress:       ev.VenueAddress,
+			OnlineUrl:          ev.OnlineUrl,
+			Organizer:          ev.Organizer,
+			CoverImageUrl:      ev.CoverImageUrl,
+			ContactInfo:        ev.ContactInfo,
+			RegistrationUrl:    ev.RegistrationUrl,
+			Featured:           ev.Featured,
+			FeeLabel:           ev.FeeLabel,
+			Regency:            ev.Regency,
+			ImageAlt:           ev.ImageAlt,
+			Capacity:           ev.Capacity,
+			RegisteredCount:    ev.RegisteredCount,
+			Requirements:       ev.Requirements,
+			Benefits:           ev.Benefits,
+			RelatedArticleID:   ev.RelatedArticleID,
+			CategoryID:         ev.CategoryID,
+			Tags:               tags,
+			Status:             ev.Status,
+			PublishedAt:        ev.PublishedAt,
+			CancelledAt:        ev.CancelledAt,
+			CancellationReason: ev.CancellationReason,
+			ArchivedAt:         ev.ArchivedAt,
+			CreatedBy:          ev.CreatedBy,
+			UpdatedBy:          ev.UpdatedBy,
+			CreatedAt:          ev.CreatedAt,
+			UpdatedAt:          ev.UpdatedAt,
+		}
+		if ev.Category != nil {
+			catCopy := articles.TaxonomyRef{ID: ev.Category.ID, Name: ev.Category.Name, Slug: ev.Category.Slug, ArchivedAt: ev.Category.ArchivedAt}
+			embedded.Category = &catCopy
+		}
+		out = append(out, embedded)
+	}
+	return out, nil
+}
+
 type compositeUsageChecker struct {
 	checkers []taxonomy.UsageChecker
 }
@@ -396,7 +459,12 @@ func setupArticlesTestServer(t *testing.T) testEnv {
 	articlesRepo := articles.NewRepository(tx)
 
 	eventsSvc := events.NewService(eventsRepo, eventsStaffAuthAdapter{repo: staffRepo}, eventsTaxonomyAdapter{repo: taxonomyRepo}, nil)
-	articlesSvc := articles.NewService(articlesRepo, articlesStaffAuthAdapter{repo: staffRepo}, articlesTaxonomyAdapter{repo: taxonomyRepo})
+	articlesSvc := articles.NewService(
+		articlesRepo,
+		articlesStaffAuthAdapter{repo: staffRepo},
+		articlesTaxonomyAdapter{repo: taxonomyRepo},
+		articles.WithEventReader(articlesEventReaderAdapter{service: eventsSvc}),
+	)
 	taxonomySvc := taxonomy.NewService(
 		taxonomyRepo,
 		taxonomyStaffAuthAdapter{repo: staffRepo},

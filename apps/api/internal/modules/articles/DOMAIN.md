@@ -13,7 +13,7 @@ Managing Categories and Tags (Taxonomy) or Staff Member Roles (Staff).
 - Create and edit Articles with structured content blocks, editorial metadata (`publishingUnit`, `coverImageAlt`, `featured`), and legacy rich-text `body`.
 - Assign Categories and Tags, and publish or return to draft.
 - Archive and restore Articles.
-- List and display public Articles.
+- List and display public Articles with featured-first lead ordering (`featured DESC, published_at DESC`) and hydrated detail payloads (`embeddedEvents`, `relatedArticles`, `prevArticle`, `nextArticle`).
 
 ## Policy rules
 
@@ -36,7 +36,14 @@ Managing Categories and Tags (Taxonomy) or Staff Member Roles (Staff).
   Why: Restoring a Published Article makes it public again immediately.\
   Test: `TestArticlesLifecycleAndValidation`
 
+- Public Articles list excludes draft and archived Articles and orders `featured DESC, published_at DESC` across unfiltered and filtered (`search`, `categorySlug`, `tagSlug`) queries.\
+  Why: The newest featured Article leads the portal listing while falling back to the newest Published Article.\
+  Test: `TestPublicArticlesFeaturedLeadOrdering`, `TestArticlesListFilteringOrderingAndPagination`
+- Public Article detail resolves `embeddedEvents` to live Published Events only (excluding draft and archived Events), returns up to 4 `relatedArticles` (same Category first, then newest `publishedAt`), and returns adjacent `prevArticle`/`nextArticle` ordered by `publishedAt` with explicit `null` at boundaries.\
+  Why: Single-round-trip hydration prevents draft/archived leakage while powering related reading and sequential navigation on `/berita/$slug`.\
+  Test: `TestPublicArticleDetailHydration`
+
 ## Connections
 
-- Uses Staff for identity and Roles and Taxonomy for Categories and Tags.
+- Uses Staff for identity and Roles, Taxonomy for Categories and Tags, and Events (via `PublicEventReader`) for hydrating live embedded Events on public detail reads.
 - Provides Taxonomy with usage counts, including archived Articles.

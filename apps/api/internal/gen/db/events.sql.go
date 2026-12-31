@@ -953,6 +953,82 @@ func (q *Queries) ListPublicEvents(ctx context.Context, arg ListPublicEventsPara
 	return items, nil
 }
 
+const listPublicEventsByIDs = `-- name: ListPublicEventsByIDs :many
+SELECT id, title, slug, summary, description,
+    starts_at, ends_at, is_all_day, timezone,
+    attendance_mode, venue_name, venue_address, online_url,
+    organizer, cover_image_url, contact_info, registration_url,
+    category_id, status, published_at, cancelled_at, cancellation_reason,
+    archived_at, created_by, updated_by, created_at, updated_at,
+    featured, fee_label, regency, image_alt,
+    capacity, registered_count,
+    rundown, speakers, requirements, benefits,
+    related_article_id
+FROM events
+WHERE id = ANY($1::uuid[])
+    AND archived_at IS NULL
+    AND status = 'published'
+`
+
+func (q *Queries) ListPublicEventsByIDs(ctx context.Context, ids []pgtype.UUID) ([]Event, error) {
+	rows, err := q.db.Query(ctx, listPublicEventsByIDs, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Event{}
+	for rows.Next() {
+		var i Event
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Slug,
+			&i.Summary,
+			&i.Description,
+			&i.StartsAt,
+			&i.EndsAt,
+			&i.IsAllDay,
+			&i.Timezone,
+			&i.AttendanceMode,
+			&i.VenueName,
+			&i.VenueAddress,
+			&i.OnlineUrl,
+			&i.Organizer,
+			&i.CoverImageUrl,
+			&i.ContactInfo,
+			&i.RegistrationUrl,
+			&i.CategoryID,
+			&i.Status,
+			&i.PublishedAt,
+			&i.CancelledAt,
+			&i.CancellationReason,
+			&i.ArchivedAt,
+			&i.CreatedBy,
+			&i.UpdatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Featured,
+			&i.FeeLabel,
+			&i.Regency,
+			&i.ImageAlt,
+			&i.Capacity,
+			&i.RegisteredCount,
+			&i.Rundown,
+			&i.Speakers,
+			&i.Requirements,
+			&i.Benefits,
+			&i.RelatedArticleID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const restoreEvent = `-- name: RestoreEvent :one
 UPDATE events
 SET

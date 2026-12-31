@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -198,4 +199,68 @@ func (r *Repository) ListPublic(ctx context.Context, filter PublicListFilter) ([
 		return nil, 0, err
 	}
 	return items, total, nil
+}
+
+func (r *Repository) ListRelatedPublic(ctx context.Context, excludeID string, categoryID *string, limit int) ([]Article, error) {
+	exID, err := platformdb.ParseUUID(excludeID)
+	if err != nil {
+		return nil, fmt.Errorf("parse exclude article id: %w", err)
+	}
+	catID, err := platformdb.ToNullUUID(categoryID)
+	if err != nil {
+		return nil, fmt.Errorf("parse category id: %w", err)
+	}
+	rows, err := r.q.ListRelatedPublicArticles(ctx, db.ListRelatedPublicArticlesParams{
+		ExcludeID:  exID,
+		CategoryID: catID,
+		LimitCount: int32(limit),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list related public articles: %w", err)
+	}
+	return r.hydrate(ctx, rows)
+}
+
+func (r *Repository) GetPrevPublic(ctx context.Context, publishedAt time.Time, articleID string) (*Article, error) {
+	id, err := platformdb.ParseUUID(articleID)
+	if err != nil {
+		return nil, fmt.Errorf("parse article id: %w", err)
+	}
+	row, err := r.q.GetPrevPublicArticle(ctx, db.GetPrevPublicArticleParams{
+		PublishedAt: pgtype.Timestamptz{Time: publishedAt.UTC(), Valid: true},
+		ArticleID:   id,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("get prev public article: %w", err)
+	}
+	items, err := r.hydrate(ctx, []db.Article{row})
+	if err != nil {
+		return nil, err
+	}
+	return &items[0], nil
+}
+
+func (r *Repository) GetNextPublic(ctx context.Context, publishedAt time.Time, articleID string) (*Article, error) {
+	id, err := platformdb.ParseUUID(articleID)
+	if err != nil {
+		return nil, fmt.Errorf("parse article id: %w", err)
+	}
+	row, err := r.q.GetNextPublicArticle(ctx, db.GetNextPublicArticleParams{
+		PublishedAt: pgtype.Timestamptz{Time: publishedAt.UTC(), Valid: true},
+		ArticleID:   id,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("get next public article: %w", err)
+	}
+	items, err := r.hydrate(ctx, []db.Article{row})
+	if err != nil {
+		return nil, err
+	}
+	return &items[0], nil
 }

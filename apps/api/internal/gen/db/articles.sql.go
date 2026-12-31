@@ -354,6 +354,102 @@ func (q *Queries) GetArticleByID(ctx context.Context, id pgtype.UUID) (Article, 
 	return i, err
 }
 
+const getNextPublicArticle = `-- name: GetNextPublicArticle :one
+SELECT a.id, a.title, a.slug, a.excerpt, a.body, a.cover_image_url,
+    a.category_id, a.status, a.published_at,
+    a.archived_at, a.created_by, a.updated_by, a.created_at, a.updated_at,
+    a.publishing_unit, a.cover_image_alt, a.featured, a.blocks
+FROM articles a
+WHERE a.archived_at IS NULL
+    AND a.status = 'published'
+    AND a.published_at IS NOT NULL
+    AND (
+        a.published_at > $1::timestamptz
+        OR (a.published_at = $1::timestamptz AND a.id > $2::uuid)
+    )
+ORDER BY a.published_at ASC, a.id ASC
+LIMIT 1
+`
+
+type GetNextPublicArticleParams struct {
+	PublishedAt pgtype.Timestamptz `json:"published_at"`
+	ArticleID   pgtype.UUID        `json:"article_id"`
+}
+
+func (q *Queries) GetNextPublicArticle(ctx context.Context, arg GetNextPublicArticleParams) (Article, error) {
+	row := q.db.QueryRow(ctx, getNextPublicArticle, arg.PublishedAt, arg.ArticleID)
+	var i Article
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.Slug,
+		&i.Excerpt,
+		&i.Body,
+		&i.CoverImageUrl,
+		&i.CategoryID,
+		&i.Status,
+		&i.PublishedAt,
+		&i.ArchivedAt,
+		&i.CreatedBy,
+		&i.UpdatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.PublishingUnit,
+		&i.CoverImageAlt,
+		&i.Featured,
+		&i.Blocks,
+	)
+	return i, err
+}
+
+const getPrevPublicArticle = `-- name: GetPrevPublicArticle :one
+SELECT a.id, a.title, a.slug, a.excerpt, a.body, a.cover_image_url,
+    a.category_id, a.status, a.published_at,
+    a.archived_at, a.created_by, a.updated_by, a.created_at, a.updated_at,
+    a.publishing_unit, a.cover_image_alt, a.featured, a.blocks
+FROM articles a
+WHERE a.archived_at IS NULL
+    AND a.status = 'published'
+    AND a.published_at IS NOT NULL
+    AND (
+        a.published_at < $1::timestamptz
+        OR (a.published_at = $1::timestamptz AND a.id < $2::uuid)
+    )
+ORDER BY a.published_at DESC, a.id DESC
+LIMIT 1
+`
+
+type GetPrevPublicArticleParams struct {
+	PublishedAt pgtype.Timestamptz `json:"published_at"`
+	ArticleID   pgtype.UUID        `json:"article_id"`
+}
+
+func (q *Queries) GetPrevPublicArticle(ctx context.Context, arg GetPrevPublicArticleParams) (Article, error) {
+	row := q.db.QueryRow(ctx, getPrevPublicArticle, arg.PublishedAt, arg.ArticleID)
+	var i Article
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.Slug,
+		&i.Excerpt,
+		&i.Body,
+		&i.CoverImageUrl,
+		&i.CategoryID,
+		&i.Status,
+		&i.PublishedAt,
+		&i.ArchivedAt,
+		&i.CreatedBy,
+		&i.UpdatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.PublishingUnit,
+		&i.CoverImageAlt,
+		&i.Featured,
+		&i.Blocks,
+	)
+	return i, err
+}
+
 const getPublicArticleBySlug = `-- name: GetPublicArticleBySlug :one
 SELECT id, title, slug, excerpt, body, cover_image_url,
     category_id, status, published_at,
@@ -565,7 +661,7 @@ WHERE a.archived_at IS NULL
         OR LOWER(a.title) LIKE '%' || LOWER($3::text) || '%' ESCAPE '\'
         OR LOWER(COALESCE(a.excerpt, '')) LIKE '%' || LOWER($3::text) || '%' ESCAPE '\'
     )
-ORDER BY a.published_at DESC, a.created_at DESC, a.id ASC
+ORDER BY a.featured DESC, a.published_at DESC, a.created_at DESC, a.id ASC
 LIMIT $5::int
 OFFSET $4::int
 `
@@ -586,6 +682,71 @@ func (q *Queries) ListPublicArticles(ctx context.Context, arg ListPublicArticles
 		arg.OffsetCount,
 		arg.LimitCount,
 	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Article{}
+	for rows.Next() {
+		var i Article
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Slug,
+			&i.Excerpt,
+			&i.Body,
+			&i.CoverImageUrl,
+			&i.CategoryID,
+			&i.Status,
+			&i.PublishedAt,
+			&i.ArchivedAt,
+			&i.CreatedBy,
+			&i.UpdatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.PublishingUnit,
+			&i.CoverImageAlt,
+			&i.Featured,
+			&i.Blocks,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRelatedPublicArticles = `-- name: ListRelatedPublicArticles :many
+SELECT a.id, a.title, a.slug, a.excerpt, a.body, a.cover_image_url,
+    a.category_id, a.status, a.published_at,
+    a.archived_at, a.created_by, a.updated_by, a.created_at, a.updated_at,
+    a.publishing_unit, a.cover_image_alt, a.featured, a.blocks
+FROM articles a
+WHERE a.archived_at IS NULL
+    AND a.status = 'published'
+    AND a.id <> $1::uuid
+ORDER BY
+    CASE
+        WHEN $2::uuid IS NOT NULL AND a.category_id = $2::uuid THEN 0
+        ELSE 1
+    END ASC,
+    a.published_at DESC,
+    a.created_at DESC,
+    a.id ASC
+LIMIT $3::int
+`
+
+type ListRelatedPublicArticlesParams struct {
+	ExcludeID  pgtype.UUID `json:"exclude_id"`
+	CategoryID pgtype.UUID `json:"category_id"`
+	LimitCount int32       `json:"limit_count"`
+}
+
+func (q *Queries) ListRelatedPublicArticles(ctx context.Context, arg ListRelatedPublicArticlesParams) ([]Article, error) {
+	rows, err := q.db.Query(ctx, listRelatedPublicArticles, arg.ExcludeID, arg.CategoryID, arg.LimitCount)
 	if err != nil {
 		return nil, err
 	}

@@ -78,6 +78,22 @@ WHERE slug = sqlc.arg(slug)
     AND archived_at IS NULL
     AND status IN ('published', 'cancelled');
 
+-- name: ListPublicEventsByIDs :many
+SELECT id, title, slug, summary, description,
+    starts_at, ends_at, is_all_day, timezone,
+    attendance_mode, venue_name, venue_address, online_url,
+    organizer, cover_image_url, contact_info, registration_url,
+    category_id, status, published_at, cancelled_at, cancellation_reason,
+    archived_at, created_by, updated_by, created_at, updated_at,
+    featured, fee_label, regency, image_alt,
+    capacity, registered_count,
+    rundown, speakers, requirements, benefits,
+    related_article_id
+FROM events
+WHERE id = ANY(sqlc.arg(ids)::uuid[])
+    AND archived_at IS NULL
+    AND status = 'published';
+
 -- name: UpdateEvent :one
 UPDATE events
 SET

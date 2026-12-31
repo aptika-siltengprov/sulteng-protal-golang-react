@@ -167,9 +167,60 @@ WHERE a.archived_at IS NULL
         OR LOWER(a.title) LIKE '%' || LOWER(sqlc.arg(search)::text) || '%' ESCAPE '\'
         OR LOWER(COALESCE(a.excerpt, '')) LIKE '%' || LOWER(sqlc.arg(search)::text) || '%' ESCAPE '\'
     )
-ORDER BY a.published_at DESC, a.created_at DESC, a.id ASC
+ORDER BY a.featured DESC, a.published_at DESC, a.created_at DESC, a.id ASC
 LIMIT sqlc.arg(limit_count)::int
 OFFSET sqlc.arg(offset_count)::int;
+
+-- name: ListRelatedPublicArticles :many
+SELECT a.id, a.title, a.slug, a.excerpt, a.body, a.cover_image_url,
+    a.category_id, a.status, a.published_at,
+    a.archived_at, a.created_by, a.updated_by, a.created_at, a.updated_at,
+    a.publishing_unit, a.cover_image_alt, a.featured, a.blocks
+FROM articles a
+WHERE a.archived_at IS NULL
+    AND a.status = 'published'
+    AND a.id <> sqlc.arg(exclude_id)::uuid
+ORDER BY
+    CASE
+        WHEN sqlc.narg(category_id)::uuid IS NOT NULL AND a.category_id = sqlc.narg(category_id)::uuid THEN 0
+        ELSE 1
+    END ASC,
+    a.published_at DESC,
+    a.created_at DESC,
+    a.id ASC
+LIMIT sqlc.arg(limit_count)::int;
+
+-- name: GetPrevPublicArticle :one
+SELECT a.id, a.title, a.slug, a.excerpt, a.body, a.cover_image_url,
+    a.category_id, a.status, a.published_at,
+    a.archived_at, a.created_by, a.updated_by, a.created_at, a.updated_at,
+    a.publishing_unit, a.cover_image_alt, a.featured, a.blocks
+FROM articles a
+WHERE a.archived_at IS NULL
+    AND a.status = 'published'
+    AND a.published_at IS NOT NULL
+    AND (
+        a.published_at < sqlc.arg(published_at)::timestamptz
+        OR (a.published_at = sqlc.arg(published_at)::timestamptz AND a.id < sqlc.arg(article_id)::uuid)
+    )
+ORDER BY a.published_at DESC, a.id DESC
+LIMIT 1;
+
+-- name: GetNextPublicArticle :one
+SELECT a.id, a.title, a.slug, a.excerpt, a.body, a.cover_image_url,
+    a.category_id, a.status, a.published_at,
+    a.archived_at, a.created_by, a.updated_by, a.created_at, a.updated_at,
+    a.publishing_unit, a.cover_image_alt, a.featured, a.blocks
+FROM articles a
+WHERE a.archived_at IS NULL
+    AND a.status = 'published'
+    AND a.published_at IS NOT NULL
+    AND (
+        a.published_at > sqlc.arg(published_at)::timestamptz
+        OR (a.published_at = sqlc.arg(published_at)::timestamptz AND a.id > sqlc.arg(article_id)::uuid)
+    )
+ORDER BY a.published_at ASC, a.id ASC
+LIMIT 1;
 
 -- name: DeleteArticleTags :exec
 DELETE FROM article_tags

@@ -432,3 +432,102 @@ func (a uploadsStaffAuthAdapter) GetByID(ctx context.Context, id string) (upload
 	}
 	return uploads.StaffIdentity(toPlatformStaffIdentity(member)), nil
 }
+
+type articlesEventReaderAdapter struct {
+	service *events.Service
+}
+
+func (a articlesEventReaderAdapter) ListPublicByIDs(ctx context.Context, ids []string) ([]articles.EmbeddedEvent, error) {
+	items, err := a.service.ListPublicByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]articles.EmbeddedEvent, 0, len(items))
+	for _, ev := range items {
+		rundown := make([]articles.EventRundownItem, 0, len(ev.Rundown))
+		for _, item := range ev.Rundown {
+			rundown = append(rundown, articles.EventRundownItem{
+				Time:    item.Time,
+				Title:   item.Title,
+				Speaker: item.Speaker,
+				Note:    item.Note,
+			})
+		}
+		speakers := make([]articles.EventSpeaker, 0, len(ev.Speakers))
+		for _, item := range ev.Speakers {
+			speakers = append(speakers, articles.EventSpeaker{
+				Name:        item.Name,
+				Role:        item.Role,
+				Institution: item.Institution,
+			})
+		}
+		tags := make([]articles.TaxonomyRef, 0, len(ev.Tags))
+		for _, t := range ev.Tags {
+			tags = append(tags, articles.TaxonomyRef{
+				ID:         t.ID,
+				Name:       t.Name,
+				Slug:       t.Slug,
+				ArchivedAt: t.ArchivedAt,
+			})
+		}
+		embedded := articles.EmbeddedEvent{
+			ID:                 ev.ID,
+			Title:              ev.Title,
+			Slug:               ev.Slug,
+			Summary:            ev.Summary,
+			Description:        ev.Description,
+			StartsAt:           ev.StartsAt,
+			EndsAt:             ev.EndsAt,
+			IsAllDay:           ev.IsAllDay,
+			Timezone:           ev.Timezone,
+			AttendanceMode:     ev.AttendanceMode,
+			VenueName:          ev.VenueName,
+			VenueAddress:       ev.VenueAddress,
+			OnlineUrl:          ev.OnlineUrl,
+			Organizer:          ev.Organizer,
+			CoverImageUrl:      ev.CoverImageUrl,
+			ContactInfo:        ev.ContactInfo,
+			RegistrationUrl:    ev.RegistrationUrl,
+			Featured:           ev.Featured,
+			FeeLabel:           ev.FeeLabel,
+			Regency:            ev.Regency,
+			ImageAlt:           ev.ImageAlt,
+			Capacity:           ev.Capacity,
+			RegisteredCount:    ev.RegisteredCount,
+			Rundown:            rundown,
+			Speakers:           speakers,
+			Requirements:       ev.Requirements,
+			Benefits:           ev.Benefits,
+			RelatedArticleID:   ev.RelatedArticleID,
+			CategoryID:         ev.CategoryID,
+			Tags:               tags,
+			Status:             ev.Status,
+			PublishedAt:        ev.PublishedAt,
+			CancelledAt:        ev.CancelledAt,
+			CancellationReason: ev.CancellationReason,
+			ArchivedAt:         ev.ArchivedAt,
+			CreatedBy:          ev.CreatedBy,
+			UpdatedBy:          ev.UpdatedBy,
+			CreatedAt:          ev.CreatedAt,
+			UpdatedAt:          ev.UpdatedAt,
+		}
+		if ev.Category != nil {
+			catCopy := articles.TaxonomyRef{
+				ID:         ev.Category.ID,
+				Name:       ev.Category.Name,
+				Slug:       ev.Category.Slug,
+				ArchivedAt: ev.Category.ArchivedAt,
+			}
+			embedded.Category = &catCopy
+		}
+		if ev.RelatedArticle != nil {
+			embedded.RelatedArticle = &articles.EventRelatedArticleRef{
+				ID:    ev.RelatedArticle.ID,
+				Slug:  ev.RelatedArticle.Slug,
+				Title: ev.RelatedArticle.Title,
+			}
+		}
+		out = append(out, embedded)
+	}
+	return out, nil
+}
