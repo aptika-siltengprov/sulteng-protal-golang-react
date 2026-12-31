@@ -9,7 +9,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type FormEvent } from 'react';
 import { HeaderActions } from '@/components/common/app-shell/header-actions-context';
-import { FormField } from '@/components/common/forms';
+import { AssetUploadInput, FormField } from '@/components/common/forms';
 import { RichTextEditor } from '@/components/common/rich-text';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -30,9 +30,13 @@ import {
 	ARTICLE_STATUS_LABELS,
 	articleFormSchema,
 	isSlugChangeWarningVisible,
+	normalizeBlocksForSubmit,
 	type ArticleFormInput,
-	type ArticleStatusValue
+	type ArticleStatusValue,
+	type EditableArticleBlock
 } from '../model';
+import { ArticleBlockBuilder } from './article-block-builder';
+import type { BlockFieldErrors } from './article-editorial-block-editors';
 import {
 	ArticleApiError,
 	archiveArticleMutationOptions,
@@ -60,6 +64,10 @@ function buildInitialValues(article?: PortalArticle): ArticleFormInput {
 		excerpt: article?.excerpt ?? '',
 		body: article?.body ?? '',
 		coverImageUrl: article?.coverImageUrl ?? '',
+		coverImageAlt: article?.coverImageAlt ?? '',
+		publishingUnit: article?.publishingUnit ?? '',
+		featured: article?.featured ?? false,
+		blocks: (article?.blocks ?? []) as EditableArticleBlock[],
 		categoryId: article?.categoryId ?? '',
 		tagIds: article?.tags.map((tag) => tag.id) ?? [],
 		status: article?.status ?? 'draft'
@@ -73,9 +81,34 @@ function buildArticlePayload(data: ArticleFormInput) {
 		excerpt: data.excerpt || null,
 		body: data.body || null,
 		coverImageUrl: data.coverImageUrl || null,
+		coverImageAlt: data.coverImageAlt || null,
+		publishingUnit: data.publishingUnit || null,
+		featured: data.featured,
+		blocks: normalizeBlocksForSubmit(data.blocks) as PortalArticle['blocks'],
 		categoryId: data.categoryId || null,
 		tagIds: data.tagIds
 	};
+}
+
+function collectValidationErrors(issues: ReadonlyArray<{ path: PropertyKey[]; message: string }>) {
+	const fieldErrors: Record<string, string> = {};
+	const blockErrors: Record<number, BlockFieldErrors> = {};
+	for (const issue of issues) {
+		if (issue.path[0] === 'blocks' && typeof issue.path[1] === 'number') {
+			const idx = issue.path[1];
+			const field = String(issue.path[2] ?? 'block');
+			blockErrors[idx] ??= {};
+			if (!blockErrors[idx][field]) {
+				blockErrors[idx][field] = issue.message;
+			}
+			continue;
+		}
+		const key = String(issue.path[0] ?? 'form');
+		if (!fieldErrors[key]) {
+			fieldErrors[key] = issue.message;
+		}
+	}
+	return { fieldErrors, blockErrors };
 }
 
 export function ArticleFormPage({
@@ -262,6 +295,7 @@ function ArticleFormInner({
 
 	const [values, setValues] = useState<ArticleFormInput>(() => buildInitialValues(article));
 	const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+	const [blockErrors, setBlockErrors] = useState<Record<number, BlockFieldErrors>>({});
 	const [serverError, setServerError] = useState<string | null>(null);
 
 	const createMutation = useMutation(createArticleMutationOptions(client));
@@ -307,15 +341,13 @@ function ArticleFormInner({
 		e.preventDefault();
 		setServerError(null);
 		setFieldErrors({});
+		setBlockErrors({});
 
 		const parsed = articleFormSchema.safeParse(values);
 		if (!parsed.success) {
-			const nextErrors: Record<string, string> = {};
-			for (const issue of parsed.error.issues) {
-				const key = String(issue.path[0] ?? 'form');
-				if (!nextErrors[key]) nextErrors[key] = issue.message;
-			}
-			setFieldErrors(nextErrors);
+			const next = collectValidationErrors(parsed.error.issues);
+			setFieldErrors(next.fieldErrors);
+			setBlockErrors(next.blockErrors);
 			return;
 		}
 
@@ -349,14 +381,12 @@ function ArticleFormInner({
 		if (!article) return;
 		setServerError(null);
 		setFieldErrors({});
+		setBlockErrors({});
 		const parsed = articleFormSchema.safeParse({ ...values, status });
 		if (!parsed.success) {
-			const nextErrors: Record<string, string> = {};
-			for (const issue of parsed.error.issues) {
-				const key = String(issue.path[0] ?? 'form');
-				if (!nextErrors[key]) nextErrors[key] = issue.message;
-			}
-			setFieldErrors(nextErrors);
+			const next = collectValidationErrors(parsed.error.issues);
+			setFieldErrors(next.fieldErrors);
+			setBlockErrors(next.blockErrors);
 			return;
 		}
 		const payload = buildArticlePayload(parsed.data);
@@ -499,14 +529,48 @@ function ArticleFormInner({
 								error={fieldErrors.body}
 							/>
 
-							<FormField
+							<AssetUploadInput
 								id="article-cover-image-url"
 								label="Cover image URL"
+								uploadLabel="Upload cover image"
+								kind="image"
 								value={values.coverImageUrl}
 								onValueChange={(value) => setField('coverImageUrl', value)}
 								placeholder="https://example.go.id/images/cover.jpg"
+								description="Upload a JPEG, PNG, or WebP (max 5 MB) or paste an external URL."
 								disabled={busy}
 								error={fieldErrors.coverImageUrl}
+								client={client}
+								onSessionExpired={onSessionExpired}
+							/>
+
+							<FormField
+								id="article-cover-image-alt"
+								label="Cover image alt / caption"
+								value={values.coverImageAlt}
+								onValueChange={(value) => setField('coverImageAlt', value)}
+								placeholder="Describe the cover image for accessibility and captions"
+								disabled={busy}
+								error={fieldErrors.coverImageAlt}
+							/>
+						</CardContent>
+					</Card>
+
+					<Card>
+						<CardHeader>
+							<CardTitle className="text-base">Article blocks</CardTitle>
+						</CardHeader>
+						<CardContent>
+							<ArticleBlockBuilder
+								blocks={values.blocks}
+								blockErrors={blockErrors}
+								disabled={busy}
+								onChange={(nextBlocks) => {
+									setField('blocks', nextBlocks);
+									if (Object.keys(blockErrors).length > 0) {
+										setBlockErrors({});
+									}
+								}}
 							/>
 						</CardContent>
 					</Card>
@@ -530,6 +594,26 @@ function ArticleFormInner({
 								onValueChange={(value: ArticleStatusValue) => setField('status', value)}
 								disabled={busy || isArchived}
 								error={fieldErrors.status}
+							/>
+
+							<FormField
+								id="article-publishing-unit"
+								label="Publishing unit"
+								value={values.publishingUnit}
+								onValueChange={(value) => setField('publishingUnit', value)}
+								placeholder="e.g. Diskominfo Sulawesi Tengah"
+								disabled={busy}
+								error={fieldErrors.publishingUnit}
+							/>
+
+							<FormField
+								id="article-featured"
+								label="Featured"
+								type="switch"
+								description="Highlight this article in featured news slots."
+								checked={values.featured}
+								onCheckedChange={(checked) => setField('featured', checked)}
+								disabled={busy}
 							/>
 
 							{article ? (

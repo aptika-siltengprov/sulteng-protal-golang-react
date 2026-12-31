@@ -8,6 +8,10 @@ const baseValues = {
 	excerpt: '',
 	body: '',
 	coverImageUrl: '',
+	coverImageAlt: '',
+	publishingUnit: '',
+	featured: false,
+	blocks: [],
 	categoryId: '',
 	tagIds: [],
 	status: 'draft' as const
