@@ -354,6 +354,10 @@ func (navigationStubHandler) UpdateAdminNavigation(context.Context, openapi.Upda
 	return openapi.UpdateAdminNavigation200JSONResponse{}, nil
 }
 
+func (navigationStubHandler) PostUpload(context.Context, openapi.PostUploadRequestObject) (openapi.PostUploadResponseObject, error) {
+	return openapi.PostUpload201JSONResponse{}, nil
+}
+
 type authHandler struct{ *auth.Handler }
 type staffHandler struct{ *staff.Handler }
 type taxonomyHandler struct{ *taxonomy.Handler }

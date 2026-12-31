@@ -18,6 +18,7 @@ import (
 	"gov-portal/api/internal/modules/settings"
 	"gov-portal/api/internal/modules/staff"
 	"gov-portal/api/internal/modules/taxonomy"
+	"gov-portal/api/internal/modules/uploads"
 	platformauth "gov-portal/api/internal/platform/auth"
 	"gov-portal/api/internal/platform/config"
 	"gov-portal/api/internal/platform/db"
@@ -36,6 +37,7 @@ type (
 	articlesHandler   = articles.Handler
 	settingsHandler   = settings.Handler
 	navigationHandler = navigation.Handler
+	uploadsHandler    = uploads.Handler
 )
 
 // apiServer composes module handlers implementing openapi.StrictServerInterface.
@@ -48,6 +50,7 @@ type apiServer struct {
 	*articlesHandler
 	*settingsHandler
 	*navigationHandler
+	*uploadsHandler
 }
 
 func main() {
@@ -84,7 +87,8 @@ func run(ctx context.Context) error {
 	defer pool.Close()
 
 	// Initialize shared platform dependencies (wired manually).
-	if _, err := storage.NewLocal(cfg.StorageLocalDir, cfg.StoragePublicBaseURL); err != nil {
+	fileStore, err := storage.NewLocal(cfg.StorageLocalDir, cfg.StoragePublicBaseURL)
+	if err != nil {
 		log.Error("failed to initialize local storage", slog.String("error", err.Error()))
 		return err
 	}
@@ -127,6 +131,7 @@ func run(ctx context.Context) error {
 	settingsSvc := settings.NewService(settingsRepo, settingsStaffAuthAdapter{repo: staffRepo})
 	navigationRepo := navigation.NewRepository(pool)
 	navigationSvc := navigation.NewService(navigationRepo, navigationStaffAuthAdapter{repo: staffRepo})
+	uploadsSvc := uploads.NewService(uploadsStaffAuthAdapter{repo: staffRepo}, fileStore)
 
 	server := &apiServer{
 		healthHandler: health.NewHandler(pool, cfg.AppVersion),
@@ -142,6 +147,7 @@ func run(ctx context.Context) error {
 		articlesHandler:   articles.NewHandler(articlesSvc, sessionMgr),
 		settingsHandler:   settings.NewHandler(settingsSvc, sessionMgr),
 		navigationHandler: navigation.NewHandler(navigationSvc, sessionMgr),
+		uploadsHandler:    uploads.NewHandler(uploadsSvc, sessionMgr),
 	}
 
 	router := httpserver.NewRouter(httpserver.Options{
@@ -150,6 +156,7 @@ func run(ctx context.Context) error {
 		OpenAPISpecPath: cfg.OpenAPISpecPath,
 		EnableDocs:      !cfg.IsProduction(),
 		StrictServer:    server,
+		UploadsHandler:  uploads.StaticHandler(cfg.StorageLocalDir),
 	})
 
 	httpSrv := &http.Server{

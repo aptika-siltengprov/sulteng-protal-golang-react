@@ -835,6 +835,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload an image or official document
+         * @description Accepts a multipart/form-data file upload from an authenticated Staff Member with Article write permissions (administrator or editor). The server verifies actual file content via magic-byte inspection, enforces per-type size limits (5 MB for JPEG/PNG/WebP, 20 MB for PDF/XLSX/CSV/DOCX/ZIP), persists the file under a sanitized UUID-prefixed key, and returns its public URL and metadata.
+         */
+        post: operations["postUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1401,6 +1421,19 @@ export interface components {
             menus: components["schemas"]["NavMenuItem"][];
             /** Format: int32 */
             version: number;
+        };
+        UploadResponse: {
+            /** @example /uploads/550e8400-e29b-41d4-a716-446655440000-report.pdf */
+            url: string;
+            /** @example report.pdf */
+            filename: string;
+            /** @example application/pdf */
+            mimeType: string;
+            /**
+             * Format: int64
+             * @example 102400
+             */
+            size: number;
         };
         HealthResponse: {
             /**
@@ -4181,6 +4214,69 @@ export interface operations {
             };
             /** @description Validation error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    postUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description File uploaded successfully */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadResponse"];
+                };
+            };
+            /** @description Invalid upload request or unsupported/spoofed file content */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Insufficient permissions */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description File exceeds maximum allowed size */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };

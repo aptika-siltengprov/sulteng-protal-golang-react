@@ -12,6 +12,7 @@ import (
 	"gov-portal/api/internal/modules/settings"
 	"gov-portal/api/internal/modules/staff"
 	"gov-portal/api/internal/modules/taxonomy"
+	"gov-portal/api/internal/modules/uploads"
 	platformauth "gov-portal/api/internal/platform/auth"
 )
 
@@ -415,4 +416,19 @@ func (a navigationStaffAuthAdapter) GetByID(ctx context.Context, id string) (nav
 		return navigation.StaffIdentity{}, err
 	}
 	return toPlatformStaffIdentity(member), nil
+}
+
+type uploadsStaffAuthAdapter struct {
+	repo *staff.Repository
+}
+
+func (a uploadsStaffAuthAdapter) GetByID(ctx context.Context, id string) (uploads.StaffIdentity, error) {
+	member, err := a.repo.GetByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, staff.ErrNotFound) {
+			return uploads.StaffIdentity{}, uploads.ErrNotFound
+		}
+		return uploads.StaffIdentity{}, err
+	}
+	return uploads.StaffIdentity(toPlatformStaffIdentity(member)), nil
 }

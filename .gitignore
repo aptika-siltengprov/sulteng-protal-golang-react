@@ -21,8 +21,8 @@ apps/api/bin/
 *.out
 
 # Local file uploads (Beta Storage adapter)
-uploads/
-apps/api/uploads/
+/uploads/
+/apps/api/uploads/
 
 # OS / Editor
 .DS_Store

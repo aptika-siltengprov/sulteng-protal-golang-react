@@ -11,6 +11,9 @@ import (
 // DefaultMaxBodyBytes caps JSON API request bodies at 1 MiB.
 const DefaultMaxBodyBytes int64 = 1 << 20
 
+// UploadMaxBodyBytes caps multipart file uploads at 20 MiB plus 1 MiB framing overhead.
+const UploadMaxBodyBytes int64 = (20 << 20) + (1 << 20)
+
 // MaxBodyBytes limits incoming request bodies using http.MaxBytesReader.
 func MaxBodyBytes(limit int64) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {

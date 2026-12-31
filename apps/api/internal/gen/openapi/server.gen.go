@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"mime/multipart"
 	"net/http"
 	"time"
 
@@ -759,6 +760,14 @@ type UpdateTagRequest struct {
 	Slug        jsonfield.NullableString `json:"slug,omitzero"`
 }
 
+// UploadResponse defines model for UploadResponse.
+type UploadResponse struct {
+	Filename string `json:"filename"`
+	MimeType string `json:"mimeType"`
+	Size     int64  `json:"size"`
+	Url      string `json:"url"`
+}
+
 // ListArticlesParams defines parameters for ListArticles.
 type ListArticlesParams struct {
 	Search     *string             `form:"search,omitempty" json:"search,omitempty"`
@@ -833,6 +842,11 @@ type ListTagsParams struct {
 	Search *string          `form:"search,omitempty" json:"search,omitempty"`
 }
 
+// PostUploadMultipartBody defines parameters for PostUpload.
+type PostUploadMultipartBody struct {
+	File openapi_types.File `json:"file"`
+}
+
 // UpdateAdminNavigationJSONRequestBody defines body for UpdateAdminNavigation for application/json ContentType.
 type UpdateAdminNavigationJSONRequestBody = UpdatePortalNavigationRequest
 
@@ -880,6 +894,9 @@ type CreateTagJSONRequestBody = CreateTagRequest
 
 // UpdateTagJSONRequestBody defines body for UpdateTag for application/json ContentType.
 type UpdateTagJSONRequestBody = UpdateTagRequest
+
+// PostUploadMultipartRequestBody defines body for PostUpload for multipart/form-data ContentType.
+type PostUploadMultipartRequestBody PostUploadMultipartBody
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -1045,6 +1062,9 @@ type ServerInterface interface {
 	// Restore an archived Tag
 	// (POST /tags/{id}/restore)
 	RestoreTag(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// Upload an image or official document
+	// (POST /uploads)
+	PostUpload(w http.ResponseWriter, r *http.Request)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -1372,6 +1392,12 @@ func (_ Unimplemented) ArchiveTag(w http.ResponseWriter, r *http.Request, id ope
 // Restore an archived Tag
 // (POST /tags/{id}/restore)
 func (_ Unimplemented) RestoreTag(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Upload an image or official document
+// (POST /uploads)
+func (_ Unimplemented) PostUpload(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2828,6 +2854,20 @@ func (siw *ServerInterfaceWrapper) RestoreTag(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// PostUpload operation middleware
+func (siw *ServerInterfaceWrapper) PostUpload(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PostUpload(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -3102,6 +3142,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/tags/{id}/restore", wrapper.RestoreTag)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/uploads", wrapper.PostUpload)
 	})
 
 	return r
@@ -5534,6 +5577,59 @@ func (response RestoreTag404ApplicationProblemPlusJSONResponse) VisitRestoreTagR
 	return json.NewEncoder(w).Encode(response)
 }
 
+type PostUploadRequestObject struct {
+	Body *multipart.Reader
+}
+
+type PostUploadResponseObject interface {
+	VisitPostUploadResponse(w http.ResponseWriter) error
+}
+
+type PostUpload201JSONResponse UploadResponse
+
+func (response PostUpload201JSONResponse) VisitPostUploadResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type PostUpload400ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response PostUpload400ApplicationProblemPlusJSONResponse) VisitPostUploadResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type PostUpload401ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response PostUpload401ApplicationProblemPlusJSONResponse) VisitPostUploadResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type PostUpload403ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response PostUpload403ApplicationProblemPlusJSONResponse) VisitPostUploadResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type PostUpload413ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response PostUpload413ApplicationProblemPlusJSONResponse) VisitPostUploadResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(413)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// Get full Portal Navigation for administration
@@ -5698,6 +5794,9 @@ type StrictServerInterface interface {
 	// Restore an archived Tag
 	// (POST /tags/{id}/restore)
 	RestoreTag(ctx context.Context, request RestoreTagRequestObject) (RestoreTagResponseObject, error)
+	// Upload an image or official document
+	// (POST /uploads)
+	PostUpload(ctx context.Context, request PostUploadRequestObject) (PostUploadResponseObject, error)
 }
 
 type StrictHandlerFunc = strictnethttp.StrictHTTPHandlerFunc
@@ -7209,6 +7308,37 @@ func (sh *strictHandler) RestoreTag(w http.ResponseWriter, r *http.Request, id o
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RestoreTagResponseObject); ok {
 		if err := validResponse.VisitRestoreTagResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PostUpload operation middleware
+func (sh *strictHandler) PostUpload(w http.ResponseWriter, r *http.Request) {
+	var request PostUploadRequestObject
+
+	if reader, err := r.MultipartReader(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+		return
+	} else {
+		request.Body = reader
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PostUpload(ctx, request.(PostUploadRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostUpload")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PostUploadResponseObject); ok {
+		if err := validResponse.VisitPostUploadResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

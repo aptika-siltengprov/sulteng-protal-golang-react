@@ -229,6 +229,10 @@ func (navigationStubHandler) UpdateAdminNavigation(context.Context, openapi.Upda
 	return openapi.UpdateAdminNavigation200JSONResponse{}, nil
 }
 
+func (navigationStubHandler) PostUpload(context.Context, openapi.PostUploadRequestObject) (openapi.PostUploadResponseObject, error) {
+	return openapi.PostUpload201JSONResponse{}, nil
+}
+
 type articlesStubHandler struct{}
 
 func (articlesStubHandler) ListArticles(context.Context, openapi.ListArticlesRequestObject) (openapi.ListArticlesResponseObject, error) {

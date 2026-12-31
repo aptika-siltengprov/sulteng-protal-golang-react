@@ -25,6 +25,8 @@ tags:
     description: Global public portal Site Settings endpoints
   - name: Navigation
     description: Portal Navigation configuration and public read endpoints
+  - name: Uploads
+    description: Authenticated file and image upload endpoints
 paths:
   /health:
     get:
@@ -2301,6 +2303,62 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
+  /uploads:
+    post:
+      operationId: postUpload
+      summary: Upload an image or official document
+      description: >-
+        Accepts a multipart/form-data file upload from an authenticated Staff
+        Member with Article write permissions (administrator or editor). The
+        server verifies actual file content via magic-byte inspection, enforces
+        per-type size limits (5 MB for JPEG/PNG/WebP, 20 MB for
+        PDF/XLSX/CSV/DOCX/ZIP), persists the file under a sanitized
+        UUID-prefixed key, and returns its public URL and metadata.
+      tags:
+        - Uploads
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: File uploaded successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadResponse"
+        "400":
+          description: Invalid upload request or unsupported/spoofed file content
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "401":
+          description: Unauthenticated
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "403":
+          description: Insufficient permissions
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "413":
+          description: File exceeds maximum allowed size
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
 components:
   schemas:
     LoginRequest:
@@ -3944,6 +4002,27 @@ components:
         version:
           type: integer
           format: int32
+    UploadResponse:
+      type: object
+      required:
+        - url
+        - filename
+        - mimeType
+        - size
+      properties:
+        url:
+          type: string
+          example: /uploads/550e8400-e29b-41d4-a716-446655440000-report.pdf
+        filename:
+          type: string
+          example: report.pdf
+        mimeType:
+          type: string
+          example: application/pdf
+        size:
+          type: integer
+          format: int64
+          example: 102400
     HealthResponse:
       type: object
       required:

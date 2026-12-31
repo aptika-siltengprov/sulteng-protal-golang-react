@@ -21,6 +21,7 @@ type Options struct {
 	OpenAPISpecPath string
 	EnableDocs      bool
 	StrictServer    openapi.StrictServerInterface
+	UploadsHandler  http.Handler
 }
 
 func recoverMiddleware(logger *slog.Logger) func(http.Handler) http.Handler {
@@ -75,6 +76,11 @@ func NewRouter(opts Options) http.Handler {
 		r.Get("/api/docs", ScalarDocsHandler())
 	}
 
+	if opts.UploadsHandler != nil {
+		r.Handle("/uploads/*", http.StripPrefix("/uploads", opts.UploadsHandler))
+		r.Handle("/uploads", http.StripPrefix("/uploads", opts.UploadsHandler))
+	}
+
 	badRequestHandler := func(w http.ResponseWriter, r *http.Request, err error) {
 		var maxBytesErr *http.MaxBytesError
 		if errors.As(err, &maxBytesErr) {
@@ -121,7 +127,18 @@ func NewRouter(opts Options) http.Handler {
 	)
 
 	r.Route("/api/v1", func(v1 chi.Router) {
-		v1.Use(MaxBodyBytes(DefaultMaxBodyBytes))
+		v1.Use(func(next http.Handler) http.Handler {
+			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				limit := DefaultMaxBodyBytes
+				if r.Method == http.MethodPost && r.URL.Path == "/api/v1/uploads" {
+					limit = UploadMaxBodyBytes
+				}
+				if limit > 0 && r.Body != nil {
+					r.Body = http.MaxBytesReader(w, r.Body, limit)
+				}
+				next.ServeHTTP(w, r)
+			})
+		})
 		openapi.HandlerWithOptions(apiHandler, openapi.ChiServerOptions{
 			BaseRouter:       v1,
 			ErrorHandlerFunc: badRequestHandler,
