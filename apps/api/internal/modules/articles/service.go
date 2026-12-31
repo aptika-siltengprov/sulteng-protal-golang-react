@@ -94,10 +94,6 @@ func (s *Service) validateTags(ctx context.Context, tagIDs []string, prevTagIDs 
 	return nil
 }
 
-func validatePublishRequirements(art Article) error {
-	return validateArticleForSave(art)
-}
-
 func normalizePagination(page, pageSize int) (int, int) {
 	if page < 1 {
 		page = DefaultPage

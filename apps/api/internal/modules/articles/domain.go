@@ -249,7 +249,7 @@ func isSafeUploadPath(raw string) bool {
 	return true
 }
 
-func validateHTTPURL(fieldName string, raw *string) error {
+func validateAssetURL(fieldName string, raw *string) error {
 	if raw == nil || strings.TrimSpace(*raw) == "" {
 		return nil
 	}

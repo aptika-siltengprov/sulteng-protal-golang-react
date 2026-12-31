@@ -73,7 +73,7 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (Article, error
 		UpdatedBy:      trimOptionalString(&input.ActorID),
 	}
 
-	if err := validatePublishRequirements(art); err != nil {
+	if err := validateArticleForSave(art); err != nil {
 		return Article{}, err
 	}
 
@@ -188,7 +188,7 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) (Article, error
 		patch.Status = input.Status
 	}
 
-	if err := validatePublishRequirements(art); err != nil {
+	if err := validateArticleForSave(art); err != nil {
 		return Article{}, err
 	}
 

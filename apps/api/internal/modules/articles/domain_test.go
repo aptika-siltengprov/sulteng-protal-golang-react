@@ -20,20 +20,20 @@ func TestNormalizeSlug(t *testing.T) {
 	}
 }
 
-func TestValidateHTTPURL(t *testing.T) {
+func TestValidateAssetURL(t *testing.T) {
 	okURL := "https://example.com/images/cover.jpg"
-	if err := validateHTTPURL("coverImageUrl", &okURL); err != nil {
+	if err := validateAssetURL("coverImageUrl", &okURL); err != nil {
 		t.Fatalf("expected valid url: %v", err)
 	}
 	httpURL := "http://example.com/cover.png"
-	if err := validateHTTPURL("coverImageUrl", &httpURL); err != nil {
+	if err := validateAssetURL("coverImageUrl", &httpURL); err != nil {
 		t.Fatalf("expected valid http url: %v", err)
 	}
 	badURL := "javascript:alert(1)"
-	if err := validateHTTPURL("coverImageUrl", &badURL); err == nil {
+	if err := validateAssetURL("coverImageUrl", &badURL); err == nil {
 		t.Fatal("expected invalid url error")
 	}
-	if err := validateHTTPURL("coverImageUrl", nil); err != nil {
+	if err := validateAssetURL("coverImageUrl", nil); err != nil {
 		t.Fatalf("nil url should be allowed: %v", err)
 	}
 }
