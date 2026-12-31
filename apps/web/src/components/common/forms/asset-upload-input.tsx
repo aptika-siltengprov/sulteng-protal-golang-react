@@ -3,27 +3,44 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { extractProblemMessage, type ProblemDetailsLike } from '@/features/auth';
+import { extractProblemMessage, type ProblemDetailsLike } from '@/lib/api';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 
 export type UploadResponse = components['schemas']['UploadResponse'];
 export type AssetUploadKind = 'image' | 'document';
 
-const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
-const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'] as const;
-const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+interface UploadKindConfig {
+	mimeTypes: readonly string[];
+	extensions: readonly string[];
+	maxBytes: number;
+	invalidTypeMessage: string;
+	maxSizeMessage: string;
+}
 
-const DOCUMENT_MIME_TYPES = [
-	'application/pdf',
-	'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-	'text/csv',
-	'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-	'application/zip',
-	'application/x-zip-compressed'
-] as const;
-const DOCUMENT_EXTENSIONS = ['.pdf', '.xlsx', '.csv', '.docx', '.zip'] as const;
-const DOCUMENT_MAX_BYTES = 20 * 1024 * 1024;
+const UPLOAD_CONFIG_BY_KIND: Record<AssetUploadKind, UploadKindConfig> = {
+	image: {
+		mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+		extensions: ['.jpg', '.jpeg', '.png', '.webp'],
+		maxBytes: 5 * 1024 * 1024,
+		invalidTypeMessage: 'Only JPEG, PNG, or WebP images are allowed.',
+		maxSizeMessage: 'Image must not exceed 5 MB.'
+	},
+	document: {
+		mimeTypes: [
+			'application/pdf',
+			'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+			'text/csv',
+			'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+			'application/zip',
+			'application/x-zip-compressed'
+		],
+		extensions: ['.pdf', '.xlsx', '.csv', '.docx', '.zip'],
+		maxBytes: 20 * 1024 * 1024,
+		invalidTypeMessage: 'Only PDF, XLSX, CSV, DOCX, or ZIP documents are allowed.',
+		maxSizeMessage: 'Document must not exceed 20 MB.'
+	}
+};
 
 const ACCEPT_BY_KIND: Record<AssetUploadKind, string> = {
 	image: 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp',
@@ -37,27 +54,15 @@ function hasAllowedExtension(filename: string, extensions: readonly string[]): b
 }
 
 function validateUploadFile(file: File, kind: AssetUploadKind): string | null {
-	if (kind === 'image') {
-		const validType =
-			(IMAGE_MIME_TYPES as readonly string[]).includes(file.type) ||
-			(file.type === '' && hasAllowedExtension(file.name, IMAGE_EXTENSIONS));
-		if (!validType) {
-			return 'Only JPEG, PNG, or WebP images are allowed.';
-		}
-		if (file.size > IMAGE_MAX_BYTES) {
-			return 'Image must not exceed 5 MB.';
-		}
-		return null;
-	}
-
+	const config = UPLOAD_CONFIG_BY_KIND[kind];
 	const validType =
-		(DOCUMENT_MIME_TYPES as readonly string[]).includes(file.type) ||
-		(file.type === '' && hasAllowedExtension(file.name, DOCUMENT_EXTENSIONS));
+		config.mimeTypes.includes(file.type) ||
+		(file.type === '' && hasAllowedExtension(file.name, config.extensions));
 	if (!validType) {
-		return 'Only PDF, XLSX, CSV, DOCX, or ZIP documents are allowed.';
+		return config.invalidTypeMessage;
 	}
-	if (file.size > DOCUMENT_MAX_BYTES) {
-		return 'Document must not exceed 20 MB.';
+	if (file.size > config.maxBytes) {
+		return config.maxSizeMessage;
 	}
 	return null;
 }

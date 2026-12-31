@@ -12,18 +12,6 @@ export const loginSchema = z.object({
 
 export type LoginInput = z.infer<typeof loginSchema>;
 
-export interface ProblemDetailsLike {
-	detail?: string;
-	title?: string;
-}
-
-export function extractProblemMessage(
-	error: ProblemDetailsLike | undefined,
-	fallback = 'Unable to sign in. Please try again.'
-): string {
-	return error?.detail?.trim() || error?.title?.trim() || fallback;
-}
-
 export function resolveSafeRedirect(raw?: string): string {
 	const value = raw?.trim();
 	if (!value || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) {

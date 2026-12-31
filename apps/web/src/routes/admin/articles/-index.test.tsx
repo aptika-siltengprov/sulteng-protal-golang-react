@@ -250,7 +250,9 @@ describe('Articles management workflows', () => {
 		await user.click(await screen.findByRole('option', { name: 'Published' }));
 		await user.click(screen.getByRole('button', { name: 'Create article' }));
 
-		expect(await screen.findByText('Must be a valid http:// or https:// URL.')).toBeInTheDocument();
+		expect(
+			await screen.findByText('Must be a valid http://, https://, or /uploads/ URL.')
+		).toBeInTheDocument();
 		expect(
 			await screen.findByText('Body is required when publishing an article.')
 		).toBeInTheDocument();

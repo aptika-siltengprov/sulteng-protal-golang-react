@@ -281,30 +281,25 @@ describe('Admin article metadata, uploader, and editorial block builder', () => 
 
 		await user.type(await screen.findByLabelText('Title'), 'Artikel Blok Editorial');
 
-		// Grouped palette shows disabled placeholders for non-editorial MUSE-36 blocks
 		expect(screen.getByRole('button', { name: /Image$/i })).toBeDisabled();
 		expect(screen.getByRole('button', { name: /Video/i })).toBeDisabled();
 		expect(screen.getByRole('button', { name: /Table/i })).toBeDisabled();
 		expect(screen.getByRole('button', { name: /Event/i })).toBeDisabled();
 
-		// Add Text block and edit it
 		await user.click(screen.getByRole('button', { name: 'Text' }));
 		await user.type(screen.getByLabelText('Index label'), '01');
 		await user.type(screen.getByLabelText('Heading'), 'Pendahuluan');
 		await user.type(screen.getByLabelText('Paragraph 1'), 'Paragraf pembuka artikel.');
 
-		// Add Quote block and edit it
 		await user.click(screen.getByRole('button', { name: 'Quote' }));
 		await user.type(screen.getByLabelText('Quote text'), 'Layanan publik harus transparan.');
 		await user.type(screen.getByLabelText('Speaker'), 'Gubernur Sulawesi Tengah');
 		await user.type(screen.getByLabelText('Role'), 'Gubernur');
 		await user.type(screen.getByLabelText('Institution'), 'Pemprov Sulteng');
 
-		// Move Quote block up above Text block
 		const moveUpButtons = screen.getAllByRole('button', { name: 'Move block up' });
 		await user.click(moveUpButtons[1]!);
 
-		// Add Callout block, duplicate it, then delete the duplicate
 		await user.click(screen.getByRole('button', { name: 'Callout' }));
 		await user.type(screen.getByLabelText('Eyebrow'), 'Informasi');
 		await user.type(screen.getByLabelText('Callout title'), 'Jadwal Layanan');
@@ -318,7 +313,6 @@ describe('Admin article metadata, uploader, and editorial block builder', () => 
 		await user.click(deleteButtons[3]!);
 		expect(screen.getAllByLabelText('Callout title')).toHaveLength(1);
 
-		// Add List and Divider blocks
 		await user.click(screen.getByRole('button', { name: 'List' }));
 		await user.type(screen.getByLabelText('List title'), 'Persyaratan');
 		await user.click(screen.getByRole('switch', { name: 'Ordered list' }));
@@ -388,7 +382,6 @@ describe('Admin article metadata, uploader, and editorial block builder', () => 
 		await user.type(await screen.findByLabelText('Title'), 'Draft Dengan Quote Kosong');
 		await user.click(screen.getByRole('button', { name: 'Quote' }));
 
-		// Switch status to Published -> should block submit with clear validation feedback
 		await user.click(screen.getByLabelText('Status'));
 		await user.click(await screen.findByRole('option', { name: 'Published' }));
 		await user.click(screen.getByRole('button', { name: 'Create article' }));
@@ -396,7 +389,6 @@ describe('Admin article metadata, uploader, and editorial block builder', () => 
 		expect(await screen.findByText(/Quote text is required/i)).toBeInTheDocument();
 		expect(createPayload).toBeNull();
 
-		// Switch back to Draft -> saving succeeds with minimal metadata
 		await user.click(screen.getByLabelText('Status'));
 		await user.click(await screen.findByRole('option', { name: 'Draft' }));
 		await user.click(screen.getByRole('button', { name: 'Create article' }));
@@ -405,6 +397,95 @@ describe('Admin article metadata, uploader, and editorial block builder', () => 
 		expect(createPayload).toMatchObject({
 			title: 'Draft Dengan Quote Kosong',
 			status: 'draft'
+		});
+	});
+
+	it('loads existing metadata and blocks on edit, collapses/expands, moves down, and preserves non-editorial blocks on save', async () => {
+		const user = userEvent.setup();
+		let updatePayload: Record<string, unknown> | null = null;
+		const nonEditorialBlock = {
+			id: 'img-existing-1',
+			type: 'image' as const,
+			image: {
+				id: 'media-1',
+				src: 'https://example.go.id/images/hero.jpg',
+				alt: 'Gedung kantor gubernur',
+				orientation: 'landscape' as const,
+				caption: 'Tampak depan kantor'
+			},
+			layout: 'standard' as const
+		};
+		const existingArticle: PortalArticle = {
+			...baseArticle,
+			title: 'Artikel Edit Eksisting',
+			publishingUnit: 'Biro Administrasi',
+			featured: true,
+			coverImageUrl: '/uploads/existing-cover.webp',
+			coverImageAlt: 'Sampul eksisting',
+			blocks: [
+				{
+					id: 'txt-existing-1',
+					type: 'text',
+					heading: 'Ringkasan Utama',
+					headingLevel: 2,
+					paragraphs: ['Isi paragraf awal.']
+				},
+				nonEditorialBlock
+			]
+		};
+
+		const fetchMock = withAuthSession(editorSession, async (req, url) => {
+			if (url.pathname === '/api/v1/categories') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/tags') return jsonResponse({ items: [] });
+			if (url.pathname === `/api/v1/articles/${existingArticle.id}` && req.method === 'GET') {
+				return jsonResponse(existingArticle);
+			}
+			if (url.pathname === `/api/v1/articles/${existingArticle.id}` && req.method === 'PATCH') {
+				updatePayload = (await req.json()) as Record<string, unknown>;
+				return jsonResponse({ ...existingArticle, ...updatePayload });
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		const { router } = renderArticleEditor(`/admin/articles/${existingArticle.id}`, fetchMock);
+		await router.load();
+
+		expect(await screen.findByLabelText('Title')).toHaveValue('Artikel Edit Eksisting');
+		expect(screen.getByLabelText('Publishing unit')).toHaveValue('Biro Administrasi');
+		expect(screen.getByRole('switch', { name: 'Featured' })).toBeChecked();
+		expect(screen.getByLabelText('Cover image URL')).toHaveValue('/uploads/existing-cover.webp');
+		expect(screen.getByLabelText('Cover image alt / caption')).toHaveValue('Sampul eksisting');
+		expect(screen.getByLabelText('Heading')).toHaveValue('Ringkasan Utama');
+		expect(screen.getByLabelText('Paragraph 1')).toHaveValue('Isi paragraf awal.');
+
+		const textTrigger = screen.getByRole('button', { name: /Text.*Ringkasan Utama/i });
+		await user.click(textTrigger);
+		await waitFor(() => expect(screen.queryByLabelText('Heading')).not.toBeInTheDocument());
+		await user.click(textTrigger);
+		expect(await screen.findByLabelText('Heading')).toHaveValue('Ringkasan Utama');
+
+		const moveDownButtons = screen.getAllByRole('button', { name: 'Move block down' });
+		await user.click(moveDownButtons[0]!);
+
+		await user.click(screen.getByRole('button', { name: 'Save changes' }));
+		await waitFor(() => expect(updatePayload).not.toBeNull());
+
+		expect(updatePayload).toMatchObject({
+			title: 'Artikel Edit Eksisting',
+			publishingUnit: 'Biro Administrasi',
+			featured: true,
+			coverImageUrl: '/uploads/existing-cover.webp',
+			coverImageAlt: 'Sampul eksisting'
+		});
+		const savedBlocks = (updatePayload as unknown as { blocks: Array<Record<string, unknown>> })
+			.blocks;
+		expect(savedBlocks).toHaveLength(2);
+		expect(savedBlocks[0]).toEqual(nonEditorialBlock);
+		expect(savedBlocks[1]).toMatchObject({
+			id: 'txt-existing-1',
+			type: 'text',
+			heading: 'Ringkasan Utama',
+			paragraphs: ['Isi paragraf awal.']
 		});
 	});
 });

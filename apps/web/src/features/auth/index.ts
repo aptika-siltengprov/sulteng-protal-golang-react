@@ -8,13 +8,12 @@ export {
 	canManageArticles,
 	canManageEvents,
 	canManageTaxonomy,
-	extractProblemMessage,
 	isAdministrator,
 	loginSchema,
 	resolveSafeRedirect,
-	type LoginInput,
-	type ProblemDetailsLike
+	type LoginInput
 } from './model';
+export { extractProblemMessage, type ProblemDetailsLike } from '@/lib/api';
 export {
 	GENERATED_PASSWORD_LENGTH,
 	MIN_PASSWORD_LENGTH,

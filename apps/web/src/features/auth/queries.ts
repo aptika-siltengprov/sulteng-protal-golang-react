@@ -1,7 +1,8 @@
 import { mutationOptions, queryOptions, type QueryClient } from '@tanstack/react-query';
+import { extractProblemMessage, type ProblemDetailsLike } from '@/lib/api';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
-import { extractProblemMessage, type LoginInput, type ProblemDetailsLike } from './model';
+import { type LoginInput } from './model';
 
 export type StaffMember = components['schemas']['StaffMember'];
 
@@ -96,7 +97,9 @@ export function loginMutationOptions(client = defaultApiClient) {
 			);
 
 			if (result.error || !result.data) {
-				throw new Error(extractProblemMessage(result.error));
+				throw new Error(
+					extractProblemMessage(result.error, 'Unable to sign in. Please try again.')
+				);
 			}
 
 			return result.data;

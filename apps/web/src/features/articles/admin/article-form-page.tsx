@@ -337,21 +337,26 @@ function ArticleFormInner({
 		void queryClient.invalidateQueries({ queryKey: articleKeys.all });
 	};
 
+	const parseFormValues = (candidate: ArticleFormInput): ArticleFormInput | null => {
+		const parsed = articleFormSchema.safeParse(candidate);
+		if (!parsed.success) {
+			const next = collectValidationErrors(parsed.error.issues);
+			setFieldErrors(next.fieldErrors);
+			setBlockErrors(next.blockErrors);
+			return null;
+		}
+		return parsed.data;
+	};
+
 	const handleSubmit = async (e: FormEvent) => {
 		e.preventDefault();
 		setServerError(null);
 		setFieldErrors({});
 		setBlockErrors({});
 
-		const parsed = articleFormSchema.safeParse(values);
-		if (!parsed.success) {
-			const next = collectValidationErrors(parsed.error.issues);
-			setFieldErrors(next.fieldErrors);
-			setBlockErrors(next.blockErrors);
-			return;
-		}
+		const data = parseFormValues(values);
+		if (!data) return;
 
-		const data = parsed.data;
 		const payload = buildArticlePayload(data);
 		try {
 			if (article) {
@@ -382,14 +387,9 @@ function ArticleFormInner({
 		setServerError(null);
 		setFieldErrors({});
 		setBlockErrors({});
-		const parsed = articleFormSchema.safeParse({ ...values, status });
-		if (!parsed.success) {
-			const next = collectValidationErrors(parsed.error.issues);
-			setFieldErrors(next.fieldErrors);
-			setBlockErrors(next.blockErrors);
-			return;
-		}
-		const payload = buildArticlePayload(parsed.data);
+		const data = parseFormValues({ ...values, status });
+		if (!data) return;
+		const payload = buildArticlePayload(data);
 		try {
 			const saved = await updateMutation.mutateAsync({
 				id: article.id,

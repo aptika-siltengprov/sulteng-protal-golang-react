@@ -87,20 +87,9 @@ const PALETTE_GROUPS: Array<{ title: string; items: PaletteItem[] }> = [
 	}
 ];
 
-const BLOCK_TYPE_LABELS: Record<string, string> = {
-	text: 'Text',
-	quote: 'Quote',
-	callout: 'Callout',
-	list: 'List',
-	divider: 'Divider',
-	image: 'Image',
-	'image-grid': 'Image Grid',
-	'image-carousel': 'Image Carousel',
-	video: 'Video',
-	file: 'File',
-	table: 'Table',
-	event: 'Event'
-};
+const BLOCK_TYPE_LABELS: Record<string, string> = Object.fromEntries(
+	PALETTE_GROUPS.flatMap((group) => group.items.map((item) => [item.type, item.label]))
+);
 
 function getBlockSummary(block: EditableArticleBlock): string {
 	if (!isEditorialBlock(block)) {
@@ -124,6 +113,135 @@ function getBlockSummary(block: EditableArticleBlock): string {
 		case 'divider':
 			return block.label?.trim() || 'Section break';
 	}
+}
+
+function PaletteButton({
+	item,
+	disabled,
+	onAdd
+}: {
+	item: PaletteItem;
+	disabled: boolean;
+	onAdd: (type: EditorialBlockType) => void;
+}) {
+	const Icon = item.icon;
+	return (
+		<Button
+			type="button"
+			variant="outline"
+			size="sm"
+			disabled={disabled || !item.editorialType}
+			title={item.disabledReason}
+			onClick={() => {
+				if (item.editorialType) {
+					onAdd(item.editorialType);
+				}
+			}}
+		>
+			<Icon />
+			{item.label}
+		</Button>
+	);
+}
+
+function BlockCardItem({
+	block,
+	index,
+	total,
+	isOpen,
+	disabled,
+	errors,
+	onOpenChange,
+	onMoveUp,
+	onMoveDown,
+	onDuplicate,
+	onDelete,
+	onUpdate
+}: {
+	block: EditableArticleBlock;
+	index: number;
+	total: number;
+	isOpen: boolean;
+	disabled: boolean;
+	errors?: BlockFieldErrors;
+	onOpenChange: (open: boolean) => void;
+	onMoveUp: () => void;
+	onMoveDown: () => void;
+	onDuplicate: () => void;
+	onDelete: () => void;
+	onUpdate: (next: EditableArticleBlock) => void;
+}) {
+	const hasErrors = Boolean(errors && Object.keys(errors).length > 0);
+	const label = BLOCK_TYPE_LABELS[block.type] ?? block.type;
+
+	return (
+		<Collapsible open={isOpen} onOpenChange={onOpenChange} className="bg-card rounded-lg border">
+			<div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+				<CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-2 text-left">
+					<Badge variant="secondary">{label}</Badge>
+					<span className="truncate text-sm font-medium">{getBlockSummary(block)}</span>
+					{hasErrors ? <Badge variant="destructive">Incomplete</Badge> : null}
+				</CollapsibleTrigger>
+				<div className="flex items-center gap-1">
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon-sm"
+						aria-label="Move block up"
+						disabled={disabled || index === 0}
+						onClick={onMoveUp}
+					>
+						<RiArrowUpSLine />
+					</Button>
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon-sm"
+						aria-label="Move block down"
+						disabled={disabled || index === total - 1}
+						onClick={onMoveDown}
+					>
+						<RiArrowDownSLine />
+					</Button>
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon-sm"
+						aria-label="Duplicate block"
+						disabled={disabled}
+						onClick={onDuplicate}
+					>
+						<RiFileCopyLine />
+					</Button>
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon-sm"
+						aria-label="Delete block"
+						disabled={disabled}
+						onClick={onDelete}
+					>
+						<RiDeleteBinLine />
+					</Button>
+				</div>
+			</div>
+			<CollapsibleContent className="p-4">
+				{isEditorialBlock(block) ? (
+					<EditorialBlockEditor
+						block={block}
+						disabled={disabled}
+						errors={errors}
+						onChange={onUpdate}
+					/>
+				) : (
+					<p className="text-muted-foreground text-sm">
+						This existing <strong>{label}</strong> block is preserved when saving. Full editing
+						arrives in MUSE-36.
+					</p>
+				)}
+			</CollapsibleContent>
+		</Collapsible>
+	);
 }
 
 export interface ArticleBlockBuilderProps {
@@ -186,28 +304,14 @@ export function ArticleBlockBuilder({
 								{group.title}
 							</div>
 							<div className="flex flex-wrap gap-2">
-								{group.items.map((item) => {
-									const Icon = item.icon;
-									const isDisabled = disabled || !item.editorialType;
-									return (
-										<Button
-											key={item.type}
-											type="button"
-											variant="outline"
-											size="sm"
-											disabled={isDisabled}
-											title={item.disabledReason}
-											onClick={() => {
-												if (item.editorialType) {
-													handleAddBlock(item.editorialType);
-												}
-											}}
-										>
-											<Icon />
-											{item.label}
-										</Button>
-									);
-								})}
+								{group.items.map((item) => (
+									<PaletteButton
+										key={item.type}
+										item={item}
+										disabled={disabled}
+										onAdd={handleAddBlock}
+									/>
+								))}
 							</div>
 						</div>
 					))}
@@ -229,77 +333,21 @@ export function ArticleBlockBuilder({
 						const isOpen = hasErrors || !collapsedIds[block.id];
 
 						return (
-							<Collapsible
+							<BlockCardItem
 								key={block.id}
-								open={isOpen}
+								block={block}
+								index={index}
+								total={blocks.length}
+								isOpen={isOpen}
+								disabled={disabled}
+								errors={errors}
 								onOpenChange={(open) => setCollapsedIds((prev) => ({ ...prev, [block.id]: !open }))}
-								className="bg-card rounded-lg border"
-							>
-								<div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
-									<CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-2 text-left">
-										<Badge variant="secondary">{BLOCK_TYPE_LABELS[block.type] ?? block.type}</Badge>
-										<span className="truncate text-sm font-medium">{getBlockSummary(block)}</span>
-										{hasErrors ? <Badge variant="destructive">Incomplete</Badge> : null}
-									</CollapsibleTrigger>
-									<div className="flex items-center gap-1">
-										<Button
-											type="button"
-											variant="ghost"
-											size="icon-sm"
-											aria-label="Move block up"
-											disabled={disabled || index === 0}
-											onClick={() => handleMove(index, -1)}
-										>
-											<RiArrowUpSLine />
-										</Button>
-										<Button
-											type="button"
-											variant="ghost"
-											size="icon-sm"
-											aria-label="Move block down"
-											disabled={disabled || index === blocks.length - 1}
-											onClick={() => handleMove(index, 1)}
-										>
-											<RiArrowDownSLine />
-										</Button>
-										<Button
-											type="button"
-											variant="ghost"
-											size="icon-sm"
-											aria-label="Duplicate block"
-											disabled={disabled}
-											onClick={() => handleDuplicate(index)}
-										>
-											<RiFileCopyLine />
-										</Button>
-										<Button
-											type="button"
-											variant="ghost"
-											size="icon-sm"
-											aria-label="Delete block"
-											disabled={disabled}
-											onClick={() => handleDelete(index)}
-										>
-											<RiDeleteBinLine />
-										</Button>
-									</div>
-								</div>
-								<CollapsibleContent className="p-4">
-									{isEditorialBlock(block) ? (
-										<EditorialBlockEditor
-											block={block}
-											disabled={disabled}
-											errors={errors}
-											onChange={(next) => handleUpdateBlock(index, next)}
-										/>
-									) : (
-										<p className="text-muted-foreground text-sm">
-											This existing <strong>{BLOCK_TYPE_LABELS[block.type] ?? block.type}</strong>{' '}
-											block is preserved when saving. Full editing arrives in MUSE-36.
-										</p>
-									)}
-								</CollapsibleContent>
-							</Collapsible>
+								onMoveUp={() => handleMove(index, -1)}
+								onMoveDown={() => handleMove(index, 1)}
+								onDuplicate={() => handleDuplicate(index)}
+								onDelete={() => handleDelete(index)}
+								onUpdate={(next) => handleUpdateBlock(index, next)}
+							/>
 						);
 					})}
 				</div>

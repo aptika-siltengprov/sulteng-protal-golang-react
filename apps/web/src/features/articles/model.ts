@@ -57,7 +57,7 @@ const optionalAssetUrl = z
 	.string()
 	.trim()
 	.refine((val) => val === '' || isValidAssetUrl(val), {
-		message: 'Must be a valid http:// or https:// URL.'
+		message: 'Must be a valid http://, https://, or /uploads/ URL.'
 	});
 
 const articleBlockSchema = z.custom<EditableArticleBlock>(
@@ -142,7 +142,7 @@ export function normalizeBlocksForSubmit(
 						...(item.label?.trim() ? { label: item.label.trim() } : {}),
 						text: item.text.trim()
 					}))
-					.filter((item) => item.text.length > 0 || Boolean(item.label));
+					.filter((item) => item.text.length > 0);
 				return {
 					id: block.id,
 					type: 'list',
@@ -196,6 +196,8 @@ function validateEditorialBlockForPublish(
 		case 'list':
 			if (!block.items.some((item) => item.text.trim().length > 0)) {
 				issues.push({ field: 'items', message: 'At least one list item is required.' });
+			} else if (block.items.some((item) => Boolean(item.label?.trim()) && !item.text.trim())) {
+				issues.push({ field: 'items', message: 'List items with a label must include text.' });
 			}
 			break;
 		case 'divider':

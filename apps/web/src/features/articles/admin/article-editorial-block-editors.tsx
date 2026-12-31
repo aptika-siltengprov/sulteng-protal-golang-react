@@ -47,6 +47,57 @@ export function EditorialBlockEditor({
 	}
 }
 
+function ParagraphItem({
+	id,
+	index,
+	value,
+	error,
+	canRemove,
+	disabled,
+	onChange,
+	onRemove
+}: {
+	id: string;
+	index: number;
+	value: string;
+	error?: string;
+	canRemove: boolean;
+	disabled: boolean;
+	onChange: (value: string) => void;
+	onRemove: () => void;
+}) {
+	return (
+		<div className="flex items-start gap-2">
+			<div className="flex-1">
+				<FormField
+					id={id}
+					label={`Paragraph ${index + 1}`}
+					type="textarea"
+					rows={3}
+					value={value}
+					onValueChange={onChange}
+					placeholder="Write paragraph text..."
+					disabled={disabled}
+					error={error}
+				/>
+			</div>
+			{canRemove ? (
+				<Button
+					type="button"
+					variant="ghost"
+					size="icon"
+					className="mt-7 shrink-0"
+					aria-label={`Remove paragraph ${index + 1}`}
+					disabled={disabled}
+					onClick={onRemove}
+				>
+					<RiDeleteBinLine />
+				</Button>
+			) : null}
+		</div>
+	);
+}
+
 function TextBlockEditor({
 	block,
 	disabled,
@@ -128,34 +179,17 @@ function TextBlockEditor({
 
 			<div className="space-y-3">
 				{paragraphs.map((paragraph, index) => (
-					<div key={index} className="flex items-start gap-2">
-						<div className="flex-1">
-							<FormField
-								id={`${prefix}-paragraph-${index}`}
-								label={`Paragraph ${index + 1}`}
-								type="textarea"
-								rows={3}
-								value={paragraph}
-								onValueChange={(value) => updateParagraph(index, value)}
-								placeholder="Write paragraph text..."
-								disabled={disabled}
-								error={index === 0 ? errors.paragraphs : undefined}
-							/>
-						</div>
-						{paragraphs.length > 1 ? (
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon"
-								className="mt-7 shrink-0"
-								aria-label={`Remove paragraph ${index + 1}`}
-								disabled={disabled}
-								onClick={() => removeParagraph(index)}
-							>
-								<RiDeleteBinLine />
-							</Button>
-						) : null}
-					</div>
+					<ParagraphItem
+						key={index}
+						id={`${prefix}-paragraph-${index}`}
+						index={index}
+						value={paragraph}
+						error={index === 0 ? errors.paragraphs : undefined}
+						canRemove={paragraphs.length > 1}
+						disabled={disabled}
+						onChange={(value) => updateParagraph(index, value)}
+						onRemove={() => removeParagraph(index)}
+					/>
 				))}
 				<Button
 					type="button"
@@ -226,6 +260,48 @@ function QuoteBlockEditor({
 					disabled={disabled}
 				/>
 			</div>
+		</div>
+	);
+}
+
+function CalloutBulletItem({
+	id,
+	index,
+	value,
+	disabled,
+	onChange,
+	onRemove
+}: {
+	id: string;
+	index: number;
+	value: string;
+	disabled: boolean;
+	onChange: (value: string) => void;
+	onRemove: () => void;
+}) {
+	return (
+		<div className="flex items-start gap-2">
+			<div className="flex-1">
+				<FormField
+					id={id}
+					label={`Bullet ${index + 1}`}
+					value={value}
+					onValueChange={onChange}
+					placeholder="Optional callout item"
+					disabled={disabled}
+				/>
+			</div>
+			<Button
+				type="button"
+				variant="ghost"
+				size="icon"
+				className="mt-7 shrink-0"
+				aria-label={`Remove bullet ${index + 1}`}
+				disabled={disabled}
+				onClick={onRemove}
+			>
+				<RiDeleteBinLine />
+			</Button>
 		</div>
 	);
 }
@@ -307,29 +383,15 @@ function CalloutBlockEditor({
 
 			<div className="space-y-3">
 				{items.map((item, index) => (
-					<div key={index} className="flex items-start gap-2">
-						<div className="flex-1">
-							<FormField
-								id={`${prefix}-item-${index}`}
-								label={`Bullet ${index + 1}`}
-								value={item}
-								onValueChange={(value) => updateItem(index, value)}
-								placeholder="Optional callout item"
-								disabled={disabled}
-							/>
-						</div>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon"
-							className="mt-7 shrink-0"
-							aria-label={`Remove bullet ${index + 1}`}
-							disabled={disabled}
-							onClick={() => removeItem(index)}
-						>
-							<RiDeleteBinLine />
-						</Button>
-					</div>
+					<CalloutBulletItem
+						key={index}
+						id={`${prefix}-item-${index}`}
+						index={index}
+						value={item}
+						disabled={disabled}
+						onChange={(value) => updateItem(index, value)}
+						onRemove={() => removeItem(index)}
+					/>
 				))}
 				<Button
 					type="button"
@@ -342,6 +404,63 @@ function CalloutBlockEditor({
 					Add bullet item
 				</Button>
 			</div>
+		</div>
+	);
+}
+
+function ListItemRow({
+	prefix,
+	index,
+	item,
+	error,
+	canRemove,
+	disabled,
+	onChange,
+	onRemove
+}: {
+	prefix: string;
+	index: number;
+	item: { label?: string; text: string };
+	error?: string;
+	canRemove: boolean;
+	disabled: boolean;
+	onChange: (patch: Partial<{ label?: string; text: string }>) => void;
+	onRemove: () => void;
+}) {
+	return (
+		<div className="flex items-start gap-2">
+			<div className="grid flex-1 gap-3 sm:grid-cols-[180px_minmax(0,1fr)]">
+				<FormField
+					id={`${prefix}-item-${index}-label`}
+					label={`Item ${index + 1} label`}
+					value={item.label ?? ''}
+					onValueChange={(value) => onChange({ label: value })}
+					placeholder="Optional label"
+					disabled={disabled}
+				/>
+				<FormField
+					id={`${prefix}-item-${index}-text`}
+					label={`Item ${index + 1} text`}
+					value={item.text}
+					onValueChange={(value) => onChange({ text: value })}
+					placeholder="List item text"
+					disabled={disabled}
+					error={error}
+				/>
+			</div>
+			{canRemove ? (
+				<Button
+					type="button"
+					variant="ghost"
+					size="icon"
+					className="mt-7 shrink-0"
+					aria-label={`Remove item ${index + 1}`}
+					disabled={disabled}
+					onClick={onRemove}
+				>
+					<RiDeleteBinLine />
+				</Button>
+			) : null}
 		</div>
 	);
 }
@@ -393,40 +512,17 @@ function ListBlockEditor({
 
 			<div className="space-y-3">
 				{items.map((item, index) => (
-					<div key={index} className="flex items-start gap-2">
-						<div className="grid flex-1 gap-3 sm:grid-cols-[180px_minmax(0,1fr)]">
-							<FormField
-								id={`${prefix}-item-${index}-label`}
-								label={`Item ${index + 1} label`}
-								value={item.label ?? ''}
-								onValueChange={(value) => updateItem(index, { label: value })}
-								placeholder="Optional label"
-								disabled={disabled}
-							/>
-							<FormField
-								id={`${prefix}-item-${index}-text`}
-								label={`Item ${index + 1} text`}
-								value={item.text}
-								onValueChange={(value) => updateItem(index, { text: value })}
-								placeholder="List item text"
-								disabled={disabled}
-								error={index === 0 ? errors.items : undefined}
-							/>
-						</div>
-						{items.length > 1 ? (
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon"
-								className="mt-7 shrink-0"
-								aria-label={`Remove item ${index + 1}`}
-								disabled={disabled}
-								onClick={() => removeItem(index)}
-							>
-								<RiDeleteBinLine />
-							</Button>
-						) : null}
-					</div>
+					<ListItemRow
+						key={index}
+						prefix={prefix}
+						index={index}
+						item={item}
+						error={index === 0 ? errors.items : undefined}
+						canRemove={items.length > 1}
+						disabled={disabled}
+						onChange={(patch) => updateItem(index, patch)}
+						onRemove={() => removeItem(index)}
+					/>
 				))}
 				<Button
 					type="button"
