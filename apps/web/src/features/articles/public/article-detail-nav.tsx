@@ -1,12 +1,12 @@
 import { RiArrowLeftLine, RiArrowRightLine, RiArrowRightUpLine } from '@remixicon/react';
-import type { NewsArticle } from '../model.public';
+import type { ArticleSummaryItem } from './article-detail-sidebar';
 
 interface ArticleNotFoundProps {
 	slug: string;
-	suggestedArticles: NewsArticle[];
+	suggestedArticles: readonly ArticleSummaryItem[];
 	onNavigateNews: () => void;
 	onNavigateHome: () => void;
-	onOpenArticle: (articleId: string) => void;
+	onOpenArticle: (articleSlug: string) => void;
 }
 
 export function ArticleNotFound({
@@ -56,9 +56,9 @@ export function ArticleNotFound({
 				<div className="mt-10 grid grid-cols-1 divide-y divide-white/10 border border-white/10 md:grid-cols-3 md:divide-x md:divide-y-0">
 					{suggestedArticles.map((item) => (
 						<button
-							key={item.id}
+							key={item.slug}
 							type="button"
-							onClick={() => onOpenArticle(item.id)}
+							onClick={() => onOpenArticle(item.slug)}
 							className="group bg-portal-bg hover:bg-portal-surface-hover flex cursor-pointer flex-col justify-between gap-4 p-6 text-left transition-colors"
 						>
 							<div className="space-y-2">
@@ -82,9 +82,9 @@ export function ArticleNotFound({
 }
 
 interface ArticleDetailNavProps {
-	prevArticle: NewsArticle | null;
-	nextArticle: NewsArticle | null;
-	onOpenArticle: (articleId: string) => void;
+	prevArticle: ArticleSummaryItem | null;
+	nextArticle: ArticleSummaryItem | null;
+	onOpenArticle: (articleSlug: string) => void;
 	onNavigateNews: () => void;
 }
 
@@ -103,7 +103,7 @@ export function ArticleDetailNav({
 				{prevArticle ? (
 					<button
 						type="button"
-						onClick={() => onOpenArticle(prevArticle.id)}
+						onClick={() => onOpenArticle(prevArticle.slug)}
 						className="group hover:bg-portal-surface-hover flex cursor-pointer flex-col items-start gap-2 px-6 py-7 text-left transition-colors lg:px-10"
 					>
 						<span className="text-portal-muted group-hover:text-portal-accent inline-flex items-center gap-1.5 font-mono text-xs">
@@ -133,7 +133,7 @@ export function ArticleDetailNav({
 				{nextArticle ? (
 					<button
 						type="button"
-						onClick={() => onOpenArticle(nextArticle.id)}
+						onClick={() => onOpenArticle(nextArticle.slug)}
 						className="group hover:bg-portal-surface-hover flex cursor-pointer flex-col items-start gap-2 px-6 py-7 text-left transition-colors md:items-end md:text-right lg:px-10"
 					>
 						<span className="text-portal-muted group-hover:text-portal-accent inline-flex items-center gap-1.5 font-mono text-xs">

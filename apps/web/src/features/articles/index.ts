@@ -34,7 +34,7 @@ export {
 	type PublicArticlePresentationInput
 } from './model.public';
 export { resolveArticleSlugFromPath, type ArticleBlock } from './model.blocks';
-export { NEWS_ARTICLES, NEWS_CATEGORIES, POLICY_CONSULTATIONS, SERVICE_HOURS } from './model.mock';
+export { POLICY_CONSULTATIONS, SERVICE_HOURS } from './model.mock';
 export {
 	ArticleApiError,
 	archiveArticleMutationOptions,

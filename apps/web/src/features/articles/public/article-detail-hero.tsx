@@ -8,8 +8,16 @@ import {
 import type { NewsArticle } from '../model.public';
 import { ResilientImage } from '@/components/portal';
 
+interface ArticleHeroTag {
+	id: string;
+	name: string;
+	slug: string;
+}
+
 interface ArticleDetailHeroProps {
 	article: NewsArticle;
+	tags?: readonly ArticleHeroTag[];
+	onOpenTag?: (tagSlug: string) => void;
 	copiedUrl: boolean;
 	onNavigateHome: () => void;
 	onNavigateNews: () => void;
@@ -19,6 +27,8 @@ interface ArticleDetailHeroProps {
 
 export function ArticleDetailHero({
 	article,
+	tags = [],
+	onOpenTag,
 	copiedUrl,
 	onNavigateHome,
 	onNavigateNews,
@@ -112,6 +122,21 @@ export function ArticleDetailHero({
 						<p className="text-portal-fg-muted max-w-3xl text-base leading-relaxed sm:text-lg">
 							{article.excerpt}
 						</p>
+
+						{tags.length > 0 && (
+							<div className="flex flex-wrap items-center gap-2 pt-1" aria-label="Label artikel">
+								{tags.map((tag) => (
+									<button
+										key={tag.id}
+										type="button"
+										onClick={() => onOpenTag?.(tag.slug)}
+										className="bg-portal-surface text-portal-fg-secondary hover:border-portal-accent hover:text-portal-accent cursor-pointer border border-white/15 px-3 py-1 font-mono text-xs transition-colors"
+									>
+										#{tag.name}
+									</button>
+								))}
+							</div>
+						)}
 					</div>
 
 					{article.image && (

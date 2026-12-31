@@ -31,20 +31,9 @@ export function FileBlockView({ block }: { block: ArticleFileBlock }) {
 	const [downloadedId, setDownloadedId] = useState<string | null>(null);
 
 	const handleDownload = (file: ArticleAttachmentFile) => {
-		if (file.downloadUrl) {
-			const link = document.createElement('a');
-			link.href = file.downloadUrl;
-			link.target = '_blank';
-			link.rel = 'noopener noreferrer';
-			if (file.downloadFilename) {
-				link.download = file.downloadFilename;
-			}
-			document.body.appendChild(link);
-			link.click();
-			document.body.removeChild(link);
-		} else {
+		if (!file.downloadUrl) {
 			const mime = file.format === 'CSV' ? 'text/csv;charset=utf-8' : 'text/plain;charset=utf-8';
-			triggerClientDownload(file.downloadFilename, file.downloadContent, mime);
+			triggerClientDownload(file.downloadFilename, file.downloadContent ?? '', mime);
 		}
 		setDownloadedId(file.id);
 		window.setTimeout(() => {
@@ -120,28 +109,56 @@ export function FileBlockView({ block }: { block: ArticleFileBlock }) {
 										)}
 									</button>
 
-									<button
-										type="button"
-										onClick={() => handleDownload(file)}
-										aria-label={`Unduh berkas ${file.title}`}
-										className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 px-3.5 text-xs font-semibold whitespace-nowrap transition-colors ${
-											isDownloaded
-												? 'bg-portal-accent text-portal-bg'
-												: 'bg-portal-fg text-portal-bg hover:bg-portal-accent'
-										}`}
-									>
-										{isDownloaded ? (
-											<>
-												<RiCheckLine className="h-3.5 w-3.5" aria-hidden="true" />
-												<span>Terunduh</span>
-											</>
-										) : (
-											<>
-												<RiDownloadLine className="h-3.5 w-3.5" aria-hidden="true" />
-												<span>Unduh</span>
-											</>
-										)}
-									</button>
+									{file.downloadUrl ? (
+										<a
+											href={file.downloadUrl}
+											target="_blank"
+											rel="noopener noreferrer"
+											download={file.downloadFilename || undefined}
+											onClick={() => handleDownload(file)}
+											aria-label={`Unduh berkas ${file.title}`}
+											className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 px-3.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+												isDownloaded
+													? 'bg-portal-accent text-portal-bg'
+													: 'bg-portal-fg text-portal-bg hover:bg-portal-accent'
+											}`}
+										>
+											{isDownloaded ? (
+												<>
+													<RiCheckLine className="h-3.5 w-3.5" aria-hidden="true" />
+													<span>Terunduh</span>
+												</>
+											) : (
+												<>
+													<RiDownloadLine className="h-3.5 w-3.5" aria-hidden="true" />
+													<span>Unduh</span>
+												</>
+											)}
+										</a>
+									) : (
+										<button
+											type="button"
+											onClick={() => handleDownload(file)}
+											aria-label={`Unduh berkas ${file.title}`}
+											className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 px-3.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+												isDownloaded
+													? 'bg-portal-accent text-portal-bg'
+													: 'bg-portal-fg text-portal-bg hover:bg-portal-accent'
+											}`}
+										>
+											{isDownloaded ? (
+												<>
+													<RiCheckLine className="h-3.5 w-3.5" aria-hidden="true" />
+													<span>Terunduh</span>
+												</>
+											) : (
+												<>
+													<RiDownloadLine className="h-3.5 w-3.5" aria-hidden="true" />
+													<span>Unduh</span>
+												</>
+											)}
+										</button>
+									)}
 								</div>
 							</div>
 

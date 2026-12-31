@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { ARTICLE_BLOCKS_BY_ID } from './model.blocks-mock';
 import {
 	buildTableCsv,
 	collectArticleLightboxImages,
@@ -11,8 +10,143 @@ import {
 	resolveAspectRatioClass,
 	resolveImageGridVariant,
 	shouldShowImageText,
-	stepCarouselIndex
+	stepCarouselIndex,
+	type ArticleBlock
 } from './model.blocks';
+
+const FLAGSHIP_BLOCKS: ArticleBlock[] = [
+	{ id: 't1', type: 'text', heading: 'Pengantar', paragraphs: ['Isi laporan.'] },
+	{ id: 't2', type: 'text', heading: 'Tindak Lanjut', paragraphs: ['Rencana aksi.'] },
+	{ id: 'q1', type: 'quote', quote: 'Kutipan resmi.', speaker: 'Kepala Dinas', role: 'Kadis' },
+	{
+		id: 'c1',
+		type: 'callout',
+		tone: 'info',
+		eyebrow: 'Info',
+		title: 'Catatan',
+		body: 'Detail penting.'
+	},
+	{
+		id: 'img-land',
+		type: 'image',
+		image: { id: 'i-l', src: '/images/a.jpg', alt: 'Lanskap', orientation: 'landscape' }
+	},
+	{
+		id: 'img-port',
+		type: 'image',
+		image: { id: 'i-p', src: '/images/b.jpg', alt: 'Potret', orientation: 'portrait' }
+	},
+	{
+		id: 'g3',
+		type: 'image-grid',
+		layout: 'grid-3',
+		items: Array.from({ length: 3 }, (_, idx) => ({
+			id: `g3-${idx}`,
+			src: `/images/g3-${idx}.jpg`,
+			alt: `Foto ${idx}`,
+			orientation: 'landscape' as const
+		}))
+	},
+	{
+		id: 'g4',
+		type: 'image-grid',
+		layout: 'grid-4',
+		items: Array.from({ length: 4 }, (_, idx) => ({
+			id: `g4-${idx}`,
+			src: `/images/g4-${idx}.jpg`,
+			alt: `Foto ${idx}`,
+			orientation: 'landscape' as const
+		}))
+	},
+	{
+		id: 'g5',
+		type: 'image-grid',
+		layout: 'grid-5',
+		items: Array.from({ length: 5 }, (_, idx) => ({
+			id: `g5-${idx}`,
+			src: `/images/g5-${idx}.jpg`,
+			alt: `Foto ${idx}`,
+			orientation: 'landscape' as const
+		}))
+	},
+	{
+		id: 'g6',
+		type: 'image-grid',
+		layout: 'grid-6',
+		items: Array.from({ length: 6 }, (_, idx) => ({
+			id: `g6-${idx}`,
+			src: `/images/g6-${idx}.jpg`,
+			alt: `Foto ${idx}`,
+			orientation: 'landscape' as const
+		}))
+	},
+	{
+		id: 'car1',
+		type: 'image-carousel',
+		title: 'Karusel',
+		slides: [
+			{ id: 's1', src: '/images/s1.jpg', alt: 'Slide 1', orientation: 'landscape' },
+			{ id: 's2', src: '/images/s2.jpg', alt: 'Slide 2', orientation: 'portrait' }
+		]
+	},
+	{
+		id: 'tbl1',
+		type: 'table',
+		title: 'Tabel Koperasi',
+		columns: [
+			{ key: 'klaster', label: 'Klaster Wilayah' },
+			{ key: 'koperasi', label: 'Koperasi Terintegrasi', numeric: true },
+			{ key: 'umkm', label: 'UMKM Terverifikasi', numeric: true }
+		],
+		rows: [{ klaster: 'Kota Palu, Sigi & Donggala', koperasi: '184', umkm: '9.450' }],
+		footerRow: { klaster: 'Total Provinsi Sulawesi Tengah', koperasi: '184', umkm: '9.450' }
+	},
+	{
+		id: 'file1',
+		type: 'file',
+		title: 'Lampiran',
+		files: Array.from({ length: 3 }, (_, idx) => ({
+			id: `f-${idx}`,
+			code: `SK-${idx}`,
+			title: `Dokumen ${idx}`,
+			format: 'PDF' as const,
+			sizeLabel: '1 MB',
+			updatedAt: '20 Des 2026',
+			unit: 'Diskominfo',
+			summary: 'Ringkasan',
+			downloadFilename: `dok-${idx}.pdf`,
+			downloadUrl: `https://cdn.sultengprov.go.id/dok-${idx}.pdf`
+		}))
+	},
+	{
+		id: 'vid-yt',
+		type: 'video',
+		title: 'Video Lanskap',
+		caption: 'Liputan',
+		sourceType: 'youtube',
+		url: 'https://www.youtube.com/watch?v=M7lc1UVf-VE',
+		orientation: 'landscape',
+		poster: '/images/v1.jpg',
+		posterAlt: 'Poster 1'
+	},
+	{
+		id: 'vid-p',
+		type: 'video',
+		title: 'Video Potret',
+		caption: 'Shorts',
+		sourceType: 'youtube',
+		url: 'https://www.youtube.com/shorts/aqz-KE-bpKQ',
+		orientation: 'portrait',
+		poster: '/images/v2.jpg',
+		posterAlt: 'Poster 2'
+	},
+	{
+		id: 'ev1',
+		type: 'event',
+		title: 'Agenda',
+		eventIds: ['ev-1', 'ev-2']
+	}
+];
 
 describe('article blocks model', () => {
 	it('parses /berita/:slug cleanly and ignores index or other routes', () => {
@@ -71,7 +205,7 @@ describe('article blocks model', () => {
 	});
 
 	it('covers textless images, grids 3/4/5/6, and all dynamic block types in the flagship article', () => {
-		const blocks = ARTICLE_BLOCKS_BY_ID['rakor-koperasi-desa-2026']!;
+		const blocks = FLAGSHIP_BLOCKS;
 		expect(blocks.length).toBeGreaterThanOrEqual(10);
 
 		const types = new Set(blocks.map((b) => b.type));
@@ -176,7 +310,7 @@ describe('article blocks model', () => {
 		expect(stepCarouselIndex(1, 1, 4)).toBe(2);
 		expect(stepCarouselIndex(0, 1, 0)).toBe(0);
 
-		const blocks = ARTICLE_BLOCKS_BY_ID['rakor-koperasi-desa-2026']!;
+		const blocks = FLAGSHIP_BLOCKS;
 		const tableBlock = blocks.find((b) => b.type === 'table');
 		expect(tableBlock && tableBlock.type === 'table').toBe(true);
 		const csv = buildTableCsv(tableBlock!);

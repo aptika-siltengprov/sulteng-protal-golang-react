@@ -202,6 +202,27 @@ function createBeritaFetchMock(options: BeritaFetchOptions = {}) {
 			);
 		}
 
+		const articleDetailMatch = /^\/api\/v1\/public\/articles\/([^/]+)$/.exec(url.pathname);
+		if (articleDetailMatch?.[1]) {
+			const found = articles.find((item) => item.slug === articleDetailMatch[1]);
+			if (!found) {
+				return new Response(JSON.stringify({ status: 404, title: 'Not Found' }), {
+					status: 404,
+					headers: { 'Content-Type': 'application/problem+json' }
+				});
+			}
+			return new Response(
+				JSON.stringify({
+					...found,
+					embeddedEvents: [],
+					relatedArticles: [],
+					prevArticle: null,
+					nextArticle: null
+				}),
+				{ status: 200, headers: { 'Content-Type': 'application/json' } }
+			);
+		}
+
 		if (
 			url.pathname === '/api/v1/public/categories' &&
 			url.searchParams.get('contentType') === 'article'

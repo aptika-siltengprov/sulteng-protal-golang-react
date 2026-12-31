@@ -97,7 +97,7 @@ export interface ArticleAttachmentFile {
 	unit: string;
 	summary: string;
 	downloadFilename: string;
-	downloadContent: string;
+	downloadContent?: string;
 	downloadUrl?: string;
 }
 

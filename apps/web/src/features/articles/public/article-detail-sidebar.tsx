@@ -2,14 +2,21 @@ import { RiArrowRightUpLine } from '@remixicon/react';
 import type { ArticleBlockStats, ArticleOutlineItem } from '../model.blocks';
 import type { NewsArticle } from '../model.public';
 
+export interface ArticleSummaryItem {
+	slug: string;
+	title: string;
+	category: string;
+	date: string;
+}
+
 interface ArticleDetailSidebarProps {
 	article: NewsArticle;
 	outline: ArticleOutlineItem[];
 	stats: ArticleBlockStats;
-	relatedArticles: NewsArticle[];
+	relatedArticles: readonly ArticleSummaryItem[];
 	onScrollToSection: (sectionId: string) => void;
 	onRequestPpidCopy: () => void;
-	onOpenArticle: (articleId: string) => void;
+	onOpenArticle: (articleSlug: string) => void;
 }
 
 export function ArticleDetailSidebar({
@@ -121,9 +128,9 @@ export function ArticleDetailSidebar({
 					<div className="divide-y divide-white/10 border-t border-white/10">
 						{relatedArticles.map((item) => (
 							<button
-								key={item.id}
+								key={item.slug}
 								type="button"
-								onClick={() => onOpenArticle(item.id)}
+								onClick={() => onOpenArticle(item.slug)}
 								className="group hover:text-portal-accent flex w-full cursor-pointer items-start justify-between gap-3 py-4 text-left transition-colors"
 							>
 								<div className="space-y-1">

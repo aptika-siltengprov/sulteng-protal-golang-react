@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { generateCsvContent } from '@/lib/csv';
-import { NEWS_ARTICLES } from '@/features/articles';
+import type { NewsArticle } from '@/features/articles';
 import { PORTAL_EVENTS } from '@/features/events';
 import {
 	ACTIVITY_PHOTOS,
@@ -96,12 +96,25 @@ describe('filterServices', () => {
 	});
 });
 
+const SAMPLE_ARTICLES: NewsArticle[] = [
+	{
+		id: 'rakor-koperasi-desa-2026',
+		title: 'Rapat Koordinasi Penguatan Koperasi Kelurahan',
+		category: 'Berita',
+		date: '25 Sep 2026',
+		readTime: '3 menit baca',
+		author: 'PPID Pelaksana',
+		excerpt: 'Integrasi data koperasi desa dengan sistem verifikasi KUR elektronik.',
+		body: []
+	}
+];
+
 describe('searchPortalItems', () => {
 	it('prioritizes services, APBD budgets, JDIH regulations, LPSE tenders, and open datasets beyond news', () => {
 		const taxResults = searchPortalItems(
 			'Pajak Kendaraan',
 			PUBLIC_SERVICES,
-			NEWS_ARTICLES,
+			SAMPLE_ARTICLES,
 			PPID_DOCUMENTS,
 			UMKM_PRODUCTS,
 			ACTIVITY_VIDEOS,
@@ -122,7 +135,7 @@ describe('searchPortalItems', () => {
 		const budgetResults = searchPortalItems(
 			'APBD',
 			PUBLIC_SERVICES,
-			NEWS_ARTICLES,
+			SAMPLE_ARTICLES,
 			PPID_DOCUMENTS,
 			UMKM_PRODUCTS,
 			ACTIVITY_VIDEOS,
@@ -146,7 +159,7 @@ describe('searchPortalItems', () => {
 		const lpseResults = searchPortalItems(
 			'RUP-2026',
 			PUBLIC_SERVICES,
-			NEWS_ARTICLES,
+			SAMPLE_ARTICLES,
 			PPID_DOCUMENTS,
 			UMKM_PRODUCTS,
 			ACTIVITY_VIDEOS,
@@ -164,7 +177,7 @@ describe('searchPortalItems', () => {
 		const eventResults = searchPortalItems(
 			'Workshop',
 			PUBLIC_SERVICES,
-			NEWS_ARTICLES,
+			SAMPLE_ARTICLES,
 			PPID_DOCUMENTS,
 			UMKM_PRODUCTS,
 			ACTIVITY_VIDEOS,

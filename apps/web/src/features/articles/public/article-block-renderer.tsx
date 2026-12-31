@@ -1,3 +1,4 @@
+import type { PortalEvent } from '@/features/events';
 import type { ArticleBlock } from '../model.blocks';
 import { FileBlockView, TableBlockView } from './article-data-blocks';
 import { ArticleEventBlockView } from './article-event-block';
@@ -13,14 +14,16 @@ import { VideoBlockView } from './article-video-block';
 
 interface ArticleBlockRendererProps {
 	blocks: readonly ArticleBlock[];
+	embeddedEvents?: readonly PortalEvent[];
 	onOpenLightbox: (imageId: string) => void;
-	onOpenEvent?: (eventId: string) => void;
+	onOpenEvent?: (eventSlug: string) => void;
 	onNavigateEventsIndex?: () => void;
 	organizerEmail?: string;
 }
 
 export function ArticleBlockRenderer({
 	blocks,
+	embeddedEvents,
 	onOpenLightbox,
 	onOpenEvent,
 	onNavigateEventsIndex,
@@ -65,6 +68,7 @@ export function ArticleBlockRenderer({
 							<ArticleEventBlockView
 								key={block.id}
 								block={block}
+								embeddedEvents={embeddedEvents}
 								onOpenEvent={onOpenEvent}
 								onNavigateEventsIndex={onNavigateEventsIndex}
 								organizerEmail={organizerEmail}

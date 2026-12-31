@@ -8,6 +8,7 @@ export {
 	computeEventCapacityStats,
 	derivePublicEventPresentation,
 	downloadEventIcs,
+	downloadPublicEventIcs,
 	resolveEventsByIds,
 	resolveEventSlugFromPath
 } from './model.public';
