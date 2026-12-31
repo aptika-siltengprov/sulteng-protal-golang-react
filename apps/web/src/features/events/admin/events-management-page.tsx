@@ -1,37 +1,24 @@
 import { RiAddLine, RiErrorWarningLine } from '@remixicon/react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 import { HeaderActions } from '@/components/common/app-shell/header-actions-context';
 import { DataTable } from '@/components/common/data-table';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle
-} from '@/components/ui/dialog';
-import { FormField } from '@/components/common/forms';
-
 import { Skeleton } from '@/components/ui/skeleton';
 import { canManageEvents, type StaffMember } from '@/features/auth';
 import { TaxonomyApiError, listCategoriesQueryOptions } from '@/features/taxonomy';
 import { useDebouncedSearchParam } from '@/hooks/use-debounced-search-param';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 import { PAGE_SIZE_OPTIONS } from '@/lib/search-params';
+import { EventCancelDialog } from './event-cancel-dialog';
 import { getEventColumns } from './events-columns';
 import { EventsToolbar } from './events-toolbar';
+import { useEventsManagementActions } from './use-events-management-actions';
 import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE, type EventDirectorySearch } from '../model';
 import {
 	EventApiError,
-	adjustEventRegisteredCountMutationOptions,
-	archiveEventMutationOptions,
-	eventKeys,
 	listEventsQueryOptions,
-	restoreEventMutationOptions,
-	updateEventMutationOptions,
 	type ListEventsParams,
 	type PortalEvent
 } from '../queries';
@@ -55,9 +42,7 @@ export function EventsManagementPage({
 	onEditEvent,
 	onSessionExpired
 }: EventsManagementPageProps) {
-	const queryClient = useQueryClient();
 	const [internalSearch, setInternalSearch] = useState<EventDirectorySearch>({});
-	const [actionError, setActionError] = useState<string | null>(null);
 	const [cancelTarget, setCancelTarget] = useState<PortalEvent | null>(null);
 	const [cancelReason, setCancelReason] = useState('');
 
@@ -124,103 +109,15 @@ export function EventsManagementPage({
 		}
 	});
 
-	const updateMutation = useMutation(updateEventMutationOptions(client));
-	const archiveMutation = useMutation(archiveEventMutationOptions(client));
-	const restoreMutation = useMutation(restoreEventMutationOptions(client));
-	const adjustRegisteredCountMutation = useMutation(
-		adjustEventRegisteredCountMutationOptions(client)
-	);
-	const { mutateAsync: updateEventAsync } = updateMutation;
-	const { mutateAsync: archiveEventAsync } = archiveMutation;
-	const { mutateAsync: restoreEventAsync } = restoreMutation;
-	const { mutateAsync: adjustRegisteredCountAsync } = adjustRegisteredCountMutation;
-	const [adjustingEventIds, setAdjustingEventIds] = useState<ReadonlySet<string>>(() => new Set());
-
-	const handleError = useCallback(
-		(error: unknown) => {
-			if (error instanceof EventApiError && error.status === 401) {
-				onSessionExpired?.();
-				return;
-			}
-			setActionError(error instanceof Error ? error.message : 'Action failed.');
-		},
-		[onSessionExpired]
-	);
-
-	const invalidate = useCallback(() => {
-		void queryClient.invalidateQueries({ queryKey: eventKeys.all });
-	}, [queryClient]);
-
-	const handleStatusChange = useCallback(
-		async (event: PortalEvent, status: 'published' | 'draft' | 'cancelled', reason?: string) => {
-			setActionError(null);
-			try {
-				await updateEventAsync({
-					id: event.id,
-					body: {
-						status,
-						...(status === 'cancelled' && reason !== undefined
-							? { cancellationReason: reason || null }
-							: {})
-					}
-				});
-				invalidate();
-			} catch (error) {
-				handleError(error);
-			}
-		},
-		[handleError, invalidate, updateEventAsync]
-	);
-
-	const handleArchive = useCallback(
-		async (event: PortalEvent) => {
-			setActionError(null);
-			try {
-				await archiveEventAsync(event.id);
-				invalidate();
-			} catch (error) {
-				handleError(error);
-			}
-		},
-		[archiveEventAsync, handleError, invalidate]
-	);
-
-	const handleRestore = useCallback(
-		async (event: PortalEvent) => {
-			setActionError(null);
-			try {
-				await restoreEventAsync(event.id);
-				invalidate();
-			} catch (error) {
-				handleError(error);
-			}
-		},
-		[handleError, invalidate, restoreEventAsync]
-	);
-
-	const handleAdjustRegisteredCount = useCallback(
-		async (event: PortalEvent, delta: number) => {
-			setActionError(null);
-			setAdjustingEventIds((prev) => {
-				const next = new Set(prev);
-				next.add(event.id);
-				return next;
-			});
-			try {
-				await adjustRegisteredCountAsync({ id: event.id, delta });
-				invalidate();
-			} catch (error) {
-				handleError(error);
-			} finally {
-				setAdjustingEventIds((prev) => {
-					const next = new Set(prev);
-					next.delete(event.id);
-					return next;
-				});
-			}
-		},
-		[adjustRegisteredCountAsync, handleError, invalidate]
-	);
+	const {
+		actionError,
+		adjustingEventIds,
+		isUpdating,
+		handleStatusChange,
+		handleArchive,
+		handleRestore,
+		handleAdjustRegisteredCount
+	} = useEventsManagementActions({ client, onSessionExpired });
 
 	const columns = useMemo(
 		() =>
@@ -383,70 +280,23 @@ export function EventsManagementPage({
 				/>
 			)}
 
-			<Dialog
-				open={cancelTarget !== null}
-				onOpenChange={(open) => {
-					if (!open && !updateMutation.isPending) setCancelTarget(null);
+			<EventCancelDialog
+				target={cancelTarget}
+				reason={cancelReason}
+				isPending={isUpdating}
+				error={actionError}
+				onReasonChange={setCancelReason}
+				onClose={() => setCancelTarget(null)}
+				onConfirm={() => {
+					if (!cancelTarget) return;
+					void handleStatusChange(cancelTarget, 'cancelled', cancelReason.trim()).then((ok) => {
+						if (ok) {
+							setCancelTarget(null);
+							setCancelReason('');
+						}
+					});
 				}}
-			>
-				<DialogContent>
-					<DialogHeader>
-						<DialogTitle>Cancel event</DialogTitle>
-						<DialogDescription>
-							Mark &ldquo;{cancelTarget?.title}&rdquo; as cancelled. It will remain visible publicly
-							with an optional cancellation notice.
-						</DialogDescription>
-					</DialogHeader>
-					{actionError ? (
-						<Alert variant="destructive">
-							<RiErrorWarningLine className="size-4" />
-							<AlertDescription>{actionError}</AlertDescription>
-						</Alert>
-					) : null}
-					<FormField
-						label="Cancellation reason"
-						optional
-						id="cancel-reason-input"
-						value={cancelReason}
-						onValueChange={setCancelReason}
-						placeholder="e.g. Weather advisory"
-						disabled={updateMutation.isPending}
-					/>
-					<DialogFooter>
-						<Button
-							variant="secondary"
-							disabled={updateMutation.isPending}
-							onClick={() => setCancelTarget(null)}
-						>
-							Keep event
-						</Button>
-						<Button
-							variant="destructive"
-							disabled={updateMutation.isPending}
-							onClick={async () => {
-								if (!cancelTarget) return;
-								setActionError(null);
-								try {
-									await updateMutation.mutateAsync({
-										id: cancelTarget.id,
-										body: {
-											status: 'cancelled',
-											cancellationReason: cancelReason.trim() || null
-										}
-									});
-									invalidate();
-									setCancelTarget(null);
-									setCancelReason('');
-								} catch (error) {
-									handleError(error);
-								}
-							}}
-						>
-							{updateMutation.isPending ? 'Cancelling...' : 'Confirm cancel'}
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+			/>
 		</>
 	);
 }
