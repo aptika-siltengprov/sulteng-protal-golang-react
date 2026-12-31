@@ -269,10 +269,12 @@ describe('Events management table and forms', () => {
 		await user.click(await screen.findByRole('button', { name: /create event/i }));
 
 		expect(await screen.findByText('Title is required.')).toBeInTheDocument();
-		expect(screen.getByText('Start date and time is required.')).toBeInTheDocument();
 
 		await user.type(screen.getByLabelText('Title'), 'Duplicate Event');
-		await user.type(screen.getByLabelText('Starts at'), '2027-06-01T09:00');
+		await user.click(screen.getByRole('button', { name: /create event/i }));
+
+		expect(await screen.findByText('Start date and time is required.')).toBeInTheDocument();
+		await user.type(screen.getByLabelText('Event dates'), '2027-06-01');
 		await user.click(screen.getByRole('button', { name: /create event/i }));
 
 		expect(await screen.findByText('event slug is already in use')).toBeInTheDocument();
@@ -381,7 +383,8 @@ describe('Events management table and forms', () => {
 		const descEditor = screen.getByRole('textbox', { name: 'Description' });
 		await user.click(descEditor);
 		await user.paste('Full agenda details.');
-		await user.type(screen.getByLabelText('Starts at'), '2027-06-01T09:00');
+		await user.click(screen.getByRole('button', { name: 'Next' }));
+		await user.type(await screen.findByLabelText('Event dates'), '2027-06-01');
 		await user.click(screen.getByRole('button', { name: /create event/i }));
 
 		await waitFor(() => expect(postBody).not.toBeNull());
@@ -481,11 +484,11 @@ describe('Events management table and forms', () => {
 
 		renderEventsApp('/admin/events/new', fetchMock);
 		await user.type(await screen.findByLabelText('Title'), 'Pending Event');
-		await user.type(screen.getByLabelText('Starts at'), '2027-06-01T09:00');
+		await user.click(screen.getByRole('button', { name: 'Next' }));
+		await user.type(await screen.findByLabelText('Event dates'), '2027-06-01');
 		await user.click(screen.getByRole('button', { name: /create event/i }));
 
-		const descEditor = screen.getByRole('textbox', { name: 'Description' });
-		await waitFor(() => expect(descEditor).toHaveAttribute('contenteditable', 'false'));
+		await waitFor(() => expect(screen.getByRole('button', { name: /saving/i })).toBeDisabled());
 
 		resolvePost(
 			jsonResponse({ ...sampleEvent, id: 'pending-event-id', title: 'Pending Event' }, 201)
@@ -722,13 +725,16 @@ describe('Events management table and forms', () => {
 
 		renderEventsApp('/admin/events/new', fetchMock);
 		await user.type(await screen.findByLabelText('Title'), 'Sulteng Digital Summit');
+		await user.click(screen.getByRole('button', { name: 'Next' }));
+		await user.type(await screen.findByLabelText('Event dates'), '2027-06-01');
+		await user.click(screen.getByRole('button', { name: 'Next' }));
+
 		const regencyOptions = Array.from(
 			document.querySelectorAll('#sulteng-regencies-list option')
 		).map((el) => el.getAttribute('value'));
 		expect(regencyOptions).toContain('Kota Palu');
 		expect(regencyOptions).toContain('Kabupaten Donggala');
 		expect(regencyOptions).toContain('13 Kabupaten/Kota (Daring)');
-		await user.type(screen.getByLabelText('Starts at'), '2027-06-01T09:00');
 		await user.click(screen.getByRole('switch', { name: /featured event/i }));
 		await user.type(screen.getByLabelText('Fee label'), 'Gratis');
 		await user.type(screen.getByLabelText('Regency / City'), 'Kota Palu');
@@ -742,7 +748,9 @@ describe('Events management table and forms', () => {
 		await user.click(relatedTrigger);
 		await user.click(await screen.findByRole('option', { name: 'Digital Governance Report' }));
 
-		await user.click(screen.getByRole('button', { name: /add rundown item/i }));
+		await user.click(screen.getByRole('button', { name: 'Next' }));
+
+		await user.click(await screen.findByRole('button', { name: /add rundown item/i }));
 		await user.type(screen.getByLabelText('Rundown item 1 time'), '09:00');
 		await user.type(screen.getByLabelText('Rundown item 1 title'), 'Opening');
 		await user.click(screen.getByRole('button', { name: /add rundown item/i }));

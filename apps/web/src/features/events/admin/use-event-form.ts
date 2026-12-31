@@ -139,13 +139,13 @@ export function useEventForm({
 		}
 	}
 
-	async function submit(event: FormEvent) {
+	async function submit(event: FormEvent): Promise<Record<string, string> | null> {
 		event.preventDefault();
 		setServerError(null);
 		const validation = validateEventForm(values);
 		if (!validation.success) {
 			setFieldErrors(validation.errors);
-			return;
+			return validation.errors;
 		}
 		setFieldErrors({});
 		const { data } = validation;
@@ -173,8 +173,10 @@ export function useEventForm({
 			}
 			invalidateEvents();
 			onSaved(saved);
+			return null;
 		} catch (error) {
 			handleMutationError(error);
+			return null;
 		}
 	}
 
@@ -188,6 +190,7 @@ export function useEventForm({
 		disableStepDecrement,
 		disableStepIncrement,
 		updateField,
+		setFieldErrors,
 		setLifecycleStatus,
 		toggleArchive,
 		adjustRegisteredCount,

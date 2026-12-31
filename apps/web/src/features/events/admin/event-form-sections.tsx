@@ -2,9 +2,18 @@ import { format } from 'date-fns';
 import { FormField } from '@/components/common/forms';
 import { RichTextEditor } from '@/components/common/rich-text';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import {
+	Field,
+	FieldContent,
+	FieldDescription,
+	FieldError,
+	FieldLabel,
+	FieldTitle
+} from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import type { TaxonomyOption } from '@/features/taxonomy';
+import { EventDateRangePicker } from './event-date-range-picker';
 import { EventLifecycleActions } from './event-lifecycle-actions';
 import { EventRegisteredCountField } from './event-registered-count-field';
 import { EventRundownEditor } from './event-rundown-editor';
@@ -117,24 +126,29 @@ export function EventScheduleCard({ values, fieldErrors, updateField }: EventSch
 				<CardTitle>Schedule &amp; attendance</CardTitle>
 			</CardHeader>
 			<CardContent className="grid gap-4 md:grid-cols-2">
-				<FormField
-					id="event-starts-at"
-					label="Starts at"
-					type="datetime-local"
-					value={values.startsAt}
-					onValueChange={(value) => updateField('startsAt', value)}
-					error={fieldErrors.startsAt}
-				/>
-
-				<FormField
-					id="event-ends-at"
-					label="Ends at"
-					type="datetime-local"
-					optional
-					value={values.endsAt}
-					onValueChange={(value) => updateField('endsAt', value)}
-					error={fieldErrors.endsAt}
-				/>
+				<div className="flex flex-col gap-4 md:col-span-2 md:flex-row md:items-start">
+					<div className="min-w-0 flex-1">
+						<EventDateRangePicker
+							startsAt={values.startsAt}
+							endsAt={values.endsAt}
+							isAllDay={values.isAllDay}
+							startsAtError={fieldErrors.startsAt}
+							endsAtError={fieldErrors.endsAt}
+							onRangeChange={({ startsAt, endsAt }) => {
+								updateField('startsAt', startsAt);
+								updateField('endsAt', endsAt);
+							}}
+						/>
+					</div>
+					<Field orientation="horizontal" className="w-auto shrink-0 md:pt-7">
+						<Switch
+							id="event-all-day"
+							checked={values.isAllDay}
+							onCheckedChange={(checked) => updateField('isAllDay', checked)}
+						/>
+						<FieldLabel htmlFor="event-all-day">All-day event</FieldLabel>
+					</Field>
+				</div>
 
 				<FormField
 					id="event-timezone"
@@ -142,15 +156,6 @@ export function EventScheduleCard({ values, fieldErrors, updateField }: EventSch
 					value={values.timezone}
 					onValueChange={(value) => updateField('timezone', value)}
 					error={fieldErrors.timezone}
-				/>
-
-				<FormField
-					type="switch"
-					id="event-all-day"
-					label="All-day event"
-					className="pt-6"
-					checked={values.isAllDay}
-					onCheckedChange={(checked) => updateField('isAllDay', checked)}
 				/>
 				<FormField<EventAttendanceModeValue>
 					type="select"
@@ -289,14 +294,22 @@ export function EventMetadataCard({
 						<FieldError id="event-regency-error">{fieldErrors.regency}</FieldError>
 					) : null}
 				</Field>
-				<FormField
-					type="switch"
-					id="event-featured"
-					label="Featured event"
-					className="pt-6"
-					checked={values.featured}
-					onCheckedChange={(checked) => updateField('featured', checked)}
-				/>
+				<FieldLabel htmlFor="event-featured" className="cursor-pointer md:col-span-2">
+					<Field orientation="horizontal">
+						<FieldContent>
+							<FieldTitle>Featured event</FieldTitle>
+							<FieldDescription>
+								When enabled, this event appears in the featured spotlight on the public portal and
+								is prioritized at the top of event listings.
+							</FieldDescription>
+						</FieldContent>
+						<Switch
+							id="event-featured"
+							checked={values.featured}
+							onCheckedChange={(checked) => updateField('featured', checked)}
+						/>
+					</Field>
+				</FieldLabel>
 				<FormField
 					id="event-capacity"
 					label="Capacity"
