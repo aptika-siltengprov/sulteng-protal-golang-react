@@ -211,7 +211,7 @@ function EventFormInner({
 
 	async function handleFormSubmit(event: React.FormEvent) {
 		const errors = await submit(event);
-		if (!isEdit && errors) {
+		if (errors) {
 			const firstErrorStep = findFirstErrorStepIndex(errors);
 			if (firstErrorStep >= 0) {
 				setCurrentStep(firstErrorStep);
@@ -274,107 +274,57 @@ function EventFormInner({
 					</Alert>
 				) : null}
 
-				{isEdit ? (
-					<>
-						<EventDetailsCard
-							values={values}
-							fieldErrors={fieldErrors}
-							isSaving={isSaving}
-							showSlugWarning={showSlugWarning}
-							currentStatus={initialEvent?.status}
-							updateField={updateField}
-						/>
+				<div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
+					<EventFormStepper
+						currentStep={currentStep}
+						errors={fieldErrors}
+						onStepSelect={setCurrentStep}
+					/>
 
-						<EventScheduleCard
-							values={values}
-							fieldErrors={fieldErrors}
-							updateField={updateField}
-						/>
+					<div className="flex min-w-0 flex-col gap-4">
+						{currentStepId === 'details' ? (
+							<EventDetailsCard
+								values={values}
+								fieldErrors={fieldErrors}
+								isSaving={isSaving}
+								showSlugWarning={showSlugWarning}
+								currentStatus={initialEvent?.status}
+								updateField={updateField}
+							/>
+						) : null}
 
-						<EventMetadataCard
-							values={values}
-							fieldErrors={fieldErrors}
-							isEdit={isEdit}
-							disableStepDecrement={disableStepDecrement}
-							disableStepIncrement={disableStepIncrement}
-							articleOptions={articleOptions}
-							updateField={updateField}
-							onAdjustRegisteredCount={(delta) => void adjustRegisteredCount(delta)}
-						/>
+						{currentStepId === 'schedule' ? (
+							<EventScheduleCard
+								values={values}
+								fieldErrors={fieldErrors}
+								updateField={updateField}
+							/>
+						) : null}
 
-						<EventProgramCard
-							values={values}
-							fieldErrors={fieldErrors}
-							isSaving={isSaving}
-							updateField={updateField}
-						/>
+						{currentStepId === 'metadata' ? (
+							<EventMetadataCard
+								values={values}
+								fieldErrors={fieldErrors}
+								isEdit={isEdit}
+								disableStepDecrement={disableStepDecrement}
+								disableStepIncrement={disableStepIncrement}
+								articleOptions={articleOptions}
+								updateField={updateField}
+								onAdjustRegisteredCount={(delta) => void adjustRegisteredCount(delta)}
+							/>
+						) : null}
 
-						<EventTaxonomyCard
-							values={values}
-							fieldErrors={fieldErrors}
-							isArchived={isArchived}
-							isSaving={isSaving}
-							categoryOptions={categoryOptions}
-							tagOptions={tagOptions}
-							initialEvent={initialEvent}
-							updateField={updateField}
-							onSetLifecycleStatus={(status) => void setLifecycleStatus(status)}
-							onToggleArchive={() => void toggleArchive()}
-						/>
+						{currentStepId === 'program' ? (
+							<EventProgramCard
+								values={values}
+								fieldErrors={fieldErrors}
+								isSaving={isSaving}
+								updateField={updateField}
+							/>
+						) : null}
 
-						{initialEvent ? <EventAuditCard event={initialEvent} /> : null}
-					</>
-				) : (
-					<div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
-						<EventFormStepper
-							currentStep={currentStep}
-							errors={fieldErrors}
-							onStepSelect={setCurrentStep}
-						/>
-
-						<div className="flex min-w-0 flex-col gap-4">
-							{currentStepId === 'details' ? (
-								<EventDetailsCard
-									values={values}
-									fieldErrors={fieldErrors}
-									isSaving={isSaving}
-									showSlugWarning={showSlugWarning}
-									currentStatus={initialEvent?.status}
-									updateField={updateField}
-								/>
-							) : null}
-
-							{currentStepId === 'schedule' ? (
-								<EventScheduleCard
-									values={values}
-									fieldErrors={fieldErrors}
-									updateField={updateField}
-								/>
-							) : null}
-
-							{currentStepId === 'metadata' ? (
-								<EventMetadataCard
-									values={values}
-									fieldErrors={fieldErrors}
-									isEdit={isEdit}
-									disableStepDecrement={disableStepDecrement}
-									disableStepIncrement={disableStepIncrement}
-									articleOptions={articleOptions}
-									updateField={updateField}
-									onAdjustRegisteredCount={(delta) => void adjustRegisteredCount(delta)}
-								/>
-							) : null}
-
-							{currentStepId === 'program' ? (
-								<EventProgramCard
-									values={values}
-									fieldErrors={fieldErrors}
-									isSaving={isSaving}
-									updateField={updateField}
-								/>
-							) : null}
-
-							{currentStepId === 'taxonomy' ? (
+						{currentStepId === 'taxonomy' ? (
+							<>
 								<EventTaxonomyCard
 									values={values}
 									fieldErrors={fieldErrors}
@@ -387,32 +337,33 @@ function EventFormInner({
 									onSetLifecycleStatus={(status) => void setLifecycleStatus(status)}
 									onToggleArchive={() => void toggleArchive()}
 								/>
-							) : null}
+								{initialEvent ? <EventAuditCard event={initialEvent} /> : null}
+							</>
+						) : null}
 
-							<div className="flex items-center justify-between gap-3">
-								<Button
-									type="button"
-									variant="outline"
-									disabled={isFirstStep || isSaving}
-									onClick={handlePreviousStep}
-								>
-									<RiArrowLeftLine data-icon="inline-start" />
-									Previous
+						<div className="flex items-center justify-between gap-3">
+							<Button
+								type="button"
+								variant="outline"
+								disabled={isFirstStep || isSaving}
+								onClick={handlePreviousStep}
+							>
+								<RiArrowLeftLine data-icon="inline-start" />
+								Previous
+							</Button>
+							{isLastStep ? (
+								<Button type="submit" disabled={isSaving}>
+									{isSaving ? 'Saving...' : isEdit ? 'Save changes' : 'Create event'}
 								</Button>
-								{isLastStep ? (
-									<Button type="submit" disabled={isSaving}>
-										{isSaving ? 'Saving...' : 'Create event'}
-									</Button>
-								) : (
-									<Button type="button" onClick={handleNextStep} disabled={isSaving}>
-										Next
-										<RiArrowRightLine data-icon="inline-end" />
-									</Button>
-								)}
-							</div>
+							) : (
+								<Button type="button" onClick={handleNextStep} disabled={isSaving}>
+									Next
+									<RiArrowRightLine data-icon="inline-end" />
+								</Button>
+							)}
 						</div>
 					</div>
-				)}
+				</div>
 			</form>
 		</>
 	);

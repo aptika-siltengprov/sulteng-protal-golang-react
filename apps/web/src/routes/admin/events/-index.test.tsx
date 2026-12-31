@@ -323,18 +323,20 @@ describe('Events management table and forms', () => {
 		renderEventsApp(`/admin/events/${sampleEvent.id}`, fetchMock);
 
 		expect(await screen.findByDisplayValue('Digital Public Briefing')).toBeInTheDocument();
-		expect(screen.getByText('Legacy Briefings (Archived)')).toBeInTheDocument();
-		expect(screen.getByText('Legacy Tag')).toBeInTheDocument();
-		expect(screen.getByText('Audit attribution')).toBeInTheDocument();
-		expect(screen.getAllByText(adminSession.id).length).toBeGreaterThanOrEqual(1);
-		expect(screen.getByRole('button', { name: /set draft/i })).toBeInTheDocument();
-		expect(screen.getByRole('button', { name: /archive event/i })).toBeInTheDocument();
 
 		const slugInput = screen.getByLabelText(/slug/i);
 		await user.clear(slugInput);
 		await user.type(slugInput, 'new-public-slug');
 
 		expect(await screen.findByText(/changing slug breaks existing links/i)).toBeInTheDocument();
+
+		await user.click(screen.getByRole('button', { name: /taxonomy & status/i }));
+		expect(screen.getByText('Legacy Briefings (Archived)')).toBeInTheDocument();
+		expect(screen.getByText('Legacy Tag')).toBeInTheDocument();
+		expect(screen.getByText('Audit attribution')).toBeInTheDocument();
+		expect(screen.getAllByText(adminSession.id).length).toBeGreaterThanOrEqual(1);
+		expect(screen.getByRole('button', { name: /set draft/i })).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: /archive event/i })).toBeInTheDocument();
 	});
 
 	it('shows empty state on /admin/events when search returns no matches', async () => {
@@ -427,6 +429,7 @@ describe('Events management table and forms', () => {
 		renderEventsApp(`/admin/events/${sampleEvent.id}`, fetchMock);
 		expect(await screen.findByDisplayValue('Digital Public Briefing')).toBeInTheDocument();
 
+		await user.click(screen.getByRole('button', { name: /taxonomy & status/i }));
 		await user.click(screen.getByRole('button', { name: /set draft/i }));
 		await waitFor(() => expect(patchBodies.length).toBeGreaterThanOrEqual(1));
 		expect(patchBodies[0]?.status).toBe('draft');
@@ -496,6 +499,7 @@ describe('Events management table and forms', () => {
 	});
 
 	it('disables status transition select when editing an archived event', async () => {
+		const user = userEvent.setup();
 		const archivedEvent: PortalEvent = {
 			...sampleEvent,
 			archivedAt: '2027-04-02T00:00:00Z'
@@ -514,6 +518,8 @@ describe('Events management table and forms', () => {
 		});
 
 		renderEventsApp(`/admin/events/${archivedEvent.id}`, fetchMock);
+		await screen.findByDisplayValue('Digital Public Briefing');
+		await user.click(screen.getByRole('button', { name: /taxonomy & status/i }));
 		expect(
 			await screen.findByText(/restore this event before changing its status/i)
 		).toBeInTheDocument();
@@ -827,6 +833,7 @@ describe('Events management table and forms', () => {
 
 		renderEventsApp(`/admin/events/${sampleEvent.id}`, fetchMock);
 		expect(await screen.findByDisplayValue('Digital Public Briefing')).toBeInTheDocument();
+		await user.click(screen.getByRole('button', { name: /metadata & links/i }));
 
 		const incBtn = screen.getByRole('button', { name: /increase registered count/i });
 		const decBtn = screen.getByRole('button', { name: /decrease registered count/i });
@@ -866,6 +873,7 @@ describe('Events management table and forms', () => {
 
 		renderEventsApp(`/admin/events/${sampleEvent.id}`, fetchMock);
 		expect(await screen.findByDisplayValue('Digital Public Briefing')).toBeInTheDocument();
+		await user.click(screen.getByRole('button', { name: /metadata & links/i }));
 
 		const incBtn = screen.getByRole('button', { name: /increase registered count/i });
 		await user.click(incBtn);
@@ -902,6 +910,7 @@ describe('Events management table and forms', () => {
 
 		const { router } = renderEventsApp(`/admin/events/${sampleEvent.id}`, fetchMock);
 		expect(await screen.findByDisplayValue('Digital Public Briefing')).toBeInTheDocument();
+		await user.click(screen.getByRole('button', { name: /metadata & links/i }));
 
 		await user.click(screen.getByRole('button', { name: /increase registered count/i }));
 		await waitFor(() => expect(router.state.location.pathname).toBe('/login'));

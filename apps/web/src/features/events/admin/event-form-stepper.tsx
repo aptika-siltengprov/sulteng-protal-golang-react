@@ -97,7 +97,7 @@ export function EventFormStepper({ currentStep, errors, onStepSelect }: EventFor
 
 	return (
 		<nav
-			aria-label="Event creation steps"
+			aria-label="Event form steps"
 			className="bg-card flex flex-col gap-3 rounded-lg border p-4"
 		>
 			<div className="flex items-center justify-between gap-2">
