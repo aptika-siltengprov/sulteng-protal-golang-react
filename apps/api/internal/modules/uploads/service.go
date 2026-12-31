@@ -11,16 +11,17 @@ import (
 	"github.com/google/uuid"
 
 	platformauth "gov-portal/api/internal/platform/auth"
+	"gov-portal/api/internal/platform/storage"
 )
 
 const sniffBytes = 512
 
 type Service struct {
 	staff   StaffAuthenticator
-	storage Storage
+	storage storage.Storage
 }
 
-func NewService(staff StaffAuthenticator, store Storage) *Service {
+func NewService(staff StaffAuthenticator, store storage.Storage) *Service {
 	return &Service{
 		staff:   staff,
 		storage: store,

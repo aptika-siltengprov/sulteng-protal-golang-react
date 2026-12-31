@@ -3,7 +3,6 @@ package uploads
 import (
 	"context"
 	"errors"
-	"io"
 	"slices"
 	"time"
 )
@@ -14,7 +13,6 @@ const (
 
 	MaxImageBytes    int64 = 5 << 20
 	MaxDocumentBytes int64 = 20 << 20
-	MaxRequestBytes  int64 = MaxDocumentBytes + (1 << 20)
 
 	MIMEJPEG = "image/jpeg"
 	MIMEPNG  = "image/png"
@@ -69,12 +67,6 @@ func (s StaffIdentity) CanManageArticles() bool {
 
 type StaffAuthenticator interface {
 	GetByID(ctx context.Context, id string) (StaffIdentity, error)
-}
-
-type Storage interface {
-	Put(ctx context.Context, key string, r io.Reader) (string, error)
-	Delete(ctx context.Context, key string) error
-	PublicURL(key string) string
 }
 
 type Result struct {

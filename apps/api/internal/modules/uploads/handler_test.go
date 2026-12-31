@@ -111,9 +111,12 @@ func setupUploadTestEnv(t *testing.T) uploadTestEnv {
 	svc := uploads.NewService(staffAuth, store)
 	h := uploads.NewHandler(svc, sm)
 
+	staticHandler, err := uploads.StaticHandler(dir)
+	require.NoError(t, err)
+
 	router := httpserver.NewRouter(httpserver.Options{
 		SessionManager: sm,
-		UploadsHandler: uploads.StaticHandler(dir),
+		UploadsHandler: staticHandler,
 		StrictServer:   &stubServer{Handler: h},
 	})
 

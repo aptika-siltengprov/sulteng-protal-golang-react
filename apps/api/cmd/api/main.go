@@ -150,13 +150,19 @@ func run(ctx context.Context) error {
 		uploadsHandler:    uploads.NewHandler(uploadsSvc, sessionMgr),
 	}
 
+	staticUploadsHandler, err := uploads.StaticHandler(cfg.StorageLocalDir)
+	if err != nil {
+		log.Error("failed to initialize uploads static handler", slog.String("error", err.Error()))
+		return err
+	}
+
 	router := httpserver.NewRouter(httpserver.Options{
 		Logger:          log,
 		SessionManager:  sessionMgr,
 		OpenAPISpecPath: cfg.OpenAPISpecPath,
 		EnableDocs:      !cfg.IsProduction(),
 		StrictServer:    server,
-		UploadsHandler:  uploads.StaticHandler(cfg.StorageLocalDir),
+		UploadsHandler:  staticUploadsHandler,
 	})
 
 	httpSrv := &http.Server{
