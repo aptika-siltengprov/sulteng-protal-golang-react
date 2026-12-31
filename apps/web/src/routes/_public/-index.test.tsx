@@ -1,8 +1,33 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { PortalArticle } from '@/features/articles';
 import type { PortalEvent } from '@/features/events';
 import { renderPortalApp } from './-portal-test-utils';
+
+function makeHomeArticle(index: number, overrides: Partial<PortalArticle> = {}): PortalArticle {
+	return {
+		id: `home-art-${index}`,
+		slug: `artikel-beranda-${index}`,
+		title: `Artikel Beranda ${index}`,
+		excerpt: `Ringkasan artikel beranda ${index}.`,
+		body: null,
+		coverImageUrl: `/images/gov_meeting.jpg`,
+		coverImageAlt: `Gambar artikel ${index}`,
+		publishingUnit: 'Diskominfo Sulteng',
+		featured: false,
+		blocks: [],
+		categoryId: 'cat-1',
+		category: { id: 'cat-1', name: 'Berita', slug: 'berita', status: 'active' },
+		tags: [],
+		status: 'published',
+		publishedAt: `2026-12-${String(10 + index).padStart(2, '0')}T01:00:00Z`,
+		archivedAt: null,
+		createdAt: `2026-12-${String(10 + index).padStart(2, '0')}T01:00:00Z`,
+		updatedAt: `2026-12-${String(10 + index).padStart(2, '0')}T01:00:00Z`,
+		...overrides
+	};
+}
 
 function makeHomeEvent(index: number, overrides: Partial<PortalEvent> = {}): PortalEvent {
 	return {
@@ -308,5 +333,126 @@ describe('Public portal shell and landing page (/)', () => {
 
 		renderPortalApp('/', { fetchMock: fetchError });
 		expect(await screen.findByTestId('home-events-error')).toBeInTheDocument();
+	});
+
+	it('renders featured lead + 2 secondary live articles on / and handles empty/error states with no mock fallback', async () => {
+		const articles = [
+			makeHomeArticle(1, { title: 'Artikel Terlama Tersembunyi' }),
+			makeHomeArticle(2, { featured: true, title: 'Artikel Utama Terpilih' }),
+			makeHomeArticle(3),
+			makeHomeArticle(4)
+		];
+		const fetchWithArticles = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
+			const req = input as Request;
+			if (req.url.includes('/api/v1/public/articles')) {
+				return new Response(
+					JSON.stringify({
+						items: articles,
+						page: 1,
+						pageSize: 10,
+						totalItems: articles.length,
+						totalPages: 1
+					}),
+					{ status: 200, headers: { 'Content-Type': 'application/json' } }
+				);
+			}
+			return new Response(JSON.stringify({ status: 401 }), {
+				status: 401,
+				headers: { 'Content-Type': 'application/problem+json' }
+			});
+		});
+
+		renderPortalApp('/', { fetchMock: fetchWithArticles });
+		const newsSection = await screen.findByTestId('home-news-section');
+		expect(within(newsSection).getByText('Artikel Utama Terpilih')).toBeInTheDocument();
+		expect(within(newsSection).getByText('Artikel Beranda 4')).toBeInTheDocument();
+		expect(within(newsSection).getByText('Artikel Beranda 3')).toBeInTheDocument();
+		expect(within(newsSection).queryByText('Artikel Terlama Tersembunyi')).not.toBeInTheDocument();
+		expect(
+			within(newsSection).queryByText(/Rapat Koordinasi Penguatan Koperasi Kelurahan/i)
+		).not.toBeInTheDocument();
+
+		cleanup();
+
+		const fetchEmpty = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
+			const req = input as Request;
+			if (req.url.includes('/api/v1/public/articles')) {
+				return new Response(
+					JSON.stringify({ items: [], page: 1, pageSize: 10, totalItems: 0, totalPages: 0 }),
+					{ status: 200, headers: { 'Content-Type': 'application/json' } }
+				);
+			}
+			return new Response(JSON.stringify({ status: 401 }), {
+				status: 401,
+				headers: { 'Content-Type': 'application/problem+json' }
+			});
+		});
+
+		renderPortalApp('/', { fetchMock: fetchEmpty });
+		expect(await screen.findByTestId('home-news-empty')).toBeInTheDocument();
+
+		cleanup();
+
+		const fetchError = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
+			const req = input as Request;
+			if (req.url.includes('/api/v1/public/articles')) {
+				return new Response(JSON.stringify({ status: 500, title: 'Server Error' }), {
+					status: 500,
+					headers: { 'Content-Type': 'application/problem+json' }
+				});
+			}
+			return new Response(JSON.stringify({ status: 401 }), {
+				status: 401,
+				headers: { 'Content-Type': 'application/problem+json' }
+			});
+		});
+
+		renderPortalApp('/', { fetchMock: fetchError });
+		expect(await screen.findByTestId('home-news-error')).toBeInTheDocument();
+	});
+
+	it('queries live published articles in hero search and links to /berita/$slug', async () => {
+		const user = userEvent.setup();
+		const liveArticle = makeHomeArticle(9, {
+			slug: 'siaran-pers-infrastruktur-2026',
+			title: 'Siaran Pers Infrastruktur Sulteng 2026'
+		});
+		const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
+			const req = input as Request;
+			const url = new URL(req.url);
+			if (
+				url.pathname === '/api/v1/public/articles' &&
+				url.searchParams.get('search') === 'Infrastruktur'
+			) {
+				return new Response(
+					JSON.stringify({
+						items: [liveArticle],
+						page: 1,
+						pageSize: 5,
+						totalItems: 1,
+						totalPages: 1
+					}),
+					{ status: 200, headers: { 'Content-Type': 'application/json' } }
+				);
+			}
+			return new Response(JSON.stringify({ status: 401 }), {
+				status: 401,
+				headers: { 'Content-Type': 'application/problem+json' }
+			});
+		});
+
+		const { router } = renderPortalApp('/', { fetchMock });
+		const searchInput = await screen.findByLabelText(/Cari layanan publik, pajak kendaraan/i);
+		await user.type(searchInput, 'Infrastruktur');
+
+		const resultsRegion = await screen.findByTestId('portal-search-results');
+		const articleResult = await within(resultsRegion).findByRole('button', {
+			name: /Siaran Pers Infrastruktur Sulteng 2026/i
+		});
+		fireEvent.mouseDown(articleResult);
+
+		await waitFor(() => {
+			expect(router.state.location.pathname).toBe('/berita/siaran-pers-infrastruktur-2026');
+		});
 	});
 });

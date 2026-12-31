@@ -7,6 +7,9 @@ export type PortalArticle = components['schemas']['Article'];
 export type ArticleListResponse = components['schemas']['ArticleListResponse'];
 export type ArticleStatus = components['schemas']['ArticleStatus'];
 export type ArticleTaxonomyRef = components['schemas']['ArticleTaxonomyRef'];
+export type PublicArticleDetailResponse = components['schemas']['PublicArticleDetailResponse'];
+export type PublicArticleCategory = components['schemas']['Category'];
+export type PublicArticleCategoryListResponse = components['schemas']['CategoryListResponse'];
 export type CreateArticleRequest = components['schemas']['CreateArticleRequest'];
 export type UpdateArticleRequest = components['schemas']['UpdateArticleRequest'];
 
@@ -19,12 +22,26 @@ export interface ListArticlesParams {
 	pageSize?: number;
 }
 
+export interface ListPublicArticlesParams {
+	search?: string;
+	categorySlug?: string;
+	tagSlug?: string;
+	page?: number;
+	pageSize?: number;
+}
+
 export const articleKeys = {
 	all: ['articles'] as const,
 	lists: () => [...articleKeys.all, 'list'] as const,
 	list: (params: ListArticlesParams) => [...articleKeys.lists(), params] as const,
 	details: () => [...articleKeys.all, 'detail'] as const,
-	detail: (id: string) => [...articleKeys.details(), id] as const
+	detail: (id: string) => [...articleKeys.details(), id] as const,
+	publicAll: () => [...articleKeys.all, 'public'] as const,
+	publicLists: () => [...articleKeys.publicAll(), 'list'] as const,
+	publicList: (params: ListPublicArticlesParams) => [...articleKeys.publicLists(), params] as const,
+	publicDetails: () => [...articleKeys.publicAll(), 'detail'] as const,
+	publicDetail: (slug: string) => [...articleKeys.publicDetails(), slug] as const,
+	publicCategories: () => [...articleKeys.publicAll(), 'categories'] as const
 };
 
 export class ArticleApiError extends Error {
@@ -150,6 +167,68 @@ export function restoreArticleMutationOptions(client: typeof defaultApiClient = 
 				client.POST('/articles/{id}/restore', { params: { path: { id } } })
 			);
 			return unwrapArticleResponse(res, 'Failed to restore article.');
+		}
+	});
+}
+
+export function listPublicArticlesQueryOptions(
+	params: ListPublicArticlesParams = {},
+	client: typeof defaultApiClient = defaultApiClient
+) {
+	return queryOptions({
+		queryKey: articleKeys.publicList(params),
+		queryFn: async () => {
+			const res = await sendRequest(() =>
+				client.GET('/public/articles', {
+					params: {
+						query: {
+							search: params.search || undefined,
+							categorySlug: params.categorySlug || undefined,
+							tagSlug: params.tagSlug || undefined,
+							page: params.page ?? 1,
+							pageSize: params.pageSize ?? 20
+						}
+					}
+				})
+			);
+			return unwrapArticleResponse(res, 'Gagal memuat daftar artikel.');
+		}
+	});
+}
+
+export function getPublicArticleBySlugQueryOptions(
+	slug: string,
+	client: typeof defaultApiClient = defaultApiClient
+) {
+	return queryOptions({
+		queryKey: articleKeys.publicDetail(slug),
+		queryFn: async () => {
+			const res = await sendRequest(() =>
+				client.GET('/public/articles/{slug}', {
+					params: { path: { slug } }
+				})
+			);
+			return unwrapArticleResponse(res, 'Gagal memuat detail artikel.');
+		}
+	});
+}
+
+export function listPublicArticleCategoriesQueryOptions(
+	client: typeof defaultApiClient = defaultApiClient
+) {
+	return queryOptions({
+		queryKey: articleKeys.publicCategories(),
+		queryFn: async () => {
+			const res = await sendRequest(() =>
+				client.GET('/public/categories', {
+					params: {
+						query: {
+							contentType: 'article'
+						}
+					}
+				})
+			);
+			return unwrapArticleResponse(res, 'Gagal memuat kategori artikel.');
 		}
 	});
 }

@@ -20,11 +20,17 @@ export {
 	type ArticleStatusValue
 } from './model';
 export {
+	computeArticleReadTime,
+	derivePublicArticlePresentation,
 	filterNewsByCategory,
+	formatPublicArticleDate,
+	selectLeadArticle,
 	type ConsultationComment,
 	type NewsArticle,
 	type NewsCategory,
-	type PolicyConsultation
+	type PolicyConsultation,
+	type PublicArticlePresentation,
+	type PublicArticlePresentationInput
 } from './model.public';
 export { resolveArticleSlugFromPath, type ArticleBlock } from './model.blocks';
 export { NEWS_ARTICLES, NEWS_CATEGORIES, POLICY_CONSULTATIONS, SERVICE_HOURS } from './model.mock';
@@ -34,7 +40,10 @@ export {
 	articleKeys,
 	createArticleMutationOptions,
 	getArticleQueryOptions,
+	getPublicArticleBySlugQueryOptions,
 	listArticlesQueryOptions,
+	listPublicArticleCategoriesQueryOptions,
+	listPublicArticlesQueryOptions,
 	restoreArticleMutationOptions,
 	updateArticleMutationOptions,
 	type ArticleListResponse,
@@ -42,6 +51,10 @@ export {
 	type ArticleTaxonomyRef,
 	type CreateArticleRequest,
 	type ListArticlesParams,
+	type ListPublicArticlesParams,
 	type PortalArticle,
+	type PublicArticleCategory,
+	type PublicArticleCategoryListResponse,
+	type PublicArticleDetailResponse,
 	type UpdateArticleRequest
 } from './queries';

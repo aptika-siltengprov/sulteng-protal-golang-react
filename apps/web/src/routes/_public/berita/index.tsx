@@ -1,8 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useCallback } from 'react';
+import { z } from 'zod';
 import type { PortalNavigateFn } from '@/components/portal';
-import { PortalNewsPage } from '@/features/articles';
+import {
+	listPublicArticleCategoriesQueryOptions,
+	listPublicArticlesQueryOptions,
+	PortalNewsPage,
+	type ListPublicArticlesParams
+} from '@/features/articles';
 import { listPublicEventsQueryOptions, type ListPublicEventsParams } from '@/features/events';
 
 const NEWS_AGENDA_PARAMS: ListPublicEventsParams = {
@@ -11,11 +17,59 @@ const NEWS_AGENDA_PARAMS: ListPublicEventsParams = {
 	pageSize: 5
 };
 
+const beritaSearchSchema = z.object({
+	category: z
+		.string()
+		.trim()
+		.transform((value) => value || undefined)
+		.optional()
+		.catch(undefined),
+	tag: z
+		.string()
+		.trim()
+		.transform((value) => value || undefined)
+		.optional()
+		.catch(undefined),
+	q: z
+		.string()
+		.trim()
+		.transform((value) => value || undefined)
+		.optional()
+		.catch(undefined)
+});
+
+type BeritaSearch = z.infer<typeof beritaSearchSchema>;
+
+function toArticleListParams(search: BeritaSearch): ListPublicArticlesParams {
+	return {
+		categorySlug: search.category,
+		tagSlug: search.tag,
+		search: search.q,
+		page: 1,
+		pageSize: 20
+	};
+}
+
 export const Route = createFileRoute('/_public/berita/')({
-	loader: async ({ context }) => {
-		await context.queryClient
-			.ensureQueryData(listPublicEventsQueryOptions(NEWS_AGENDA_PARAMS, context.apiClient))
-			.catch(() => undefined);
+	validateSearch: beritaSearchSchema,
+	loaderDeps: ({ search }) => ({
+		category: search.category,
+		tag: search.tag,
+		q: search.q
+	}),
+	loader: async ({ context, deps }) => {
+		const articleListParams = toArticleListParams(deps);
+		await Promise.allSettled([
+			context.queryClient.ensureQueryData(
+				listPublicArticlesQueryOptions(articleListParams, context.apiClient)
+			),
+			context.queryClient.ensureQueryData(
+				listPublicArticleCategoriesQueryOptions(context.apiClient)
+			),
+			context.queryClient.ensureQueryData(
+				listPublicEventsQueryOptions(NEWS_AGENDA_PARAMS, context.apiClient)
+			)
+		]);
 	},
 	head: () => ({
 		meta: [
@@ -32,7 +86,12 @@ export const Route = createFileRoute('/_public/berita/')({
 
 function NewsRoute() {
 	const { apiClient } = Route.useRouteContext();
-	const navigate = useNavigate();
+	const search = Route.useSearch();
+	const navigate = useNavigate({ from: Route.fullPath });
+
+	const articleListParams = toArticleListParams(search);
+	const articlesQuery = useQuery(listPublicArticlesQueryOptions(articleListParams, apiClient));
+	const categoriesQuery = useQuery(listPublicArticleCategoriesQueryOptions(apiClient));
 	const agendaQuery = useQuery(listPublicEventsQueryOptions(NEWS_AGENDA_PARAMS, apiClient));
 
 	const handleNavigate = useCallback<PortalNavigateFn>(
@@ -52,8 +111,8 @@ function NewsRoute() {
 	);
 
 	const handleOpenArticle = useCallback(
-		(articleId: string) => {
-			void navigate({ to: '/berita/$slug', params: { slug: articleId } });
+		(slug: string) => {
+			void navigate({ to: '/berita/$slug', params: { slug } });
 		},
 		[navigate]
 	);
@@ -65,8 +124,40 @@ function NewsRoute() {
 		[navigate]
 	);
 
+	const handleCategoryChange = useCallback(
+		(categorySlug: string) => {
+			void navigate({
+				search: (prev) => ({
+					...prev,
+					category: categorySlug || undefined
+				})
+			});
+		},
+		[navigate]
+	);
+
+	const handleClearTag = useCallback(() => {
+		void navigate({
+			search: (prev) => ({
+				...prev,
+				tag: undefined
+			})
+		});
+	}, [navigate]);
+
 	return (
 		<PortalNewsPage
+			articles={articlesQuery.data?.items ?? []}
+			categories={categoriesQuery.data?.items ?? []}
+			activeCategorySlug={search.category ?? ''}
+			activeTagSlug={search.tag ?? ''}
+			isArticlesError={articlesQuery.isError}
+			isArticlesLoading={articlesQuery.isLoading}
+			onRetryArticles={() => {
+				void articlesQuery.refetch();
+			}}
+			onCategoryChange={handleCategoryChange}
+			onClearTag={handleClearTag}
 			events={agendaQuery.data?.items ?? []}
 			isEventsError={agendaQuery.isError}
 			isEventsLoading={agendaQuery.isLoading}

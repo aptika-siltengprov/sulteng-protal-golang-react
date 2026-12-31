@@ -1,8 +1,112 @@
-import { cleanup, screen, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { PortalArticle, PublicArticleCategory } from '@/features/articles';
 import type { PortalEvent } from '@/features/events';
 import { renderPortalApp } from './-portal-test-utils';
+
+const TEST_ARTICLE_CATEGORIES: PublicArticleCategory[] = [
+	{
+		id: 'cat-berita',
+		name: 'Berita',
+		slug: 'berita',
+		contentType: 'article',
+		status: 'active',
+		description: null,
+		usageCount: 1,
+		createdAt: '2026-12-01T00:00:00Z',
+		updatedAt: '2026-12-01T00:00:00Z'
+	},
+	{
+		id: 'cat-pengumuman',
+		name: 'Pengumuman',
+		slug: 'pengumuman',
+		contentType: 'article',
+		status: 'active',
+		description: null,
+		usageCount: 1,
+		createdAt: '2026-12-01T00:00:00Z',
+		updatedAt: '2026-12-01T00:00:00Z'
+	},
+	{
+		id: 'cat-pelatihan',
+		name: 'Pelatihan',
+		slug: 'pelatihan',
+		contentType: 'article',
+		status: 'active',
+		description: null,
+		usageCount: 1,
+		createdAt: '2026-12-01T00:00:00Z',
+		updatedAt: '2026-12-01T00:00:00Z'
+	}
+];
+
+function makeWords(count: number): string {
+	return Array.from({ length: count }, (_, idx) => `kata${idx + 1}`).join(' ');
+}
+
+const TEST_ARTICLES: PortalArticle[] = [
+	{
+		id: 'art-1',
+		slug: 'rakor-koperasi-desa-2026',
+		title: 'Rapat Koordinasi Penguatan Koperasi Kelurahan',
+		excerpt: 'Ringkasan resmi rapat koordinasi koperasi.',
+		body: null,
+		coverImageUrl: '/images/gov_meeting.jpg',
+		coverImageAlt: 'Rapat koperasi',
+		publishingUnit: 'Biro Ekonomi Setda',
+		featured: true,
+		blocks: [{ id: 'b-1', type: 'text', paragraphs: [makeWords(320)] }],
+		categoryId: 'cat-berita',
+		category: { id: 'cat-berita', name: 'Berita', slug: 'berita', status: 'active' },
+		tags: [{ id: 'tag-ekonomi', name: 'Ekonomi', slug: 'ekonomi', status: 'active' }],
+		status: 'published',
+		publishedAt: '2026-12-20T01:00:00Z',
+		archivedAt: null,
+		createdAt: '2026-12-20T01:00:00Z',
+		updatedAt: '2026-12-20T01:00:00Z'
+	},
+	{
+		id: 'art-2',
+		slug: 'pengumuman-pajak-2026',
+		title: 'Pemutihan Denda Pajak Kendaraan Bermotor 2026',
+		excerpt: 'Program relaksasi pajak daerah.',
+		body: `<p>${makeWords(120)}</p>`,
+		coverImageUrl: null,
+		coverImageAlt: null,
+		publishingUnit: 'Bapenda Sulteng',
+		featured: false,
+		blocks: [],
+		categoryId: 'cat-pengumuman',
+		category: { id: 'cat-pengumuman', name: 'Pengumuman', slug: 'pengumuman', status: 'active' },
+		tags: [{ id: 'tag-pajak', name: 'Pajak', slug: 'pajak', status: 'active' }],
+		status: 'published',
+		publishedAt: '2026-12-24T01:00:00Z',
+		archivedAt: null,
+		createdAt: '2026-12-24T01:00:00Z',
+		updatedAt: '2026-12-24T01:00:00Z'
+	},
+	{
+		id: 'art-3',
+		slug: 'pelatihan-digital-2026',
+		title: 'Pelatihan Transformasi Digital OPD Sulawesi Tengah',
+		excerpt: 'Peningkatan kapasitas aparatur.',
+		body: null,
+		coverImageUrl: null,
+		coverImageAlt: null,
+		publishingUnit: 'Diskominfo Sulteng',
+		featured: false,
+		blocks: [{ id: 'b-3', type: 'text', paragraphs: [makeWords(210)] }],
+		categoryId: 'cat-pelatihan',
+		category: { id: 'cat-pelatihan', name: 'Pelatihan', slug: 'pelatihan', status: 'active' },
+		tags: [{ id: 'tag-infra', name: 'Infrastruktur', slug: 'infrastruktur', status: 'active' }],
+		status: 'published',
+		publishedAt: '2026-12-25T01:00:00Z',
+		archivedAt: null,
+		createdAt: '2026-12-25T01:00:00Z',
+		updatedAt: '2026-12-25T01:00:00Z'
+	}
+];
 
 const TEST_AGENDA_EVENT: PortalEvent = {
 	id: 'ev-agenda-1',
@@ -45,11 +149,70 @@ const TEST_AGENDA_EVENT: PortalEvent = {
 	updatedAt: '2026-12-20T00:00:00Z'
 };
 
-function createBeritaEventsFetchMock(events: PortalEvent[] = [TEST_AGENDA_EVENT]) {
+interface BeritaFetchOptions {
+	articles?: PortalArticle[];
+	categories?: PublicArticleCategory[];
+	events?: PortalEvent[];
+	articlesError?: boolean;
+	eventsError?: boolean;
+}
+
+function createBeritaFetchMock(options: BeritaFetchOptions = {}) {
+	const {
+		articles = TEST_ARTICLES,
+		categories = TEST_ARTICLE_CATEGORIES,
+		events = [TEST_AGENDA_EVENT],
+		articlesError = false,
+		eventsError = false
+	} = options;
+
 	return vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
 		const req = input as Request;
 		const url = new URL(req.url);
+
+		if (url.pathname === '/api/v1/public/articles') {
+			if (articlesError) {
+				return new Response(JSON.stringify({ status: 500, title: 'Server Error' }), {
+					status: 500,
+					headers: { 'Content-Type': 'application/problem+json' }
+				});
+			}
+			const categorySlug = url.searchParams.get('categorySlug');
+			const tagSlug = url.searchParams.get('tagSlug');
+			const filtered = articles.filter((item) => {
+				if (categorySlug && item.category?.slug !== categorySlug) return false;
+				if (tagSlug && !item.tags.some((t) => t.slug === tagSlug)) return false;
+				return true;
+			});
+			return new Response(
+				JSON.stringify({
+					items: filtered,
+					page: 1,
+					pageSize: 20,
+					totalItems: filtered.length,
+					totalPages: filtered.length > 0 ? 1 : 0
+				}),
+				{ status: 200, headers: { 'Content-Type': 'application/json' } }
+			);
+		}
+
+		if (
+			url.pathname === '/api/v1/public/categories' &&
+			url.searchParams.get('contentType') === 'article'
+		) {
+			return new Response(JSON.stringify({ items: categories }), {
+				status: 200,
+				headers: { 'Content-Type': 'application/json' }
+			});
+		}
+
 		if (url.pathname === '/api/v1/public/events') {
+			if (eventsError) {
+				return new Response(JSON.stringify({ status: 500, title: 'Server Error' }), {
+					status: 500,
+					headers: { 'Content-Type': 'application/problem+json' }
+				});
+			}
 			return new Response(
 				JSON.stringify({
 					items: events,
@@ -61,6 +224,7 @@ function createBeritaEventsFetchMock(events: PortalEvent[] = [TEST_AGENDA_EVENT]
 				{ status: 200, headers: { 'Content-Type': 'application/json' } }
 			);
 		}
+
 		const detailMatch = /^\/api\/v1\/public\/events\/([^/]+)$/.exec(url.pathname);
 		if (detailMatch?.[1]) {
 			const match = events.find((ev) => ev.slug === detailMatch[1]);
@@ -71,6 +235,7 @@ function createBeritaEventsFetchMock(events: PortalEvent[] = [TEST_AGENDA_EVENT]
 				});
 			}
 		}
+
 		return new Response(JSON.stringify({ status: 401 }), {
 			status: 401,
 			headers: { 'Content-Type': 'application/problem+json' }
@@ -84,8 +249,10 @@ describe('Public news, agenda, and policy consultation page (/berita)', () => {
 		vi.unstubAllGlobals();
 	});
 
-	it('renders hero, press releases, regional agendas, and policy consultation inside .portal-theme with route metadata', async () => {
-		const { container, router } = renderPortalApp('/berita');
+	it('renders hero, live press releases with lead featured card and computed read time, agendas, and policy consultation inside .portal-theme', async () => {
+		const { container, router } = renderPortalApp('/berita', {
+			fetchMock: createBeritaFetchMock()
+		});
 
 		expect(
 			await screen.findByRole('heading', {
@@ -112,9 +279,17 @@ describe('Public news, agenda, and policy consultation page (/berita)', () => {
 
 		expect(screen.getByRole('button', { name: 'Kalender & Acara Daerah' })).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Video & Foto Kegiatan' })).toBeInTheDocument();
-		expect(screen.getByTestId('news-count')).toHaveTextContent(
-			'Menampilkan 5 publikasi resmi PPID'
+		expect(await screen.findByTestId('news-count')).toHaveTextContent(
+			'Menampilkan 3 publikasi resmi PPID'
 		);
+
+		const leadCard = screen.getByTestId('news-lead-article');
+		expect(
+			within(leadCard).getByText('Rapat Koordinasi Penguatan Koperasi Kelurahan')
+		).toBeInTheDocument();
+		expect(within(leadCard).getByText('2 menit baca')).toBeInTheDocument();
+		expect(within(leadCard).getByText('Biro Ekonomi Setda', { exact: false })).toBeInTheDocument();
+
 		expect(screen.getByText(/Jam Pelayanan Resmi/i)).toBeInTheDocument();
 		expect(screen.getByText(/Jadwal Pelatihan & Forum Publik/i)).toBeInTheDocument();
 		expect(
@@ -130,34 +305,41 @@ describe('Public news, agenda, and policy consultation page (/berita)', () => {
 		);
 	});
 
-	it('filters press releases by category, navigates to article detail and event detail, and confirms link sharing', async () => {
+	it('filters press releases by live category tabs, navigates to article detail and event detail, and confirms link sharing', async () => {
 		const user = userEvent.setup();
 		const { router } = renderPortalApp('/berita', {
-			fetchMock: createBeritaEventsFetchMock()
+			fetchMock: createBeritaFetchMock()
 		});
 
-		await screen.findByTestId('news-count');
+		await screen.findByTestId('news-lead-article');
 
 		const filterGroup = screen.getByRole('group', { name: 'Saring berita dan informasi' });
 		await user.click(within(filterGroup).getByRole('button', { name: 'Pengumuman' }));
-		expect(screen.getByTestId('news-count')).toHaveTextContent(
-			'Menampilkan 3 publikasi resmi PPID'
-		);
-		expect(
-			screen.getByText(
-				/Pemutihan Denda Pajak Kendaraan Bermotor & Progres Koridor Kebun Kopi 2026/i
-			)
-		).toBeInTheDocument();
+		await waitFor(() => {
+			expect(screen.getByTestId('news-count')).toHaveTextContent(
+				'Menampilkan 1 publikasi resmi PPID'
+			);
+		});
+		expect(router.state.location.searchStr).toContain('category=pengumuman');
+		expect(screen.getByText(/Pemutihan Denda Pajak Kendaraan Bermotor 2026/i)).toBeInTheDocument();
+		expect(screen.getByText('1 menit baca')).toBeInTheDocument();
 
 		await user.click(within(filterGroup).getByRole('button', { name: 'Pelatihan' }));
-		expect(screen.getByTestId('news-count')).toHaveTextContent(
-			'Menampilkan 1 publikasi resmi PPID'
-		);
+		await waitFor(() => {
+			expect(screen.getByTestId('news-count')).toHaveTextContent(
+				'Menampilkan 1 publikasi resmi PPID'
+			);
+		});
+		expect(
+			screen.getByText(/Pelatihan Transformasi Digital OPD Sulawesi Tengah/i)
+		).toBeInTheDocument();
 
 		await user.click(within(filterGroup).getByRole('button', { name: 'Semua' }));
-		expect(screen.getByTestId('news-count')).toHaveTextContent(
-			'Menampilkan 5 publikasi resmi PPID'
-		);
+		await waitFor(() => {
+			expect(screen.getByTestId('news-count')).toHaveTextContent(
+				'Menampilkan 3 publikasi resmi PPID'
+			);
+		});
 
 		await user.click(screen.getByRole('button', { name: 'Bagikan' }));
 		expect(await screen.findByRole('button', { name: 'Tautan Disalin' })).toBeInTheDocument();
@@ -173,7 +355,7 @@ describe('Public news, agenda, and policy consultation page (/berita)', () => {
 		).toBeInTheDocument();
 
 		await user.click(screen.getByRole('button', { name: 'Daftar Berita' }));
-		await screen.findByTestId('news-count');
+		await screen.findByTestId('news-lead-article');
 
 		await user.click(
 			screen.getByRole('button', {
@@ -190,9 +372,46 @@ describe('Public news, agenda, and policy consultation page (/berita)', () => {
 		).toBeInTheDocument();
 	});
 
+	it('filters articles by tag query parameter and allows clearing the active tag', async () => {
+		const user = userEvent.setup();
+		const { router } = renderPortalApp('/berita?tag=infrastruktur', {
+			fetchMock: createBeritaFetchMock()
+		});
+
+		const tagChip = await screen.findByTestId('active-tag-filter');
+		expect(tagChip).toHaveTextContent('infrastruktur');
+		expect(await screen.findByTestId('news-count')).toHaveTextContent(
+			'Menampilkan 1 publikasi resmi PPID'
+		);
+		expect(
+			screen.getByText(/Pelatihan Transformasi Digital OPD Sulawesi Tengah/i)
+		).toBeInTheDocument();
+
+		await user.click(within(tagChip).getByRole('button', { name: /Hapus filter tag/i }));
+		await waitFor(() => {
+			expect(router.state.location.searchStr).not.toContain('tag=');
+			expect(screen.getByTestId('news-count')).toHaveTextContent(
+				'Menampilkan 3 publikasi resmi PPID'
+			);
+		});
+	});
+
+	it('renders Indonesian empty and error states for articles with no mock fallback', async () => {
+		renderPortalApp('/berita', { fetchMock: createBeritaFetchMock({ articles: [] }) });
+		expect(await screen.findByTestId('news-empty-state')).toBeInTheDocument();
+		expect(
+			screen.queryByText(/Rapat Koordinasi Penguatan Koperasi Kelurahan/i)
+		).not.toBeInTheDocument();
+
+		cleanup();
+
+		renderPortalApp('/berita', { fetchMock: createBeritaFetchMock({ articlesError: true }) });
+		expect(await screen.findByTestId('news-error-state')).toBeInTheDocument();
+	});
+
 	it('switches consultation topics, validates input, and records citizen feedback in-memory', async () => {
 		const user = userEvent.setup();
-		renderPortalApp('/berita');
+		renderPortalApp('/berita', { fetchMock: createBeritaFetchMock() });
 
 		await screen.findByTestId('consultation-comment-count');
 		expect(screen.getByTestId('consultation-comment-count')).toHaveTextContent(
@@ -242,7 +461,7 @@ describe('Public news, agenda, and policy consultation page (/berita)', () => {
 
 	it('navigates between / and /berita via portal header and breadcrumb', async () => {
 		const user = userEvent.setup();
-		const { router } = renderPortalApp('/');
+		const { router } = renderPortalApp('/', { fetchMock: createBeritaFetchMock() });
 
 		await screen.findByRole('heading', {
 			level: 1,
@@ -279,25 +498,12 @@ describe('Public news, agenda, and policy consultation page (/berita)', () => {
 	});
 
 	it('renders Indonesian empty and error states in the news sidebar agenda when no events exist or API fails', async () => {
-		renderPortalApp('/berita', { fetchMock: createBeritaEventsFetchMock([]) });
+		renderPortalApp('/berita', { fetchMock: createBeritaFetchMock({ events: [] }) });
 		expect(await screen.findByTestId('news-agenda-empty')).toBeInTheDocument();
 
 		cleanup();
 
-		const fetchError = vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) => {
-			const req = input as Request;
-			if (req.url.includes('/api/v1/public/events')) {
-				return new Response(JSON.stringify({ status: 500, title: 'Server Error' }), {
-					status: 500,
-					headers: { 'Content-Type': 'application/problem+json' }
-				});
-			}
-			return new Response(JSON.stringify({ status: 401 }), {
-				status: 401,
-				headers: { 'Content-Type': 'application/problem+json' }
-			});
-		});
-		renderPortalApp('/berita', { fetchMock: fetchError });
+		renderPortalApp('/berita', { fetchMock: createBeritaFetchMock({ eventsError: true }) });
 		expect(await screen.findByTestId('news-agenda-error')).toBeInTheDocument();
 	});
 
@@ -312,7 +518,7 @@ describe('Public news, agenda, and policy consultation page (/berita)', () => {
 			registeredCount: 25
 		};
 		renderPortalApp('/berita', {
-			fetchMock: createBeritaEventsFetchMock([cancelledWithCapacity])
+			fetchMock: createBeritaFetchMock({ events: [cancelledWithCapacity] })
 		});
 
 		const agendaBtn = await screen.findByRole('button', { name: /Sosialisasi Dibatalkan/i });

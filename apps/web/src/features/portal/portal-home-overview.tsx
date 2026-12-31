@@ -1,5 +1,5 @@
 import type { PortalRoute } from '@/components/portal';
-import type { NewsArticle } from '@/features/articles';
+import type { PortalArticle } from '@/features/articles';
 import { PortalEventsHomeBlock, type PortalEvent } from '@/features/events';
 import type { ActivityPhoto, ActivityVideo } from '@/features/media';
 import type { PublicServiceItem } from '@/features/services';
@@ -9,6 +9,10 @@ import { HomeNewsMediaSection } from './home/home-news-media-section';
 import { HomePriorityServicesSection } from './home/home-priority-services-section';
 
 interface PortalHomeOverviewProps {
+	articles: readonly PortalArticle[];
+	isArticlesError?: boolean;
+	isArticlesLoading?: boolean;
+	onRetryArticles?: () => void;
 	events: readonly PortalEvent[];
 	totalEvents: number;
 	isEventsError: boolean;
@@ -16,7 +20,7 @@ interface PortalHomeOverviewProps {
 	onRetryEvents?: () => void;
 	onNavigate: (route: PortalRoute) => void;
 	onSelectService: (service: PublicServiceItem) => void;
-	onSelectArticle: (article: NewsArticle) => void;
+	onSelectArticle: (article: PortalArticle) => void;
 	onOpenEvent: (eventId: string) => void;
 	onOpenMediaVideo: (video: ActivityVideo) => void;
 	onOpenMediaPhoto: (photo: ActivityPhoto) => void;
@@ -24,6 +28,10 @@ interface PortalHomeOverviewProps {
 }
 
 export function PortalHomeOverview({
+	articles,
+	isArticlesError,
+	isArticlesLoading,
+	onRetryArticles,
 	events,
 	totalEvents,
 	isEventsError,
@@ -52,6 +60,10 @@ export function PortalHomeOverview({
 				onOpenEvent={onOpenEvent}
 			/>
 			<HomeNewsMediaSection
+				articles={articles}
+				isArticlesError={isArticlesError}
+				isArticlesLoading={isArticlesLoading}
+				onRetryArticles={onRetryArticles}
 				onNavigate={onNavigate}
 				onSelectArticle={onSelectArticle}
 				onOpenMediaVideo={onOpenMediaVideo}

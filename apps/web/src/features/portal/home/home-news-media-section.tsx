@@ -1,6 +1,10 @@
 import { RiArrowRightUpLine, RiFilmLine, RiImageLine, RiPlayFill } from '@remixicon/react';
 import { ResilientImage, type PortalRoute } from '@/components/portal';
-import { NEWS_ARTICLES, type NewsArticle } from '@/features/articles';
+import {
+	derivePublicArticlePresentation,
+	selectLeadArticle,
+	type PortalArticle
+} from '@/features/articles';
 import {
 	ACTIVITY_PHOTOS,
 	ACTIVITY_VIDEOS,
@@ -9,20 +13,67 @@ import {
 } from '@/features/media';
 
 interface HomeNewsMediaSectionProps {
+	articles: readonly PortalArticle[];
+	isArticlesError?: boolean;
+	isArticlesLoading?: boolean;
+	onRetryArticles?: () => void;
 	onNavigate: (route: PortalRoute) => void;
-	onSelectArticle: (article: NewsArticle) => void;
+	onSelectArticle: (article: PortalArticle) => void;
 	onOpenMediaVideo: (video: ActivityVideo) => void;
 	onOpenMediaPhoto: (photo: ActivityPhoto) => void;
 }
 
+function HomeRecentNewsRow({
+	article,
+	onSelectArticle
+}: {
+	article: PortalArticle;
+	onSelectArticle: (article: PortalArticle) => void;
+}) {
+	const meta = derivePublicArticlePresentation(article);
+	return (
+		<div className="hover:bg-portal-surface-hover flex flex-col justify-between gap-4 px-6 py-6 transition-colors sm:flex-row sm:items-center lg:px-10">
+			<div className="space-y-1.5">
+				<p className="text-portal-muted font-mono text-xs">
+					<span className="text-portal-accent">{meta.categoryLabel}</span> · {meta.dateLabel}
+				</p>
+				<h3 className="font-display text-portal-fg text-base leading-snug font-bold">
+					{article.title}
+				</h3>
+			</div>
+			<button
+				type="button"
+				onClick={() => onSelectArticle(article)}
+				className="text-portal-fg hover:border-portal-accent hover:text-portal-accent inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 border border-white/15 px-3 text-xs font-semibold whitespace-nowrap transition-colors"
+			>
+				<span>Baca</span>
+				<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />
+			</button>
+		</div>
+	);
+}
+
 export function HomeNewsMediaSection({
+	articles,
+	isArticlesError = false,
+	isArticlesLoading = false,
+	onRetryArticles,
 	onNavigate,
 	onSelectArticle,
 	onOpenMediaVideo,
 	onOpenMediaPhoto
 }: HomeNewsMediaSectionProps) {
-	const leadNews = NEWS_ARTICLES[0];
-	const recentNews = NEWS_ARTICLES.slice(1, 3);
+	const leadNews = selectLeadArticle(articles);
+	const recentNews = leadNews
+		? [...articles]
+				.filter((article) => article.id !== leadNews.id)
+				.sort(
+					(a, b) =>
+						Date.parse(b.publishedAt ?? b.createdAt) - Date.parse(a.publishedAt ?? a.createdAt)
+				)
+				.slice(0, 2)
+		: [];
+	const leadMeta = leadNews ? derivePublicArticlePresentation(leadNews) : null;
 	const featuredVideo = ACTIVITY_VIDEOS[0]!;
 	const featuredPhotos = ACTIVITY_PHOTOS.slice(0, 2);
 
@@ -30,7 +81,10 @@ export function HomeNewsMediaSection({
 		<section aria-labelledby="home-media-heading" className="bg-portal-bg">
 			<div className="mx-auto max-w-[1440px]">
 				<div className="grid grid-cols-1 lg:grid-cols-12">
-					<div className="divide-y divide-white/10 border-b border-white/10 lg:col-span-7 lg:border-r lg:border-b-0">
+					<div
+						data-testid="home-news-section"
+						className="divide-y divide-white/10 border-b border-white/10 lg:col-span-7 lg:border-r lg:border-b-0"
+					>
 						<div className="flex flex-wrap items-end justify-between gap-4 px-6 py-10 lg:px-10">
 							<div className="space-y-2">
 								<p className="text-portal-muted font-mono text-xs">
@@ -53,65 +107,86 @@ export function HomeNewsMediaSection({
 							</button>
 						</div>
 
-						{leadNews && (
-							<article className="space-y-5 px-6 py-8 lg:px-10">
-								{leadNews.image && (
-									<div className="bg-portal-elevated aspect-[16/9] w-full overflow-hidden border border-white/10">
-										<ResilientImage
-											src={leadNews.image}
-											alt={leadNews.imageAlt ?? leadNews.title}
-											title={leadNews.title}
-											className="h-full w-full"
-										/>
-									</div>
+						{isArticlesError ? (
+							<div data-testid="home-news-error" className="px-6 py-10 text-sm lg:px-10">
+								<p className="text-portal-fg font-semibold">Gagal memuat berita terbaru.</p>
+								<p className="text-portal-muted mt-1 leading-relaxed">
+									Layanan publikasi artikel sedang mengalami gangguan.
+								</p>
+								{onRetryArticles && (
+									<button
+										type="button"
+										onClick={onRetryArticles}
+										className="text-portal-fg hover:border-portal-accent hover:text-portal-accent mt-4 inline-flex h-9 cursor-pointer items-center border border-white/15 px-3.5 text-xs font-semibold transition-colors"
+									>
+										<span>Coba Lagi</span>
+									</button>
 								)}
-								<div className="space-y-2.5">
-									<p className="text-portal-muted font-mono text-xs">
-										<span className="text-portal-accent">{leadNews.category}</span> ·{' '}
-										{leadNews.date} · {leadNews.author}
-									</p>
-									<h3 className="font-display text-portal-fg text-xl leading-snug font-bold tracking-[-0.02em] sm:text-2xl">
-										{leadNews.title}
-									</h3>
-									<p className="text-portal-muted text-sm leading-relaxed">{leadNews.excerpt}</p>
-								</div>
-								<button
-									type="button"
-									onClick={() => onSelectArticle(leadNews)}
-									className="bg-portal-fg text-portal-bg hover:bg-portal-accent inline-flex h-10 cursor-pointer items-center gap-1.5 px-4 text-xs font-semibold transition-colors"
-								>
-									<span>Baca Siaran Pers</span>
-									<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />
-								</button>
-							</article>
-						)}
-
-						<div className="divide-y divide-white/10">
-							{recentNews.map((article) => (
-								<div
-									key={article.id}
-									className="hover:bg-portal-surface-hover flex flex-col justify-between gap-4 px-6 py-6 transition-colors sm:flex-row sm:items-center lg:px-10"
-								>
-									<div className="space-y-1.5">
+							</div>
+						) : isArticlesLoading ? (
+							<div className="px-6 py-10 lg:px-10">
+								<p className="text-portal-muted font-mono text-xs">Memuat publikasi terbaru...</p>
+							</div>
+						) : !leadNews || !leadMeta ? (
+							<div data-testid="home-news-empty" className="px-6 py-10 text-sm lg:px-10">
+								<p className="text-portal-fg font-semibold">
+									Belum ada artikel yang dipublikasikan.
+								</p>
+								<p className="text-portal-muted mt-1 leading-relaxed">
+									Siaran pers dan publikasi resmi Pemerintah Provinsi Sulawesi Tengah akan tampil di
+									sini.
+								</p>
+							</div>
+						) : (
+							<>
+								<article className="space-y-5 px-6 py-8 lg:px-10">
+									{leadNews.coverImageUrl && (
+										<div className="bg-portal-elevated aspect-[16/9] w-full overflow-hidden border border-white/10">
+											<ResilientImage
+												src={leadNews.coverImageUrl}
+												alt={leadNews.coverImageAlt ?? leadNews.title}
+												title={leadNews.title}
+												className="h-full w-full"
+											/>
+										</div>
+									)}
+									<div className="space-y-2.5">
 										<p className="text-portal-muted font-mono text-xs">
-											<span className="text-portal-accent">{article.category}</span> ·{' '}
-											{article.date}
+											<span className="text-portal-accent">{leadMeta.categoryLabel}</span> ·{' '}
+											{leadMeta.dateLabel} · {leadMeta.readTimeLabel} · {leadMeta.authorLabel}
 										</p>
-										<h3 className="font-display text-portal-fg text-base leading-snug font-bold">
-											{article.title}
+										<h3 className="font-display text-portal-fg text-xl leading-snug font-bold tracking-[-0.02em] sm:text-2xl">
+											{leadNews.title}
 										</h3>
+										{leadNews.excerpt && (
+											<p className="text-portal-muted text-sm leading-relaxed">
+												{leadNews.excerpt}
+											</p>
+										)}
 									</div>
 									<button
 										type="button"
-										onClick={() => onSelectArticle(article)}
-										className="text-portal-fg hover:border-portal-accent hover:text-portal-accent inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 border border-white/15 px-3 text-xs font-semibold whitespace-nowrap transition-colors"
+										onClick={() => onSelectArticle(leadNews)}
+										className="bg-portal-fg text-portal-bg hover:bg-portal-accent inline-flex h-10 cursor-pointer items-center gap-1.5 px-4 text-xs font-semibold transition-colors"
 									>
-										<span>Baca</span>
+										<span>Baca Siaran Pers</span>
 										<RiArrowRightUpLine className="h-3.5 w-3.5" aria-hidden="true" />
 									</button>
-								</div>
-							))}
-						</div>
+								</article>
+
+								{recentNews.length > 0 && (
+									<div className="divide-y divide-white/10">
+										{recentNews.map((article) => (
+											<HomeRecentNewsRow
+												key={article.id}
+												article={article}
+												onSelectArticle={onSelectArticle}
+											/>
+										))}
+									</div>
+								)}
+							</>
+						)}
 					</div>
 
 					<div className="bg-portal-surface flex flex-col divide-y divide-white/10 lg:col-span-5">

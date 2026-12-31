@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useCallback } from 'react';
 import type { PortalNavigateFn } from '@/components/portal';
+import { listPublicArticlesQueryOptions, type ListPublicArticlesParams } from '@/features/articles';
 import { listPublicEventsQueryOptions, type ListPublicEventsParams } from '@/features/events';
 import { PortalHomePage } from '@/features/portal';
 
@@ -11,11 +12,21 @@ const HOME_EVENTS_PARAMS: ListPublicEventsParams = {
 	pageSize: 4
 };
 
+const HOME_ARTICLES_PARAMS: ListPublicArticlesParams = {
+	page: 1,
+	pageSize: 10
+};
+
 export const Route = createFileRoute('/_public/')({
 	loader: async ({ context }) => {
-		await context.queryClient
-			.ensureQueryData(listPublicEventsQueryOptions(HOME_EVENTS_PARAMS, context.apiClient))
-			.catch(() => undefined);
+		await Promise.allSettled([
+			context.queryClient.ensureQueryData(
+				listPublicEventsQueryOptions(HOME_EVENTS_PARAMS, context.apiClient)
+			),
+			context.queryClient.ensureQueryData(
+				listPublicArticlesQueryOptions(HOME_ARTICLES_PARAMS, context.apiClient)
+			)
+		]);
 	},
 	head: () => ({
 		meta: [
@@ -34,6 +45,7 @@ function HomeRoute() {
 	const { apiClient } = Route.useRouteContext();
 	const navigate = useNavigate();
 	const eventsQuery = useQuery(listPublicEventsQueryOptions(HOME_EVENTS_PARAMS, apiClient));
+	const articlesQuery = useQuery(listPublicArticlesQueryOptions(HOME_ARTICLES_PARAMS, apiClient));
 
 	const handleNavigate = useCallback<PortalNavigateFn>(
 		(routeOrTarget) => {
@@ -101,6 +113,13 @@ function HomeRoute() {
 
 	return (
 		<PortalHomePage
+			apiClient={apiClient}
+			articles={articlesQuery.data?.items ?? []}
+			isArticlesError={articlesQuery.isError}
+			isArticlesLoading={articlesQuery.isLoading}
+			onRetryArticles={() => {
+				void articlesQuery.refetch();
+			}}
 			events={eventsQuery.data?.items ?? []}
 			totalEvents={eventsQuery.data?.totalItems ?? 0}
 			isEventsError={eventsQuery.isError}

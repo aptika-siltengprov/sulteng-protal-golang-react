@@ -1,20 +1,39 @@
 import { RiArrowRightUpLine } from '@remixicon/react';
 import { PortalPageHero, type PortalNavigateFn } from '@/components/portal';
 import type { PortalEvent } from '@/features/events';
+import type { PortalArticle, PublicArticleCategory } from '../queries';
 import { NewsAgendaSection } from './news-agenda-section';
 import { NewsPolicyConsultationSection } from './news-policy-consultation-section';
 
 interface PortalNewsPageProps {
+	articles: readonly PortalArticle[];
+	categories: readonly PublicArticleCategory[];
+	activeCategorySlug: string;
+	activeTagSlug?: string;
+	isArticlesError?: boolean;
+	isArticlesLoading?: boolean;
+	onRetryArticles?: () => void;
+	onCategoryChange: (categorySlug: string) => void;
+	onClearTag?: () => void;
 	events: readonly PortalEvent[];
 	isEventsError: boolean;
 	isEventsLoading?: boolean;
 	onRetryEvents?: () => void;
 	onNavigate: PortalNavigateFn;
-	onOpenArticle: (articleId: string) => void;
+	onOpenArticle: (slug: string) => void;
 	onOpenEvent: (slug: string) => void;
 }
 
 export function PortalNewsPage({
+	articles,
+	categories,
+	activeCategorySlug,
+	activeTagSlug,
+	isArticlesError,
+	isArticlesLoading,
+	onRetryArticles,
+	onCategoryChange,
+	onClearTag,
 	events,
 	isEventsError,
 	isEventsLoading,
@@ -54,11 +73,20 @@ export function PortalNewsPage({
 				}
 			/>
 			<NewsAgendaSection
+				articles={articles}
+				categories={categories}
+				activeCategorySlug={activeCategorySlug}
+				activeTagSlug={activeTagSlug}
+				isArticlesError={isArticlesError}
+				isArticlesLoading={isArticlesLoading}
+				onRetryArticles={onRetryArticles}
+				onCategoryChange={onCategoryChange}
+				onClearTag={onClearTag}
 				events={events}
 				isEventsError={isEventsError}
 				isEventsLoading={isEventsLoading}
 				onRetryEvents={onRetryEvents}
-				onSelectArticle={(article) => onOpenArticle(article.id)}
+				onSelectArticle={(article) => onOpenArticle(article.slug)}
 				onSelectEvent={onOpenEvent}
 				onNavigateEvents={() => onNavigate('/acara')}
 			/>

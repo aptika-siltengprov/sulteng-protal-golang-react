@@ -6,8 +6,12 @@ import {
 	RiCloseLine,
 	RiSearchLine
 } from '@remixicon/react';
+import { useQuery } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
-import { NEWS_ARTICLES } from '@/features/articles';
+import {
+	derivePublicArticlePresentation,
+	listPublicArticlesQueryOptions
+} from '@/features/articles';
 import { PORTAL_EVENTS } from '@/features/events';
 import { ACTIVITY_PHOTOS, ACTIVITY_VIDEOS } from '@/features/media';
 import { PPID_DOCUMENTS } from '@/features/ppid';
@@ -20,6 +24,7 @@ import {
 	OPEN_DATASETS,
 	UMKM_PRODUCTS
 } from '@/features/transparency';
+import type { apiClient as defaultApiClient } from '@/lib/api/client';
 import { searchPortalItems, type PortalSearchResult } from './model';
 import { HERO_SLIDES, INTEGRATED_SYSTEMS, POPULAR_SEARCH_TAGS, PORTAL_METRICS } from './model.mock';
 import { computeParallaxOffset } from '@/components/portal';
@@ -28,12 +33,14 @@ import { ResilientImage } from '@/components/portal';
 import { useSectionScrollProgress } from '@/components/portal';
 
 interface PortalHeroSectionProps {
+	apiClient?: typeof defaultApiClient;
 	onSelectSearchResult: (result: PortalSearchResult) => void;
 	onNavigate: (route: PortalRoute) => void;
 	onOpenComplaintPage: () => void;
 }
 
 export function PortalHeroSection({
+	apiClient,
 	onSelectSearchResult,
 	onNavigate,
 	onOpenComplaintPage
@@ -48,26 +55,53 @@ export function PortalHeroSection({
 	const parallaxY = computeParallaxOffset(mediaProgress, 12);
 
 	const activeSlide = HERO_SLIDES[slideIndex]!;
+	const trimmedSearchQuery = searchQuery.trim();
+	const isSearchActive = trimmedSearchQuery.length >= 2;
 
-	const searchResults = useMemo(
-		() =>
-			searchPortalItems(
-				searchQuery,
-				PUBLIC_SERVICES,
-				NEWS_ARTICLES,
-				PPID_DOCUMENTS,
-				UMKM_PRODUCTS,
-				ACTIVITY_VIDEOS,
-				ACTIVITY_PHOTOS,
-				OPD_DIRECTORY,
-				JDIH_REGULATIONS,
-				LPSE_TENDERS,
-				OPEN_DATASETS,
-				APBD_SECTORS,
-				PORTAL_EVENTS
-			),
-		[searchQuery]
-	);
+	const liveArticlesQuery = useQuery({
+		...listPublicArticlesQueryOptions(
+			{ search: trimmedSearchQuery, page: 1, pageSize: 5 },
+			apiClient
+		),
+		enabled: isSearchActive
+	});
+
+	const searchResults = useMemo(() => {
+		const staticResults = searchPortalItems(
+			searchQuery,
+			PUBLIC_SERVICES,
+			[],
+			PPID_DOCUMENTS,
+			UMKM_PRODUCTS,
+			ACTIVITY_VIDEOS,
+			ACTIVITY_PHOTOS,
+			OPD_DIRECTORY,
+			JDIH_REGULATIONS,
+			LPSE_TENDERS,
+			OPEN_DATASETS,
+			APBD_SECTORS,
+			PORTAL_EVENTS
+		);
+		if (!isSearchActive) {
+			return staticResults;
+		}
+		const articleResults: PortalSearchResult[] = (liveArticlesQuery.data?.items ?? []).map(
+			(article) => {
+				const meta = derivePublicArticlePresentation(article);
+				return {
+					id: article.slug,
+					type: 'Berita',
+					title: article.title,
+					meta: `${meta.categoryLabel} · ${meta.dateLabel}`,
+					targetRoute: '/berita'
+				};
+			}
+		);
+		if (articleResults.length === 0) {
+			return staticResults;
+		}
+		return [...staticResults.slice(0, Math.max(0, 10 - articleResults.length)), ...articleResults];
+	}, [searchQuery, isSearchActive, liveArticlesQuery.data?.items]);
 
 	const handlePrevSlide = () => {
 		setSlideIndex((prev) => (prev === 0 ? HERO_SLIDES.length - 1 : prev - 1));
