@@ -98,6 +98,7 @@ export interface ArticleAttachmentFile {
 	summary: string;
 	downloadFilename: string;
 	downloadContent: string;
+	downloadUrl?: string;
 }
 
 export interface ArticleFileBlock {

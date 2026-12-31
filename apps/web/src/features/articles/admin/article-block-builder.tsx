@@ -20,69 +20,52 @@ import { useState, type ComponentType } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { apiClient as defaultApiClient } from '@/lib/api/client';
 import {
-	createEditorialBlock,
+	createArticleBlock,
 	duplicateArticleBlock,
+	isDataBlock,
 	isEditorialBlock,
-	type EditableArticleBlock,
-	type EditorialBlockType
+	isMediaBlock,
+	type ArticleBlockType,
+	type EditableArticleBlock
 } from '../model';
+import { DataBlockEditor } from './article-data-block-editors';
 import { EditorialBlockEditor, type BlockFieldErrors } from './article-editorial-block-editors';
+import { MediaBlockEditor } from './article-media-block-editors';
 
 interface PaletteItem {
-	type: string;
+	type: ArticleBlockType;
 	label: string;
 	icon: ComponentType<{ className?: string }>;
-	editorialType?: EditorialBlockType;
-	disabledReason?: string;
 }
 
 const PALETTE_GROUPS: Array<{ title: string; items: PaletteItem[] }> = [
 	{
 		title: 'Editorial',
 		items: [
-			{ type: 'text', label: 'Text', icon: RiParagraph, editorialType: 'text' },
-			{ type: 'quote', label: 'Quote', icon: RiDoubleQuotesL, editorialType: 'quote' },
-			{ type: 'callout', label: 'Callout', icon: RiInformationLine, editorialType: 'callout' },
-			{ type: 'list', label: 'List', icon: RiListUnordered, editorialType: 'list' },
-			{ type: 'divider', label: 'Divider', icon: RiSeparator, editorialType: 'divider' }
+			{ type: 'text', label: 'Text', icon: RiParagraph },
+			{ type: 'quote', label: 'Quote', icon: RiDoubleQuotesL },
+			{ type: 'callout', label: 'Callout', icon: RiInformationLine },
+			{ type: 'list', label: 'List', icon: RiListUnordered },
+			{ type: 'divider', label: 'Divider', icon: RiSeparator }
 		]
 	},
 	{
 		title: 'Media',
 		items: [
-			{ type: 'image', label: 'Image', icon: RiImageLine, disabledReason: 'Coming in MUSE-36' },
-			{
-				type: 'image-grid',
-				label: 'Image Grid',
-				icon: RiGalleryLine,
-				disabledReason: 'Coming in MUSE-36'
-			},
-			{
-				type: 'image-carousel',
-				label: 'Image Carousel',
-				icon: RiSlideshowLine,
-				disabledReason: 'Coming in MUSE-36'
-			},
-			{ type: 'video', label: 'Video', icon: RiVideoLine, disabledReason: 'Coming in MUSE-36' }
+			{ type: 'image', label: 'Image', icon: RiImageLine },
+			{ type: 'image-grid', label: 'Image Grid', icon: RiGalleryLine },
+			{ type: 'image-carousel', label: 'Image Carousel', icon: RiSlideshowLine },
+			{ type: 'video', label: 'Video', icon: RiVideoLine }
 		]
 	},
 	{
 		title: 'Data & Embeds',
 		items: [
-			{
-				type: 'file',
-				label: 'File',
-				icon: RiFileDownloadLine,
-				disabledReason: 'Coming in MUSE-36'
-			},
-			{ type: 'table', label: 'Table', icon: RiTableLine, disabledReason: 'Coming in MUSE-36' },
-			{
-				type: 'event',
-				label: 'Event',
-				icon: RiCalendarEventLine,
-				disabledReason: 'Coming in MUSE-36'
-			}
+			{ type: 'file', label: 'File', icon: RiFileDownloadLine },
+			{ type: 'table', label: 'Table', icon: RiTableLine },
+			{ type: 'event', label: 'Event', icon: RiCalendarEventLine }
 		]
 	}
 ];
@@ -92,8 +75,42 @@ const BLOCK_TYPE_LABELS: Record<string, string> = Object.fromEntries(
 );
 
 function getBlockSummary(block: EditableArticleBlock): string {
+	if (isMediaBlock(block)) {
+		switch (block.type) {
+			case 'image':
+				return block.image.title?.trim() || block.image.alt.trim() || 'Empty image';
+			case 'image-grid':
+				return (
+					block.title?.trim() || `${block.items.length} image${block.items.length === 1 ? '' : 's'}`
+				);
+			case 'image-carousel':
+				return (
+					block.title?.trim() ||
+					`${block.slides.length} slide${block.slides.length === 1 ? '' : 's'}`
+				);
+			case 'video':
+				return block.title.trim() || block.url.trim() || 'Empty video';
+		}
+	}
+	if (isDataBlock(block)) {
+		switch (block.type) {
+			case 'file':
+				return (
+					block.title?.trim() || `${block.files.length} file${block.files.length === 1 ? '' : 's'}`
+				);
+			case 'table':
+				return (
+					block.title.trim() || `${block.rows.length} row${block.rows.length === 1 ? '' : 's'}`
+				);
+			case 'event':
+				return (
+					block.title?.trim() ||
+					`${block.eventIds.length} event${block.eventIds.length === 1 ? '' : 's'}`
+				);
+		}
+	}
 	if (!isEditorialBlock(block)) {
-		return 'Media / data block editing arrives in MUSE-36.';
+		return 'Block configuration';
 	}
 	switch (block.type) {
 		case 'text':
@@ -122,7 +139,7 @@ function PaletteButton({
 }: {
 	item: PaletteItem;
 	disabled: boolean;
-	onAdd: (type: EditorialBlockType) => void;
+	onAdd: (type: ArticleBlockType) => void;
 }) {
 	const Icon = item.icon;
 	return (
@@ -130,13 +147,8 @@ function PaletteButton({
 			type="button"
 			variant="outline"
 			size="sm"
-			disabled={disabled || !item.editorialType}
-			title={item.disabledReason}
-			onClick={() => {
-				if (item.editorialType) {
-					onAdd(item.editorialType);
-				}
-			}}
+			disabled={disabled}
+			onClick={() => onAdd(item.type)}
 		>
 			<Icon />
 			{item.label}
@@ -151,6 +163,8 @@ function BlockCardItem({
 	isOpen,
 	disabled,
 	errors,
+	client,
+	onSessionExpired,
 	onOpenChange,
 	onMoveUp,
 	onMoveDown,
@@ -164,6 +178,8 @@ function BlockCardItem({
 	isOpen: boolean;
 	disabled: boolean;
 	errors?: BlockFieldErrors;
+	client: typeof defaultApiClient;
+	onSessionExpired?: () => void;
 	onOpenChange: (open: boolean) => void;
 	onMoveUp: () => void;
 	onMoveDown: () => void;
@@ -233,10 +249,27 @@ function BlockCardItem({
 						errors={errors}
 						onChange={onUpdate}
 					/>
+				) : isMediaBlock(block) ? (
+					<MediaBlockEditor
+						block={block}
+						disabled={disabled}
+						errors={errors}
+						client={client}
+						onSessionExpired={onSessionExpired}
+						onChange={onUpdate}
+					/>
+				) : isDataBlock(block) ? (
+					<DataBlockEditor
+						block={block}
+						disabled={disabled}
+						errors={errors}
+						client={client}
+						onSessionExpired={onSessionExpired}
+						onChange={onUpdate}
+					/>
 				) : (
 					<p className="text-muted-foreground text-sm">
-						This existing <strong>{label}</strong> block is preserved when saving. Full editing
-						arrives in MUSE-36.
+						Editor for <strong>{label}</strong> is being added.
 					</p>
 				)}
 			</CollapsibleContent>
@@ -249,18 +282,22 @@ export interface ArticleBlockBuilderProps {
 	onChange: (blocks: EditableArticleBlock[]) => void;
 	blockErrors?: Record<number, BlockFieldErrors>;
 	disabled?: boolean;
+	client?: typeof defaultApiClient;
+	onSessionExpired?: () => void;
 }
 
 export function ArticleBlockBuilder({
 	blocks,
 	onChange,
 	blockErrors = {},
-	disabled = false
+	disabled = false,
+	client = defaultApiClient,
+	onSessionExpired
 }: ArticleBlockBuilderProps) {
 	const [collapsedIds, setCollapsedIds] = useState<Record<string, boolean>>({});
 
-	const handleAddBlock = (type: EditorialBlockType) => {
-		const nextBlock = createEditorialBlock(type);
+	const handleAddBlock = (type: ArticleBlockType) => {
+		const nextBlock = createArticleBlock(type);
 		onChange([...blocks, nextBlock]);
 	};
 
@@ -316,9 +353,6 @@ export function ArticleBlockBuilder({
 						</div>
 					))}
 				</div>
-				<p className="text-muted-foreground text-xs">
-					Media and data/embed blocks are coming in MUSE-36.
-				</p>
 			</div>
 
 			{blocks.length === 0 ? (
@@ -341,6 +375,8 @@ export function ArticleBlockBuilder({
 								isOpen={isOpen}
 								disabled={disabled}
 								errors={errors}
+								client={client}
+								onSessionExpired={onSessionExpired}
 								onOpenChange={(open) => setCollapsedIds((prev) => ({ ...prev, [block.id]: !open }))}
 								onMoveUp={() => handleMove(index, -1)}
 								onMoveDown={() => handleMove(index, 1)}

@@ -15,6 +15,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { canManageArticles, type StaffMember } from '@/features/auth';
 import {
 	TaxonomyApiError,
@@ -37,6 +38,7 @@ import {
 } from '../model';
 import { ArticleBlockBuilder } from './article-block-builder';
 import type { BlockFieldErrors } from './article-editorial-block-editors';
+import { ArticlePreviewPanel } from './article-preview-panel';
 import {
 	ArticleApiError,
 	archiveArticleMutationOptions,
@@ -473,236 +475,254 @@ function ArticleFormInner({
 				</Alert>
 			) : null}
 
-			<form
-				id="article-form"
-				onSubmit={(e) => void handleSubmit(e)}
-				className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
-				noValidate
-			>
-				<div className="space-y-6">
-					<Card>
-						<CardHeader>
-							<CardTitle className="text-base">Content</CardTitle>
-						</CardHeader>
-						<CardContent className="space-y-4">
-							<FormField
-								id="article-title"
-								label="Title"
-								value={values.title}
-								onValueChange={(value) => setField('title', value)}
-								placeholder="e.g. Pengumuman Layanan Publik 2026"
-								disabled={busy}
-								error={fieldErrors.title}
-							/>
+			<Tabs defaultValue="edit" className="space-y-4">
+				<TabsList>
+					<TabsTrigger value="edit">Edit</TabsTrigger>
+					<TabsTrigger value="preview">Preview</TabsTrigger>
+				</TabsList>
 
-							<FormField
-								id="article-slug"
-								label="Slug"
-								warning={
-									showSlugWarning &&
-									'Changing the slug of a published article will change its public URL.'
-								}
-								value={values.slug}
-								onValueChange={(value) => setField('slug', value)}
-								placeholder="Auto-generated from title if left blank"
-								disabled={busy}
-								error={fieldErrors.slug}
-							/>
-
-							<FormField
-								id="article-excerpt"
-								label="Excerpt"
-								value={values.excerpt}
-								onValueChange={(value) => setField('excerpt', value)}
-								placeholder="Short summary for listings and previews"
-								disabled={busy}
-								error={fieldErrors.excerpt}
-							/>
-
-							<RichTextEditor
-								id="article-body"
-								label="Body"
-								value={values.body}
-								onValueChange={(value) => setField('body', value)}
-								placeholder="Write article content..."
-								disabled={busy}
-								error={fieldErrors.body}
-							/>
-
-							<AssetUploadInput
-								id="article-cover-image-url"
-								label="Cover image URL"
-								uploadLabel="Upload cover image"
-								kind="image"
-								value={values.coverImageUrl}
-								onValueChange={(value) => setField('coverImageUrl', value)}
-								placeholder="https://example.go.id/images/cover.jpg"
-								description="Upload a JPEG, PNG, or WebP (max 5 MB) or paste an external URL."
-								disabled={busy}
-								error={fieldErrors.coverImageUrl}
-								client={client}
-								onSessionExpired={onSessionExpired}
-							/>
-
-							<FormField
-								id="article-cover-image-alt"
-								label="Cover image alt / caption"
-								value={values.coverImageAlt}
-								onValueChange={(value) => setField('coverImageAlt', value)}
-								placeholder="Describe the cover image for accessibility and captions"
-								disabled={busy}
-								error={fieldErrors.coverImageAlt}
-							/>
-						</CardContent>
-					</Card>
-
-					<Card>
-						<CardHeader>
-							<CardTitle className="text-base">Article blocks</CardTitle>
-						</CardHeader>
-						<CardContent>
-							<ArticleBlockBuilder
-								blocks={values.blocks}
-								blockErrors={blockErrors}
-								disabled={busy}
-								onChange={(nextBlocks) => {
-									setField('blocks', nextBlocks);
-									if (Object.keys(blockErrors).length > 0) {
-										setBlockErrors({});
-									}
-								}}
-							/>
-						</CardContent>
-					</Card>
-				</div>
-
-				<div className="space-y-6">
-					<Card>
-						<CardHeader>
-							<CardTitle className="text-base">Publication</CardTitle>
-						</CardHeader>
-						<CardContent className="space-y-4">
-							<FormField<ArticleStatusValue>
-								id="article-status"
-								label="Status"
-								type="select"
-								options={ARTICLE_STATUSES.map((value) => ({
-									value,
-									label: ARTICLE_STATUS_LABELS[value]
-								}))}
-								value={values.status}
-								onValueChange={(value: ArticleStatusValue) => setField('status', value)}
-								disabled={busy || isArchived}
-								error={fieldErrors.status}
-							/>
-
-							<FormField
-								id="article-publishing-unit"
-								label="Publishing unit"
-								value={values.publishingUnit}
-								onValueChange={(value) => setField('publishingUnit', value)}
-								placeholder="e.g. Diskominfo Sulawesi Tengah"
-								disabled={busy}
-								error={fieldErrors.publishingUnit}
-							/>
-
-							<FormField
-								id="article-featured"
-								label="Featured"
-								type="switch"
-								description="Highlight this article in featured news slots."
-								checked={values.featured}
-								onCheckedChange={(checked) => setField('featured', checked)}
-								disabled={busy}
-							/>
-
-							{article ? (
-								<div className="text-muted-foreground space-y-1 text-xs">
-									<div>Created: {formatTimestamp(article.createdAt)}</div>
-									<div>Updated: {formatTimestamp(article.updatedAt)}</div>
-									<div>Published: {formatTimestamp(article.publishedAt)}</div>
-									{article.archivedAt ? (
-										<div>Archived: {formatTimestamp(article.archivedAt)}</div>
-									) : null}
-								</div>
-							) : null}
-
-							{article && !isArchived ? (
-								<div className="flex flex-wrap gap-2 pt-2">
-									{article.status !== 'published' ? (
-										<Button
-											type="button"
-											variant="secondary"
-											onClick={() => void handleQuickStatus('published')}
-											disabled={busy}
-										>
-											<RiGlobalLine />
-											Publish
-										</Button>
-									) : (
-										<Button
-											type="button"
-											variant="secondary"
-											onClick={() => void handleQuickStatus('draft')}
-											disabled={busy}
-										>
-											<RiDraftLine />
-											Set draft
-										</Button>
-									)}
-									<Button
-										type="button"
-										variant="outline"
-										onClick={() => void handleArchive()}
+				<TabsContent value="edit">
+					<form
+						id="article-form"
+						onSubmit={(e) => void handleSubmit(e)}
+						className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
+						noValidate
+					>
+						<div className="space-y-6">
+							<Card>
+								<CardHeader>
+									<CardTitle className="text-base">Content</CardTitle>
+								</CardHeader>
+								<CardContent className="space-y-4">
+									<FormField
+										id="article-title"
+										label="Title"
+										value={values.title}
+										onValueChange={(value) => setField('title', value)}
+										placeholder="e.g. Pengumuman Layanan Publik 2026"
 										disabled={busy}
-									>
-										<RiArchiveLine />
-										Archive
-									</Button>
-								</div>
-							) : null}
-						</CardContent>
-					</Card>
+										error={fieldErrors.title}
+									/>
 
-					<Card>
-						<CardHeader>
-							<CardTitle className="text-base">Taxonomy</CardTitle>
-						</CardHeader>
-						<CardContent className="space-y-4">
-							<FormField
-								id="article-category"
-								label="Category"
-								type="select"
-								clearable
-								placeholder="No category"
-								options={categoryOptions.map((cat) => ({
-									value: cat.id,
-									label: cat.archived ? cat.name + ' (Archived)' : cat.name
-								}))}
-								value={values.categoryId}
-								onValueChange={(value) => setField('categoryId', value)}
-								disabled={busy}
-								error={fieldErrors.categoryId}
-							/>
-							<FormField
-								id="article-tags"
-								label="Tags"
-								type="checkbox-group"
-								emptyMessage="No active tags available."
-								options={tagOptions.map((tag) => ({
-									value: tag.id,
-									label: tag.name,
-									badge: tag.archived ? 'Archived' : undefined
-								}))}
-								value={values.tagIds}
-								onValueChange={(value) => setField('tagIds', value)}
-								disabled={busy}
-								error={fieldErrors.tagIds}
-							/>
-						</CardContent>
-					</Card>
-				</div>
-			</form>
+									<FormField
+										id="article-slug"
+										label="Slug"
+										warning={
+											showSlugWarning &&
+											'Changing the slug of a published article will change its public URL.'
+										}
+										value={values.slug}
+										onValueChange={(value) => setField('slug', value)}
+										placeholder="Auto-generated from title if left blank"
+										disabled={busy}
+										error={fieldErrors.slug}
+									/>
+
+									<FormField
+										id="article-excerpt"
+										label="Excerpt"
+										value={values.excerpt}
+										onValueChange={(value) => setField('excerpt', value)}
+										placeholder="Short summary for listings and previews"
+										disabled={busy}
+										error={fieldErrors.excerpt}
+									/>
+
+									<RichTextEditor
+										id="article-body"
+										label="Body"
+										value={values.body}
+										onValueChange={(value) => setField('body', value)}
+										placeholder="Write article content..."
+										disabled={busy}
+										error={fieldErrors.body}
+									/>
+
+									<AssetUploadInput
+										id="article-cover-image-url"
+										label="Cover image URL"
+										uploadLabel="Upload cover image"
+										kind="image"
+										value={values.coverImageUrl}
+										onValueChange={(value) => setField('coverImageUrl', value)}
+										placeholder="https://example.go.id/images/cover.jpg"
+										description="Upload a JPEG, PNG, or WebP (max 5 MB) or paste an external URL."
+										disabled={busy}
+										error={fieldErrors.coverImageUrl}
+										client={client}
+										onSessionExpired={onSessionExpired}
+									/>
+
+									<FormField
+										id="article-cover-image-alt"
+										label="Cover image alt / caption"
+										value={values.coverImageAlt}
+										onValueChange={(value) => setField('coverImageAlt', value)}
+										placeholder="Describe the cover image for accessibility and captions"
+										disabled={busy}
+										error={fieldErrors.coverImageAlt}
+									/>
+								</CardContent>
+							</Card>
+
+							<Card>
+								<CardHeader>
+									<CardTitle className="text-base">Article blocks</CardTitle>
+								</CardHeader>
+								<CardContent>
+									<ArticleBlockBuilder
+										blocks={values.blocks}
+										blockErrors={blockErrors}
+										disabled={busy}
+										client={client}
+										onSessionExpired={onSessionExpired}
+										onChange={(nextBlocks) => {
+											setField('blocks', nextBlocks);
+											if (Object.keys(blockErrors).length > 0) {
+												setBlockErrors({});
+											}
+										}}
+									/>
+								</CardContent>
+							</Card>
+						</div>
+
+						<div className="space-y-6">
+							<Card>
+								<CardHeader>
+									<CardTitle className="text-base">Publication</CardTitle>
+								</CardHeader>
+								<CardContent className="space-y-4">
+									<FormField<ArticleStatusValue>
+										id="article-status"
+										label="Status"
+										type="select"
+										options={ARTICLE_STATUSES.map((value) => ({
+											value,
+											label: ARTICLE_STATUS_LABELS[value]
+										}))}
+										value={values.status}
+										onValueChange={(value: ArticleStatusValue) => setField('status', value)}
+										disabled={busy || isArchived}
+										error={fieldErrors.status}
+									/>
+
+									<FormField
+										id="article-publishing-unit"
+										label="Publishing unit"
+										value={values.publishingUnit}
+										onValueChange={(value) => setField('publishingUnit', value)}
+										placeholder="e.g. Diskominfo Sulawesi Tengah"
+										disabled={busy}
+										error={fieldErrors.publishingUnit}
+									/>
+
+									<FormField
+										id="article-featured"
+										label="Featured"
+										type="switch"
+										description="Highlight this article in featured news slots."
+										checked={values.featured}
+										onCheckedChange={(checked) => setField('featured', checked)}
+										disabled={busy}
+									/>
+
+									{article ? (
+										<div className="text-muted-foreground space-y-1 text-xs">
+											<div>Created: {formatTimestamp(article.createdAt)}</div>
+											<div>Updated: {formatTimestamp(article.updatedAt)}</div>
+											<div>Published: {formatTimestamp(article.publishedAt)}</div>
+											{article.archivedAt ? (
+												<div>Archived: {formatTimestamp(article.archivedAt)}</div>
+											) : null}
+										</div>
+									) : null}
+
+									{article && !isArchived ? (
+										<div className="flex flex-wrap gap-2 pt-2">
+											{article.status !== 'published' ? (
+												<Button
+													type="button"
+													variant="secondary"
+													onClick={() => void handleQuickStatus('published')}
+													disabled={busy}
+												>
+													<RiGlobalLine />
+													Publish
+												</Button>
+											) : (
+												<Button
+													type="button"
+													variant="secondary"
+													onClick={() => void handleQuickStatus('draft')}
+													disabled={busy}
+												>
+													<RiDraftLine />
+													Set draft
+												</Button>
+											)}
+											<Button
+												type="button"
+												variant="outline"
+												onClick={() => void handleArchive()}
+												disabled={busy}
+											>
+												<RiArchiveLine />
+												Archive
+											</Button>
+										</div>
+									) : null}
+								</CardContent>
+							</Card>
+
+							<Card>
+								<CardHeader>
+									<CardTitle className="text-base">Taxonomy</CardTitle>
+								</CardHeader>
+								<CardContent className="space-y-4">
+									<FormField
+										id="article-category"
+										label="Category"
+										type="select"
+										clearable
+										placeholder="No category"
+										options={categoryOptions.map((cat) => ({
+											value: cat.id,
+											label: cat.archived ? cat.name + ' (Archived)' : cat.name
+										}))}
+										value={values.categoryId}
+										onValueChange={(value) => setField('categoryId', value)}
+										disabled={busy}
+										error={fieldErrors.categoryId}
+									/>
+									<FormField
+										id="article-tags"
+										label="Tags"
+										type="checkbox-group"
+										emptyMessage="No active tags available."
+										options={tagOptions.map((tag) => ({
+											value: tag.id,
+											label: tag.name,
+											badge: tag.archived ? 'Archived' : undefined
+										}))}
+										value={values.tagIds}
+										onValueChange={(value) => setField('tagIds', value)}
+										disabled={busy}
+										error={fieldErrors.tagIds}
+									/>
+								</CardContent>
+							</Card>
+						</div>
+					</form>
+				</TabsContent>
+
+				<TabsContent value="preview">
+					<ArticlePreviewPanel
+						values={values}
+						categoryLabel={categoryOptions.find((cat) => cat.id === values.categoryId)?.name}
+					/>
+				</TabsContent>
+			</Tabs>
 		</>
 	);
 }

@@ -31,8 +31,21 @@ export function FileBlockView({ block }: { block: ArticleFileBlock }) {
 	const [downloadedId, setDownloadedId] = useState<string | null>(null);
 
 	const handleDownload = (file: ArticleAttachmentFile) => {
-		const mime = file.format === 'CSV' ? 'text/csv;charset=utf-8' : 'text/plain;charset=utf-8';
-		triggerClientDownload(file.downloadFilename, file.downloadContent, mime);
+		if (file.downloadUrl) {
+			const link = document.createElement('a');
+			link.href = file.downloadUrl;
+			link.target = '_blank';
+			link.rel = 'noopener noreferrer';
+			if (file.downloadFilename) {
+				link.download = file.downloadFilename;
+			}
+			document.body.appendChild(link);
+			link.click();
+			document.body.removeChild(link);
+		} else {
+			const mime = file.format === 'CSV' ? 'text/csv;charset=utf-8' : 'text/plain;charset=utf-8';
+			triggerClientDownload(file.downloadFilename, file.downloadContent, mime);
+		}
 		setDownloadedId(file.id);
 		window.setTimeout(() => {
 			setDownloadedId((curr) => (curr === file.id ? null : curr));

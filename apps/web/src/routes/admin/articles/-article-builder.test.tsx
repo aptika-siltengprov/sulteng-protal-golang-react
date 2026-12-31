@@ -281,10 +281,10 @@ describe('Admin article metadata, uploader, and editorial block builder', () => 
 
 		await user.type(await screen.findByLabelText('Title'), 'Artikel Blok Editorial');
 
-		expect(screen.getByRole('button', { name: /Image$/i })).toBeDisabled();
-		expect(screen.getByRole('button', { name: /Video/i })).toBeDisabled();
-		expect(screen.getByRole('button', { name: /Table/i })).toBeDisabled();
-		expect(screen.getByRole('button', { name: /Event/i })).toBeDisabled();
+		expect(screen.getByRole('button', { name: /^Image$/i })).toBeEnabled();
+		expect(screen.getByRole('button', { name: /Video/i })).toBeEnabled();
+		expect(screen.getByRole('button', { name: /Table/i })).toBeEnabled();
+		expect(screen.getByRole('button', { name: /Event/i })).toBeEnabled();
 
 		await user.click(screen.getByRole('button', { name: 'Text' }));
 		await user.type(screen.getByLabelText('Index label'), '01');
@@ -487,5 +487,419 @@ describe('Admin article metadata, uploader, and editorial block builder', () => 
 			heading: 'Ringkasan Utama',
 			paragraphs: ['Isi paragraf awal.']
 		});
+	});
+
+	it('composes image, image-grid, and image-carousel blocks and serializes them on save', async () => {
+		const user = userEvent.setup();
+		let createPayload: Record<string, unknown> | null = null;
+
+		const fetchMock = withAuthSession(editorSession, async (req, url) => {
+			if (url.pathname === '/api/v1/categories') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/tags') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/articles' && req.method === 'POST') {
+				createPayload = (await req.json()) as Record<string, unknown>;
+				return jsonResponse({ ...baseArticle, ...createPayload }, 201);
+			}
+			if (url.pathname.startsWith('/api/v1/articles/') && req.method === 'GET') {
+				return jsonResponse(baseArticle);
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		const { router } = renderArticleEditor('/admin/articles/new', fetchMock);
+		await router.load();
+
+		await user.type(await screen.findByLabelText('Title'), 'Artikel Galeri Media');
+
+		// Image block
+		await user.click(screen.getByRole('button', { name: /^Image$/i }));
+		await user.type(screen.getByLabelText('Image URL'), 'https://example.go.id/images/utama.jpg');
+		await user.type(screen.getByLabelText('Image alt text'), 'Foto gedung utama');
+		await user.type(screen.getByLabelText('Figure label'), 'Gambar 1');
+		await user.type(screen.getByLabelText('Image caption'), 'Tampak depan gedung');
+		await user.type(screen.getByLabelText('Image credit'), 'Humas Pemprov');
+		await user.click(screen.getByRole('switch', { name: 'Hide text overlay/caption' }));
+
+		// Image Grid block
+		await user.click(screen.getByRole('button', { name: 'Image Grid' }));
+		await user.type(screen.getByLabelText('Grid title'), 'Dokumentasi Rapat');
+		await user.type(screen.getByLabelText('Grid subtitle'), 'Palu, 2026');
+		await user.type(screen.getByLabelText('Grid caption'), 'Rangkaian koordinasi OPD.');
+		await user.type(
+			screen.getByLabelText('Grid image 1 URL'),
+			'https://example.go.id/images/g1.jpg'
+		);
+		await user.type(screen.getByLabelText('Grid image 1 alt'), 'Peserta rapat');
+		await user.click(screen.getByRole('button', { name: 'Add grid image' }));
+		await user.type(
+			screen.getByLabelText('Grid image 2 URL'),
+			'https://example.go.id/images/g2.jpg'
+		);
+		await user.type(screen.getByLabelText('Grid image 2 alt'), 'Pimpinan rapat');
+
+		// Image Carousel block
+		await user.click(screen.getByRole('button', { name: 'Image Carousel' }));
+		await user.type(screen.getByLabelText('Carousel title'), 'Sorotan Lapangan');
+		await user.type(screen.getByLabelText('Carousel subtitle'), 'Kunjungan kerja');
+		await user.type(screen.getByLabelText('Slide 1 URL'), 'https://example.go.id/images/s1.jpg');
+		await user.type(screen.getByLabelText('Slide 1 alt'), 'Tinjauan lapangan');
+
+		await user.click(screen.getByRole('button', { name: 'Create article' }));
+		await waitFor(() => expect(createPayload).not.toBeNull());
+
+		const blocks = (createPayload as unknown as { blocks: Array<Record<string, unknown>> }).blocks;
+		expect(blocks).toHaveLength(3);
+		expect(blocks[0]).toMatchObject({
+			type: 'image',
+			hideText: true,
+			image: {
+				src: 'https://example.go.id/images/utama.jpg',
+				alt: 'Foto gedung utama',
+				figureLabel: 'Gambar 1',
+				caption: 'Tampak depan gedung',
+				credit: 'Humas Pemprov',
+				orientation: 'landscape'
+			}
+		});
+		expect(blocks[1]).toMatchObject({
+			type: 'image-grid',
+			title: 'Dokumentasi Rapat',
+			subtitle: 'Palu, 2026',
+			caption: 'Rangkaian koordinasi OPD.',
+			items: [
+				{ src: 'https://example.go.id/images/g1.jpg', alt: 'Peserta rapat' },
+				{ src: 'https://example.go.id/images/g2.jpg', alt: 'Pimpinan rapat' }
+			]
+		});
+		expect(blocks[2]).toMatchObject({
+			type: 'image-carousel',
+			title: 'Sorotan Lapangan',
+			subtitle: 'Kunjungan kerja',
+			slides: [{ src: 'https://example.go.id/images/s1.jpg', alt: 'Tinjauan lapangan' }]
+		});
+	});
+
+	it('composes a video block with source type, poster, chapters, and transcript', async () => {
+		const user = userEvent.setup();
+		let createPayload: Record<string, unknown> | null = null;
+
+		const fetchMock = withAuthSession(editorSession, async (req, url) => {
+			if (url.pathname === '/api/v1/categories') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/tags') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/articles' && req.method === 'POST') {
+				createPayload = (await req.json()) as Record<string, unknown>;
+				return jsonResponse({ ...baseArticle, ...createPayload }, 201);
+			}
+			if (url.pathname.startsWith('/api/v1/articles/') && req.method === 'GET') {
+				return jsonResponse(baseArticle);
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		const { router } = renderArticleEditor('/admin/articles/new', fetchMock);
+		await router.load();
+
+		await user.type(await screen.findByLabelText('Title'), 'Artikel Video');
+		await user.click(screen.getByRole('button', { name: 'Video' }));
+
+		await user.type(screen.getByLabelText('Video title'), 'Dokumentasi Peluncuran Portal');
+		await user.type(screen.getByLabelText('Video caption'), 'Sambutan gubernur dan demo fitur.');
+		await user.type(
+			screen.getByLabelText('Video URL'),
+			'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+		);
+		await user.type(screen.getByLabelText('Poster URL'), 'https://example.go.id/images/poster.jpg');
+		await user.type(screen.getByLabelText('Poster alt text'), 'Cuplikan video peluncuran');
+		await user.type(screen.getByLabelText('Duration label'), '03:45');
+		await user.type(screen.getByLabelText('Video credit'), 'Diskominfo Sulteng');
+
+		await user.click(screen.getByRole('button', { name: 'Add chapter' }));
+		await user.type(screen.getByLabelText('Chapter 1 time'), '00:00');
+		await user.type(screen.getByLabelText('Chapter 1 title'), 'Pembukaan');
+
+		await user.type(screen.getByLabelText('Transcript'), 'Transkrip singkat video peluncuran.');
+
+		await user.click(screen.getByRole('button', { name: 'Create article' }));
+		await waitFor(() => expect(createPayload).not.toBeNull());
+
+		const blocks = (createPayload as unknown as { blocks: Array<Record<string, unknown>> }).blocks;
+		expect(blocks).toHaveLength(1);
+		expect(blocks[0]).toMatchObject({
+			type: 'video',
+			sourceType: 'youtube',
+			orientation: 'landscape',
+			title: 'Dokumentasi Peluncuran Portal',
+			caption: 'Sambutan gubernur dan demo fitur.',
+			url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+			poster: 'https://example.go.id/images/poster.jpg',
+			posterAlt: 'Cuplikan video peluncuran',
+			durationLabel: '03:45',
+			credit: 'Diskominfo Sulteng',
+			chapters: [{ timeLabel: '00:00', title: 'Pembukaan' }],
+			transcript: 'Transkrip singkat video peluncuran.'
+		});
+	});
+
+	it('composes a file block with attachment metadata and document URL upload', async () => {
+		const user = userEvent.setup();
+		let createPayload: Record<string, unknown> | null = null;
+
+		const fetchMock = withAuthSession(editorSession, async (req, url) => {
+			if (url.pathname === '/api/v1/categories') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/tags') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/articles' && req.method === 'POST') {
+				createPayload = (await req.json()) as Record<string, unknown>;
+				return jsonResponse({ ...baseArticle, ...createPayload }, 201);
+			}
+			if (url.pathname.startsWith('/api/v1/articles/') && req.method === 'GET') {
+				return jsonResponse(baseArticle);
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		const { router } = renderArticleEditor('/admin/articles/new', fetchMock);
+		await router.load();
+
+		await user.type(await screen.findByLabelText('Title'), 'Artikel Berkas');
+		await user.click(screen.getByRole('button', { name: 'File' }));
+
+		await user.type(screen.getByLabelText('File section title'), 'Lampiran Resmi');
+		await user.type(screen.getByLabelText('File 1 code'), 'SK-01/2026');
+		await user.type(screen.getByLabelText('File 1 title'), 'Surat Keputusan Gubernur');
+		await user.type(screen.getByLabelText('File 1 size label'), '2.4 MB');
+		await user.type(screen.getByLabelText('File 1 updated date'), '2026-12-01');
+		await user.type(screen.getByLabelText('File 1 unit'), 'Biro Hukum');
+		await user.type(screen.getByLabelText('File 1 filename'), 'sk-gubernur-2026.pdf');
+		await user.type(
+			screen.getByLabelText('File 1 document URL'),
+			'https://example.go.id/docs/sk-gubernur-2026.pdf'
+		);
+		await user.type(screen.getByLabelText('File 1 summary'), 'Dokumen keputusan tahun 2026.');
+
+		await user.click(screen.getByRole('button', { name: 'Create article' }));
+		await waitFor(() => expect(createPayload).not.toBeNull());
+
+		const blocks = (createPayload as unknown as { blocks: Array<Record<string, unknown>> }).blocks;
+		expect(blocks).toHaveLength(1);
+		expect(blocks[0]).toMatchObject({
+			type: 'file',
+			title: 'Lampiran Resmi',
+			files: [
+				{
+					code: 'SK-01/2026',
+					title: 'Surat Keputusan Gubernur',
+					format: 'PDF',
+					sizeLabel: '2.4 MB',
+					updatedAt: '2026-12-01',
+					unit: 'Biro Hukum',
+					downloadFilename: 'sk-gubernur-2026.pdf',
+					downloadUrl: 'https://example.go.id/docs/sk-gubernur-2026.pdf',
+					summary: 'Dokumen keputusan tahun 2026.'
+				}
+			]
+		});
+	});
+
+	it('composes a table block with columns, rows, footer row, source note, and CSV name', async () => {
+		const user = userEvent.setup();
+		let createPayload: Record<string, unknown> | null = null;
+
+		const fetchMock = withAuthSession(editorSession, async (req, url) => {
+			if (url.pathname === '/api/v1/categories') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/tags') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/articles' && req.method === 'POST') {
+				createPayload = (await req.json()) as Record<string, unknown>;
+				return jsonResponse({ ...baseArticle, ...createPayload }, 201);
+			}
+			if (url.pathname.startsWith('/api/v1/articles/') && req.method === 'GET') {
+				return jsonResponse(baseArticle);
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		const { router } = renderArticleEditor('/admin/articles/new', fetchMock);
+		await router.load();
+
+		await user.type(await screen.findByLabelText('Title'), 'Artikel Tabel Data');
+		await user.click(screen.getByRole('button', { name: 'Table' }));
+
+		await user.type(screen.getByLabelText('Table title'), 'Realisasi Anggaran 2026');
+		await user.type(screen.getByLabelText('Source note'), 'Sumber: BPKAD Sulteng');
+		await user.type(screen.getByLabelText('CSV export filename'), 'realisasi-2026.csv');
+
+		await user.clear(screen.getByLabelText('Column 1 key'));
+		await user.type(screen.getByLabelText('Column 1 key'), 'kabupaten');
+		await user.clear(screen.getByLabelText('Column 1 label'));
+		await user.type(screen.getByLabelText('Column 1 label'), 'Kabupaten');
+
+		await user.click(screen.getByRole('button', { name: 'Add column' }));
+		await user.clear(screen.getByLabelText('Column 2 key'));
+		await user.type(screen.getByLabelText('Column 2 key'), 'nilai');
+		await user.clear(screen.getByLabelText('Column 2 label'));
+		await user.type(screen.getByLabelText('Column 2 label'), 'Nilai');
+		await user.click(screen.getByRole('switch', { name: 'Column 2 numeric' }));
+
+		await user.type(screen.getByLabelText('Row 1 Kabupaten'), 'Kota Palu');
+		await user.type(screen.getByLabelText('Row 1 Nilai'), '1200');
+
+		await user.click(screen.getByRole('switch', { name: 'Include footer row' }));
+		await user.type(screen.getByLabelText('Footer Kabupaten'), 'Total');
+		await user.type(screen.getByLabelText('Footer Nilai'), '1200');
+
+		await user.click(screen.getByRole('button', { name: 'Create article' }));
+		await waitFor(() => expect(createPayload).not.toBeNull());
+
+		const blocks = (createPayload as unknown as { blocks: Array<Record<string, unknown>> }).blocks;
+		expect(blocks).toHaveLength(1);
+		expect(blocks[0]).toMatchObject({
+			type: 'table',
+			title: 'Realisasi Anggaran 2026',
+			sourceNote: 'Sumber: BPKAD Sulteng',
+			downloadableCsvName: 'realisasi-2026.csv',
+			columns: [
+				{ key: 'kabupaten', label: 'Kabupaten', align: 'left' },
+				{ key: 'nilai', label: 'Nilai', align: 'left', numeric: true }
+			],
+			rows: [{ kabupaten: 'Kota Palu', nilai: '1200' }],
+			footerRow: { kabupaten: 'Total', nilai: '1200' }
+		});
+	});
+
+	it('composes an event block by searching and selecting live events and choosing layout', async () => {
+		const user = userEvent.setup();
+		let createPayload: Record<string, unknown> | null = null;
+		const eventItems = [
+			{
+				id: 'evt-1111',
+				title: 'Musrenbang Provinsi 2026',
+				slug: 'musrenbang-provinsi-2026',
+				status: 'published',
+				startsAt: '2026-12-28T01:00:00Z',
+				endsAt: null,
+				isAllDay: false,
+				timezone: 'Asia/Makassar',
+				attendanceMode: 'in_person',
+				venueName: 'Gedung Pogombo',
+				tags: []
+			},
+			{
+				id: 'evt-2222',
+				title: 'Forum SPBE Sulawesi Tengah',
+				slug: 'forum-spbe-sulawesi-tengah',
+				status: 'draft',
+				startsAt: '2026-12-30T01:00:00Z',
+				endsAt: null,
+				isAllDay: false,
+				timezone: 'Asia/Makassar',
+				attendanceMode: 'hybrid',
+				venueName: 'Aula Diskominfo',
+				tags: []
+			}
+		];
+
+		const fetchMock = withAuthSession(editorSession, async (req, url) => {
+			if (url.pathname === '/api/v1/categories') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/tags') return jsonResponse({ items: [] });
+			if (url.pathname === '/api/v1/events' && req.method === 'GET') {
+				const q = (url.searchParams.get('search') ?? '').toLowerCase();
+				const filtered = q
+					? eventItems.filter((item) => item.title.toLowerCase().includes(q))
+					: eventItems;
+				return jsonResponse({
+					items: filtered,
+					page: 1,
+					pageSize: 20,
+					total: filtered.length,
+					totalPages: 1
+				});
+			}
+			if (url.pathname === '/api/v1/articles' && req.method === 'POST') {
+				createPayload = (await req.json()) as Record<string, unknown>;
+				return jsonResponse({ ...baseArticle, ...createPayload }, 201);
+			}
+			if (url.pathname.startsWith('/api/v1/articles/') && req.method === 'GET') {
+				return jsonResponse(baseArticle);
+			}
+			return new Response(null, { status: 404 });
+		});
+
+		const { router } = renderArticleEditor('/admin/articles/new', fetchMock);
+		await router.load();
+
+		await user.type(await screen.findByLabelText('Title'), 'Artikel Agenda Terkait');
+		await user.click(screen.getByRole('button', { name: 'Event' }));
+
+		await user.type(screen.getByLabelText('Event section title'), 'Agenda Terkait');
+		await user.click(screen.getByLabelText('Event layout'));
+		await user.click(await screen.findByRole('option', { name: 'Compact' }));
+
+		await user.type(screen.getByLabelText('Search events'), 'Musrenbang');
+		const addBtn = await screen.findByRole('button', { name: /Add Musrenbang Provinsi 2026/i });
+		await user.click(addBtn);
+
+		await user.click(screen.getByRole('button', { name: 'Create article' }));
+		await waitFor(() => expect(createPayload).not.toBeNull());
+
+		const blocks = (createPayload as unknown as { blocks: Array<Record<string, unknown>> }).blocks;
+		expect(blocks).toHaveLength(1);
+		expect(blocks[0]).toMatchObject({
+			type: 'event',
+			title: 'Agenda Terkait',
+			layout: 'compact',
+			eventIds: ['evt-1111']
+		});
+	});
+
+	it('toggles the Preview tab to render exact public hero, blocks, TOC, stats, publishing unit, and lightbox from unsaved state', async () => {
+		const user = userEvent.setup();
+
+		const fetchMock = withAuthSession(editorSession, async (_req, url) => {
+			if (url.pathname === '/api/v1/categories') {
+				return jsonResponse({
+					items: [{ id: 'cat-1', name: 'Berita', slug: 'berita', contentType: 'article' }]
+				});
+			}
+			if (url.pathname === '/api/v1/tags') return jsonResponse({ items: [] });
+			return new Response(null, { status: 404 });
+		});
+
+		const { router } = renderArticleEditor('/admin/articles/new', fetchMock);
+		await router.load();
+
+		await user.type(await screen.findByLabelText('Title'), 'Pratinjau Artikel Langsung');
+		await user.type(screen.getByLabelText('Excerpt'), 'Ringkasan pratinjau tanpa simpan.');
+		await user.type(screen.getByLabelText('Publishing unit'), 'Diskominfo Sulteng');
+		await user.type(
+			screen.getByLabelText('Cover image URL'),
+			'https://example.go.id/images/preview-cover.jpg'
+		);
+		await user.type(screen.getByLabelText('Cover image alt / caption'), 'Foto sampul pratinjau');
+
+		await user.click(screen.getByRole('button', { name: 'Text' }));
+		await user.type(screen.getByLabelText('Heading'), 'Latar Belakang');
+		await user.type(screen.getByLabelText('Paragraph 1'), 'Isi paragraf pratinjau.');
+
+		await user.click(screen.getByRole('button', { name: /^Image$/i }));
+		await user.type(
+			screen.getByLabelText('Image URL'),
+			'https://example.go.id/images/foto-isi.jpg'
+		);
+		await user.type(screen.getByLabelText('Image alt text'), 'Foto isi artikel');
+
+		await user.click(screen.getByRole('tab', { name: /Preview/i }));
+
+		expect(await screen.findByTestId('article-preview-panel')).toBeInTheDocument();
+		expect(screen.getByRole('heading', { name: 'Pratinjau Artikel Langsung' })).toBeInTheDocument();
+		expect(screen.getByText('Ringkasan pratinjau tanpa simpan.')).toBeInTheDocument();
+		expect(screen.getByText('Isi paragraf pratinjau.')).toBeInTheDocument();
+		expect(screen.getByText('Daftar Isi Artikel')).toBeInTheDocument();
+		expect(screen.getByText('Diskominfo Sulteng')).toBeInTheDocument();
+		expect(screen.getByText('2 Blok')).toBeInTheDocument();
+		expect(screen.getByText('1 Foto')).toBeInTheDocument();
+
+		await user.click(screen.getByRole('button', { name: /Perbesar gambar: Foto isi artikel/i }));
+		expect(await screen.findByRole('dialog')).toBeInTheDocument();
+		await user.click(screen.getByRole('button', { name: 'Tutup Penampil' }));
+		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 	});
 });
