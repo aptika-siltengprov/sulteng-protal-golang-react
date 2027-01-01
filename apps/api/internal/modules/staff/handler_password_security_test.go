@@ -14,10 +14,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"gov-portal/api/internal/app"
 	"gov-portal/api/internal/gen/openapi"
-	"gov-portal/api/internal/modules/auth"
 	"gov-portal/api/internal/modules/staff"
-	platformauth "gov-portal/api/internal/platform/auth"
 	"gov-portal/api/internal/platform/db/dbtest"
 	"gov-portal/api/internal/platform/httpserver"
 )
@@ -43,9 +42,6 @@ func setupPasswordSecurityServer(t *testing.T) (http.Handler, *clockFixture, *st
 	t.Cleanup(func() { _ = tx.Rollback(ctx) })
 
 	clock := &clockFixture{now: time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC)}
-	repo := staff.NewRepository(tx)
-	hasher := platformauth.NewArgon2idHasher()
-	adapter := authRepoAdapter{repo: repo}
 
 	sm := scs.New()
 	sm.Lifetime = 720 * time.Hour
@@ -55,18 +51,14 @@ func setupPasswordSecurityServer(t *testing.T) (http.Handler, *clockFixture, *st
 	sm.Cookie.Persist = false
 	sm.Cookie.Path = "/"
 
-	staffSvc := staff.NewService(repo, staff.WithPasswordHasher(hasher), staff.WithServiceClock(clock.Now))
-	authSvc := auth.NewService(adapter, hasher, auth.WithPasswordHasher(hasher), auth.WithPasswordChanger(adapter), auth.WithServiceClock(clock.Now))
-	authHandler := auth.NewHandler(authSvc, sm, auth.WithClock(clock.Now), auth.WithLoginRecorder(adapter))
-	staffHandler := staff.NewHandler(staffSvc, sm, platformauth.NewSessionAuthenticator(staffIdentityAdapter{repo: repo}), staff.WithClock(clock.Now))
-
-	router := httpserver.NewRouter(httpserver.Options{
+	application := app.New(app.Options{
+		DB:             tx,
 		SessionManager: sm,
-		StrictServer: &composedServer{
-			authHandler:  authHandler,
-			staffHandler: staffHandler,
-		},
+		Clock:          clock.Now,
 	})
+	router := application.Router
+	repo := application.StaffRepo
+	hasher := application.PasswordHasher
 
 	seedAndLogin := func(email, password, role string) (staff.StaffMember, *http.Cookie) {
 		hash, err := hasher.Hash(password)

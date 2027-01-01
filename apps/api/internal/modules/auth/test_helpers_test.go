@@ -60,46 +60,6 @@ func (s *testStrictServer) PostAuthChangePassword(ctx context.Context, r openapi
 	return s.handler.PostAuthChangePassword(ctx, r)
 }
 
-func (testStrictServer) GetHealth(context.Context, openapi.GetHealthRequestObject) (openapi.GetHealthResponseObject, error) {
-	return openapi.GetHealth200JSONResponse{}, nil
-}
-
-func (testStrictServer) ListStaffMembers(context.Context, openapi.ListStaffMembersRequestObject) (openapi.ListStaffMembersResponseObject, error) {
-	return openapi.ListStaffMembers200JSONResponse{}, nil
-}
-
-func (testStrictServer) CreateStaffMember(context.Context, openapi.CreateStaffMemberRequestObject) (openapi.CreateStaffMemberResponseObject, error) {
-	return openapi.CreateStaffMember201JSONResponse{}, nil
-}
-
-func (testStrictServer) GetStaffMember(context.Context, openapi.GetStaffMemberRequestObject) (openapi.GetStaffMemberResponseObject, error) {
-	return openapi.GetStaffMember200JSONResponse{}, nil
-}
-
-func (testStrictServer) UpdateStaffMember(context.Context, openapi.UpdateStaffMemberRequestObject) (openapi.UpdateStaffMemberResponseObject, error) {
-	return openapi.UpdateStaffMember200JSONResponse{}, nil
-}
-
-func (testStrictServer) DeleteStaffMember(context.Context, openapi.DeleteStaffMemberRequestObject) (openapi.DeleteStaffMemberResponseObject, error) {
-	return openapi.DeleteStaffMember200JSONResponse{}, nil
-}
-
-func (testStrictServer) DisableStaffMember(context.Context, openapi.DisableStaffMemberRequestObject) (openapi.DisableStaffMemberResponseObject, error) {
-	return openapi.DisableStaffMember200JSONResponse{}, nil
-}
-
-func (testStrictServer) EnableStaffMember(context.Context, openapi.EnableStaffMemberRequestObject) (openapi.EnableStaffMemberResponseObject, error) {
-	return openapi.EnableStaffMember200JSONResponse{}, nil
-}
-
-func (testStrictServer) RestoreStaffMember(context.Context, openapi.RestoreStaffMemberRequestObject) (openapi.RestoreStaffMemberResponseObject, error) {
-	return openapi.RestoreStaffMember200JSONResponse{}, nil
-}
-
-func (testStrictServer) ResetStaffMemberPassword(context.Context, openapi.ResetStaffMemberPasswordRequestObject) (openapi.ResetStaffMemberPasswordResponseObject, error) {
-	return openapi.ResetStaffMemberPassword200JSONResponse{}, nil
-}
-
 type concurrentBumpChanger struct {
 	store             *stubStaffReader
 	called            bool

@@ -10,48 +10,14 @@ import (
 	"syscall"
 	"time"
 
-	"gov-portal/api/internal/modules/articles"
-	"gov-portal/api/internal/modules/auth"
-	"gov-portal/api/internal/modules/events"
-	"gov-portal/api/internal/modules/health"
-	"gov-portal/api/internal/modules/navigation"
-	"gov-portal/api/internal/modules/settings"
-	"gov-portal/api/internal/modules/staff"
-	"gov-portal/api/internal/modules/taxonomy"
+	"gov-portal/api/internal/app"
 	"gov-portal/api/internal/modules/uploads"
-	platformauth "gov-portal/api/internal/platform/auth"
 	"gov-portal/api/internal/platform/config"
 	"gov-portal/api/internal/platform/db"
-	"gov-portal/api/internal/platform/httpserver"
 	"gov-portal/api/internal/platform/logger"
 	"gov-portal/api/internal/platform/session"
 	"gov-portal/api/internal/platform/storage"
 )
-
-type (
-	healthHandler     = health.Handler
-	authHandler       = auth.Handler
-	staffHandler      = staff.Handler
-	taxonomyHandler   = taxonomy.Handler
-	eventsHandler     = events.Handler
-	articlesHandler   = articles.Handler
-	settingsHandler   = settings.Handler
-	navigationHandler = navigation.Handler
-	uploadsHandler    = uploads.Handler
-)
-
-// apiServer composes module handlers implementing openapi.StrictServerInterface.
-type apiServer struct {
-	*healthHandler
-	*authHandler
-	*staffHandler
-	*taxonomyHandler
-	*eventsHandler
-	*articlesHandler
-	*settingsHandler
-	*navigationHandler
-	*uploadsHandler
-}
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -86,7 +52,6 @@ func run(ctx context.Context) error {
 	}
 	defer pool.Close()
 
-	// Initialize shared platform dependencies (wired manually).
 	fileStore, err := storage.NewLocal(cfg.StorageLocalDir, cfg.StoragePublicBaseURL)
 	if err != nil {
 		log.Error("failed to initialize local storage", slog.String("error", err.Error()))
@@ -96,77 +61,28 @@ func run(ctx context.Context) error {
 	sessionMgr, stopSessionCleanup := session.NewManager(pool, cfg.SessionCookieName, cfg.SessionRememberLifetime(), cfg.SessionCookieSecure)
 	defer stopSessionCleanup()
 
-	staffRepo := staff.NewRepository(pool)
-	passwordHasher := platformauth.NewArgon2idHasher()
-	staffSvc := staff.NewService(staffRepo, staff.WithPasswordHasher(passwordHasher))
-	staffAdapter := staffReaderAdapter{repo: staffRepo}
-	authSvc := auth.NewService(
-		staffAdapter,
-		passwordHasher,
-		auth.WithPasswordHasher(passwordHasher),
-		auth.WithPasswordChanger(staffAdapter),
-	)
-
-	taxonomyRepo := taxonomy.NewRepository(pool)
-	eventsRepo := events.NewRepository(pool)
-	articlesRepo := articles.NewRepository(pool)
-	staffAuthenticator := platformauth.NewSessionAuthenticator(staffIdentityAdapter{repo: staffRepo})
-	eventsSvc := events.NewService(
-		eventsRepo,
-		eventsTaxonomyAdapter{repo: taxonomyRepo},
-		eventsArticleAdapter{repo: articlesRepo},
-	)
-	articlesSvc := articles.NewService(
-		articlesRepo,
-		articlesTaxonomyAdapter{repo: taxonomyRepo},
-		articles.WithEventReader(articlesEventReaderAdapter{service: eventsSvc}),
-	)
-
-	taxonomySvc := taxonomy.NewService(
-		taxonomyRepo,
-		compositeUsageChecker{checkers: []taxonomy.UsageChecker{eventsRepo, articlesRepo}},
-	)
-	settingsRepo := settings.NewRepository(pool)
-	settingsSvc := settings.NewService(settingsRepo)
-	navigationRepo := navigation.NewRepository(pool)
-	navigationSvc := navigation.NewService(navigationRepo)
-	uploadsSvc := uploads.NewService(fileStore)
-
-	server := &apiServer{
-		healthHandler: health.NewHandler(pool, cfg.AppVersion),
-		authHandler: auth.NewHandler(
-			authSvc,
-			sessionMgr,
-			auth.WithSessionLifetime(cfg.SessionLifetime()),
-			auth.WithLoginRecorder(staffAdapter),
-		),
-		staffHandler:      staff.NewHandler(staffSvc, sessionMgr, staffAuthenticator),
-		taxonomyHandler:   taxonomy.NewHandler(taxonomySvc, sessionMgr, staffAuthenticator),
-		eventsHandler:     events.NewHandler(eventsSvc, sessionMgr, staffAuthenticator),
-		articlesHandler:   articles.NewHandler(articlesSvc, sessionMgr, staffAuthenticator),
-		settingsHandler:   settings.NewHandler(settingsSvc, sessionMgr, staffAuthenticator),
-		navigationHandler: navigation.NewHandler(navigationSvc, sessionMgr, staffAuthenticator),
-		uploadsHandler:    uploads.NewHandler(uploadsSvc, sessionMgr, staffAuthenticator),
-	}
-
 	staticUploadsHandler, err := uploads.StaticHandler(cfg.StorageLocalDir)
 	if err != nil {
 		log.Error("failed to initialize uploads static handler", slog.String("error", err.Error()))
 		return err
 	}
 
-	router := httpserver.NewRouter(httpserver.Options{
+	application := app.New(app.Options{
+		DB:              pool,
+		Pool:            pool,
 		Logger:          log,
 		SessionManager:  sessionMgr,
+		SessionLifetime: cfg.SessionLifetime(),
+		FileStore:       fileStore,
+		UploadsHandler:  staticUploadsHandler,
 		OpenAPISpecPath: cfg.OpenAPISpecPath,
 		EnableDocs:      !cfg.IsProduction(),
-		StrictServer:    server,
-		UploadsHandler:  staticUploadsHandler,
+		AppVersion:      cfg.AppVersion,
 	})
 
 	httpSrv := &http.Server{
 		Addr:              cfg.Addr(),
-		Handler:           router,
+		Handler:           application.Router,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,
