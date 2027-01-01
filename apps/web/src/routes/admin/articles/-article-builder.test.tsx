@@ -7,7 +7,7 @@ import {
 	Outlet,
 	RouterProvider
 } from '@tanstack/react-router';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PortalArticle } from '@/features/articles';
@@ -282,7 +282,7 @@ describe('Admin article metadata, uploader, and editorial block builder', () => 
 
 		expect(screen.getByRole('button', { name: /^Image$/i })).toBeEnabled();
 		expect(screen.getByRole('button', { name: /Video/i })).toBeEnabled();
-		expect(screen.getByRole('button', { name: /Table/i })).toBeEnabled();
+		expect(screen.getByRole('button', { name: /^Table$/i })).toBeEnabled();
 		expect(screen.getByRole('button', { name: /Event/i })).toBeEnabled();
 
 		await user.click(screen.getByRole('button', { name: 'Text' }));
@@ -910,16 +910,45 @@ describe('Admin article metadata, uploader, and editorial block builder', () => 
 		const previewPanel = await screen.findByTestId('article-preview-panel');
 		expect(previewPanel).toBeInTheDocument();
 		expect(previewPanel).toHaveAttribute('data-portal-preview', 'true');
+		expect(previewPanel).toHaveAttribute('data-preview-preset', 'sm');
 		expect(previewPanel).toHaveClass('portal-theme');
-		expect(screen.getByRole('heading', { name: 'Pratinjau Artikel Langsung' })).toBeInTheDocument();
-		expect(screen.getByText('Ringkasan pratinjau tanpa simpan.')).toBeInTheDocument();
-		expect(screen.getByText('Isi paragraf pratinjau.')).toBeInTheDocument();
-		expect(screen.getByText('Daftar Isi Artikel')).toBeInTheDocument();
-		expect(screen.getByText('Diskominfo Sulteng')).toBeInTheDocument();
-		expect(screen.getByText('2 Blok')).toBeInTheDocument();
-		expect(screen.getByText('1 Foto')).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Phone' })).toHaveAttribute('aria-pressed', 'true');
+		await user.click(screen.getByRole('button', { name: 'Laptop' }));
+		expect(previewPanel).toHaveAttribute('data-preview-preset', 'lg');
+		expect(screen.getByRole('button', { name: 'Laptop' })).toHaveAttribute('aria-pressed', 'true');
+		expect(screen.getByText('1024px · 100%')).toBeInTheDocument();
+		await user.click(screen.getByRole('button', { name: 'Tablet' }));
+		expect(previewPanel).toHaveAttribute('data-preview-preset', 'md');
+		await user.click(screen.getByRole('button', { name: 'Desktop' }));
+		expect(previewPanel).toHaveAttribute('data-preview-preset', 'xl');
 
-		await user.click(screen.getByRole('button', { name: /Perbesar gambar: Foto isi artikel/i }));
+		await user.click(screen.getByRole('button', { name: 'Expand preview' }));
+		const expandedDialog = await screen.findByRole('dialog');
+		expect(expandedDialog).toHaveClass('h-[90vh]', 'w-[90vw]');
+		expect(expandedDialog).toHaveAttribute('data-preview-preset', 'xl');
+		expect(
+			within(expandedDialog).getByRole('heading', { name: 'Pratinjau Artikel Langsung' })
+		).toBeInTheDocument();
+		await user.click(within(expandedDialog).getByRole('button', { name: 'Phone' }));
+		expect(expandedDialog).toHaveAttribute('data-preview-preset', 'sm');
+		await user.click(
+			within(expandedDialog).getByRole('button', { name: 'Close expanded preview' })
+		);
+		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+		expect(previewPanel).toHaveAttribute('data-preview-preset', 'sm');
+
+		const preview = within(previewPanel);
+		expect(
+			preview.getByRole('heading', { name: 'Pratinjau Artikel Langsung' })
+		).toBeInTheDocument();
+		expect(preview.getByText('Ringkasan pratinjau tanpa simpan.')).toBeInTheDocument();
+		expect(preview.getByText('Isi paragraf pratinjau.')).toBeInTheDocument();
+		expect(preview.getByText('Daftar Isi Artikel')).toBeInTheDocument();
+		expect(preview.getByText('Diskominfo Sulteng')).toBeInTheDocument();
+		expect(preview.getByText('2 Blok')).toBeInTheDocument();
+		expect(preview.getByText('1 Foto')).toBeInTheDocument();
+
+		await user.click(preview.getByRole('button', { name: /Perbesar gambar: Foto isi artikel/i }));
 		expect(await screen.findByRole('dialog')).toBeInTheDocument();
 		await user.click(screen.getByRole('button', { name: 'Tutup Penampil' }));
 		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

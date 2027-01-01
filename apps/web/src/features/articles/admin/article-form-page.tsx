@@ -12,7 +12,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { cn } from '@/lib/utils';
 import { canManageArticles, type StaffMember } from '@/features/auth';
 import {
 	TaxonomyApiError,
@@ -293,6 +294,7 @@ function ArticleFormInner({
 	const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 	const [blockErrors, setBlockErrors] = useState<Record<number, BlockFieldErrors>>({});
 	const [serverError, setServerError] = useState<string | null>(null);
+	const [mobileTab, setMobileTab] = useState<'edit' | 'preview'>('edit');
 
 	const createMutation = useMutation(createArticleMutationOptions(client));
 	const updateMutation = useMutation(updateArticleMutationOptions(client));
@@ -469,136 +471,144 @@ function ArticleFormInner({
 				</Alert>
 			) : null}
 
-			<Tabs defaultValue="edit" className="space-y-4">
+			<Tabs
+				value={mobileTab}
+				onValueChange={(next) => setMobileTab(next as 'edit' | 'preview')}
+				className="lg:hidden"
+			>
 				<TabsList>
 					<TabsTrigger value="edit">Edit</TabsTrigger>
 					<TabsTrigger value="preview">Preview</TabsTrigger>
 				</TabsList>
+			</Tabs>
 
-				<TabsContent value="edit">
-					<form
-						id="article-form"
-						onSubmit={(e) => void handleSubmit(e)}
-						className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
-						noValidate
-					>
-						<div className="space-y-6">
-							<Card>
-								<CardHeader>
-									<CardTitle className="text-base">Content</CardTitle>
-								</CardHeader>
-								<CardContent className="space-y-4">
-									<FormField
-										id="article-title"
-										label="Title"
-										value={values.title}
-										onValueChange={(value) => setField('title', value)}
-										placeholder="e.g. Pengumuman Layanan Publik 2026"
-										disabled={busy}
-										error={fieldErrors.title}
-									/>
+			<div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+				<form
+					id="article-form"
+					onSubmit={(e) => void handleSubmit(e)}
+					className={cn('space-y-6', mobileTab === 'preview' && 'hidden lg:block')}
+					noValidate
+				>
+					<Card>
+						<CardHeader>
+							<CardTitle className="text-base">Content</CardTitle>
+						</CardHeader>
+						<CardContent className="space-y-4">
+							<FormField
+								id="article-title"
+								label="Title"
+								value={values.title}
+								onValueChange={(value) => setField('title', value)}
+								placeholder="e.g. Pengumuman Layanan Publik 2026"
+								disabled={busy}
+								error={fieldErrors.title}
+							/>
 
-									<FormField
-										id="article-slug"
-										label="Slug"
-										warning={
-											showSlugWarning &&
-											'Changing the slug of a published article will change its public URL.'
-										}
-										value={values.slug}
-										onValueChange={(value) => setField('slug', value)}
-										placeholder="Auto-generated from title if left blank"
-										disabled={busy}
-										error={fieldErrors.slug}
-									/>
+							<FormField
+								id="article-slug"
+								label="Slug"
+								warning={
+									showSlugWarning &&
+									'Changing the slug of a published article will change its public URL.'
+								}
+								value={values.slug}
+								onValueChange={(value) => setField('slug', value)}
+								placeholder="Auto-generated from title if left blank"
+								disabled={busy}
+								error={fieldErrors.slug}
+							/>
 
-									<FormField
-										id="article-excerpt"
-										label="Excerpt"
-										value={values.excerpt}
-										onValueChange={(value) => setField('excerpt', value)}
-										placeholder="Short summary for listings and previews"
-										disabled={busy}
-										error={fieldErrors.excerpt}
-									/>
+							<FormField
+								id="article-excerpt"
+								label="Excerpt"
+								value={values.excerpt}
+								onValueChange={(value) => setField('excerpt', value)}
+								placeholder="Short summary for listings and previews"
+								disabled={busy}
+								error={fieldErrors.excerpt}
+							/>
 
-									<AssetUploadInput
-										id="article-cover-image-url"
-										label="Cover image URL"
-										uploadLabel="Upload cover image"
-										kind="image"
-										value={values.coverImageUrl}
-										onValueChange={(value) => setField('coverImageUrl', value)}
-										placeholder="https://example.go.id/images/cover.jpg"
-										description="Upload a JPEG, PNG, or WebP (max 5 MB) or paste an external URL."
-										disabled={busy}
-										error={fieldErrors.coverImageUrl}
-										client={client}
-										onSessionExpired={onSessionExpired}
-									/>
+							<AssetUploadInput
+								id="article-cover-image-url"
+								label="Cover image URL"
+								uploadLabel="Upload cover image"
+								kind="image"
+								value={values.coverImageUrl}
+								onValueChange={(value) => setField('coverImageUrl', value)}
+								placeholder="https://example.go.id/images/cover.jpg"
+								description="Upload a JPEG, PNG, or WebP (max 5 MB) or paste an external URL."
+								disabled={busy}
+								error={fieldErrors.coverImageUrl}
+								client={client}
+								onSessionExpired={onSessionExpired}
+							/>
 
-									<FormField
-										id="article-cover-image-alt"
-										label="Cover image alt / caption"
-										value={values.coverImageAlt}
-										onValueChange={(value) => setField('coverImageAlt', value)}
-										placeholder="Describe the cover image for accessibility and captions"
-										disabled={busy}
-										error={fieldErrors.coverImageAlt}
-									/>
-								</CardContent>
-							</Card>
+							<FormField
+								id="article-cover-image-alt"
+								label="Cover image alt / caption"
+								value={values.coverImageAlt}
+								onValueChange={(value) => setField('coverImageAlt', value)}
+								placeholder="Describe the cover image for accessibility and captions"
+								disabled={busy}
+								error={fieldErrors.coverImageAlt}
+							/>
+						</CardContent>
+					</Card>
 
-							<section className="space-y-4">
-								<div className="space-y-1">
-									<h2 className="text-base font-semibold">Article blocks</h2>
-									{fieldErrors.blocks ? (
-										<p role="alert" className="text-destructive text-sm">
-											{fieldErrors.blocks}
-										</p>
-									) : null}
-								</div>
-								<ArticleBlockBuilder
-									blocks={values.blocks}
-									blockErrors={blockErrors}
-									disabled={busy}
-									client={client}
-									onSessionExpired={onSessionExpired}
-									onChange={(nextBlocks) => {
-										setField('blocks', nextBlocks);
-										if (Object.keys(blockErrors).length > 0) {
-											setBlockErrors({});
-										}
-									}}
-								/>
-							</section>
+					<ArticleFormSidebar
+						article={article}
+						values={values}
+						fieldErrors={fieldErrors}
+						categoryOptions={categoryOptions}
+						tagOptions={tagOptions}
+						busy={busy}
+						isArchived={isArchived}
+						onFieldChange={setField}
+						onQuickStatus={(status) => void handleQuickStatus(status)}
+						onArchive={() => void handleArchive()}
+					/>
+
+					<section className="space-y-4">
+						<div className="space-y-1">
+							<h2 className="text-base font-semibold">Article blocks</h2>
+							{fieldErrors.blocks ? (
+								<p role="alert" className="text-destructive text-sm">
+									{fieldErrors.blocks}
+								</p>
+							) : null}
 						</div>
-
-						<ArticleFormSidebar
-							article={article}
-							values={values}
-							fieldErrors={fieldErrors}
-							categoryOptions={categoryOptions}
-							tagOptions={tagOptions}
-							busy={busy}
-							isArchived={isArchived}
-							onFieldChange={setField}
-							onQuickStatus={(status) => void handleQuickStatus(status)}
-							onArchive={() => void handleArchive()}
+						<ArticleBlockBuilder
+							blocks={values.blocks}
+							blockErrors={blockErrors}
+							disabled={busy}
+							client={client}
+							onSessionExpired={onSessionExpired}
+							onChange={(nextBlocks) => {
+								setField('blocks', nextBlocks);
+								if (Object.keys(blockErrors).length > 0) {
+									setBlockErrors({});
+								}
+							}}
 						/>
-					</form>
-				</TabsContent>
+					</section>
+				</form>
 
-				<TabsContent value="preview">
+				<aside
+					className={cn(
+						'lg:sticky lg:top-4 lg:flex lg:max-h-[calc(100vh-2rem)] lg:flex-col',
+						mobileTab === 'edit' && 'hidden lg:flex'
+					)}
+				>
 					<ArticlePreviewPanel
+						className="lg:max-h-[calc(100vh-2rem)]"
 						values={values}
 						categoryLabel={categoryOptions.find((cat) => cat.id === values.categoryId)?.name}
 						tags={tagOptions
 							.filter((tag) => values.tagIds.includes(tag.id))
 							.map((tag) => ({ id: tag.id, name: tag.name, slug: tag.id }))}
 					/>
-				</TabsContent>
-			</Tabs>
+				</aside>
+			</div>
 		</>
 	);
 }
