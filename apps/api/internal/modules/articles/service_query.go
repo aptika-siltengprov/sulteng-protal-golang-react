@@ -3,8 +3,9 @@ package articles
 import (
 	"context"
 	"errors"
-	"slices"
 	"strings"
+
+	"gov-portal/api/internal/platform/taxonomyref"
 )
 
 func (s *Service) GetByID(ctx context.Context, id string) (Article, error) {
@@ -73,9 +74,9 @@ func (s *Service) GetPublicDetailBySlug(ctx context.Context, slug string) (Publi
 	}
 
 	detail := PublicArticleDetail{
-		Article:         hydrated[0],
-		EmbeddedEvents:  []EmbeddedEvent{},
-		RelatedArticles: hydrated[1 : 1+len(related)],
+		Article:          hydrated[0],
+		EmbeddedEventIDs: extractBlockEventIDs(hydrated[0].Blocks),
+		RelatedArticles:  hydrated[1 : 1+len(related)],
 	}
 	if prevIdx >= 0 {
 		p := hydrated[prevIdx]
@@ -84,23 +85,6 @@ func (s *Service) GetPublicDetailBySlug(ctx context.Context, slug string) (Publi
 	if nextIdx >= 0 {
 		n := hydrated[nextIdx]
 		detail.NextArticle = &n
-	}
-
-	eventIDs := extractBlockEventIDs(detail.Article.Blocks)
-	if s.events != nil && len(eventIDs) > 0 {
-		embedded, err := s.events.ListPublicByIDs(ctx, eventIDs)
-		if err != nil {
-			return PublicArticleDetail{}, err
-		}
-		byID := make(map[string]EmbeddedEvent, len(embedded))
-		for _, ev := range embedded {
-			byID[ev.ID] = ev
-		}
-		for _, id := range eventIDs {
-			if ev, ok := byID[id]; ok {
-				detail.EmbeddedEvents = append(detail.EmbeddedEvents, ev)
-			}
-		}
 	}
 
 	return detail, nil
@@ -143,9 +127,9 @@ func (s *Service) ListPublic(ctx context.Context, filter PublicListFilter) (List
 	filter.Page, filter.PageSize = normalizePagination(filter.Page, filter.PageSize)
 
 	if slug := strings.TrimSpace(filter.CategorySlug); slug != "" {
-		cat, err := s.taxonomy.GetArticleCategoryBySlug(ctx, slug)
+		cat, err := s.taxonomy.GetCategoryByContentTypeAndSlug(ctx, "article", slug)
 		if err != nil {
-			if errors.Is(err, ErrNotFound) {
+			if errors.Is(err, taxonomyref.ErrNotFound) {
 				return emptyListResult(filter.Page, filter.PageSize), nil
 			}
 			return ListResult{}, err
@@ -155,7 +139,7 @@ func (s *Service) ListPublic(ctx context.Context, filter PublicListFilter) (List
 	if slug := strings.TrimSpace(filter.TagSlug); slug != "" {
 		tag, err := s.taxonomy.GetTagBySlug(ctx, slug)
 		if err != nil {
-			if errors.Is(err, ErrNotFound) {
+			if errors.Is(err, taxonomyref.ErrNotFound) {
 				return emptyListResult(filter.Page, filter.PageSize), nil
 			}
 			return ListResult{}, err
@@ -203,26 +187,14 @@ func (s *Service) hydrateMany(ctx context.Context, items []Article) ([]Article, 
 	catIDs = dedupeStrings(catIDs)
 	tagIDs = dedupeStrings(tagIDs)
 
-	catMap := make(map[string]TaxonomyRef, len(catIDs))
-	if len(catIDs) > 0 {
-		cats, err := s.taxonomy.ListCategoriesByIDs(ctx, catIDs)
-		if err != nil {
-			return nil, err
-		}
-		for _, c := range cats {
-			catMap[c.ID] = c
-		}
+	catMap, err := taxonomyref.LoadCategoriesMap(ctx, s.taxonomy, catIDs)
+	if err != nil {
+		return nil, err
 	}
 
-	tagMap := make(map[string]TaxonomyRef, len(tagIDs))
-	if len(tagIDs) > 0 {
-		tags, err := s.taxonomy.ListTagsByIDs(ctx, tagIDs)
-		if err != nil {
-			return nil, err
-		}
-		for _, t := range tags {
-			tagMap[t.ID] = t
-		}
+	tagMap, err := taxonomyref.LoadTagsMap(ctx, s.taxonomy, tagIDs)
+	if err != nil {
+		return nil, err
 	}
 
 	out := make([]Article, len(items))
@@ -233,18 +205,7 @@ func (s *Service) hydrateMany(ctx context.Context, items []Article) ([]Article, 
 				art.Category = &refCopy
 			}
 		}
-		art.Tags = make([]TaxonomyRef, 0, len(art.TagIDs))
-		for _, tid := range art.TagIDs {
-			if ref, ok := tagMap[tid]; ok {
-				art.Tags = append(art.Tags, ref)
-			}
-		}
-		slices.SortFunc(art.Tags, func(a, b TaxonomyRef) int {
-			if cmp := strings.Compare(a.Name, b.Name); cmp != 0 {
-				return cmp
-			}
-			return strings.Compare(a.ID, b.ID)
-		})
+		art.Tags = taxonomyref.ResolveTags(art.TagIDs, tagMap)
 		out[i] = art
 	}
 	return out, nil

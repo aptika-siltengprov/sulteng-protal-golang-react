@@ -2,20 +2,20 @@ package events
 
 import (
 	"context"
-	"errors"
-	"slices"
 	"strings"
 	"time"
+
+	"gov-portal/api/internal/platform/taxonomyref"
 )
 
 type Service struct {
 	store    Store
-	taxonomy TaxonomyReader
+	taxonomy taxonomyref.Reader
 	articles ArticleReader
 	now      func() time.Time
 }
 
-func NewService(store Store, taxonomy TaxonomyReader, articles ArticleReader) *Service {
+func NewService(store Store, taxonomy taxonomyref.Reader, articles ArticleReader) *Service {
 	return &Service{
 		store:    store,
 		taxonomy: taxonomy,
@@ -25,43 +25,15 @@ func NewService(store Store, taxonomy TaxonomyReader, articles ArticleReader) *S
 }
 
 func (s *Service) validateCategory(ctx context.Context, categoryID *string, prevCategoryID *string) error {
-	if categoryID == nil {
-		return nil
-	}
-	cat, err := s.taxonomy.GetCategoryByID(ctx, *categoryID)
-	if err != nil {
-		if errors.Is(err, ErrNotFound) {
-			return ValidationError{Detail: "Selected category does not exist."}
-		}
-		return err
-	}
-	if cat.ContentType != "event" {
-		return ValidationError{Detail: "Only event categories can be assigned to an event."}
-	}
-	unchanged := prevCategoryID != nil && *prevCategoryID == *categoryID
-	if cat.ArchivedAt != nil && !unchanged {
-		return ValidationError{Detail: "Archived categories cannot be newly assigned to an event."}
-	}
-	return nil
+	return taxonomyref.ValidateCategory(ctx, s.taxonomy, "event", categoryID, prevCategoryID, func(detail string) error {
+		return ValidationError{Detail: detail}
+	})
 }
 
 func (s *Service) validateTags(ctx context.Context, tagIDs []string, prevTagIDs []string) error {
-	if len(tagIDs) == 0 {
-		return nil
-	}
-	tags, err := s.taxonomy.ListTagsByIDs(ctx, tagIDs)
-	if err != nil {
-		return err
-	}
-	if len(tags) != len(tagIDs) {
-		return ValidationError{Detail: "One or more selected tags do not exist."}
-	}
-	for _, tag := range tags {
-		if tag.ArchivedAt != nil && !slices.Contains(prevTagIDs, tag.ID) {
-			return ValidationError{Detail: "Archived tags cannot be newly assigned to an event."}
-		}
-	}
-	return nil
+	return taxonomyref.ValidateTags(ctx, s.taxonomy, "event", tagIDs, prevTagIDs, func(detail string) error {
+		return ValidationError{Detail: detail}
+	})
 }
 
 func validateURLs(ev Event) error {

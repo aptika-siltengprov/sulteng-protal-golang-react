@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"gov-portal/api/internal/platform/taxonomyref"
 )
 
 const (
@@ -39,28 +41,6 @@ func (e ValidationError) Error() string {
 	return e.Detail
 }
 
-type TaxonomyRef struct {
-	ID         string
-	Name       string
-	Slug       string
-	ArchivedAt *time.Time
-}
-
-func (r TaxonomyRef) Status() string {
-	if r.ArchivedAt != nil {
-		return "archived"
-	}
-	return "active"
-}
-
-type CategoryInfo struct {
-	ID          string
-	ContentType string
-	Name        string
-	Slug        string
-	ArchivedAt  *time.Time
-}
-
 type Article struct {
 	ID             string
 	Title          string
@@ -73,9 +53,9 @@ type Article struct {
 	Featured       bool
 	Blocks         []Block
 	CategoryID     *string
-	Category       *TaxonomyRef
+	Category       *taxonomyref.Ref
 	TagIDs         []string
-	Tags           []TaxonomyRef
+	Tags           []taxonomyref.Ref
 	Status         string
 	PublishedAt    *time.Time
 	ArchivedAt     *time.Time
@@ -112,79 +92,12 @@ type ListResult struct {
 	TotalPages int
 }
 
-type EventRundownItem struct {
-	Time    string
-	Title   string
-	Speaker *string
-	Note    *string
-}
-
-type EventSpeaker struct {
-	Name        string
-	Role        string
-	Institution string
-}
-
-type EventRelatedArticleRef struct {
-	ID    string
-	Slug  string
-	Title string
-}
-
-type EmbeddedEvent struct {
-	ID                 string
-	Title              string
-	Slug               string
-	Summary            *string
-	Description        *string
-	StartsAt           time.Time
-	EndsAt             *time.Time
-	IsAllDay           bool
-	Timezone           string
-	AttendanceMode     string
-	VenueName          *string
-	VenueAddress       *string
-	OnlineUrl          *string
-	Organizer          *string
-	CoverImageUrl      *string
-	ContactInfo        *string
-	RegistrationUrl    *string
-	Featured           bool
-	FeeLabel           *string
-	Regency            *string
-	ImageAlt           *string
-	Capacity           *int32
-	RegisteredCount    int32
-	Rundown            []EventRundownItem
-	Speakers           []EventSpeaker
-	Requirements       []string
-	Benefits           []string
-	RelatedArticleID   *string
-	RelatedArticle     *EventRelatedArticleRef
-	CategoryID         *string
-	Category           *TaxonomyRef
-	Tags               []TaxonomyRef
-	Status             string
-	PublishedAt        *time.Time
-	CancelledAt        *time.Time
-	CancellationReason *string
-	ArchivedAt         *time.Time
-	CreatedBy          *string
-	UpdatedBy          *string
-	CreatedAt          time.Time
-	UpdatedAt          time.Time
-}
-
 type PublicArticleDetail struct {
-	Article         Article
-	EmbeddedEvents  []EmbeddedEvent
-	RelatedArticles []Article
-	PrevArticle     *Article
-	NextArticle     *Article
-}
-
-type PublicEventReader interface {
-	ListPublicByIDs(ctx context.Context, ids []string) ([]EmbeddedEvent, error)
+	Article          Article
+	EmbeddedEventIDs []string
+	RelatedArticles  []Article
+	PrevArticle      *Article
+	NextArticle      *Article
 }
 
 type CreateInput struct {
@@ -248,14 +161,6 @@ type UpdatePatch struct {
 	Status         *string
 	PublishedAt    OptionalTime
 	UpdatedBy      *string
-}
-
-type TaxonomyReader interface {
-	GetCategoryByID(ctx context.Context, id string) (CategoryInfo, error)
-	GetArticleCategoryBySlug(ctx context.Context, slug string) (CategoryInfo, error)
-	ListCategoriesByIDs(ctx context.Context, ids []string) ([]TaxonomyRef, error)
-	GetTagBySlug(ctx context.Context, slug string) (TaxonomyRef, error)
-	ListTagsByIDs(ctx context.Context, ids []string) ([]TaxonomyRef, error)
 }
 
 type Store interface {

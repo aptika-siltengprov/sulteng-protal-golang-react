@@ -10,6 +10,7 @@ import (
 	platformauth "gov-portal/api/internal/platform/auth"
 	"gov-portal/api/internal/platform/httpserver"
 	"gov-portal/api/internal/platform/jsonfield"
+	"gov-portal/api/internal/platform/taxonomyref"
 )
 
 type Handler struct {
@@ -221,7 +222,15 @@ func toEventDTO(ev Event) (openapi.Event, error) {
 	return dto, nil
 }
 
-func toTaxonomyRefDTO(ref TaxonomyRef) (openapi.EventTaxonomyRef, error) {
+func (h *Handler) ListPublicEventDTOsByIDs(ctx context.Context, ids []string) ([]openapi.Event, error) {
+	items, err := h.service.ListPublicByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	return httpserver.MapSlice(items, toEventDTO)
+}
+
+func toTaxonomyRefDTO(ref taxonomyref.Ref) (openapi.EventTaxonomyRef, error) {
 	uid, err := httpserver.ParseUUID(ref.ID, "taxonomy uuid")
 	if err != nil {
 		return openapi.EventTaxonomyRef{}, err

@@ -3,8 +3,9 @@ package events
 import (
 	"context"
 	"errors"
-	"slices"
 	"strings"
+
+	"gov-portal/api/internal/platform/taxonomyref"
 )
 
 func (s *Service) GetByID(ctx context.Context, id string) (Event, error) {
@@ -78,9 +79,9 @@ func (s *Service) ListPublic(ctx context.Context, filter PublicListFilter) (List
 	filter.Page, filter.PageSize = normalizePagination(filter.Page, filter.PageSize)
 
 	if slug := strings.TrimSpace(filter.CategorySlug); slug != "" {
-		cat, err := s.taxonomy.GetEventCategoryBySlug(ctx, slug)
+		cat, err := s.taxonomy.GetCategoryByContentTypeAndSlug(ctx, "event", slug)
 		if err != nil {
-			if errors.Is(err, ErrNotFound) {
+			if errors.Is(err, taxonomyref.ErrNotFound) {
 				return emptyListResult(filter.Page, filter.PageSize), nil
 			}
 			return ListResult{}, err
@@ -90,7 +91,7 @@ func (s *Service) ListPublic(ctx context.Context, filter PublicListFilter) (List
 	if slug := strings.TrimSpace(filter.TagSlug); slug != "" {
 		tag, err := s.taxonomy.GetTagBySlug(ctx, slug)
 		if err != nil {
-			if errors.Is(err, ErrNotFound) {
+			if errors.Is(err, taxonomyref.ErrNotFound) {
 				return emptyListResult(filter.Page, filter.PageSize), nil
 			}
 			return ListResult{}, err
@@ -143,26 +144,14 @@ func (s *Service) hydrateMany(ctx context.Context, items []Event, publicOnly boo
 	tagIDs = dedupeStrings(tagIDs)
 	articleIDs = dedupeStrings(articleIDs)
 
-	catMap := make(map[string]TaxonomyRef, len(catIDs))
-	if len(catIDs) > 0 {
-		cats, err := s.taxonomy.ListCategoriesByIDs(ctx, catIDs)
-		if err != nil {
-			return nil, err
-		}
-		for _, c := range cats {
-			catMap[c.ID] = c
-		}
+	catMap, err := taxonomyref.LoadCategoriesMap(ctx, s.taxonomy, catIDs)
+	if err != nil {
+		return nil, err
 	}
 
-	tagMap := make(map[string]TaxonomyRef, len(tagIDs))
-	if len(tagIDs) > 0 {
-		tags, err := s.taxonomy.ListTagsByIDs(ctx, tagIDs)
-		if err != nil {
-			return nil, err
-		}
-		for _, t := range tags {
-			tagMap[t.ID] = t
-		}
+	tagMap, err := taxonomyref.LoadTagsMap(ctx, s.taxonomy, tagIDs)
+	if err != nil {
+		return nil, err
 	}
 
 	articleMap := make(map[string]ArticleInfo, len(articleIDs))
@@ -207,18 +196,7 @@ func (s *Service) hydrateMany(ctx context.Context, items []Event, publicOnly boo
 		if ev.Benefits == nil {
 			ev.Benefits = []string{}
 		}
-		ev.Tags = make([]TaxonomyRef, 0, len(ev.TagIDs))
-		for _, tid := range ev.TagIDs {
-			if ref, ok := tagMap[tid]; ok {
-				ev.Tags = append(ev.Tags, ref)
-			}
-		}
-		slices.SortFunc(ev.Tags, func(a, b TaxonomyRef) int {
-			if cmp := strings.Compare(a.Name, b.Name); cmp != 0 {
-				return cmp
-			}
-			return strings.Compare(a.ID, b.ID)
-		})
+		ev.Tags = taxonomyref.ResolveTags(ev.TagIDs, tagMap)
 		out[i] = ev
 	}
 	return out, nil

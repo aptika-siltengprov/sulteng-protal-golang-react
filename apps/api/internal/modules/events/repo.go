@@ -12,6 +12,7 @@ import (
 
 	"gov-portal/api/internal/gen/db"
 	platformdb "gov-portal/api/internal/platform/db"
+	"gov-portal/api/internal/platform/taxonomyref"
 )
 
 type Repository struct {
@@ -117,7 +118,7 @@ func (r *Repository) hydrate(ctx context.Context, rows []db.Event) ([]Event, err
 			RelatedArticleID:   platformdb.FromNullUUID(row.RelatedArticleID),
 			CategoryID:         platformdb.FromNullUUID(row.CategoryID),
 			TagIDs:             tagMap[idStr],
-			Tags:               []TaxonomyRef{},
+			Tags:               []taxonomyref.Ref{},
 			Status:             row.Status,
 			PublishedAt:        platformdb.FromPgTimestamptz(row.PublishedAt),
 			CancelledAt:        platformdb.FromPgTimestamptz(row.CancelledAt),

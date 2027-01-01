@@ -151,15 +151,15 @@ func New(opts Options) *App {
 	articlesRepo := articles.NewRepository(opts.DB)
 	staffAuthenticator := platformauth.NewSessionAuthenticator(staffIdentityAdapter{repo: staffRepo})
 
+	taxonomyAdapter := taxonomyReaderAdapter{repo: taxonomyRepo}
 	eventsSvc := events.NewService(
 		eventsRepo,
-		eventsTaxonomyAdapter{repo: taxonomyRepo},
+		taxonomyAdapter,
 		eventsArticleAdapter{repo: articlesRepo},
 	)
 	articlesSvc := articles.NewService(
 		articlesRepo,
-		articlesTaxonomyAdapter{repo: taxonomyRepo},
-		articles.WithEventReader(articlesEventReaderAdapter{service: eventsSvc}),
+		taxonomyAdapter,
 	)
 
 	usageChecker := opts.TaxonomyUsageChecker
@@ -173,14 +173,15 @@ func New(opts Options) *App {
 	navigationRepo := navigation.NewRepository(opts.DB)
 	navigationSvc := navigation.NewService(navigationRepo)
 
+	eventsHandler := events.NewHandler(eventsSvc, opts.SessionManager, staffAuthenticator)
 	var noop noopOptionalServer
 	server := &apiServer{
 		healthServer:     noop,
 		authHandler:      auth.NewHandler(authSvc, opts.SessionManager, authHandlerOpts...),
 		staffHandler:     staff.NewHandler(staffSvc, opts.SessionManager, staffAuthenticator, staffHandlerOpts...),
 		taxonomyHandler:  taxonomy.NewHandler(taxonomySvc, opts.SessionManager, staffAuthenticator),
-		eventsHandler:    events.NewHandler(eventsSvc, opts.SessionManager, staffAuthenticator),
-		articlesHandler:  articles.NewHandler(articlesSvc, opts.SessionManager, staffAuthenticator),
+		eventsHandler:    eventsHandler,
+		articlesHandler:  articles.NewHandler(articlesSvc, opts.SessionManager, staffAuthenticator, articles.WithPublicEventDTOs(eventsHandler.ListPublicEventDTOsByIDs)),
 		settingsServer:   settings.NewHandler(settingsSvc, opts.SessionManager, staffAuthenticator),
 		navigationServer: navigation.NewHandler(navigationSvc, opts.SessionManager, staffAuthenticator),
 		uploadsServer:    noop,

@@ -146,9 +146,21 @@ func (h *Handler) GetPublicArticleBySlug(ctx context.Context, request openapi.Ge
 	if err != nil {
 		return nil, err
 	}
-	embeddedEvents, err := httpserver.MapSlice(detail.EmbeddedEvents, toEmbeddedEventDTO)
-	if err != nil {
-		return nil, err
+	embeddedEvents := []openapi.Event{}
+	if h.listPublicEventDTOs != nil && len(detail.EmbeddedEventIDs) > 0 {
+		fetched, fetchErr := h.listPublicEventDTOs(ctx, detail.EmbeddedEventIDs)
+		if fetchErr != nil {
+			return nil, fetchErr
+		}
+		byID := make(map[string]openapi.Event, len(fetched))
+		for _, ev := range fetched {
+			byID[ev.Id.String()] = ev
+		}
+		for _, id := range detail.EmbeddedEventIDs {
+			if ev, ok := byID[id]; ok {
+				embeddedEvents = append(embeddedEvents, ev)
+			}
+		}
 	}
 	relatedArticles, err := httpserver.MapSlice(detail.RelatedArticles, toArticleDTO)
 	if err != nil {

@@ -11,6 +11,7 @@ import (
 	"gov-portal/api/internal/modules/staff"
 	"gov-portal/api/internal/modules/taxonomy"
 	platformauth "gov-portal/api/internal/platform/auth"
+	"gov-portal/api/internal/platform/taxonomyref"
 )
 
 type staffIdentityAdapter struct {
@@ -80,19 +81,19 @@ func (a staffReaderAdapter) UpdateLastLogin(ctx context.Context, id string, at t
 	return a.repo.UpdateLastLogin(ctx, id, at)
 }
 
-type eventsTaxonomyAdapter struct {
+type taxonomyReaderAdapter struct {
 	repo *taxonomy.Repository
 }
 
-func (a eventsTaxonomyAdapter) GetCategoryByID(ctx context.Context, id string) (events.CategoryInfo, error) {
+func (a taxonomyReaderAdapter) GetCategoryByID(ctx context.Context, id string) (taxonomyref.CategoryInfo, error) {
 	cat, err := a.repo.GetByID(ctx, id)
 	if err != nil {
 		if errors.Is(err, taxonomy.ErrNotFound) {
-			return events.CategoryInfo{}, events.ErrNotFound
+			return taxonomyref.CategoryInfo{}, taxonomyref.ErrNotFound
 		}
-		return events.CategoryInfo{}, err
+		return taxonomyref.CategoryInfo{}, err
 	}
-	return events.CategoryInfo{
+	return taxonomyref.CategoryInfo{
 		ID:          cat.ID,
 		ContentType: cat.ContentType,
 		Name:        cat.Name,
@@ -101,15 +102,15 @@ func (a eventsTaxonomyAdapter) GetCategoryByID(ctx context.Context, id string) (
 	}, nil
 }
 
-func (a eventsTaxonomyAdapter) GetEventCategoryBySlug(ctx context.Context, slug string) (events.CategoryInfo, error) {
-	cat, err := a.repo.GetByContentTypeAndSlug(ctx, taxonomy.ContentTypeEvent, slug)
+func (a taxonomyReaderAdapter) GetCategoryByContentTypeAndSlug(ctx context.Context, contentType string, slug string) (taxonomyref.CategoryInfo, error) {
+	cat, err := a.repo.GetByContentTypeAndSlug(ctx, contentType, slug)
 	if err != nil {
 		if errors.Is(err, taxonomy.ErrNotFound) {
-			return events.CategoryInfo{}, events.ErrNotFound
+			return taxonomyref.CategoryInfo{}, taxonomyref.ErrNotFound
 		}
-		return events.CategoryInfo{}, err
+		return taxonomyref.CategoryInfo{}, err
 	}
-	return events.CategoryInfo{
+	return taxonomyref.CategoryInfo{
 		ID:          cat.ID,
 		ContentType: cat.ContentType,
 		Name:        cat.Name,
@@ -118,14 +119,14 @@ func (a eventsTaxonomyAdapter) GetEventCategoryBySlug(ctx context.Context, slug 
 	}, nil
 }
 
-func (a eventsTaxonomyAdapter) ListCategoriesByIDs(ctx context.Context, ids []string) ([]events.TaxonomyRef, error) {
+func (a taxonomyReaderAdapter) ListCategoriesByIDs(ctx context.Context, ids []string) ([]taxonomyref.Ref, error) {
 	cats, err := a.repo.ListByIDs(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]events.TaxonomyRef, 0, len(cats))
+	out := make([]taxonomyref.Ref, 0, len(cats))
 	for _, c := range cats {
-		out = append(out, events.TaxonomyRef{
+		out = append(out, taxonomyref.Ref{
 			ID:         c.ID,
 			Name:       c.Name,
 			Slug:       c.Slug,
@@ -135,15 +136,15 @@ func (a eventsTaxonomyAdapter) ListCategoriesByIDs(ctx context.Context, ids []st
 	return out, nil
 }
 
-func (a eventsTaxonomyAdapter) GetTagBySlug(ctx context.Context, slug string) (events.TaxonomyRef, error) {
+func (a taxonomyReaderAdapter) GetTagBySlug(ctx context.Context, slug string) (taxonomyref.Ref, error) {
 	tag, err := a.repo.GetTagBySlug(ctx, slug)
 	if err != nil {
 		if errors.Is(err, taxonomy.ErrTagNotFound) {
-			return events.TaxonomyRef{}, events.ErrNotFound
+			return taxonomyref.Ref{}, taxonomyref.ErrNotFound
 		}
-		return events.TaxonomyRef{}, err
+		return taxonomyref.Ref{}, err
 	}
-	return events.TaxonomyRef{
+	return taxonomyref.Ref{
 		ID:         tag.ID,
 		Name:       tag.Name,
 		Slug:       tag.Slug,
@@ -151,14 +152,14 @@ func (a eventsTaxonomyAdapter) GetTagBySlug(ctx context.Context, slug string) (e
 	}, nil
 }
 
-func (a eventsTaxonomyAdapter) ListTagsByIDs(ctx context.Context, ids []string) ([]events.TaxonomyRef, error) {
+func (a taxonomyReaderAdapter) ListTagsByIDs(ctx context.Context, ids []string) ([]taxonomyref.Ref, error) {
 	tags, err := a.repo.ListTagsByIDs(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]events.TaxonomyRef, 0, len(tags))
+	out := make([]taxonomyref.Ref, 0, len(tags))
 	for _, t := range tags {
-		out = append(out, events.TaxonomyRef{
+		out = append(out, taxonomyref.Ref{
 			ID:         t.ID,
 			Name:       t.Name,
 			Slug:       t.Slug,
@@ -202,94 +203,6 @@ func (a eventsArticleAdapter) ListByIDs(ctx context.Context, ids []string) ([]ev
 			Title:      art.Title,
 			Status:     art.Status,
 			ArchivedAt: art.ArchivedAt,
-		})
-	}
-	return out, nil
-}
-
-type articlesTaxonomyAdapter struct {
-	repo *taxonomy.Repository
-}
-
-func (a articlesTaxonomyAdapter) GetCategoryByID(ctx context.Context, id string) (articles.CategoryInfo, error) {
-	cat, err := a.repo.GetByID(ctx, id)
-	if err != nil {
-		if errors.Is(err, taxonomy.ErrNotFound) {
-			return articles.CategoryInfo{}, articles.ErrNotFound
-		}
-		return articles.CategoryInfo{}, err
-	}
-	return articles.CategoryInfo{
-		ID:          cat.ID,
-		ContentType: cat.ContentType,
-		Name:        cat.Name,
-		Slug:        cat.Slug,
-		ArchivedAt:  cat.ArchivedAt,
-	}, nil
-}
-
-func (a articlesTaxonomyAdapter) GetArticleCategoryBySlug(ctx context.Context, slug string) (articles.CategoryInfo, error) {
-	cat, err := a.repo.GetByContentTypeAndSlug(ctx, taxonomy.ContentTypeArticle, slug)
-	if err != nil {
-		if errors.Is(err, taxonomy.ErrNotFound) {
-			return articles.CategoryInfo{}, articles.ErrNotFound
-		}
-		return articles.CategoryInfo{}, err
-	}
-	return articles.CategoryInfo{
-		ID:          cat.ID,
-		ContentType: cat.ContentType,
-		Name:        cat.Name,
-		Slug:        cat.Slug,
-		ArchivedAt:  cat.ArchivedAt,
-	}, nil
-}
-
-func (a articlesTaxonomyAdapter) ListCategoriesByIDs(ctx context.Context, ids []string) ([]articles.TaxonomyRef, error) {
-	cats, err := a.repo.ListByIDs(ctx, ids)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]articles.TaxonomyRef, 0, len(cats))
-	for _, c := range cats {
-		out = append(out, articles.TaxonomyRef{
-			ID:         c.ID,
-			Name:       c.Name,
-			Slug:       c.Slug,
-			ArchivedAt: c.ArchivedAt,
-		})
-	}
-	return out, nil
-}
-
-func (a articlesTaxonomyAdapter) GetTagBySlug(ctx context.Context, slug string) (articles.TaxonomyRef, error) {
-	tag, err := a.repo.GetTagBySlug(ctx, slug)
-	if err != nil {
-		if errors.Is(err, taxonomy.ErrTagNotFound) {
-			return articles.TaxonomyRef{}, articles.ErrNotFound
-		}
-		return articles.TaxonomyRef{}, err
-	}
-	return articles.TaxonomyRef{
-		ID:         tag.ID,
-		Name:       tag.Name,
-		Slug:       tag.Slug,
-		ArchivedAt: tag.ArchivedAt,
-	}, nil
-}
-
-func (a articlesTaxonomyAdapter) ListTagsByIDs(ctx context.Context, ids []string) ([]articles.TaxonomyRef, error) {
-	tags, err := a.repo.ListTagsByIDs(ctx, ids)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]articles.TaxonomyRef, 0, len(tags))
-	for _, t := range tags {
-		out = append(out, articles.TaxonomyRef{
-			ID:         t.ID,
-			Name:       t.Name,
-			Slug:       t.Slug,
-			ArchivedAt: t.ArchivedAt,
 		})
 	}
 	return out, nil
@@ -349,103 +262,4 @@ func (c compositeUsageChecker) CountByTagIDs(ctx context.Context, tagIDs []strin
 		}
 	}
 	return total, nil
-}
-
-type articlesEventReaderAdapter struct {
-	service *events.Service
-}
-
-func (a articlesEventReaderAdapter) ListPublicByIDs(ctx context.Context, ids []string) ([]articles.EmbeddedEvent, error) {
-	items, err := a.service.ListPublicByIDs(ctx, ids)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]articles.EmbeddedEvent, 0, len(items))
-	for _, ev := range items {
-		rundown := make([]articles.EventRundownItem, 0, len(ev.Rundown))
-		for _, item := range ev.Rundown {
-			rundown = append(rundown, articles.EventRundownItem{
-				Time:    item.Time,
-				Title:   item.Title,
-				Speaker: item.Speaker,
-				Note:    item.Note,
-			})
-		}
-		speakers := make([]articles.EventSpeaker, 0, len(ev.Speakers))
-		for _, item := range ev.Speakers {
-			speakers = append(speakers, articles.EventSpeaker{
-				Name:        item.Name,
-				Role:        item.Role,
-				Institution: item.Institution,
-			})
-		}
-		tags := make([]articles.TaxonomyRef, 0, len(ev.Tags))
-		for _, t := range ev.Tags {
-			tags = append(tags, articles.TaxonomyRef{
-				ID:         t.ID,
-				Name:       t.Name,
-				Slug:       t.Slug,
-				ArchivedAt: t.ArchivedAt,
-			})
-		}
-		embedded := articles.EmbeddedEvent{
-			ID:                 ev.ID,
-			Title:              ev.Title,
-			Slug:               ev.Slug,
-			Summary:            ev.Summary,
-			Description:        ev.Description,
-			StartsAt:           ev.StartsAt,
-			EndsAt:             ev.EndsAt,
-			IsAllDay:           ev.IsAllDay,
-			Timezone:           ev.Timezone,
-			AttendanceMode:     ev.AttendanceMode,
-			VenueName:          ev.VenueName,
-			VenueAddress:       ev.VenueAddress,
-			OnlineUrl:          ev.OnlineUrl,
-			Organizer:          ev.Organizer,
-			CoverImageUrl:      ev.CoverImageUrl,
-			ContactInfo:        ev.ContactInfo,
-			RegistrationUrl:    ev.RegistrationUrl,
-			Featured:           ev.Featured,
-			FeeLabel:           ev.FeeLabel,
-			Regency:            ev.Regency,
-			ImageAlt:           ev.ImageAlt,
-			Capacity:           ev.Capacity,
-			RegisteredCount:    ev.RegisteredCount,
-			Rundown:            rundown,
-			Speakers:           speakers,
-			Requirements:       ev.Requirements,
-			Benefits:           ev.Benefits,
-			RelatedArticleID:   ev.RelatedArticleID,
-			CategoryID:         ev.CategoryID,
-			Tags:               tags,
-			Status:             ev.Status,
-			PublishedAt:        ev.PublishedAt,
-			CancelledAt:        ev.CancelledAt,
-			CancellationReason: ev.CancellationReason,
-			ArchivedAt:         ev.ArchivedAt,
-			CreatedBy:          ev.CreatedBy,
-			UpdatedBy:          ev.UpdatedBy,
-			CreatedAt:          ev.CreatedAt,
-			UpdatedAt:          ev.UpdatedAt,
-		}
-		if ev.Category != nil {
-			catCopy := articles.TaxonomyRef{
-				ID:         ev.Category.ID,
-				Name:       ev.Category.Name,
-				Slug:       ev.Category.Slug,
-				ArchivedAt: ev.Category.ArchivedAt,
-			}
-			embedded.Category = &catCopy
-		}
-		if ev.RelatedArticle != nil {
-			embedded.RelatedArticle = &articles.EventRelatedArticleRef{
-				ID:    ev.RelatedArticle.ID,
-				Slug:  ev.RelatedArticle.Slug,
-				Title: ev.RelatedArticle.Title,
-			}
-		}
-		out = append(out, embedded)
-	}
-	return out, nil
 }

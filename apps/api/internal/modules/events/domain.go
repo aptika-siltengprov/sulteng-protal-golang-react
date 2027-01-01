@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"gov-portal/api/internal/platform/taxonomyref"
 )
 
 const (
@@ -82,28 +84,6 @@ func (a ArticleInfo) IsPublic() bool {
 	return a.Status == articleStatusPublished && a.ArchivedAt == nil
 }
 
-type TaxonomyRef struct {
-	ID         string
-	Name       string
-	Slug       string
-	ArchivedAt *time.Time
-}
-
-func (r TaxonomyRef) Status() string {
-	if r.ArchivedAt != nil {
-		return "archived"
-	}
-	return "active"
-}
-
-type CategoryInfo struct {
-	ID          string
-	ContentType string
-	Name        string
-	Slug        string
-	ArchivedAt  *time.Time
-}
-
 type Event struct {
 	ID                 string
 	Title              string
@@ -135,9 +115,9 @@ type Event struct {
 	RelatedArticleID   *string
 	RelatedArticle     *ArticleRef
 	CategoryID         *string
-	Category           *TaxonomyRef
+	Category           *taxonomyref.Ref
 	TagIDs             []string
-	Tags               []TaxonomyRef
+	Tags               []taxonomyref.Ref
 	Status             string
 	PublishedAt        *time.Time
 	CancelledAt        *time.Time
@@ -309,14 +289,6 @@ type UpdatePatch struct {
 	CancelledAt        OptionalTime
 	CancellationReason OptionalString
 	UpdatedBy          *string
-}
-
-type TaxonomyReader interface {
-	GetCategoryByID(ctx context.Context, id string) (CategoryInfo, error)
-	GetEventCategoryBySlug(ctx context.Context, slug string) (CategoryInfo, error)
-	ListCategoriesByIDs(ctx context.Context, ids []string) ([]TaxonomyRef, error)
-	GetTagBySlug(ctx context.Context, slug string) (TaxonomyRef, error)
-	ListTagsByIDs(ctx context.Context, ids []string) ([]TaxonomyRef, error)
 }
 
 type ArticleReader interface {
