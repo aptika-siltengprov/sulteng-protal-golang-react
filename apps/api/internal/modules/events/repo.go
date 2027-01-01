@@ -24,26 +24,10 @@ func NewRepository(conn db.DBTX) *Repository {
 	return &Repository{conn: conn, q: db.New(conn)}
 }
 
-type txBeginner interface {
-	Begin(ctx context.Context) (pgx.Tx, error)
-}
-
 func (r *Repository) withTx(ctx context.Context, fn func(q *db.Queries) error) error {
-	if b, ok := r.conn.(txBeginner); ok {
-		tx, err := b.Begin(ctx)
-		if err != nil {
-			return fmt.Errorf("begin transaction: %w", err)
-		}
-		defer func() { _ = tx.Rollback(ctx) }()
-		if err := fn(r.q.WithTx(tx)); err != nil {
-			return err
-		}
-		if err := tx.Commit(ctx); err != nil {
-			return fmt.Errorf("commit transaction: %w", err)
-		}
-		return nil
-	}
-	return fn(r.q)
+	return platformdb.WithTx(ctx, r.conn, func(tx pgx.Tx) error {
+		return fn(r.q.WithTx(tx))
+	})
 }
 
 func (r *Repository) replaceTags(ctx context.Context, q *db.Queries, eventID pgtype.UUID, tagIDs []string) error {

@@ -22,24 +22,10 @@ func NewRepository(dbtx gendb.DBTX) *Repository {
 	return &Repository{dbtx: dbtx, queries: gendb.New(dbtx)}
 }
 
-// Wrap in a savepoint only when the caller already passed a pgx.Tx so a
-// constraint violation (e.g. 23505) does not abort the outer transaction.
 func (r *Repository) withSavepoint(ctx context.Context, fn func(q *gendb.Queries) error) error {
-	if tx, ok := r.dbtx.(pgx.Tx); ok {
-		sp, err := tx.Begin(ctx)
-		if err != nil {
-			return fmt.Errorf("begin savepoint: %w", err)
-		}
-		defer func() { _ = sp.Rollback(ctx) }()
-		if err := fn(r.queries.WithTx(sp)); err != nil {
-			return err
-		}
-		if err := sp.Commit(ctx); err != nil {
-			return fmt.Errorf("release savepoint: %w", err)
-		}
-		return nil
-	}
-	return fn(r.queries)
+	return platformdb.WithTx(ctx, r.dbtx, func(tx pgx.Tx) error {
+		return fn(r.queries.WithTx(tx))
+	})
 }
 
 func (r *Repository) Create(ctx context.Context, category Category) (Category, error) {

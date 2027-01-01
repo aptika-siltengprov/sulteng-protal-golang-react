@@ -41,6 +41,18 @@ func TestValidateTimezoneAndURL(t *testing.T) {
 	}
 }
 
+func TestValidateURLs_AcceptsUploadCoverImage(t *testing.T) {
+	uploadCover := "/uploads/events/cover.png"
+	if err := validateURLs(Event{CoverImageUrl: &uploadCover}); err != nil {
+		t.Fatalf("expected /uploads/ coverImageUrl to be accepted, got %v", err)
+	}
+
+	traversal := "/uploads/../secret.png"
+	if err := validateURLs(Event{CoverImageUrl: &traversal}); err == nil {
+		t.Fatal("expected traversal coverImageUrl to be rejected")
+	}
+}
+
 func TestValidators(t *testing.T) {
 	if !IsValidStatus(StatusDraft) || !IsValidStatus(StatusPublished) || !IsValidStatus(StatusCancelled) || IsValidStatus("archived") {
 		t.Fatal("unexpected IsValidStatus result")

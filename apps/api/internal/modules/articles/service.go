@@ -2,9 +2,9 @@ package articles
 
 import (
 	"context"
-	"strings"
 	"time"
 
+	"gov-portal/api/internal/platform/content"
 	"gov-portal/api/internal/platform/taxonomyref"
 )
 
@@ -35,45 +35,13 @@ func (s *Service) validateTags(ctx context.Context, tagIDs []string, prevTagIDs 
 }
 
 func normalizePagination(page, pageSize int) (int, int) {
-	if page < 1 {
-		page = DefaultPage
-	}
-	if pageSize < 1 {
-		pageSize = DefaultPageSize
-	}
-	if pageSize > MaxPageSize {
-		pageSize = MaxPageSize
-	}
-	return page, pageSize
+	return content.NormalizePagination(page, pageSize, DefaultPage, DefaultPageSize, MaxPageSize)
 }
 
 func calcTotalPages(total int64, pageSize int) int {
-	if total == 0 {
-		return 0
-	}
-	pages := int(total) / pageSize
-	if int(total)%pageSize != 0 {
-		pages++
-	}
-	return pages
+	return content.CalcTotalPages(total, pageSize)
 }
 
 func dedupeStrings(in []string) []string {
-	if len(in) == 0 {
-		return nil
-	}
-	seen := make(map[string]struct{}, len(in))
-	out := make([]string, 0, len(in))
-	for _, raw := range in {
-		trimmed := strings.TrimSpace(raw)
-		if trimmed == "" {
-			continue
-		}
-		if _, ok := seen[trimmed]; ok {
-			continue
-		}
-		seen[trimmed] = struct{}{}
-		out = append(out, trimmed)
-	}
-	return out
+	return content.DedupeStrings(in)
 }

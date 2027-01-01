@@ -13,10 +13,6 @@ import (
 	platformdb "gov-portal/api/internal/platform/db"
 )
 
-type txBeginner interface {
-	Begin(ctx context.Context) (pgx.Tx, error)
-}
-
 type Repository struct {
 	dbtx    gendb.DBTX
 	queries *gendb.Queries
@@ -30,21 +26,9 @@ func NewRepository(dbtx gendb.DBTX) *Repository {
 }
 
 func (r *Repository) withTx(ctx context.Context, fn func(q *gendb.Queries) error) error {
-	if b, ok := r.dbtx.(txBeginner); ok {
-		tx, err := b.Begin(ctx)
-		if err != nil {
-			return fmt.Errorf("begin transaction: %w", err)
-		}
-		defer func() { _ = tx.Rollback(ctx) }()
-		if err := fn(r.queries.WithTx(tx)); err != nil {
-			return err
-		}
-		if err := tx.Commit(ctx); err != nil {
-			return fmt.Errorf("commit transaction: %w", err)
-		}
-		return nil
-	}
-	return fn(r.queries)
+	return platformdb.WithTx(ctx, r.dbtx, func(tx pgx.Tx) error {
+		return fn(r.queries.WithTx(tx))
+	})
 }
 
 type staffRow = gendb.GetStaffMemberByIDRow

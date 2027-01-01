@@ -3,12 +3,10 @@ package articles
 import (
 	"context"
 	"errors"
-	"net/url"
-	"regexp"
 	"strings"
 	"time"
-	"unicode"
 
+	"gov-portal/api/internal/platform/content"
 	"gov-portal/api/internal/platform/taxonomyref"
 )
 
@@ -177,23 +175,8 @@ type Store interface {
 	Restore(ctx context.Context, id string, actorID string) (Article, error)
 }
 
-var (
-	slugSeparatorRe = regexp.MustCompile(`[_\-]+`)
-	slugInvalidRe   = regexp.MustCompile(`[^a-z0-9\-]+`)
-	multiHyphenRe   = regexp.MustCompile(`-+`)
-)
-
 func NormalizeSlug(raw string) string {
-	s := strings.Map(func(r rune) rune {
-		if unicode.IsSpace(r) || unicode.Is(unicode.Z, r) {
-			return '-'
-		}
-		return r
-	}, strings.ToLower(strings.TrimSpace(raw)))
-	s = slugSeparatorRe.ReplaceAllString(s, "-")
-	s = slugInvalidRe.ReplaceAllString(s, "")
-	s = multiHyphenRe.ReplaceAllString(s, "-")
-	return strings.Trim(s, "-")
+	return content.NormalizeSlug(raw)
 }
 
 func IsValidStatus(status string) bool {
@@ -201,26 +184,12 @@ func IsValidStatus(status string) bool {
 }
 
 func isSafeUploadPath(raw string) bool {
-	if !strings.HasPrefix(raw, "/uploads/") || len(raw) <= len("/uploads/") {
-		return false
-	}
-	if strings.Contains(raw, "..") || strings.Contains(raw, `\`) || strings.ContainsAny(raw, "\r\n\t ") {
-		return false
-	}
-	return true
+	return content.IsSafeUploadPath(raw)
 }
 
 func validateAssetURL(fieldName string, raw *string) error {
-	if raw == nil || strings.TrimSpace(*raw) == "" {
-		return nil
-	}
-	trimmed := strings.TrimSpace(*raw)
-	if isSafeUploadPath(trimmed) {
-		return nil
-	}
-	u, err := url.Parse(trimmed)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return ValidationError{Detail: fieldName + " must be a valid http://, https://, or /uploads/ URL."}
+	if err := content.ValidateAssetURL(fieldName, raw); err != nil {
+		return ValidationError{Detail: err.Error()}
 	}
 	return nil
 }
