@@ -3,21 +3,82 @@ package articles
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 
 	"gov-portal/api/internal/platform/richtext"
 )
 
-func sanitizeArticleBody(raw *string) (*string, error) {
-	cleaned, err := richtext.Sanitize(raw)
+func sanitizeBlockRichText(raw string, field string) (string, error) {
+	cleaned, err := richtext.Sanitize(&raw)
 	if err != nil {
 		if errors.Is(err, richtext.ErrTooLarge) {
-			return nil, ValidationError{Detail: "body must not exceed 256 KB."}
+			return "", ValidationError{Detail: fmt.Sprintf("%s must not exceed 256 KB.", field)}
 		}
-		return nil, err
+		return "", err
 	}
-	return cleaned, nil
+	if cleaned == nil {
+		return "", nil
+	}
+	return *cleaned, nil
+}
+
+func sanitizeArticleBlocks(blocks []Block) ([]Block, error) {
+	if len(blocks) == 0 {
+		return []Block{}, nil
+	}
+	out := make([]Block, len(blocks))
+	copy(out, blocks)
+	for i, b := range out {
+		switch b.Type {
+		case BlockTypeText:
+			if b.Text == nil {
+				continue
+			}
+			cleaned, err := sanitizeBlockRichText(b.Text.Content, fmt.Sprintf("blocks[%d].content", i))
+			if err != nil {
+				return nil, err
+			}
+			textCopy := *b.Text
+			textCopy.Content = cleaned
+			out[i].Text = &textCopy
+		case BlockTypeQuote:
+			if b.Quote == nil {
+				continue
+			}
+			cleaned, err := sanitizeBlockRichText(b.Quote.Quote, fmt.Sprintf("blocks[%d].quote", i))
+			if err != nil {
+				return nil, err
+			}
+			quoteCopy := *b.Quote
+			quoteCopy.Quote = cleaned
+			out[i].Quote = &quoteCopy
+		case BlockTypeCallout:
+			if b.Callout == nil {
+				continue
+			}
+			cleaned, err := sanitizeBlockRichText(b.Callout.Body, fmt.Sprintf("blocks[%d].body", i))
+			if err != nil {
+				return nil, err
+			}
+			calloutCopy := *b.Callout
+			calloutCopy.Body = cleaned
+			out[i].Callout = &calloutCopy
+		case BlockTypeVideo:
+			if b.Video == nil || b.Video.Transcript == "" {
+				continue
+			}
+			cleaned, err := sanitizeBlockRichText(b.Video.Transcript, fmt.Sprintf("blocks[%d].transcript", i))
+			if err != nil {
+				return nil, err
+			}
+			videoCopy := *b.Video
+			videoCopy.Transcript = cleaned
+			out[i].Video = &videoCopy
+		}
+	}
+	return out, nil
 }
 
 func (s *Service) Create(ctx context.Context, input CreateInput) (Article, error) {
@@ -43,25 +104,19 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (Article, error
 		return Article{}, ValidationError{Detail: "status must be draft or published."}
 	}
 
-	body, err := sanitizeArticleBody(input.Body)
-	if err != nil {
-		return Article{}, err
-	}
-
 	featured := false
 	if input.Featured != nil {
 		featured = *input.Featured
 	}
-	blocks := input.Blocks
-	if blocks == nil {
-		blocks = []Block{}
+	blocks, err := sanitizeArticleBlocks(input.Blocks)
+	if err != nil {
+		return Article{}, err
 	}
 
 	art := Article{
 		Title:          title,
 		Slug:           slug,
 		Excerpt:        trimOptionalString(input.Excerpt),
-		Body:           body,
 		CoverImageUrl:  trimOptionalString(input.CoverImageUrl),
 		CoverImageAlt:  trimOptionalString(input.CoverImageAlt),
 		PublishingUnit: trimOptionalString(input.PublishingUnit),
@@ -136,14 +191,6 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) (Article, error
 		art.Excerpt = v
 		patch.Excerpt = OptionalString{Set: true, Value: v}
 	}
-	if input.Body.Set {
-		v, err := sanitizeArticleBody(input.Body.Value)
-		if err != nil {
-			return Article{}, err
-		}
-		art.Body = v
-		patch.Body = OptionalString{Set: true, Value: v}
-	}
 	if input.CoverImageUrl.Set {
 		v := trimOptionalString(input.CoverImageUrl.Value)
 		art.CoverImageUrl = v
@@ -164,9 +211,9 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) (Article, error
 		patch.Featured = input.Featured
 	}
 	if input.BlocksSet {
-		blocks := input.Blocks
-		if blocks == nil {
-			blocks = []Block{}
+		blocks, err := sanitizeArticleBlocks(input.Blocks)
+		if err != nil {
+			return Article{}, err
 		}
 		art.Blocks = blocks
 		patch.BlocksSet = true

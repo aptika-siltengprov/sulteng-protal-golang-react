@@ -324,11 +324,8 @@ type AdminPortalNavigation struct {
 
 // Article defines model for Article.
 type Article struct {
-	ArchivedAt *time.Time     `json:"archivedAt"`
-	Blocks     []ArticleBlock `json:"blocks"`
-
-	// Body Legacy server-sanitized HTML content fallback (strict allowlist). Empty markup is normalized to null.
-	Body           *string              `json:"body"`
+	ArchivedAt     *time.Time           `json:"archivedAt"`
+	Blocks         []ArticleBlock       `json:"blocks"`
 	Category       *ArticleTaxonomyRef  `json:"category,omitempty"`
 	CategoryId     *openapi_types.UUID  `json:"categoryId"`
 	CoverImageAlt  *string              `json:"coverImageAlt"`
@@ -568,13 +565,14 @@ type ArticleTaxonomyRef struct {
 
 // ArticleTextBlock defines model for ArticleTextBlock.
 type ArticleTextBlock struct {
+	// Content Server-sanitized HTML rich-text content (strict allowlist).
+	Content      string                        `json:"content"`
 	DropCap      *bool                         `json:"dropCap,omitempty"`
 	Heading      *string                       `json:"heading,omitempty"`
 	HeadingLevel *ArticleTextBlockHeadingLevel `json:"headingLevel,omitempty"`
 	Id           string                        `json:"id"`
 	IndexLabel   *string                       `json:"indexLabel,omitempty"`
 	Lead         *bool                         `json:"lead,omitempty"`
-	Paragraphs   []string                      `json:"paragraphs"`
 	Type         ArticleTextBlockType          `json:"type"`
 }
 
@@ -652,10 +650,7 @@ type ContentType string
 
 // CreateArticleRequest defines model for CreateArticleRequest.
 type CreateArticleRequest struct {
-	Blocks *[]ArticleBlock `json:"blocks,omitempty"`
-
-	// Body Legacy rich text HTML content fallback (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null.
-	Body           *string               `json:"body"`
+	Blocks         *[]ArticleBlock       `json:"blocks,omitempty"`
 	CategoryId     *openapi_types.UUID   `json:"categoryId"`
 	CoverImageAlt  *string               `json:"coverImageAlt"`
 	CoverImageUrl  *string               `json:"coverImageUrl"`
@@ -938,11 +933,8 @@ type ProblemDetails struct {
 
 // PublicArticleDetailResponse defines model for PublicArticleDetailResponse.
 type PublicArticleDetailResponse struct {
-	ArchivedAt *time.Time     `json:"archivedAt"`
-	Blocks     []ArticleBlock `json:"blocks"`
-
-	// Body Legacy server-sanitized HTML content fallback (strict allowlist). Empty markup is normalized to null.
-	Body            *string              `json:"body"`
+	ArchivedAt      *time.Time           `json:"archivedAt"`
+	Blocks          []ArticleBlock       `json:"blocks"`
 	Category        *ArticleTaxonomyRef  `json:"category,omitempty"`
 	CategoryId      *openapi_types.UUID  `json:"categoryId"`
 	CoverImageAlt   *string              `json:"coverImageAlt"`
@@ -1093,10 +1085,7 @@ type TagStatusFilter string
 
 // UpdateArticleRequest defines model for UpdateArticleRequest.
 type UpdateArticleRequest struct {
-	Blocks *[]ArticleBlock `json:"blocks,omitempty"`
-
-	// Body Legacy rich text HTML content fallback (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null.
-	Body           jsonfield.NullableString `json:"body,omitzero"`
+	Blocks         *[]ArticleBlock          `json:"blocks,omitempty"`
 	CategoryId     jsonfield.NullableString `json:"categoryId,omitzero"`
 	CoverImageAlt  jsonfield.NullableString `json:"coverImageAlt,omitzero"`
 	CoverImageUrl  jsonfield.NullableString `json:"coverImageUrl,omitzero"`

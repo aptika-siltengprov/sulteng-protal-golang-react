@@ -40,39 +40,32 @@ interface PaletteItem {
 	icon: ComponentType<{ className?: string }>;
 }
 
-const PALETTE_GROUPS: Array<{ title: string; items: PaletteItem[] }> = [
-	{
-		title: 'Editorial',
-		items: [
-			{ type: 'text', label: 'Text', icon: RiParagraph },
-			{ type: 'quote', label: 'Quote', icon: RiDoubleQuotesL },
-			{ type: 'callout', label: 'Callout', icon: RiInformationLine },
-			{ type: 'list', label: 'List', icon: RiListUnordered },
-			{ type: 'divider', label: 'Divider', icon: RiSeparator }
-		]
-	},
-	{
-		title: 'Media',
-		items: [
-			{ type: 'image', label: 'Image', icon: RiImageLine },
-			{ type: 'image-grid', label: 'Image Grid', icon: RiGalleryLine },
-			{ type: 'image-carousel', label: 'Image Carousel', icon: RiSlideshowLine },
-			{ type: 'video', label: 'Video', icon: RiVideoLine }
-		]
-	},
-	{
-		title: 'Data & Embeds',
-		items: [
-			{ type: 'file', label: 'File', icon: RiFileDownloadLine },
-			{ type: 'table', label: 'Table', icon: RiTableLine },
-			{ type: 'event', label: 'Event', icon: RiCalendarEventLine }
-		]
-	}
+const PALETTE_ITEMS: PaletteItem[] = [
+	{ type: 'text', label: 'Text', icon: RiParagraph },
+	{ type: 'quote', label: 'Quote', icon: RiDoubleQuotesL },
+	{ type: 'callout', label: 'Callout', icon: RiInformationLine },
+	{ type: 'list', label: 'List', icon: RiListUnordered },
+	{ type: 'divider', label: 'Divider', icon: RiSeparator },
+	{ type: 'image', label: 'Image', icon: RiImageLine },
+	{ type: 'image-grid', label: 'Image Grid', icon: RiGalleryLine },
+	{ type: 'image-carousel', label: 'Image Carousel', icon: RiSlideshowLine },
+	{ type: 'video', label: 'Video', icon: RiVideoLine },
+	{ type: 'file', label: 'File', icon: RiFileDownloadLine },
+	{ type: 'table', label: 'Table', icon: RiTableLine },
+	{ type: 'event', label: 'Event', icon: RiCalendarEventLine }
 ];
 
 const BLOCK_TYPE_LABELS: Record<string, string> = Object.fromEntries(
-	PALETTE_GROUPS.flatMap((group) => group.items.map((item) => [item.type, item.label]))
+	PALETTE_ITEMS.map((item) => [item.type, item.label])
 );
+
+function stripHtmlPreview(html: string): string {
+	return html
+		.replace(/<[^>]+>/g, ' ')
+		.replace(/&nbsp;|&#160;/gi, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
+}
 
 function getBlockSummary(block: EditableArticleBlock): string {
 	if (isMediaBlock(block)) {
@@ -115,12 +108,10 @@ function getBlockSummary(block: EditableArticleBlock): string {
 	switch (block.type) {
 		case 'text':
 			return (
-				block.heading?.trim() ||
-				block.paragraphs.find((p) => p.trim())?.slice(0, 48) ||
-				'Empty text block'
+				block.heading?.trim() || stripHtmlPreview(block.content).slice(0, 48) || 'Empty text block'
 			);
 		case 'quote':
-			return block.speaker.trim() || block.quote.trim().slice(0, 48) || 'Empty quote';
+			return block.speaker.trim() || stripHtmlPreview(block.quote).slice(0, 48) || 'Empty quote';
 		case 'callout':
 			return block.title.trim() || block.eyebrow.trim() || 'Empty callout';
 		case 'list':
@@ -143,16 +134,17 @@ function PaletteButton({
 }) {
 	const Icon = item.icon;
 	return (
-		<Button
+		<button
 			type="button"
-			variant="outline"
-			size="sm"
 			disabled={disabled}
 			onClick={() => onAdd(item.type)}
+			className="bg-background hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring flex aspect-square w-24 shrink-0 cursor-pointer flex-col items-center justify-between rounded-lg border p-3 text-center transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
 		>
-			<Icon />
-			{item.label}
-		</Button>
+			<span className="flex flex-1 items-center justify-center">
+				<Icon className="size-6" />
+			</span>
+			<span className="text-xs leading-tight font-medium">{item.label}</span>
+		</button>
 	);
 }
 
@@ -331,33 +323,10 @@ export function ArticleBlockBuilder({
 	};
 
 	return (
-		<div className="space-y-6">
-			<div className="bg-muted/30 space-y-4 rounded-lg border p-4">
-				<div className="text-sm font-medium">Add block</div>
-				<div className="grid gap-4 md:grid-cols-3">
-					{PALETTE_GROUPS.map((group) => (
-						<div key={group.title} className="space-y-2">
-							<div className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-								{group.title}
-							</div>
-							<div className="flex flex-wrap gap-2">
-								{group.items.map((item) => (
-									<PaletteButton
-										key={item.type}
-										item={item}
-										disabled={disabled}
-										onAdd={handleAddBlock}
-									/>
-								))}
-							</div>
-						</div>
-					))}
-				</div>
-			</div>
-
+		<div className="space-y-4">
 			{blocks.length === 0 ? (
 				<div className="text-muted-foreground rounded-lg border border-dashed px-4 py-8 text-center text-sm">
-					No blocks added yet. Use the palette above to build structured article content.
+					No blocks added yet. Use Add block below to build structured article content.
 				</div>
 			) : (
 				<div className="space-y-3">
@@ -388,6 +357,12 @@ export function ArticleBlockBuilder({
 					})}
 				</div>
 			)}
+
+			<div className="flex gap-x-4 overflow-x-auto pb-1">
+				{PALETTE_ITEMS.map((item) => (
+					<PaletteButton key={item.type} item={item} disabled={disabled} onAdd={handleAddBlock} />
+				))}
+			</div>
 		</div>
 	);
 }

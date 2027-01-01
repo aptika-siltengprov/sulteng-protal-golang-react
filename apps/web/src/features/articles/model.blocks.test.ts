@@ -15,8 +15,8 @@ import {
 } from './model.blocks';
 
 const FLAGSHIP_BLOCKS: ArticleBlock[] = [
-	{ id: 't1', type: 'text', heading: 'Pengantar', paragraphs: ['Isi laporan.'] },
-	{ id: 't2', type: 'text', heading: 'Tindak Lanjut', paragraphs: ['Rencana aksi.'] },
+	{ id: 't1', type: 'text', heading: 'Pengantar', content: '<p>Isi laporan.</p>' },
+	{ id: 't2', type: 'text', heading: 'Tindak Lanjut', content: '<p>Rencana aksi.</p>' },
 	{ id: 'q1', type: 'quote', quote: 'Kutipan resmi.', speaker: 'Kepala Dinas', role: 'Kadis' },
 	{
 		id: 'c1',

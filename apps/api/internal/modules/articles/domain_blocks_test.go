@@ -30,7 +30,7 @@ func allTwelveValidBlocks() []Block {
 				HeadingLevel: intPtr(2),
 				Lead:         true,
 				DropCap:      true,
-				Paragraphs:   []string{"Paragraf pertama.", "Paragraf kedua."},
+				Content:      "<p>Paragraf pertama.</p><p>Paragraf kedua.</p>",
 			},
 		},
 		{
@@ -183,7 +183,7 @@ func TestParseBlocksJSONRejectsInvalidStructure(t *testing.T) {
 		{"invalid json", `{not-json}`},
 		{"unknown block type", `[{"id":"x","type":"unknown"}]`},
 		{"missing type", `[{"id":"x"}]`},
-		{"malformed text field", `[{"id":"x","type":"text","paragraphs":"not-an-array"}]`},
+		{"malformed text field", `[{"id":"x","type":"text","content":123}]`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -200,7 +200,7 @@ func TestValidateArticleDraftPermitsIncompleteFields(t *testing.T) {
 		Title:  "Draft Sederhana",
 		Status: StatusDraft,
 		Blocks: []Block{
-			{ID: "b1", Type: BlockTypeText, Text: &TextBlock{Paragraphs: []string{""}}},
+			{ID: "b1", Type: BlockTypeText, Text: &TextBlock{Content: ""}},
 			{ID: "b2", Type: BlockTypeImage, Image: &ImageBlock{Image: MediaImage{Src: "javascript:bad", Alt: ""}}},
 			{ID: "b3", Type: BlockTypeTable, Table: &TableBlock{}},
 			{ID: "b4", Type: BlockTypeEvent, Event: &EventBlock{EventIDs: []string{"not-a-uuid"}}},
@@ -216,12 +216,6 @@ func TestValidateArticlePublishedRequirements(t *testing.T) {
 		assert.NoError(t, validateArticleForSave(art))
 	})
 
-	t.Run("accepts legacy html body when blocks empty", func(t *testing.T) {
-		art := validPublishedBase()
-		art.Body = strPtr("<p>Isi artikel lama yang valid.</p>")
-		assert.NoError(t, validateArticleForSave(art))
-	})
-
 	cases := []struct {
 		name   string
 		mutate func(*Article)
@@ -229,27 +223,27 @@ func TestValidateArticlePublishedRequirements(t *testing.T) {
 	}{
 		{
 			name:   "missing category",
-			mutate: func(a *Article) { a.CategoryID = nil; a.Body = strPtr("<p>ok</p>") },
+			mutate: func(a *Article) { a.CategoryID = nil; a.Blocks = allTwelveValidBlocks() },
 			errSub: "categoryId",
 		},
 		{
 			name:   "missing publishingUnit",
-			mutate: func(a *Article) { a.PublishingUnit = nil; a.Body = strPtr("<p>ok</p>") },
+			mutate: func(a *Article) { a.PublishingUnit = nil; a.Blocks = allTwelveValidBlocks() },
 			errSub: "publishingUnit",
 		},
 		{
 			name:   "blank publishingUnit",
-			mutate: func(a *Article) { a.PublishingUnit = strPtr("   "); a.Body = strPtr("<p>ok</p>") },
+			mutate: func(a *Article) { a.PublishingUnit = strPtr("   "); a.Blocks = allTwelveValidBlocks() },
 			errSub: "publishingUnit",
 		},
 		{
-			name:   "empty blocks and nil body",
-			mutate: func(a *Article) { a.Blocks = nil; a.Body = nil },
+			name:   "nil blocks",
+			mutate: func(a *Article) { a.Blocks = nil },
 			errSub: "article block",
 		},
 		{
-			name:   "empty blocks and blank html body",
-			mutate: func(a *Article) { a.Blocks = []Block{}; a.Body = strPtr("<p><br></p>&nbsp;") },
+			name:   "empty blocks",
+			mutate: func(a *Article) { a.Blocks = []Block{} },
 			errSub: "article block",
 		},
 		{
@@ -260,18 +254,18 @@ func TestValidateArticlePublishedRequirements(t *testing.T) {
 			errSub: "id",
 		},
 		{
-			name: "text empty paragraphs",
+			name: "text empty content",
 			mutate: func(a *Article) {
-				a.Blocks = []Block{{ID: "t1", Type: BlockTypeText, Text: &TextBlock{Paragraphs: []string{}}}}
+				a.Blocks = []Block{{ID: "t1", Type: BlockTypeText, Text: &TextBlock{Content: ""}}}
 			},
-			errSub: "paragraphs",
+			errSub: "content",
 		},
 		{
-			name: "text blank paragraph",
+			name: "text blank html content",
 			mutate: func(a *Article) {
-				a.Blocks = []Block{{ID: "t1", Type: BlockTypeText, Text: &TextBlock{Paragraphs: []string{"ok", "   "}}}}
+				a.Blocks = []Block{{ID: "t1", Type: BlockTypeText, Text: &TextBlock{Content: "<p><br></p>&nbsp;"}}}
 			},
-			errSub: "paragraphs",
+			errSub: "content",
 		},
 		{
 			name: "quote missing speaker",
@@ -281,11 +275,25 @@ func TestValidateArticlePublishedRequirements(t *testing.T) {
 			errSub: "speaker",
 		},
 		{
+			name: "quote blank html content",
+			mutate: func(a *Article) {
+				a.Blocks = []Block{{ID: "q1", Type: BlockTypeQuote, Quote: &QuoteBlock{Quote: "<p><br></p>&nbsp;", Speaker: "Nama", Role: "Kadis"}}}
+			},
+			errSub: "quote",
+		},
+		{
 			name: "callout invalid tone",
 			mutate: func(a *Article) {
 				a.Blocks = []Block{{ID: "c1", Type: BlockTypeCallout, Callout: &CalloutBlock{Tone: "danger", Eyebrow: "E", Title: "T", Body: "B"}}}
 			},
 			errSub: "tone",
+		},
+		{
+			name: "callout blank html body",
+			mutate: func(a *Article) {
+				a.Blocks = []Block{{ID: "c1", Type: BlockTypeCallout, Callout: &CalloutBlock{Tone: "info", Eyebrow: "E", Title: "T", Body: "<p><br></p>"}}}
+			},
+			errSub: "body",
 		},
 		{
 			name: "list empty items",

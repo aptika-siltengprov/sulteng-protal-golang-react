@@ -11,7 +11,6 @@ function makeHomeArticle(index: number, overrides: Partial<PortalArticle> = {}):
 		slug: `artikel-beranda-${index}`,
 		title: `Artikel Beranda ${index}`,
 		excerpt: `Ringkasan artikel beranda ${index}.`,
-		body: null,
 		coverImageUrl: `/images/gov_meeting.jpg`,
 		coverImageAlt: `Gambar artikel ${index}`,
 		publishingUnit: 'Diskominfo Sulteng',

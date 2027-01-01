@@ -43,7 +43,7 @@ func TestArticlesListFilteringOrderingAndPagination(t *testing.T) {
 
 	firstPublished := create(map[string]any{
 		"title":          "First Published",
-		"body":           "Body 1",
+		"blocks":         []map[string]any{{"id": "b1", "type": "text", "content": "<p>Body 1</p>"}},
 		"publishingUnit": "Biro Humas",
 		"categoryId":     catA.Id.String(),
 		"status":         "published",
@@ -55,14 +55,14 @@ func TestArticlesListFilteringOrderingAndPagination(t *testing.T) {
 	})
 	secondPublished := create(map[string]any{
 		"title":          "Second Published",
-		"body":           "Body 2",
+		"blocks":         []map[string]any{{"id": "b1", "type": "text", "content": "<p>Body 2</p>"}},
 		"publishingUnit": "Biro Humas",
 		"categoryId":     catB.Id.String(),
 		"status":         "published",
 	})
 	archivedArt := create(map[string]any{
 		"title":          "Archived Published",
-		"body":           "Body 3",
+		"blocks":         []map[string]any{{"id": "b1", "type": "text", "content": "<p>Body 3</p>"}},
 		"publishingUnit": "Biro Humas",
 		"categoryId":     catA.Id.String(),
 		"status":         "published",
@@ -184,7 +184,7 @@ func TestPublicArticlesFeaturedLeadOrdering(t *testing.T) {
 		"coverImageAlt":  "Foto reguler",
 		"featured":       false,
 		"blocks": []map[string]any{
-			{"id": "b1", "type": "text", "paragraphs": []string{"Isi berita reguler."}},
+			{"id": "b1", "type": "text", "content": "<p>Isi berita reguler.</p>"},
 		},
 		"categoryId": catA.Id.String(),
 		"tagIds":     []string{tagA.Id.String()},
@@ -197,7 +197,7 @@ func TestPublicArticlesFeaturedLeadOrdering(t *testing.T) {
 		"coverImageAlt":  "Foto unggulan lama",
 		"featured":       true,
 		"blocks": []map[string]any{
-			{"id": "b1", "type": "text", "paragraphs": []string{"Isi unggulan lama."}},
+			{"id": "b1", "type": "text", "content": "<p>Isi unggulan lama.</p>"},
 		},
 		"categoryId": catA.Id.String(),
 		"tagIds":     []string{tagA.Id.String()},
@@ -210,7 +210,7 @@ func TestPublicArticlesFeaturedLeadOrdering(t *testing.T) {
 		"coverImageAlt":  "Foto unggulan baru",
 		"featured":       true,
 		"blocks": []map[string]any{
-			{"id": "b1", "type": "text", "paragraphs": []string{"Isi unggulan baru."}},
+			{"id": "b1", "type": "text", "content": "<p>Isi unggulan baru.</p>"},
 		},
 		"categoryId": catB.Id.String(),
 		"status":     "published",
@@ -224,7 +224,7 @@ func TestPublicArticlesFeaturedLeadOrdering(t *testing.T) {
 	archivedFeatured := create(map[string]any{
 		"title":          "Sulteng Archived Featured",
 		"publishingUnit": "Biro Humas",
-		"body":           "<p>Archived featured</p>",
+		"blocks":         []map[string]any{{"id": "b1", "type": "text", "content": "<p>Archived featured</p>"}},
 		"featured":       true,
 		"categoryId":     catA.Id.String(),
 		"status":         "published",
@@ -378,7 +378,7 @@ func TestPublicArticleDetailHydration(t *testing.T) {
 		"title":          "Article 1 Oldest CatB",
 		"slug":           "article-1-oldest",
 		"publishingUnit": "Biro Humas",
-		"body":           "<p>Legacy body content</p>",
+		"blocks":         []map[string]any{{"id": "b1", "type": "text", "content": "<p>First article content</p>"}},
 		"categoryId":     catB.Id.String(),
 		"status":         "published",
 	})
@@ -386,7 +386,7 @@ func TestPublicArticleDetailHydration(t *testing.T) {
 		"title":          "Article 2 CatA Same Older",
 		"slug":           "article-2-same-older",
 		"publishingUnit": "Biro Humas",
-		"blocks":         []map[string]any{{"id": "b1", "type": "text", "paragraphs": []string{"Isi 2"}}},
+		"blocks":         []map[string]any{{"id": "b1", "type": "text", "content": "<p>Isi 2</p>"}},
 		"categoryId":     catA.Id.String(),
 		"status":         "published",
 	})
@@ -395,7 +395,7 @@ func TestPublicArticleDetailHydration(t *testing.T) {
 		"slug":           "article-3-current",
 		"publishingUnit": "Diskominfo",
 		"blocks": []map[string]any{
-			{"id": "b1", "type": "text", "paragraphs": []string{"Paragraf pembuka."}},
+			{"id": "b1", "type": "text", "content": "<p>Paragraf pembuka.</p>"},
 			{
 				"id":       "b2",
 				"type":     "event",
@@ -410,7 +410,7 @@ func TestPublicArticleDetailHydration(t *testing.T) {
 		"title":          "Article 4 CatB Newer",
 		"slug":           "article-4-catb-newer",
 		"publishingUnit": "Biro Humas",
-		"blocks":         []map[string]any{{"id": "b1", "type": "text", "paragraphs": []string{"Isi 4"}}},
+		"blocks":         []map[string]any{{"id": "b1", "type": "text", "content": "<p>Isi 4</p>"}},
 		"categoryId":     catB.Id.String(),
 		"status":         "published",
 	})
@@ -418,7 +418,7 @@ func TestPublicArticleDetailHydration(t *testing.T) {
 		"title":          "Article 5 CatA Same Newer",
 		"slug":           "article-5-same-newer",
 		"publishingUnit": "Biro Humas",
-		"blocks":         []map[string]any{{"id": "b1", "type": "text", "paragraphs": []string{"Isi 5"}}},
+		"blocks":         []map[string]any{{"id": "b1", "type": "text", "content": "<p>Isi 5</p>"}},
 		"categoryId":     catA.Id.String(),
 		"status":         "published",
 	})
@@ -426,7 +426,7 @@ func TestPublicArticleDetailHydration(t *testing.T) {
 		"title":          "Article 6 Newest CatB",
 		"slug":           "article-6-newest",
 		"publishingUnit": "Biro Humas",
-		"blocks":         []map[string]any{{"id": "b1", "type": "text", "paragraphs": []string{"Isi 6"}}},
+		"blocks":         []map[string]any{{"id": "b1", "type": "text", "content": "<p>Isi 6</p>"}},
 		"categoryId":     catB.Id.String(),
 		"status":         "published",
 	})
@@ -440,7 +440,7 @@ func TestPublicArticleDetailHydration(t *testing.T) {
 		"title":          "Archived Same CatA",
 		"slug":           "archived-same-cata",
 		"publishingUnit": "Biro Humas",
-		"body":           "<p>Archived</p>",
+		"blocks":         []map[string]any{{"id": "b1", "type": "text", "content": "<p>Archived</p>"}},
 		"categoryId":     catA.Id.String(),
 		"status":         "published",
 	})
@@ -492,7 +492,7 @@ func TestPublicArticleDetailHydration(t *testing.T) {
 	require.NotNil(t, detail.NextArticle)
 	assert.Equal(t, a4.Id, detail.NextArticle.Id)
 
-	// Oldest article: legacy body fallback, prevArticle explicitly null, nextArticle=a2.
+	// Oldest article: prevArticle explicitly null, nextArticle=a2.
 	rec = doJSON(env.router, http.MethodGet, "/api/v1/public/articles/article-1-oldest", nil, nil)
 	require.Equal(t, http.StatusOK, rec.Code)
 	var rawOldest map[string]any
@@ -503,9 +503,7 @@ func TestPublicArticleDetailHydration(t *testing.T) {
 
 	var oldest openapi.PublicArticleDetailResponse
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &oldest))
-	require.NotNil(t, oldest.Body)
-	assert.Contains(t, *oldest.Body, "Legacy body content")
-	assert.Empty(t, oldest.Blocks)
+	require.Len(t, oldest.Blocks, 1)
 	assert.Nil(t, oldest.PrevArticle)
 	require.NotNil(t, oldest.NextArticle)
 	assert.Equal(t, a2.Id, oldest.NextArticle.Id)

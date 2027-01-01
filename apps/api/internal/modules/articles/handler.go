@@ -134,7 +134,6 @@ func toArticleDTO(art Article) (openapi.Article, error) {
 		Title:          art.Title,
 		Slug:           art.Slug,
 		Excerpt:        art.Excerpt,
-		Body:           art.Body,
 		CoverImageUrl:  art.CoverImageUrl,
 		CoverImageAlt:  art.CoverImageAlt,
 		PublishingUnit: art.PublishingUnit,

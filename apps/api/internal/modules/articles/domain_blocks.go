@@ -35,12 +35,12 @@ type MediaImage struct {
 }
 
 type TextBlock struct {
-	IndexLabel   string   `json:"indexLabel,omitempty"`
-	Heading      string   `json:"heading,omitempty"`
-	HeadingLevel *int     `json:"headingLevel,omitempty"`
-	Lead         bool     `json:"lead,omitempty"`
-	DropCap      bool     `json:"dropCap,omitempty"`
-	Paragraphs   []string `json:"paragraphs"`
+	IndexLabel   string `json:"indexLabel,omitempty"`
+	Heading      string `json:"heading,omitempty"`
+	HeadingLevel *int   `json:"headingLevel,omitempty"`
+	Lead         bool   `json:"lead,omitempty"`
+	DropCap      bool   `json:"dropCap,omitempty"`
+	Content      string `json:"content"`
 }
 
 type QuoteBlock struct {

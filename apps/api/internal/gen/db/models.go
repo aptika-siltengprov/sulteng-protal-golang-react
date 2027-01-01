@@ -13,7 +13,6 @@ type Article struct {
 	Title          string             `json:"title"`
 	Slug           string             `json:"slug"`
 	Excerpt        pgtype.Text        `json:"excerpt"`
-	Body           pgtype.Text        `json:"body"`
 	CoverImageUrl  pgtype.Text        `json:"cover_image_url"`
 	CategoryID     pgtype.UUID        `json:"category_id"`
 	Status         string             `json:"status"`

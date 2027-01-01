@@ -24,7 +24,7 @@ export interface ArticleTextBlock {
 	headingLevel?: 2 | 3;
 	lead?: boolean;
 	dropCap?: boolean;
-	paragraphs: string[];
+	content: string;
 }
 
 export interface ArticleQuoteBlock {

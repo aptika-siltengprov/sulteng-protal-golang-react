@@ -13,9 +13,11 @@ function words(count: number): string {
 }
 
 describe('computeArticleReadTime', () => {
-	it('returns 1 menit baca for empty blocks and empty legacy body', () => {
-		expect(computeArticleReadTime({ blocks: [], body: null })).toBe('1 menit baca');
-		expect(computeArticleReadTime({ blocks: [], body: '<p>   <br /></p>' })).toBe('1 menit baca');
+	it('returns 1 menit baca for empty blocks', () => {
+		expect(computeArticleReadTime({ blocks: [] })).toBe('1 menit baca');
+		expect(
+			computeArticleReadTime({ blocks: [{ type: 'text', content: '<p>   <br /></p>' }] })
+		).toBe('1 menit baca');
 	});
 
 	it('counts words across editorial and structured Article Block types', () => {
@@ -24,7 +26,7 @@ describe('computeArticleReadTime', () => {
 				id: 'b-text',
 				type: 'text',
 				heading: words(10),
-				paragraphs: [words(120)]
+				content: `<p>${words(120)}</p>`
 			},
 			{
 				id: 'b-quote',
@@ -49,7 +51,7 @@ describe('computeArticleReadTime', () => {
 				items: [{ label: 'Syarat', text: words(15) }]
 			}
 		];
-		expect(computeArticleReadTime({ blocks, body: null })).toBe('2 menit baca');
+		expect(computeArticleReadTime({ blocks })).toBe('2 menit baca');
 	});
 
 	it('counts words in media captions, file summaries, table cells, video transcripts, and event headers', () => {
@@ -144,17 +146,18 @@ describe('computeArticleReadTime', () => {
 				label: 'Bagian Dua'
 			}
 		];
-		expect(computeArticleReadTime({ blocks, body: null })).toBe('3 menit baca');
+		expect(computeArticleReadTime({ blocks })).toBe('3 menit baca');
 	});
 
-	it('falls back to legacy HTML body word count when blocks are empty', () => {
-		const html = `<h2>${words(10)}</h2><p>${words(220)}</p><script>ignored()</script>`;
-		expect(computeArticleReadTime({ blocks: [], body: html })).toBe('2 menit baca');
-	});
-
-	it('prefers blocks over legacy HTML body when blocks contain text', () => {
-		const blocks: ArticleBlock[] = [{ id: 't1', type: 'text', paragraphs: [words(20)] }];
-		expect(computeArticleReadTime({ blocks, body: `<p>${words(600)}</p>` })).toBe('1 menit baca');
+	it('strips HTML tags when counting words in text blocks', () => {
+		const blocks: ArticleBlock[] = [
+			{
+				id: 't1',
+				type: 'text',
+				content: `<h2>${words(10)}</h2><p>${words(220)}</p><script>ignored()</script>`
+			}
+		];
+		expect(computeArticleReadTime({ blocks })).toBe('2 menit baca');
 	});
 });
 
@@ -232,8 +235,7 @@ describe('derivePublicArticlePresentation', () => {
 			createdAt: '2026-12-24T02:00:00Z',
 			publishingUnit: null,
 			category: undefined,
-			blocks: [{ type: 'text', paragraphs: [words(210)] }],
-			body: null
+			blocks: [{ type: 'text', content: `<p>${words(210)}</p>` }]
 		});
 		expect(result.categoryLabel).toBe('Berita');
 		expect(result.authorLabel).toBe('PPID Pemerintah Provinsi Sulawesi Tengah');

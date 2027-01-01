@@ -352,9 +352,11 @@ export function VideoBlockView({ block }: { block: ArticleVideoBlock }) {
 										)}
 									</button>
 									{transcriptOpen && (
-										<p className="bg-portal-bg text-portal-fg-secondary border border-white/10 p-3.5 text-xs leading-relaxed">
-											{block.transcript}
-										</p>
+										<div
+											className="bg-portal-bg text-portal-fg-secondary [&_a]:text-portal-accent [&_strong]:text-portal-fg space-y-2 border border-white/10 p-3.5 text-xs leading-relaxed [&_a]:underline [&_li]:ml-4 [&_ol]:list-decimal [&_ul]:list-disc"
+											// Backend sanitizes transcript HTML content against an allowlist before returning it.
+											dangerouslySetInnerHTML={{ __html: block.transcript }}
+										/>
 									)}
 								</div>
 							)}
@@ -469,9 +471,11 @@ export function VideoBlockView({ block }: { block: ArticleVideoBlock }) {
 							)}
 						</button>
 						{transcriptOpen && (
-							<p className="bg-portal-bg text-portal-fg-secondary mt-2.5 border border-white/10 p-4 text-xs leading-relaxed">
-								{block.transcript}
-							</p>
+							<div
+								className="bg-portal-bg text-portal-fg-secondary [&_a]:text-portal-accent [&_strong]:text-portal-fg mt-2.5 space-y-2 border border-white/10 p-4 text-xs leading-relaxed [&_a]:underline [&_li]:ml-4 [&_ol]:list-decimal [&_ul]:list-disc"
+								// Backend sanitizes transcript HTML content against an allowlist before returning it.
+								dangerouslySetInnerHTML={{ __html: block.transcript }}
+							/>
 						)}
 					</div>
 				)}

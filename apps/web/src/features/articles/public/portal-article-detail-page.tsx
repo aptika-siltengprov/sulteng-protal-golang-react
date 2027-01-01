@@ -86,8 +86,6 @@ export function PortalArticleDetailPage({
 		[article]
 	);
 	const hasBlocks = blocks.length > 0;
-	const legacyBodyHtml = article?.body?.trim() || '';
-	const showLegacyFallback = !hasBlocks && legacyBodyHtml.length > 0;
 
 	const outline = useMemo(
 		() => (hasBlocks ? extractArticleOutline(blocks) : []),
@@ -243,13 +241,6 @@ export function PortalArticleDetailPage({
 									onOpenEvent={onOpenEvent}
 									onNavigateEventsIndex={() => onNavigate('/acara')}
 									organizerEmail={organizerEmail}
-								/>
-							) : showLegacyFallback ? (
-								<div
-									data-testid="article-legacy-body"
-									className="text-portal-fg-secondary [&_a]:text-portal-accent [&_h2]:font-display [&_h2]:text-portal-fg [&_h3]:font-display [&_h3]:text-portal-fg [&_strong]:text-portal-fg max-w-[68ch] space-y-5 text-[15.5px] leading-[1.8] [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-white/20 [&_blockquote]:pl-5 [&_blockquote]:italic [&_h2]:pt-2 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:tracking-[-0.02em] [&_h3]:pt-1 [&_h3]:text-xl [&_h3]:font-bold [&_li]:ml-5 [&_ol]:list-decimal [&_ul]:list-disc"
-									// Backend sanitizes legacy body HTML against an allowlist before returning it.
-									dangerouslySetInnerHTML={{ __html: legacyBodyHtml }}
 								/>
 							) : (
 								<p className="text-portal-muted text-sm">

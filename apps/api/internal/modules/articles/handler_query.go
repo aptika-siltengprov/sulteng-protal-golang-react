@@ -185,7 +185,6 @@ func (h *Handler) GetPublicArticleBySlug(ctx context.Context, request openapi.Ge
 	return openapi.GetPublicArticleBySlug200JSONResponse(openapi.PublicArticleDetailResponse{
 		ArchivedAt:      dto.ArchivedAt,
 		Blocks:          dto.Blocks,
-		Body:            dto.Body,
 		Category:        dto.Category,
 		CategoryId:      dto.CategoryId,
 		CoverImageAlt:   dto.CoverImageAlt,

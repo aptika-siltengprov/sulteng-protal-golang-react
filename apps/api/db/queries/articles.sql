@@ -1,23 +1,23 @@
 -- name: CreateArticle :one
 INSERT INTO articles (
-    id, title, slug, excerpt, body, cover_image_url,
+    id, title, slug, excerpt, cover_image_url,
     category_id, status, published_at,
     created_by, updated_by,
     publishing_unit, cover_image_alt, featured, blocks
 )
 VALUES (
-    sqlc.arg(id), sqlc.arg(title), sqlc.arg(slug), sqlc.narg(excerpt), sqlc.narg(body), sqlc.narg(cover_image_url),
+    sqlc.arg(id), sqlc.arg(title), sqlc.arg(slug), sqlc.narg(excerpt), sqlc.narg(cover_image_url),
     sqlc.narg(category_id), sqlc.arg(status), sqlc.narg(published_at),
     sqlc.narg(created_by), sqlc.narg(updated_by),
     sqlc.narg(publishing_unit), sqlc.narg(cover_image_alt), sqlc.arg(featured)::boolean, sqlc.arg(blocks)::jsonb
 )
-RETURNING id, title, slug, excerpt, body, cover_image_url,
+RETURNING id, title, slug, excerpt, cover_image_url,
     category_id, status, published_at,
     archived_at, created_by, updated_by, created_at, updated_at,
     publishing_unit, cover_image_alt, featured, blocks;
 
 -- name: GetArticleByID :one
-SELECT id, title, slug, excerpt, body, cover_image_url,
+SELECT id, title, slug, excerpt, cover_image_url,
     category_id, status, published_at,
     archived_at, created_by, updated_by, created_at, updated_at,
     publishing_unit, cover_image_alt, featured, blocks
@@ -25,7 +25,7 @@ FROM articles
 WHERE id = sqlc.arg(id);
 
 -- name: ListArticlesByIDs :many
-SELECT id, title, slug, excerpt, body, cover_image_url,
+SELECT id, title, slug, excerpt, cover_image_url,
     category_id, status, published_at,
     archived_at, created_by, updated_by, created_at, updated_at,
     publishing_unit, cover_image_alt, featured, blocks
@@ -33,7 +33,7 @@ FROM articles
 WHERE id = ANY(sqlc.arg(ids)::uuid[]);
 
 -- name: GetPublicArticleBySlug :one
-SELECT id, title, slug, excerpt, body, cover_image_url,
+SELECT id, title, slug, excerpt, cover_image_url,
     category_id, status, published_at,
     archived_at, created_by, updated_by, created_at, updated_at,
     publishing_unit, cover_image_alt, featured, blocks
@@ -48,7 +48,6 @@ SET
     title = CASE WHEN sqlc.arg(set_title)::boolean THEN sqlc.arg(title) ELSE title END,
     slug = CASE WHEN sqlc.arg(set_slug)::boolean THEN sqlc.arg(slug) ELSE slug END,
     excerpt = CASE WHEN sqlc.arg(set_excerpt)::boolean THEN sqlc.narg(excerpt) ELSE excerpt END,
-    body = CASE WHEN sqlc.arg(set_body)::boolean THEN sqlc.narg(body) ELSE body END,
     cover_image_url = CASE WHEN sqlc.arg(set_cover_image_url)::boolean THEN sqlc.narg(cover_image_url) ELSE cover_image_url END,
     category_id = CASE WHEN sqlc.arg(set_category_id)::boolean THEN sqlc.narg(category_id) ELSE category_id END,
     status = CASE WHEN sqlc.arg(set_status)::boolean THEN sqlc.arg(status) ELSE status END,
@@ -60,7 +59,7 @@ SET
     updated_by = sqlc.narg(updated_by),
     updated_at = NOW()
 WHERE id = sqlc.arg(id)
-RETURNING id, title, slug, excerpt, body, cover_image_url,
+RETURNING id, title, slug, excerpt, cover_image_url,
     category_id, status, published_at,
     archived_at, created_by, updated_by, created_at, updated_at,
     publishing_unit, cover_image_alt, featured, blocks;
@@ -72,7 +71,7 @@ SET
     updated_by = sqlc.narg(updated_by),
     updated_at = NOW()
 WHERE id = sqlc.arg(id)
-RETURNING id, title, slug, excerpt, body, cover_image_url,
+RETURNING id, title, slug, excerpt, cover_image_url,
     category_id, status, published_at,
     archived_at, created_by, updated_by, created_at, updated_at,
     publishing_unit, cover_image_alt, featured, blocks;
@@ -84,7 +83,7 @@ SET
     updated_by = sqlc.narg(updated_by),
     updated_at = NOW()
 WHERE id = sqlc.arg(id)
-RETURNING id, title, slug, excerpt, body, cover_image_url,
+RETURNING id, title, slug, excerpt, cover_image_url,
     category_id, status, published_at,
     archived_at, created_by, updated_by, created_at, updated_at,
     publishing_unit, cover_image_alt, featured, blocks;
@@ -105,7 +104,7 @@ WHERE (
     );
 
 -- name: ListAdminArticles :many
-SELECT a.id, a.title, a.slug, a.excerpt, a.body, a.cover_image_url,
+SELECT a.id, a.title, a.slug, a.excerpt, a.cover_image_url,
     a.category_id, a.status, a.published_at,
     a.archived_at, a.created_by, a.updated_by, a.created_at, a.updated_at,
     a.publishing_unit, a.cover_image_alt, a.featured, a.blocks
@@ -146,7 +145,7 @@ WHERE a.archived_at IS NULL
     );
 
 -- name: ListPublicArticles :many
-SELECT a.id, a.title, a.slug, a.excerpt, a.body, a.cover_image_url,
+SELECT a.id, a.title, a.slug, a.excerpt, a.cover_image_url,
     a.category_id, a.status, a.published_at,
     a.archived_at, a.created_by, a.updated_by, a.created_at, a.updated_at,
     a.publishing_unit, a.cover_image_alt, a.featured, a.blocks
@@ -172,7 +171,7 @@ LIMIT sqlc.arg(limit_count)::int
 OFFSET sqlc.arg(offset_count)::int;
 
 -- name: ListRelatedPublicArticles :many
-SELECT a.id, a.title, a.slug, a.excerpt, a.body, a.cover_image_url,
+SELECT a.id, a.title, a.slug, a.excerpt, a.cover_image_url,
     a.category_id, a.status, a.published_at,
     a.archived_at, a.created_by, a.updated_by, a.created_at, a.updated_at,
     a.publishing_unit, a.cover_image_alt, a.featured, a.blocks
@@ -191,7 +190,7 @@ ORDER BY
 LIMIT sqlc.arg(limit_count)::int;
 
 -- name: GetPrevPublicArticle :one
-SELECT a.id, a.title, a.slug, a.excerpt, a.body, a.cover_image_url,
+SELECT a.id, a.title, a.slug, a.excerpt, a.cover_image_url,
     a.category_id, a.status, a.published_at,
     a.archived_at, a.created_by, a.updated_by, a.created_at, a.updated_at,
     a.publishing_unit, a.cover_image_alt, a.featured, a.blocks
@@ -207,7 +206,7 @@ ORDER BY a.published_at DESC, a.id DESC
 LIMIT 1;
 
 -- name: GetNextPublicArticle :one
-SELECT a.id, a.title, a.slug, a.excerpt, a.body, a.cover_image_url,
+SELECT a.id, a.title, a.slug, a.excerpt, a.cover_image_url,
     a.category_id, a.status, a.published_at,
     a.archived_at, a.created_by, a.updated_by, a.created_at, a.updated_at,
     a.publishing_unit, a.cover_image_alt, a.featured, a.blocks

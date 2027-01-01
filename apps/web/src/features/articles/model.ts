@@ -159,7 +159,7 @@ export function createEditorialBlock(type: EditorialBlockType): EditorialArticle
 	const id = generateBlockId(type);
 	switch (type) {
 		case 'text':
-			return { id, type: 'text', headingLevel: 2, paragraphs: [''] };
+			return { id, type: 'text', headingLevel: 2, content: '' };
 		case 'quote':
 			return { id, type: 'quote', quote: '', speaker: '', role: '' };
 		case 'callout':
@@ -379,7 +379,6 @@ export function normalizeBlocksForSubmit(
 		if (!isEditorialBlock(block)) return block;
 		switch (block.type) {
 			case 'text': {
-				const paragraphs = block.paragraphs.map((p) => p.trim()).filter(Boolean);
 				return {
 					id: block.id,
 					type: 'text',
@@ -388,7 +387,7 @@ export function normalizeBlocksForSubmit(
 					...(block.headingLevel ? { headingLevel: block.headingLevel } : {}),
 					...(block.lead ? { lead: true } : {}),
 					...(block.dropCap ? { dropCap: true } : {}),
-					paragraphs: paragraphs.length > 0 ? paragraphs : ['']
+					content: block.content.trim()
 				};
 			}
 			case 'quote':
@@ -443,12 +442,16 @@ function validateEditorialBlockForPublish(
 	const issues: Array<{ field: string; message: string }> = [];
 	switch (block.type) {
 		case 'text':
-			if (!block.paragraphs.some((p) => p.trim().length > 0)) {
-				issues.push({ field: 'paragraphs', message: 'At least one paragraph is required.' });
+			if (getUtf8ByteLength(block.content) > RICH_TEXT_MAX_BYTES) {
+				issues.push({ field: 'content', message: 'Content must not exceed 256 KB.' });
+			} else if (!hasVisibleText(block.content)) {
+				issues.push({ field: 'content', message: 'Content is required.' });
 			}
 			break;
 		case 'quote':
-			if (!block.quote.trim()) {
+			if (getUtf8ByteLength(block.quote) > RICH_TEXT_MAX_BYTES) {
+				issues.push({ field: 'quote', message: 'Quote text must not exceed 256 KB.' });
+			} else if (!hasVisibleText(block.quote)) {
 				issues.push({ field: 'quote', message: 'Quote text is required.' });
 			}
 			if (!block.speaker.trim()) {
@@ -465,7 +468,9 @@ function validateEditorialBlockForPublish(
 			if (!block.title.trim()) {
 				issues.push({ field: 'title', message: 'Callout title is required.' });
 			}
-			if (!block.body.trim()) {
+			if (getUtf8ByteLength(block.body) > RICH_TEXT_MAX_BYTES) {
+				issues.push({ field: 'body', message: 'Callout body must not exceed 256 KB.' });
+			} else if (!hasVisibleText(block.body)) {
 				issues.push({ field: 'body', message: 'Callout body is required.' });
 			}
 			break;
@@ -487,7 +492,6 @@ export const articleFormSchema = z
 		title: z.string().trim().min(1, 'Title is required.'),
 		slug: z.string().trim(),
 		excerpt: z.string().trim(),
-		body: z.string().trim(),
 		coverImageUrl: optionalAssetUrl,
 		coverImageAlt: z.string().trim(),
 		publishingUnit: z.string().trim(),
@@ -498,23 +502,49 @@ export const articleFormSchema = z
 		status: z.enum(ARTICLE_STATUSES)
 	})
 	.superRefine((values, ctx) => {
-		if (getUtf8ByteLength(values.body) > RICH_TEXT_MAX_BYTES) {
+		if (values.status === 'published' && values.blocks.length === 0) {
 			ctx.addIssue({
 				code: 'custom',
-				path: ['body'],
-				message: 'Body must not exceed 256 KB.'
-			});
-		} else if (
-			values.status === 'published' &&
-			values.blocks.length === 0 &&
-			!hasVisibleText(values.body)
-		) {
-			ctx.addIssue({
-				code: 'custom',
-				path: ['body'],
-				message: 'Body is required when publishing an article.'
+				path: ['blocks'],
+				message: 'At least one article block is required when publishing an article.'
 			});
 		}
+
+		values.blocks.forEach((block, index) => {
+			if (isEditorialBlock(block) && block.type === 'text') {
+				if (getUtf8ByteLength(block.content) > RICH_TEXT_MAX_BYTES) {
+					ctx.addIssue({
+						code: 'custom',
+						path: ['blocks', index, 'content'],
+						message: 'Content must not exceed 256 KB.'
+					});
+				}
+			} else if (isEditorialBlock(block) && block.type === 'quote') {
+				if (getUtf8ByteLength(block.quote) > RICH_TEXT_MAX_BYTES) {
+					ctx.addIssue({
+						code: 'custom',
+						path: ['blocks', index, 'quote'],
+						message: 'Quote text must not exceed 256 KB.'
+					});
+				}
+			} else if (isEditorialBlock(block) && block.type === 'callout') {
+				if (getUtf8ByteLength(block.body) > RICH_TEXT_MAX_BYTES) {
+					ctx.addIssue({
+						code: 'custom',
+						path: ['blocks', index, 'body'],
+						message: 'Callout body must not exceed 256 KB.'
+					});
+				}
+			} else if (isMediaBlock(block) && block.type === 'video' && block.transcript) {
+				if (getUtf8ByteLength(block.transcript) > RICH_TEXT_MAX_BYTES) {
+					ctx.addIssue({
+						code: 'custom',
+						path: ['blocks', index, 'transcript'],
+						message: 'Transcript must not exceed 256 KB.'
+					});
+				}
+			}
+		});
 
 		if (values.status === 'published') {
 			values.blocks.forEach((block, index) => {

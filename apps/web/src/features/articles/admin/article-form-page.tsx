@@ -10,7 +10,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type FormEvent } from 'react';
 import { HeaderActions } from '@/components/common/app-shell/header-actions-context';
 import { AssetUploadInput, FormField } from '@/components/common/forms';
-import { RichTextEditor } from '@/components/common/rich-text';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -64,7 +63,6 @@ function buildInitialValues(article?: PortalArticle): ArticleFormInput {
 		title: article?.title ?? '',
 		slug: article?.slug ?? '',
 		excerpt: article?.excerpt ?? '',
-		body: article?.body ?? '',
 		coverImageUrl: article?.coverImageUrl ?? '',
 		coverImageAlt: article?.coverImageAlt ?? '',
 		publishingUnit: article?.publishingUnit ?? '',
@@ -81,7 +79,6 @@ function buildArticlePayload(data: ArticleFormInput) {
 		title: data.title,
 		...(data.slug ? { slug: data.slug } : {}),
 		excerpt: data.excerpt || null,
-		body: data.body || null,
 		coverImageUrl: data.coverImageUrl || null,
 		coverImageAlt: data.coverImageAlt || null,
 		publishingUnit: data.publishingUnit || null,
@@ -528,16 +525,6 @@ function ArticleFormInner({
 										error={fieldErrors.excerpt}
 									/>
 
-									<RichTextEditor
-										id="article-body"
-										label="Body"
-										value={values.body}
-										onValueChange={(value) => setField('body', value)}
-										placeholder="Write article content..."
-										disabled={busy}
-										error={fieldErrors.body}
-									/>
-
 									<AssetUploadInput
 										id="article-cover-image-url"
 										label="Cover image URL"
@@ -565,26 +552,29 @@ function ArticleFormInner({
 								</CardContent>
 							</Card>
 
-							<Card>
-								<CardHeader>
-									<CardTitle className="text-base">Article blocks</CardTitle>
-								</CardHeader>
-								<CardContent>
-									<ArticleBlockBuilder
-										blocks={values.blocks}
-										blockErrors={blockErrors}
-										disabled={busy}
-										client={client}
-										onSessionExpired={onSessionExpired}
-										onChange={(nextBlocks) => {
-											setField('blocks', nextBlocks);
-											if (Object.keys(blockErrors).length > 0) {
-												setBlockErrors({});
-											}
-										}}
-									/>
-								</CardContent>
-							</Card>
+							<section className="space-y-4">
+								<div className="space-y-1">
+									<h2 className="text-base font-semibold">Article blocks</h2>
+									{fieldErrors.blocks ? (
+										<p role="alert" className="text-destructive text-sm">
+											{fieldErrors.blocks}
+										</p>
+									) : null}
+								</div>
+								<ArticleBlockBuilder
+									blocks={values.blocks}
+									blockErrors={blockErrors}
+									disabled={busy}
+									client={client}
+									onSessionExpired={onSessionExpired}
+									onChange={(nextBlocks) => {
+										setField('blocks', nextBlocks);
+										if (Object.keys(blockErrors).length > 0) {
+											setBlockErrors({});
+										}
+									}}
+								/>
+							</section>
 						</div>
 
 						<div className="space-y-6">

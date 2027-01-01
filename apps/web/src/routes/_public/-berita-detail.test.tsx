@@ -11,7 +11,6 @@ function makeArticleSummary(overrides: Partial<PortalArticle> = {}): PortalArtic
 		title: 'Publikasi Ringkas Daerah',
 		slug: 'publikasi-ringkas-daerah',
 		excerpt: 'Ringkasan publikasi resmi pemerintah daerah.',
-		body: null,
 		coverImageUrl: '/images/gov_hero.jpg',
 		coverImageAlt: 'Foto kegiatan daerah',
 		publishingUnit: 'Diskominfo Sulteng',
@@ -126,7 +125,8 @@ const HYDRATED_ARTICLE: PublicArticleDetailResponse = {
 				heading: 'Arah Kebijakan Daerah',
 				lead: true,
 				dropCap: true,
-				paragraphs: ['Pemerintah provinsi memperkuat integrasi data koperasi di 13 kabupaten/kota.']
+				content:
+					'<p>Pemerintah provinsi memperkuat integrasi data koperasi di 13 kabupaten/kota.</p>'
 			},
 			{
 				id: 'blk-quote-1',
@@ -248,8 +248,7 @@ const LEGACY_ARTICLE: PublicArticleDetailResponse = {
 		slug: 'artikel-warisan-html',
 		title: 'Pengumuman Warisan Berbasis HTML',
 		excerpt: 'Contoh artikel lama tanpa blok dinamis.',
-		blocks: [],
-		body: '<h2>Subjudul Warisan</h2><p>Isi <strong>HTML lama</strong> tetap terbaca rapi.</p>'
+		blocks: []
 	}),
 	embeddedEvents: [],
 	relatedArticles: [RELATED_ARTICLE],
@@ -432,16 +431,15 @@ describe('Public article detail route (/berita/$slug)', () => {
 		});
 	});
 
-	it('falls back cleanly to sanitized HTML body for legacy articles with empty blocks', async () => {
+	it('renders empty state when an article has no blocks', async () => {
 		renderPortalApp('/berita/artikel-warisan-html', {
 			fetchMock: createArticleDetailFetchMock()
 		});
 
 		await screen.findByTestId('article-detail-page');
-		const legacyBody = screen.getByTestId('article-legacy-body');
-		expect(legacyBody).toBeInTheDocument();
-		expect(within(legacyBody).getByText('Subjudul Warisan')).toBeInTheDocument();
-		expect(within(legacyBody).getByText('HTML lama')).toBeInTheDocument();
+		expect(
+			screen.getByText('Konten artikel ini belum memiliki blok publikasi.')
+		).toBeInTheDocument();
 		expect(
 			screen.queryByRole('navigation', { name: 'Daftar isi artikel' })
 		).not.toBeInTheDocument();

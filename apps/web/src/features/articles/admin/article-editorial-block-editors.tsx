@@ -1,5 +1,6 @@
 import { RiAddLine, RiDeleteBinLine } from '@remixicon/react';
 import { FormField } from '@/components/common/forms';
+import { RichTextEditor } from '@/components/common/rich-text';
 import { Button } from '@/components/ui/button';
 import type {
 	ArticleCalloutBlock,
@@ -47,57 +48,6 @@ export function EditorialBlockEditor({
 	}
 }
 
-function ParagraphItem({
-	id,
-	index,
-	value,
-	error,
-	canRemove,
-	disabled,
-	onChange,
-	onRemove
-}: {
-	id: string;
-	index: number;
-	value: string;
-	error?: string;
-	canRemove: boolean;
-	disabled: boolean;
-	onChange: (value: string) => void;
-	onRemove: () => void;
-}) {
-	return (
-		<div className="flex items-start gap-2">
-			<div className="flex-1">
-				<FormField
-					id={id}
-					label={`Paragraph ${index + 1}`}
-					type="textarea"
-					rows={3}
-					value={value}
-					onValueChange={onChange}
-					placeholder="Write paragraph text..."
-					disabled={disabled}
-					error={error}
-				/>
-			</div>
-			{canRemove ? (
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon"
-					className="mt-7 shrink-0"
-					aria-label={`Remove paragraph ${index + 1}`}
-					disabled={disabled}
-					onClick={onRemove}
-				>
-					<RiDeleteBinLine />
-				</Button>
-			) : null}
-		</div>
-	);
-}
-
 function TextBlockEditor({
 	block,
 	disabled,
@@ -110,18 +60,6 @@ function TextBlockEditor({
 	onChange: (next: ArticleTextBlock) => void;
 }) {
 	const prefix = `block-${block.id}`;
-	const paragraphs = block.paragraphs.length > 0 ? block.paragraphs : [''];
-
-	const updateParagraph = (index: number, value: string) => {
-		const next = [...paragraphs];
-		next[index] = value;
-		onChange({ ...block, paragraphs: next });
-	};
-
-	const removeParagraph = (index: number) => {
-		const next = paragraphs.filter((_, i) => i !== index);
-		onChange({ ...block, paragraphs: next.length > 0 ? next : [''] });
-	};
 
 	return (
 		<div className="space-y-4">
@@ -177,31 +115,15 @@ function TextBlockEditor({
 				/>
 			</div>
 
-			<div className="space-y-3">
-				{paragraphs.map((paragraph, index) => (
-					<ParagraphItem
-						key={index}
-						id={`${prefix}-paragraph-${index}`}
-						index={index}
-						value={paragraph}
-						error={index === 0 ? errors.paragraphs : undefined}
-						canRemove={paragraphs.length > 1}
-						disabled={disabled}
-						onChange={(value) => updateParagraph(index, value)}
-						onRemove={() => removeParagraph(index)}
-					/>
-				))}
-				<Button
-					type="button"
-					variant="outline"
-					size="sm"
-					disabled={disabled}
-					onClick={() => onChange({ ...block, paragraphs: [...paragraphs, ''] })}
-				>
-					<RiAddLine />
-					Add paragraph
-				</Button>
-			</div>
+			<RichTextEditor
+				id={`${prefix}-content`}
+				label="Content"
+				value={block.content}
+				onValueChange={(value) => onChange({ ...block, content: value })}
+				placeholder="Write text block content..."
+				disabled={disabled}
+				error={errors.content}
+			/>
 		</div>
 	);
 }
@@ -221,11 +143,9 @@ function QuoteBlockEditor({
 
 	return (
 		<div className="space-y-4">
-			<FormField
+			<RichTextEditor
 				id={`${prefix}-quote`}
 				label="Quote text"
-				type="textarea"
-				rows={3}
 				value={block.quote}
 				onValueChange={(value) => onChange({ ...block, quote: value })}
 				placeholder="Enter the direct quote..."
@@ -369,11 +289,9 @@ function CalloutBlockEditor({
 				error={errors.title}
 			/>
 
-			<FormField
+			<RichTextEditor
 				id={`${prefix}-body`}
 				label="Callout body"
-				type="textarea"
-				rows={3}
 				value={block.body}
 				onValueChange={(value) => onChange({ ...block, body: value })}
 				placeholder="Callout message..."

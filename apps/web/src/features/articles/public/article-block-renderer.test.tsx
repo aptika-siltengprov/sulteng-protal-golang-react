@@ -63,7 +63,7 @@ const ALL_TWELVE_BLOCKS: ArticleBlock[] = [
 		heading: 'Pengantar Kebijakan',
 		lead: true,
 		dropCap: true,
-		paragraphs: ['Paragraf pembuka laporan resmi.']
+		content: '<p>Paragraf pembuka laporan resmi.</p>'
 	},
 	{
 		id: 'b-quote',

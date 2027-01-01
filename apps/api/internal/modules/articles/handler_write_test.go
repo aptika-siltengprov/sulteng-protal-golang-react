@@ -46,7 +46,7 @@ func TestArticlesLifecycleAndValidation(t *testing.T) {
 	var cat openapi.Category
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &cat))
 
-	// Draft without body succeeds and auto-generates normalized slug.
+	// Draft without blocks succeeds and auto-generates normalized slug.
 	rec = doJSON(env.router, http.MethodPost, "/api/v1/articles", map[string]any{
 		"title": "  Pengumuman Layanan Publik 2026! ",
 	}, edCookie)
@@ -75,7 +75,7 @@ func TestArticlesLifecycleAndValidation(t *testing.T) {
 	}, edCookie)
 	assert.Equal(t, http.StatusConflict, rec.Code)
 
-	// Publishing without body fails with 422.
+	// Publishing without blocks fails with 422.
 	rec = doJSON(env.router, http.MethodPatch, "/api/v1/articles/"+draft.Id.String(), map[string]any{
 		"status": "published",
 	}, edCookie)
@@ -87,9 +87,9 @@ func TestArticlesLifecycleAndValidation(t *testing.T) {
 	}, edCookie)
 	assert.Equal(t, http.StatusUnprocessableEntity, rec.Code)
 
-	// Publish with body, categoryId, and publishingUnit sets publishedAt.
+	// Publish with blocks, categoryId, and publishingUnit sets publishedAt.
 	rec = doJSON(env.router, http.MethodPatch, "/api/v1/articles/"+draft.Id.String(), map[string]any{
-		"body":           "Isi pengumuman lengkap.",
+		"blocks":         []map[string]any{{"id": "b1", "type": "text", "content": "<p>Isi pengumuman lengkap.</p>"}},
 		"categoryId":     cat.Id.String(),
 		"publishingUnit": "Biro Administrasi Pimpinan",
 		"coverImageUrl":  "https://example.com/cover.jpg",
@@ -201,7 +201,7 @@ func TestArticlesTaxonomyAndCombinedUsage(t *testing.T) {
 	rec = doJSON(env.router, http.MethodPost, "/api/v1/articles", map[string]any{
 		"title":          "Artikel Digital",
 		"excerpt":        "Ringkasan digital",
-		"body":           "Isi artikel digital.",
+		"blocks":         []map[string]any{{"id": "b1", "type": "text", "content": "<p>Isi artikel digital.</p>"}},
 		"publishingUnit": "Diskominfo Sulteng",
 		"categoryId":     articleCat.Id.String(),
 		"tagIds":         []string{sharedTag.Id.String()},
@@ -304,38 +304,43 @@ func TestArticlesRichTextSanitization(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &cat))
 
 	rec = doJSON(env.router, http.MethodPost, "/api/v1/articles", map[string]any{
-		"title": "Draft Empty HTML",
-		"body":  "<p></p><p>&nbsp;</p>",
+		"title":  "Draft Empty HTML",
+		"blocks": []map[string]any{{"id": "t1", "type": "text", "content": "<p></p><p>&nbsp;</p>"}},
 	}, edCookie)
 	require.Equal(t, http.StatusCreated, rec.Code)
 	var draft openapi.Article
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &draft))
-	assert.Nil(t, draft.Body)
+	require.Len(t, draft.Blocks, 1)
+	draftText, err := draft.Blocks[0].AsArticleTextBlock()
+	require.NoError(t, err)
+	assert.Equal(t, "", draftText.Content)
 
 	rec = doJSON(env.router, http.MethodPatch, "/api/v1/articles/"+draft.Id.String(), map[string]any{
-		"body":   "<p><br></p><p>&nbsp;</p>",
+		"blocks": []map[string]any{{"id": "t1", "type": "text", "content": "<p><br></p><p>&nbsp;</p>"}},
 		"status": "published",
 	}, edCookie)
 	assert.Equal(t, http.StatusUnprocessableEntity, rec.Code)
 
 	rec = doJSON(env.router, http.MethodPost, "/api/v1/articles", map[string]any{
-		"title":  "Script Only Publish",
-		"body":   "<script>alert(1)</script><img src='https://example.com/x.png'/>",
-		"status": "published",
+		"title":          "Script Only Publish",
+		"blocks":         []map[string]any{{"id": "t1", "type": "text", "content": "<script>alert(1)</script><img src='https://example.com/x.png'/>"}},
+		"categoryId":     cat.Id.String(),
+		"publishingUnit": "Biro Hukum",
+		"status":         "published",
 	}, edCookie)
 	assert.Equal(t, http.StatusUnprocessableEntity, rec.Code)
 
 	oversized := "<p>" + strings.Repeat("x", richtext.MaxBytes) + "</p>"
 	rec = doJSON(env.router, http.MethodPost, "/api/v1/articles", map[string]any{
-		"title": "Oversized Body",
-		"body":  oversized,
+		"title":  "Oversized Content",
+		"blocks": []map[string]any{{"id": "t1", "type": "text", "content": oversized}},
 	}, edCookie)
 	assert.Equal(t, http.StatusUnprocessableEntity, rec.Code)
 
 	dirty := `<h1>Bad H1</h1><h2>Good H2</h2><p style="color:red" onclick="evil()">Read <a href="https://example.go.id">more</a> or <a href="mailto:hi@example.go.id">email</a>.</p><script>alert(1)</script><iframe src="https://evil.example"></iframe>`
 	rec = doJSON(env.router, http.MethodPost, "/api/v1/articles", map[string]any{
 		"title":          "Sanitized Article",
-		"body":           dirty,
+		"blocks":         []map[string]any{{"id": "t1", "type": "text", "content": dirty}},
 		"categoryId":     cat.Id.String(),
 		"publishingUnit": "Biro Hukum",
 		"status":         "published",
@@ -343,29 +348,33 @@ func TestArticlesRichTextSanitization(t *testing.T) {
 	require.Equal(t, http.StatusCreated, rec.Code)
 	var sanitized openapi.Article
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &sanitized))
-	require.NotNil(t, sanitized.Body)
-	assert.NotContains(t, *sanitized.Body, "<h1")
-	assert.NotContains(t, *sanitized.Body, "<script")
-	assert.NotContains(t, *sanitized.Body, "<iframe")
-	assert.NotContains(t, *sanitized.Body, "onclick")
-	assert.NotContains(t, *sanitized.Body, "style=")
-	assert.Contains(t, *sanitized.Body, "<h2>Good H2</h2>")
-	assert.Contains(t, *sanitized.Body, `<a href="https://example.go.id" rel="noopener noreferrer" target="_blank">more</a>`)
-	assert.Contains(t, *sanitized.Body, `<a href="mailto:hi@example.go.id" rel="noopener noreferrer">email</a>`)
+	require.Len(t, sanitized.Blocks, 1)
+	sanText, err := sanitized.Blocks[0].AsArticleTextBlock()
+	require.NoError(t, err)
+	assert.NotContains(t, sanText.Content, "<h1")
+	assert.NotContains(t, sanText.Content, "<script")
+	assert.NotContains(t, sanText.Content, "<iframe")
+	assert.NotContains(t, sanText.Content, "onclick")
+	assert.NotContains(t, sanText.Content, "style=")
+	assert.Contains(t, sanText.Content, "<h2>Good H2</h2>")
+	assert.Contains(t, sanText.Content, `<a href="https://example.go.id" rel="noopener noreferrer" target="_blank">more</a>`)
+	assert.Contains(t, sanText.Content, `<a href="mailto:hi@example.go.id" rel="noopener noreferrer">email</a>`)
 
 	rec = doJSON(env.router, http.MethodPatch, "/api/v1/articles/"+sanitized.Id.String(), map[string]any{
-		"body": oversized,
+		"blocks": []map[string]any{{"id": "t1", "type": "text", "content": oversized}},
 	}, edCookie)
 	assert.Equal(t, http.StatusUnprocessableEntity, rec.Code)
 
 	rec = doJSON(env.router, http.MethodPatch, "/api/v1/articles/"+sanitized.Id.String(), map[string]any{
-		"body": `<p><a href="javascript:alert(1)">Unsafe</a> <strong>Updated</strong></p>`,
+		"blocks": []map[string]any{{"id": "t1", "type": "text", "content": `<p><a href="javascript:alert(1)">Unsafe</a> <strong>Updated</strong></p>`}},
 	}, edCookie)
 	require.Equal(t, http.StatusOK, rec.Code)
 	var updated openapi.Article
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &updated))
-	require.NotNil(t, updated.Body)
-	assert.Equal(t, `<p>Unsafe <strong>Updated</strong></p>`, *updated.Body)
+	require.Len(t, updated.Blocks, 1)
+	updText, err := updated.Blocks[0].AsArticleTextBlock()
+	require.NoError(t, err)
+	assert.Equal(t, `<p>Unsafe <strong>Updated</strong></p>`, updText.Content)
 }
 
 func TestArticlesMetadataAndBlocks(t *testing.T) {
@@ -398,7 +407,7 @@ func TestArticlesMetadataAndBlocks(t *testing.T) {
 	// Draft with incomplete blocks succeeds.
 	rec = doJSON(env.router, http.MethodPatch, "/api/v1/articles/"+minimal.Id.String(), map[string]any{
 		"blocks": []map[string]any{
-			{"id": "t-draft", "type": "text", "paragraphs": []string{""}},
+			{"id": "t-draft", "type": "text", "content": ""},
 			{"id": "i-draft", "type": "image", "image": map[string]any{"id": "img-1", "src": "", "alt": "", "orientation": "landscape"}},
 		},
 	}, edCookie)
@@ -417,7 +426,7 @@ func TestArticlesMetadataAndBlocks(t *testing.T) {
 	rec = doJSON(env.router, http.MethodPost, "/api/v1/articles", map[string]any{
 		"title":          "No Cat Publish",
 		"publishingUnit": "Biro Hukum",
-		"body":           "<p>Valid body</p>",
+		"blocks":         []map[string]any{{"id": "b1", "type": "text", "content": "<p>Valid body</p>"}},
 		"status":         "published",
 	}, edCookie)
 	assert.Equal(t, http.StatusUnprocessableEntity, rec.Code)
@@ -426,7 +435,7 @@ func TestArticlesMetadataAndBlocks(t *testing.T) {
 	rec = doJSON(env.router, http.MethodPost, "/api/v1/articles", map[string]any{
 		"title":      "No Unit Publish",
 		"categoryId": cat.Id.String(),
-		"body":       "<p>Valid body</p>",
+		"blocks":     []map[string]any{{"id": "b1", "type": "text", "content": "<p>Valid body</p>"}},
 		"status":     "published",
 	}, edCookie)
 	assert.Equal(t, http.StatusUnprocessableEntity, rec.Code)
@@ -441,7 +450,7 @@ func TestArticlesMetadataAndBlocks(t *testing.T) {
 			"headingLevel": 2,
 			"lead":         true,
 			"dropCap":      true,
-			"paragraphs":   []string{"Paragraf pertama.", "Paragraf kedua."},
+			"content":      "<p>Paragraf pertama.</p><p>Paragraf kedua.</p>",
 		},
 		{
 			"id":          "b-quote",
@@ -620,7 +629,7 @@ func TestArticlesMetadataAndBlocks(t *testing.T) {
 	}, edCookie)
 	assert.Equal(t, http.StatusUnprocessableEntity, rec.Code)
 
-	// Clearing blocks when legacy body is empty fails with 422.
+	// Clearing blocks on a published article fails with 422.
 	rec = doJSON(env.router, http.MethodPatch, "/api/v1/articles/"+created.Id.String(), map[string]any{
 		"blocks": []map[string]any{},
 	}, edCookie)

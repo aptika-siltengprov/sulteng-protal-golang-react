@@ -54,7 +54,7 @@ const DEFAULT_CATEGORY_LABEL = 'Berita';
 const DEFAULT_PUBLISHING_UNIT = 'PPID Pemerintah Provinsi Sulawesi Tengah';
 
 export type ReadableArticleBlock =
-	| { type: 'text'; heading?: string | null; paragraphs: readonly string[] }
+	| { type: 'text'; heading?: string | null; content: string }
 	| {
 			type: 'quote';
 			quote: string;
@@ -114,7 +114,6 @@ export interface PublicArticlePresentationInput {
 	publishingUnit?: string | null;
 	category?: { name: string } | null;
 	blocks?: readonly ReadableArticleBlock[];
-	body?: string | null;
 }
 
 export interface PublicArticlePresentation {
@@ -143,13 +142,10 @@ function stripHtmlTags(html: string): string {
 function countBlockWords(block: ReadableArticleBlock): number {
 	switch (block.type) {
 		case 'text':
-			return (
-				countWords(block.heading) +
-				block.paragraphs.reduce((total, paragraph) => total + countWords(paragraph), 0)
-			);
+			return countWords(block.heading) + countWords(stripHtmlTags(block.content));
 		case 'quote':
 			return (
-				countWords(block.quote) +
+				countWords(stripHtmlTags(block.quote)) +
 				countWords(block.speaker) +
 				countWords(block.role) +
 				countWords(block.institution)
@@ -158,7 +154,7 @@ function countBlockWords(block: ReadableArticleBlock): number {
 			return (
 				countWords(block.eyebrow) +
 				countWords(block.title) +
-				countWords(block.body) +
+				countWords(stripHtmlTags(block.body)) +
 				(block.items ?? []).reduce((total, item) => total + countWords(item), 0)
 			);
 		case 'list':
@@ -206,7 +202,11 @@ function countBlockWords(block: ReadableArticleBlock): number {
 				countWords(block.sourceNote)
 			);
 		case 'video':
-			return countWords(block.title) + countWords(block.caption) + countWords(block.transcript);
+			return (
+				countWords(block.title) +
+				countWords(block.caption) +
+				countWords(block.transcript ? stripHtmlTags(block.transcript) : undefined)
+			);
 		case 'event':
 			return countWords(block.title) + countWords(block.subtitle);
 		case 'divider':
@@ -215,17 +215,13 @@ function countBlockWords(block: ReadableArticleBlock): number {
 }
 
 export function computeArticleReadTime(
-	article: { blocks?: readonly ReadableArticleBlock[]; body?: string | null },
+	article: { blocks?: readonly ReadableArticleBlock[] },
 	wordsPerMinute = DEFAULT_WORDS_PER_MINUTE
 ): string {
-	const blockWordCount = (article.blocks ?? []).reduce(
+	const totalWords = (article.blocks ?? []).reduce(
 		(total, block) => total + countBlockWords(block),
 		0
 	);
-	const totalWords =
-		blockWordCount > 0
-			? blockWordCount
-			: countWords(article.body ? stripHtmlTags(article.body) : '');
 	const safeRate = wordsPerMinute > 0 ? wordsPerMinute : DEFAULT_WORDS_PER_MINUTE;
 	const minutes = Math.max(1, Math.ceil(totalWords / safeRate));
 	return `${minutes} menit baca`;

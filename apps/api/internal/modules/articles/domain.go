@@ -44,7 +44,6 @@ type Article struct {
 	Title          string
 	Slug           string
 	Excerpt        *string
-	Body           *string
 	CoverImageUrl  *string
 	CoverImageAlt  *string
 	PublishingUnit *string
@@ -102,7 +101,6 @@ type CreateInput struct {
 	Title          string
 	Slug           *string
 	Excerpt        *string
-	Body           *string
 	CoverImageUrl  *string
 	CoverImageAlt  *string
 	PublishingUnit *string
@@ -129,7 +127,6 @@ type UpdateInput struct {
 	Title          OptionalString
 	Slug           OptionalString
 	Excerpt        OptionalString
-	Body           OptionalString
 	CoverImageUrl  OptionalString
 	CoverImageAlt  OptionalString
 	PublishingUnit OptionalString
@@ -148,7 +145,6 @@ type UpdatePatch struct {
 	Title          OptionalString
 	Slug           OptionalString
 	Excerpt        OptionalString
-	Body           OptionalString
 	CoverImageUrl  OptionalString
 	CoverImageAlt  OptionalString
 	PublishingUnit OptionalString

@@ -1228,7 +1228,8 @@ export interface components {
             headingLevel?: 2 | 3;
             lead?: boolean;
             dropCap?: boolean;
-            paragraphs: string[];
+            /** @description Server-sanitized HTML rich-text content (strict allowlist). */
+            content: string;
         };
         ArticleQuoteBlock: {
             id: string;
@@ -1422,8 +1423,6 @@ export interface components {
             title: string;
             slug: string;
             excerpt?: string | null;
-            /** @description Legacy server-sanitized HTML content fallback (strict allowlist). Empty markup is normalized to null. */
-            body?: string | null;
             coverImageUrl?: string | null;
             coverImageAlt?: string | null;
             publishingUnit?: string | null;
@@ -1468,8 +1467,6 @@ export interface components {
             title: string;
             slug?: string | null;
             excerpt?: string | null;
-            /** @description Legacy rich text HTML content fallback (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null. */
-            body?: string | null;
             coverImageUrl?: string | null;
             coverImageAlt?: string | null;
             publishingUnit?: string | null;
@@ -1484,8 +1481,6 @@ export interface components {
             title?: string;
             slug?: string;
             excerpt?: string | null;
-            /** @description Legacy rich text HTML content fallback (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null. */
-            body?: string | null;
             coverImageUrl?: string | null;
             coverImageAlt?: string | null;
             publishingUnit?: string | null;

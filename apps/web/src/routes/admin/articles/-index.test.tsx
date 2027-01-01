@@ -32,10 +32,11 @@ const sampleArticle: PortalArticle = {
 	title: 'Pengumuman Layanan Digital',
 	slug: 'pengumuman-layanan-digital',
 	excerpt: 'Pembaruan portal layanan publik.',
-	body: 'Isi lengkap pengumuman layanan publik.',
 	coverImageUrl: 'https://example.go.id/images/cover.jpg',
 	featured: false,
-	blocks: [],
+	blocks: [
+		{ id: 'b-sample-1', type: 'text', content: '<p>Isi lengkap pengumuman layanan publik.</p>' }
+	],
 	categoryId: 'cat-archived-id',
 	category: {
 		id: 'cat-archived-id',
@@ -229,7 +230,7 @@ describe('Articles management workflows', () => {
 		await waitFor(() => expect(archivedCalled).toBe(true));
 	});
 
-	it('validates body required on publish and invalid cover image URL on /admin/articles/new', async () => {
+	it('validates blocks required on publish and invalid cover image URL on /admin/articles/new', async () => {
 		const user = userEvent.setup();
 		const fetchMock = withAuthSession(editorSession, (_req, url) => {
 			if (url.pathname === '/api/v1/categories') {
@@ -254,7 +255,7 @@ describe('Articles management workflows', () => {
 			await screen.findByText('Must be a valid http://, https://, or /uploads/ URL.')
 		).toBeInTheDocument();
 		expect(
-			await screen.findByText('Body is required when publishing an article.')
+			await screen.findByText('At least one article block is required when publishing an article.')
 		).toBeInTheDocument();
 	});
 
@@ -290,8 +291,10 @@ describe('Articles management workflows', () => {
 		await router.load();
 
 		await user.type(await screen.findByLabelText('Title'), 'Artikel Baru');
-		const bodyEditor = screen.getByRole('textbox', { name: 'Body' });
-		await user.click(bodyEditor);
+		await user.click(screen.getByRole('button', { name: 'Add block' }));
+		await user.click(screen.getByRole('button', { name: 'Text' }));
+		const contentEditor = screen.getByRole('textbox', { name: 'Content' });
+		await user.click(contentEditor);
 		await user.paste('Isi artikel baru.');
 		await user.click(screen.getByRole('button', { name: 'Create article' }));
 
@@ -299,7 +302,12 @@ describe('Articles management workflows', () => {
 		expect(createPayload).toMatchObject({
 			title: 'Artikel Baru',
 			status: 'draft',
-			body: '<p>Isi artikel baru.</p>'
+			blocks: [
+				expect.objectContaining({
+					type: 'text',
+					content: '<p>Isi artikel baru.</p>'
+				})
+			]
 		});
 	});
 
@@ -363,28 +371,24 @@ describe('Articles management workflows', () => {
 
 		await user.clear(titleInput);
 		await user.type(titleInput, 'Pengumuman Layanan Digital v2');
-		const bodyEditor = screen.getByRole('textbox', { name: 'Body' });
-		await user.click(bodyEditor);
-		await user.paste(' Updated body.');
 		await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
 		await waitFor(() => expect(patchPayload).not.toBeNull());
 		expect(patchPayload).toMatchObject({
 			title: 'Pengumuman Layanan Digital v2',
 			categoryId: 'cat-archived-id',
-			tagIds: ['tag-archived-id'],
-			body: expect.stringContaining('Updated body.')
+			tagIds: ['tag-archived-id']
 		});
 	});
 
-	it('blocks publishing an article with empty HTML body on the client', async () => {
+	it('blocks publishing an article with no blocks on the client', async () => {
 		const user = userEvent.setup();
 		let patchCalled = false;
 		const draftEmptyArticle = {
 			...sampleArticle,
 			status: 'draft',
 			publishedAt: null,
-			body: '<p></p>'
+			blocks: []
 		};
 
 		const fetchMock = withAuthSession(editorSession, async (req, url) => {
@@ -407,7 +411,7 @@ describe('Articles management workflows', () => {
 		await user.click(screen.getByRole('button', { name: 'Publish' }));
 
 		expect(
-			await screen.findByText('Body is required when publishing an article.')
+			await screen.findByText('At least one article block is required when publishing an article.')
 		).toBeInTheDocument();
 		expect(patchCalled).toBe(false);
 	});
@@ -432,10 +436,12 @@ describe('Articles management workflows', () => {
 		await router.load();
 
 		await user.type(await screen.findByLabelText('Title'), 'Pending Article');
+		await user.click(screen.getByRole('button', { name: 'Add block' }));
+		await user.click(screen.getByRole('button', { name: 'Text' }));
 		await user.click(screen.getByRole('button', { name: 'Create article' }));
 
-		const bodyEditor = screen.getByRole('textbox', { name: 'Body' });
-		await waitFor(() => expect(bodyEditor).toHaveAttribute('contenteditable', 'false'));
+		const contentEditor = screen.getByRole('textbox', { name: 'Content' });
+		await waitFor(() => expect(contentEditor).toHaveAttribute('contenteditable', 'false'));
 
 		resolvePost(
 			jsonResponse(

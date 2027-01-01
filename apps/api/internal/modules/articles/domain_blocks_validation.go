@@ -52,10 +52,8 @@ func validateArticleForSave(art Article) error {
 		return ValidationError{Detail: "publishingUnit is required when publishing an article."}
 	}
 
-	hasBlocks := len(art.Blocks) > 0
-	hasLegacyBody := art.Body != nil && richtext.HasVisibleText(*art.Body)
-	if !hasBlocks && !hasLegacyBody {
-		return ValidationError{Detail: "At least one article block or non-empty body is required when publishing an article."}
+	if len(art.Blocks) == 0 {
+		return ValidationError{Detail: "At least one article block is required when publishing an article."}
 	}
 
 	for i, b := range art.Blocks {
@@ -74,13 +72,8 @@ func validateBlock(index int, b Block) error {
 
 	switch b.Type {
 	case BlockTypeText:
-		if b.Text == nil || len(b.Text.Paragraphs) == 0 {
-			return ValidationError{Detail: prefix + ".paragraphs must contain at least one paragraph."}
-		}
-		for j, p := range b.Text.Paragraphs {
-			if strings.TrimSpace(p) == "" {
-				return ValidationError{Detail: fmt.Sprintf("%s.paragraphs[%d] must not be empty.", prefix, j)}
-			}
+		if b.Text == nil || !richtext.HasVisibleText(b.Text.Content) {
+			return ValidationError{Detail: prefix + ".content must not be empty."}
 		}
 		if b.Text.HeadingLevel != nil && *b.Text.HeadingLevel != 2 && *b.Text.HeadingLevel != 3 {
 			return ValidationError{Detail: prefix + ".headingLevel must be 2 or 3."}
@@ -91,7 +84,7 @@ func validateBlock(index int, b Block) error {
 		if b.Quote == nil {
 			return ValidationError{Detail: prefix + " quote payload is required."}
 		}
-		if strings.TrimSpace(b.Quote.Quote) == "" {
+		if !richtext.HasVisibleText(b.Quote.Quote) {
 			return ValidationError{Detail: prefix + ".quote is required."}
 		}
 		if strings.TrimSpace(b.Quote.Speaker) == "" {
@@ -115,7 +108,7 @@ func validateBlock(index int, b Block) error {
 		if strings.TrimSpace(b.Callout.Title) == "" {
 			return ValidationError{Detail: prefix + ".title is required."}
 		}
-		if strings.TrimSpace(b.Callout.Body) == "" {
+		if !richtext.HasVisibleText(b.Callout.Body) {
 			return ValidationError{Detail: prefix + ".body is required."}
 		}
 		return nil

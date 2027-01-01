@@ -3406,7 +3406,7 @@ components:
       required:
         - id
         - type
-        - paragraphs
+        - content
       properties:
         id:
           type: string
@@ -3427,10 +3427,9 @@ components:
           type: boolean
         dropCap:
           type: boolean
-        paragraphs:
-          type: array
-          items:
-            type: string
+        content:
+          type: string
+          description: Server-sanitized HTML rich-text content (strict allowlist).
     ArticleQuoteBlock:
       type: object
       required:
@@ -3884,10 +3883,6 @@ components:
         excerpt:
           type: string
           nullable: true
-        body:
-          type: string
-          nullable: true
-          description: Legacy server-sanitized HTML content fallback (strict allowlist). Empty markup is normalized to null.
         coverImageUrl:
           type: string
           nullable: true
@@ -4005,10 +4000,6 @@ components:
         excerpt:
           type: string
           nullable: true
-        body:
-          type: string
-          nullable: true
-          description: Legacy rich text HTML content fallback (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null.
         coverImageUrl:
           type: string
           nullable: true
@@ -4063,16 +4054,6 @@ components:
           x-go-type-skip-optional-pointer: true
           x-oapi-codegen-extra-tags:
             json: excerpt,omitzero
-        body:
-          type: string
-          nullable: true
-          description: Legacy rich text HTML content fallback (max 256 KB UTF-8 before sanitization). Sanitized server-side against a strict allowlist; empty markup is normalized to null.
-          x-go-type: jsonfield.NullableString
-          x-go-type-import:
-            path: gov-portal/api/internal/platform/jsonfield
-          x-go-type-skip-optional-pointer: true
-          x-oapi-codegen-extra-tags:
-            json: body,omitzero
         coverImageUrl:
           type: string
           nullable: true

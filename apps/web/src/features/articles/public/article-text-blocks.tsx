@@ -27,27 +27,19 @@ export function TextBlockView({ block }: { block: ArticleTextBlock }) {
 				</div>
 			)}
 
-			<div className="max-w-[68ch] space-y-4">
-				{block.paragraphs.map((paragraph, idx) => {
-					const applyDropCap = Boolean(block.dropCap && idx === 0);
-					return (
-						<p
-							key={idx}
-							className={`${
-								block.lead && idx === 0
-									? 'text-portal-fg text-[17px] leading-[1.78]'
-									: 'text-portal-fg-secondary text-[15.5px] leading-[1.8]'
-							} ${
-								applyDropCap
-									? 'first-letter:font-display first-letter:text-portal-accent first-letter:float-left first-letter:mt-1 first-letter:mr-3 first-letter:text-5xl first-letter:leading-[0.85] first-letter:font-bold'
-									: ''
-							}`}
-						>
-							{paragraph}
-						</p>
-					);
-				})}
-			</div>
+			<div
+				className={`text-portal-fg-secondary [&_a]:text-portal-accent [&_h2]:font-display [&_h2]:text-portal-fg [&_h3]:font-display [&_h3]:text-portal-fg [&_strong]:text-portal-fg max-w-[68ch] space-y-4 text-[15.5px] leading-[1.8] [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-white/20 [&_blockquote]:pl-5 [&_blockquote]:italic [&_h2]:pt-2 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:tracking-[-0.02em] [&_h3]:pt-1 [&_h3]:text-xl [&_h3]:font-bold [&_li]:ml-5 [&_ol]:list-decimal [&_ul]:list-disc ${
+					block.lead
+						? '[&>p:first-child]:text-portal-fg [&>p:first-child]:text-[17px] [&>p:first-child]:leading-[1.78]'
+						: ''
+				} ${
+					block.dropCap
+						? '[&>p:first-child]:first-letter:font-display [&>p:first-child]:first-letter:text-portal-accent [&>p:first-child]:first-letter:float-left [&>p:first-child]:first-letter:mt-1 [&>p:first-child]:first-letter:mr-3 [&>p:first-child]:first-letter:text-5xl [&>p:first-child]:first-letter:leading-[0.85] [&>p:first-child]:first-letter:font-bold'
+						: ''
+				}`}
+				// Backend sanitizes text block HTML content against an allowlist before returning it.
+				dangerouslySetInnerHTML={{ __html: block.content }}
+			/>
 		</div>
 	);
 }
@@ -58,9 +50,11 @@ export function QuoteBlockView({ block }: { block: ArticleQuoteBlock }) {
 			id={block.id}
 			className="bg-portal-surface my-2 border-y border-white/15 px-6 py-8 sm:px-9 sm:py-10"
 		>
-			<blockquote className="font-display text-portal-fg max-w-[62ch] text-xl leading-[1.4] font-medium tracking-[-0.02em] sm:text-2xl">
-				&ldquo;{block.quote}&rdquo;
-			</blockquote>
+			<blockquote
+				className="font-display text-portal-fg [&_a]:text-portal-accent max-w-[62ch] space-y-2 text-xl leading-[1.4] font-medium tracking-[-0.02em] sm:text-2xl [&_a]:underline [&_li]:ml-5 [&_ol]:list-decimal [&_ul]:list-disc"
+				// Backend sanitizes quote HTML content against an allowlist before returning it.
+				dangerouslySetInnerHTML={{ __html: block.quote }}
+			/>
 			<figcaption className="text-portal-muted mt-5 flex flex-wrap items-center gap-2 font-mono text-xs">
 				<span className="text-portal-fg font-semibold">{block.speaker}</span>
 				<span aria-hidden="true">·</span>
@@ -97,9 +91,11 @@ export function CalloutBlockView({ block }: { block: ArticleCalloutBlock }) {
 					<h3 className="font-display text-portal-fg text-lg leading-snug font-bold tracking-[-0.02em] sm:text-xl">
 						{block.title}
 					</h3>
-					<p className="text-portal-fg-secondary max-w-[65ch] text-sm leading-relaxed">
-						{block.body}
-					</p>
+					<div
+						className="text-portal-fg-secondary [&_a]:text-portal-accent [&_strong]:text-portal-fg max-w-[65ch] space-y-2 text-sm leading-relaxed [&_a]:underline [&_li]:ml-5 [&_ol]:list-decimal [&_ul]:list-disc"
+						// Backend sanitizes callout body HTML content against an allowlist before returning it.
+						dangerouslySetInnerHTML={{ __html: block.body }}
+					/>
 
 					{block.items && block.items.length > 0 && (
 						<ul className="divide-y divide-white/10 border-t border-white/10 pt-2">

@@ -1,5 +1,6 @@
 import { RiAddLine, RiDeleteBinLine } from '@remixicon/react';
 import { AssetUploadInput, FormField } from '@/components/common/forms';
+import { RichTextEditor } from '@/components/common/rich-text';
 import { Button } from '@/components/ui/button';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
 import { createMediaImage, type MediaArticleBlock } from '../model';
@@ -746,15 +747,14 @@ function VideoBlockEditor({
 				</Button>
 			</div>
 
-			<FormField
+			<RichTextEditor
 				id={`${prefix}-transcript`}
 				label="Transcript"
-				type="textarea"
-				rows={3}
 				value={block.transcript ?? ''}
 				onValueChange={(value) => onChange({ ...block, transcript: value })}
 				placeholder="Optional summary transcript"
 				disabled={disabled}
+				error={errors.transcript}
 			/>
 		</div>
 	);

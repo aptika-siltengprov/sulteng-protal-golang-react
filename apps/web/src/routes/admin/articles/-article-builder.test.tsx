@@ -24,7 +24,6 @@ const baseArticle: PortalArticle = {
 	title: 'Laporan Layanan 2026',
 	slug: 'laporan-layanan-2026',
 	excerpt: 'Ringkasan layanan tahunan.',
-	body: '',
 	coverImageUrl: null,
 	coverImageAlt: null,
 	publishingUnit: null,
@@ -289,10 +288,14 @@ describe('Admin article metadata, uploader, and editorial block builder', () => 
 		await user.click(screen.getByRole('button', { name: 'Text' }));
 		await user.type(screen.getByLabelText('Index label'), '01');
 		await user.type(screen.getByLabelText('Heading'), 'Pendahuluan');
-		await user.type(screen.getByLabelText('Paragraph 1'), 'Paragraf pembuka artikel.');
+		const contentEditor = screen.getByRole('textbox', { name: 'Content' });
+		await user.click(contentEditor);
+		await user.paste('Paragraf pembuka artikel.');
 
 		await user.click(screen.getByRole('button', { name: 'Quote' }));
-		await user.type(screen.getByLabelText('Quote text'), 'Layanan publik harus transparan.');
+		const quoteEditor = screen.getByRole('textbox', { name: 'Quote text' });
+		await user.click(quoteEditor);
+		await user.paste('Layanan publik harus transparan.');
 		await user.type(screen.getByLabelText('Speaker'), 'Gubernur Sulawesi Tengah');
 		await user.type(screen.getByLabelText('Role'), 'Gubernur');
 		await user.type(screen.getByLabelText('Institution'), 'Pemprov Sulteng');
@@ -303,7 +306,9 @@ describe('Admin article metadata, uploader, and editorial block builder', () => 
 		await user.click(screen.getByRole('button', { name: 'Callout' }));
 		await user.type(screen.getByLabelText('Eyebrow'), 'Informasi');
 		await user.type(screen.getByLabelText('Callout title'), 'Jadwal Layanan');
-		await user.type(screen.getByLabelText('Callout body'), 'Senin sampai Jumat.');
+		const calloutBodyEditor = screen.getByRole('textbox', { name: 'Callout body' });
+		await user.click(calloutBodyEditor);
+		await user.paste('Senin sampai Jumat.');
 
 		const duplicateButtons = screen.getAllByRole('button', { name: 'Duplicate block' });
 		await user.click(duplicateButtons[2]!);
@@ -329,7 +334,7 @@ describe('Admin article metadata, uploader, and editorial block builder', () => 
 		expect(blocks).toHaveLength(5);
 		expect(blocks[0]).toMatchObject({
 			type: 'quote',
-			quote: 'Layanan publik harus transparan.',
+			quote: '<p>Layanan publik harus transparan.</p>',
 			speaker: 'Gubernur Sulawesi Tengah',
 			role: 'Gubernur',
 			institution: 'Pemprov Sulteng'
@@ -338,14 +343,14 @@ describe('Admin article metadata, uploader, and editorial block builder', () => 
 			type: 'text',
 			indexLabel: '01',
 			heading: 'Pendahuluan',
-			paragraphs: ['Paragraf pembuka artikel.']
+			content: '<p>Paragraf pembuka artikel.</p>'
 		});
 		expect(blocks[2]).toMatchObject({
 			type: 'callout',
 			tone: 'info',
 			eyebrow: 'Informasi',
 			title: 'Jadwal Layanan',
-			body: 'Senin sampai Jumat.'
+			body: '<p>Senin sampai Jumat.</p>'
 		});
 		expect(blocks[3]).toMatchObject({
 			type: 'list',
@@ -428,7 +433,7 @@ describe('Admin article metadata, uploader, and editorial block builder', () => 
 					type: 'text',
 					heading: 'Ringkasan Utama',
 					headingLevel: 2,
-					paragraphs: ['Isi paragraf awal.']
+					content: '<p>Isi paragraf awal.</p>'
 				},
 				nonEditorialBlock
 			]
@@ -456,7 +461,9 @@ describe('Admin article metadata, uploader, and editorial block builder', () => 
 		expect(screen.getByLabelText('Cover image URL')).toHaveValue('/uploads/existing-cover.webp');
 		expect(screen.getByLabelText('Cover image alt / caption')).toHaveValue('Sampul eksisting');
 		expect(screen.getByLabelText('Heading')).toHaveValue('Ringkasan Utama');
-		expect(screen.getByLabelText('Paragraph 1')).toHaveValue('Isi paragraf awal.');
+		expect(screen.getByRole('textbox', { name: 'Content' })).toHaveTextContent(
+			'Isi paragraf awal.'
+		);
 
 		const textTrigger = screen.getByRole('button', { name: /Text.*Ringkasan Utama/i });
 		await user.click(textTrigger);
@@ -485,7 +492,7 @@ describe('Admin article metadata, uploader, and editorial block builder', () => 
 			id: 'txt-existing-1',
 			type: 'text',
 			heading: 'Ringkasan Utama',
-			paragraphs: ['Isi paragraf awal.']
+			content: '<p>Isi paragraf awal.</p>'
 		});
 	});
 
@@ -617,7 +624,9 @@ describe('Admin article metadata, uploader, and editorial block builder', () => 
 		await user.type(screen.getByLabelText('Chapter 1 time'), '00:00');
 		await user.type(screen.getByLabelText('Chapter 1 title'), 'Pembukaan');
 
-		await user.type(screen.getByLabelText('Transcript'), 'Transkrip singkat video peluncuran.');
+		const transcriptEditor = screen.getByRole('textbox', { name: 'Transcript' });
+		await user.click(transcriptEditor);
+		await user.paste('Transkrip singkat video peluncuran.');
 
 		await user.click(screen.getByRole('button', { name: 'Create article' }));
 		await waitFor(() => expect(createPayload).not.toBeNull());
@@ -636,7 +645,7 @@ describe('Admin article metadata, uploader, and editorial block builder', () => 
 			durationLabel: '03:45',
 			credit: 'Diskominfo Sulteng',
 			chapters: [{ timeLabel: '00:00', title: 'Pembukaan' }],
-			transcript: 'Transkrip singkat video peluncuran.'
+			transcript: '<p>Transkrip singkat video peluncuran.</p>'
 		});
 	});
 
@@ -885,7 +894,9 @@ describe('Admin article metadata, uploader, and editorial block builder', () => 
 
 		await user.click(screen.getByRole('button', { name: 'Text' }));
 		await user.type(screen.getByLabelText('Heading'), 'Latar Belakang');
-		await user.type(screen.getByLabelText('Paragraph 1'), 'Isi paragraf pratinjau.');
+		const contentEditor = screen.getByRole('textbox', { name: 'Content' });
+		await user.click(contentEditor);
+		await user.paste('Isi paragraf pratinjau.');
 
 		await user.click(screen.getByRole('button', { name: /^Image$/i }));
 		await user.type(
