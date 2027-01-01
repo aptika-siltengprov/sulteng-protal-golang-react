@@ -8,7 +8,6 @@ import (
 	"slices"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"gov-portal/api/internal/gen/db"
 	platformdb "gov-portal/api/internal/platform/db"
@@ -18,9 +17,9 @@ type PostgresRepository struct {
 	q *db.Queries
 }
 
-func NewRepository(pool *pgxpool.Pool) *PostgresRepository {
+func NewRepository(dbtx db.DBTX) *PostgresRepository {
 	return &PostgresRepository{
-		q: db.New(pool),
+		q: db.New(dbtx),
 	}
 }
 

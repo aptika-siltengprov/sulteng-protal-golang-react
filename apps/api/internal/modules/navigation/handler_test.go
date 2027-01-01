@@ -2,53 +2,26 @@ package navigation
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
-	"time"
 
 	"github.com/alexedwards/scs/v2"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"gov-portal/api/internal/gen/openapi"
 	platformauth "gov-portal/api/internal/platform/auth"
+	"gov-portal/api/internal/platform/db/dbtest"
 	"gov-portal/api/internal/platform/session"
 )
 
-type fakeRepo struct {
-	data  PortalNavigation
-	actor map[string]string
-	now   time.Time
-}
-
-func (r *fakeRepo) Get(_ context.Context) (PortalNavigation, error) {
-	return r.data, nil
-}
-
-func (r *fakeRepo) Update(_ context.Context, input UpdateInput, updatedBy string) (PortalNavigation, error) {
-	if input.Version != r.data.Version {
-		return PortalNavigation{}, ErrConflict
-	}
-	displayName := r.actor[updatedBy]
-	if displayName == "" {
-		displayName = "Unknown"
-	}
-	ts := r.now
-	if ts.IsZero() {
-		ts = time.Now().UTC()
-	}
-	r.data = PortalNavigation{
-		Variant:   input.Variant,
-		Cta:       input.Cta,
-		Menus:     input.Menus,
-		Version:   r.data.Version + 1,
-		UpdatedAt: ts,
-		UpdatedBy: &Actor{
-			ID:          updatedBy,
-			DisplayName: displayName,
-		},
-	}
-	return r.data, nil
-}
+const (
+	testAdminID               = "01950000-0000-7000-8000-000000000001"
+	testEditorID              = "01950000-0000-7000-8000-000000000002"
+	testOperatorID            = "01950000-0000-7000-8000-000000000003"
+	testPasswordChangeAdminID = "01950000-0000-7000-8000-000000000004"
+)
 
 type fakeStaffReader struct {
 	members map[string]StaffIdentity
@@ -60,6 +33,17 @@ func (r *fakeStaffReader) GetByID(_ context.Context, id string) (StaffIdentity, 
 		return StaffIdentity{}, ErrNotFound
 	}
 	return m, nil
+}
+
+func newTestStaffReader() *fakeStaffReader {
+	return &fakeStaffReader{
+		members: map[string]StaffIdentity{
+			testAdminID:               {ID: testAdminID, IsActive: true, SessionVersion: 1, Roles: []string{"administrator"}},
+			testEditorID:              {ID: testEditorID, IsActive: true, SessionVersion: 1, Roles: []string{"editor"}},
+			testOperatorID:            {ID: testOperatorID, IsActive: true, SessionVersion: 1, Roles: []string{"operator"}},
+			testPasswordChangeAdminID: {ID: testPasswordChangeAdminID, IsActive: true, MustChangePassword: true, SessionVersion: 1, Roles: []string{"administrator"}},
+		},
+	}
 }
 
 func strPtr(s string) *string { return &s }
@@ -120,13 +104,42 @@ func seededNavigation() PortalNavigation {
 				Visible: true,
 			},
 		},
-		Version:   3,
-		UpdatedAt: time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC),
-		UpdatedBy: &Actor{
-			ID:          "01950000-0000-7000-8000-000000000001",
-			DisplayName: "Portal Administrator",
-		},
+		Version: 3,
 	}
+}
+
+func setupNavTestTx(t *testing.T, updatedBy *string) (pgx.Tx, *scs.SessionManager, *PostgresRepository, *Handler) {
+	t.Helper()
+	pool := dbtest.OpenPool(t)
+	ctx := context.Background()
+	tx, err := pool.Begin(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = tx.Rollback(ctx) })
+
+	_, err = tx.Exec(ctx, `
+		INSERT INTO staff_members (id, email, display_name, is_active, must_change_password, session_version)
+		VALUES ($1, 'nav-test-admin@gov.local', 'Portal Administrator', TRUE, FALSE, 1)
+		ON CONFLICT (id) DO UPDATE SET display_name = EXCLUDED.display_name
+	`, testAdminID)
+	require.NoError(t, err)
+
+	seed := seededNavigation()
+	ctaJSON, err := json.Marshal(seed.Cta)
+	require.NoError(t, err)
+	menusJSON, err := json.Marshal(seed.Menus)
+	require.NoError(t, err)
+
+	_, err = tx.Exec(ctx, `
+		UPDATE portal_navigation
+		SET variant = $1, cta = $2, menus = $3, version = $4, updated_by = $5
+		WHERE id = 1
+	`, string(seed.Variant), ctaJSON, menusJSON, seed.Version, updatedBy)
+	require.NoError(t, err)
+
+	mgr := scs.New()
+	repo := NewRepository(tx)
+	h := NewHandler(NewService(repo), mgr, platformauth.NewSessionAuthenticator(newTestStaffReader()))
+	return tx, mgr, repo, h
 }
 
 func sessionCtx(t *testing.T, mgr *scs.SessionManager, staffID string, version int) context.Context {
@@ -139,9 +152,8 @@ func sessionCtx(t *testing.T, mgr *scs.SessionManager, staffID string, version i
 }
 
 func TestHandler_GetPublicNavigationFiltersHiddenMenusAndSetsNoCache(t *testing.T) {
-	mgr := scs.New()
-	repo := &fakeRepo{data: seededNavigation()}
-	h := NewHandler(NewService(repo), mgr, platformauth.NewSessionAuthenticator(&fakeStaffReader{}))
+	adminID := testAdminID
+	_, _, _, h := setupNavTestTx(t, &adminID)
 
 	resp, err := h.GetPublicNavigation(context.Background(), openapi.GetPublicNavigationRequestObject{})
 	require.NoError(t, err)
@@ -163,31 +175,10 @@ func TestHandler_GetPublicNavigationFiltersHiddenMenusAndSetsNoCache(t *testing.
 	assert.Equal(t, "Direktori", okResp.Body.Menus[0].Spotlight.Kicker)
 }
 
-const (
-	testAdminID               = "01950000-0000-7000-8000-000000000001"
-	testEditorID              = "01950000-0000-7000-8000-000000000002"
-	testOperatorID            = "01950000-0000-7000-8000-000000000003"
-	testPasswordChangeAdminID = "01950000-0000-7000-8000-000000000004"
-)
-
-func newTestStaffReader() *fakeStaffReader {
-	return &fakeStaffReader{
-		members: map[string]StaffIdentity{
-			testAdminID:               {ID: testAdminID, IsActive: true, SessionVersion: 1, Roles: []string{"administrator"}},
-			testEditorID:              {ID: testEditorID, IsActive: true, SessionVersion: 1, Roles: []string{"editor"}},
-			testOperatorID:            {ID: testOperatorID, IsActive: true, SessionVersion: 1, Roles: []string{"operator"}},
-			testPasswordChangeAdminID: {ID: testPasswordChangeAdminID, IsActive: true, MustChangePassword: true, SessionVersion: 1, Roles: []string{"administrator"}},
-		},
-	}
-}
-
 func TestHandler_GetAdminNavigationEnforcesAuthAndReturnsFullTree(t *testing.T) {
-	mgr := scs.New()
-	repo := &fakeRepo{data: seededNavigation()}
-	staffReader := newTestStaffReader()
-	h := NewHandler(NewService(repo), mgr, platformauth.NewSessionAuthenticator(staffReader))
-
 	t.Run("unauthenticated returns 401", func(t *testing.T) {
+		adminID := testAdminID
+		_, mgr, _, h := setupNavTestTx(t, &adminID)
 		unauthCtx, err := mgr.Load(context.Background(), "")
 		require.NoError(t, err)
 		resp, err := h.GetAdminNavigation(unauthCtx, openapi.GetAdminNavigationRequestObject{})
@@ -197,6 +188,8 @@ func TestHandler_GetAdminNavigationEnforcesAuthAndReturnsFullTree(t *testing.T) 
 	})
 
 	t.Run("non-administrator returns 403", func(t *testing.T) {
+		adminID := testAdminID
+		_, mgr, _, h := setupNavTestTx(t, &adminID)
 		for _, id := range []string{testEditorID, testOperatorID} {
 			ctx := sessionCtx(t, mgr, id, 1)
 			resp, err := h.GetAdminNavigation(ctx, openapi.GetAdminNavigationRequestObject{})
@@ -207,6 +200,8 @@ func TestHandler_GetAdminNavigationEnforcesAuthAndReturnsFullTree(t *testing.T) 
 	})
 
 	t.Run("administrator receives full tree with hidden menus and metadata", func(t *testing.T) {
+		adminID := testAdminID
+		_, mgr, _, h := setupNavTestTx(t, &adminID)
 		adminCtx := sessionCtx(t, mgr, testAdminID, 1)
 		resp, err := h.GetAdminNavigation(adminCtx, openapi.GetAdminNavigationRequestObject{})
 		require.NoError(t, err)
@@ -214,7 +209,7 @@ func TestHandler_GetAdminNavigationEnforcesAuthAndReturnsFullTree(t *testing.T) 
 		require.True(t, is200)
 		assert.Equal(t, openapi.PriorityRail, okResp.Variant)
 		assert.Equal(t, int32(3), okResp.Version)
-		assert.Equal(t, time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC), okResp.UpdatedAt)
+		assert.False(t, okResp.UpdatedAt.IsZero())
 		require.Len(t, okResp.Menus, 3)
 		assert.Equal(t, "menu-hidden", okResp.Menus[1].Id)
 		assert.False(t, okResp.Menus[1].Visible)
@@ -224,6 +219,8 @@ func TestHandler_GetAdminNavigationEnforcesAuthAndReturnsFullTree(t *testing.T) 
 	})
 
 	t.Run("password_change_required returns 403", func(t *testing.T) {
+		adminID := testAdminID
+		_, mgr, _, h := setupNavTestTx(t, &adminID)
 		ctx := sessionCtx(t, mgr, testPasswordChangeAdminID, 1)
 		resp, err := h.GetAdminNavigation(ctx, openapi.GetAdminNavigationRequestObject{})
 		require.NoError(t, err)
@@ -233,18 +230,14 @@ func TestHandler_GetAdminNavigationEnforcesAuthAndReturnsFullTree(t *testing.T) 
 		assert.Equal(t, "https://gov-portal.local/problems/password-change-required", prob403.Type)
 	})
 
-	t.Run("initial seeded state returns updatedBy null", func(t *testing.T) {
-		initial := seededNavigation()
-		initial.Version = 1
-		initial.UpdatedBy = nil
-		initialHandler := NewHandler(NewService(&fakeRepo{data: initial}), mgr, platformauth.NewSessionAuthenticator(staffReader))
-
+	t.Run("initial state with null updated_by returns updatedBy null", func(t *testing.T) {
+		_, mgr, _, h := setupNavTestTx(t, nil)
 		adminCtx := sessionCtx(t, mgr, testAdminID, 1)
-		resp, err := initialHandler.GetAdminNavigation(adminCtx, openapi.GetAdminNavigationRequestObject{})
+		resp, err := h.GetAdminNavigation(adminCtx, openapi.GetAdminNavigationRequestObject{})
 		require.NoError(t, err)
 		okResp, is200 := resp.(openapi.GetAdminNavigation200JSONResponse)
 		require.True(t, is200)
-		assert.Equal(t, int32(1), okResp.Version)
+		assert.Equal(t, int32(3), okResp.Version)
 		assert.Nil(t, okResp.UpdatedBy)
 	})
 }
@@ -281,21 +274,9 @@ func validUpdateBody(version int32) openapi.UpdatePortalNavigationRequest {
 }
 
 func TestHandler_UpdateAdminNavigation(t *testing.T) {
-	updatedTime := time.Date(2026, 12, 30, 14, 0, 0, 0, time.UTC)
-
-	newFixture := func() (*scs.SessionManager, *fakeRepo, *Handler) {
-		mgr := scs.New()
-		repo := &fakeRepo{
-			data:  seededNavigation(),
-			actor: map[string]string{testAdminID: "Portal Administrator"},
-			now:   updatedTime,
-		}
-		h := NewHandler(NewService(repo), mgr, platformauth.NewSessionAuthenticator(newTestStaffReader()))
-		return mgr, repo, h
-	}
-
 	t.Run("unauthenticated returns 401", func(t *testing.T) {
-		mgr, _, h := newFixture()
+		adminID := testAdminID
+		_, mgr, _, h := setupNavTestTx(t, &adminID)
 		unauthCtx, err := mgr.Load(context.Background(), "")
 		require.NoError(t, err)
 		body := validUpdateBody(3)
@@ -306,7 +287,8 @@ func TestHandler_UpdateAdminNavigation(t *testing.T) {
 	})
 
 	t.Run("non-administrator returns 403", func(t *testing.T) {
-		mgr, _, h := newFixture()
+		adminID := testAdminID
+		_, mgr, _, h := setupNavTestTx(t, &adminID)
 		body := validUpdateBody(3)
 		for _, id := range []string{testEditorID, testOperatorID} {
 			ctx := sessionCtx(t, mgr, id, 1)
@@ -318,7 +300,8 @@ func TestHandler_UpdateAdminNavigation(t *testing.T) {
 	})
 
 	t.Run("password_change_required returns 403", func(t *testing.T) {
-		mgr, _, h := newFixture()
+		adminID := testAdminID
+		_, mgr, _, h := setupNavTestTx(t, &adminID)
 		body := validUpdateBody(3)
 		ctx := sessionCtx(t, mgr, testPasswordChangeAdminID, 1)
 		resp, err := h.UpdateAdminNavigation(ctx, openapi.UpdateAdminNavigationRequestObject{Body: &body})
@@ -330,7 +313,8 @@ func TestHandler_UpdateAdminNavigation(t *testing.T) {
 	})
 
 	t.Run("valid update persists normalized tree, increments version, sets updatedBy and updatedAt", func(t *testing.T) {
-		mgr, repo, h := newFixture()
+		adminID := testAdminID
+		_, mgr, repo, h := setupNavTestTx(t, &adminID)
 		body := validUpdateBody(3)
 		ctx := sessionCtx(t, mgr, testAdminID, 1)
 		resp, err := h.UpdateAdminNavigation(ctx, openapi.UpdateAdminNavigationRequestObject{Body: &body})
@@ -341,18 +325,23 @@ func TestHandler_UpdateAdminNavigation(t *testing.T) {
 		assert.Equal(t, "Hubungi Kami", okResp.Cta.Label)
 		assert.Equal(t, "/kontak", okResp.Cta.Href)
 		assert.Equal(t, int32(4), okResp.Version)
-		assert.Equal(t, updatedTime, okResp.UpdatedAt)
+		assert.False(t, okResp.UpdatedAt.IsZero())
 		require.NotNil(t, okResp.UpdatedBy)
 		assert.Equal(t, testAdminID, okResp.UpdatedBy.Id.String())
 		assert.Equal(t, "Portal Administrator", okResp.UpdatedBy.DisplayName)
 		require.Len(t, okResp.Menus, 2)
 		assert.Equal(t, "Beranda", okResp.Menus[0].Label)
 		assert.Nil(t, okResp.Menus[0].Items)
-		assert.Equal(t, int32(4), repo.data.Version)
+
+		stored, err := repo.Get(context.Background())
+		require.NoError(t, err)
+		assert.Equal(t, int32(4), stored.Version)
+		assert.Equal(t, VariantEditorialIndex, stored.Variant)
 	})
 
 	t.Run("stale version returns 409 conflict without overwriting newer data", func(t *testing.T) {
-		mgr, repo, h := newFixture()
+		adminID := testAdminID
+		_, mgr, repo, h := setupNavTestTx(t, &adminID)
 		body := validUpdateBody(2)
 		ctx := sessionCtx(t, mgr, testAdminID, 1)
 		resp, err := h.UpdateAdminNavigation(ctx, openapi.UpdateAdminNavigationRequestObject{Body: &body})
@@ -361,8 +350,11 @@ func TestHandler_UpdateAdminNavigation(t *testing.T) {
 		require.True(t, is409)
 		assert.Equal(t, int32(409), prob.Status)
 		assert.Equal(t, "https://gov-portal.local/problems/conflict", prob.Type)
-		assert.Equal(t, int32(3), repo.data.Version)
-		assert.Equal(t, VariantPriorityRail, repo.data.Variant)
+
+		stored, err := repo.Get(context.Background())
+		require.NoError(t, err)
+		assert.Equal(t, int32(3), stored.Version)
+		assert.Equal(t, VariantPriorityRail, stored.Variant)
 	})
 
 	t.Run("invalid payloads return 422 problem details", func(t *testing.T) {
@@ -448,7 +440,8 @@ func TestHandler_UpdateAdminNavigation(t *testing.T) {
 
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
-				mgr, repo, h := newFixture()
+				adminID := testAdminID
+				_, mgr, repo, h := setupNavTestTx(t, &adminID)
 				body := validUpdateBody(3)
 				tc.mutate(&body)
 				ctx := sessionCtx(t, mgr, testAdminID, 1)
@@ -458,7 +451,10 @@ func TestHandler_UpdateAdminNavigation(t *testing.T) {
 				require.True(t, is422)
 				assert.Equal(t, int32(422), prob.Status)
 				assert.Equal(t, "https://gov-portal.local/problems/validation-error", prob.Type)
-				assert.Equal(t, int32(3), repo.data.Version)
+
+				stored, err := repo.Get(context.Background())
+				require.NoError(t, err)
+				assert.Equal(t, int32(3), stored.Version)
 			})
 		}
 	})

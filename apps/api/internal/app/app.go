@@ -168,6 +168,11 @@ func New(opts Options) *App {
 	}
 	taxonomySvc := taxonomy.NewService(taxonomyRepo, usageChecker)
 
+	settingsRepo := settings.NewRepository(opts.DB)
+	settingsSvc := settings.NewService(settingsRepo)
+	navigationRepo := navigation.NewRepository(opts.DB)
+	navigationSvc := navigation.NewService(navigationRepo)
+
 	var noop noopOptionalServer
 	server := &apiServer{
 		healthServer:     noop,
@@ -176,20 +181,13 @@ func New(opts Options) *App {
 		taxonomyHandler:  taxonomy.NewHandler(taxonomySvc, opts.SessionManager, staffAuthenticator),
 		eventsHandler:    events.NewHandler(eventsSvc, opts.SessionManager, staffAuthenticator),
 		articlesHandler:  articles.NewHandler(articlesSvc, opts.SessionManager, staffAuthenticator),
-		settingsServer:   noop,
-		navigationServer: noop,
+		settingsServer:   settings.NewHandler(settingsSvc, opts.SessionManager, staffAuthenticator),
+		navigationServer: navigation.NewHandler(navigationSvc, opts.SessionManager, staffAuthenticator),
 		uploadsServer:    noop,
 	}
 
 	if opts.Pool != nil {
 		server.healthServer = health.NewHandler(opts.Pool, opts.AppVersion)
-		settingsRepo := settings.NewRepository(opts.Pool)
-		settingsSvc := settings.NewService(settingsRepo)
-		server.settingsServer = settings.NewHandler(settingsSvc, opts.SessionManager, staffAuthenticator)
-
-		navigationRepo := navigation.NewRepository(opts.Pool)
-		navigationSvc := navigation.NewService(navigationRepo)
-		server.navigationServer = navigation.NewHandler(navigationSvc, opts.SessionManager, staffAuthenticator)
 	}
 
 	if opts.FileStore != nil {
