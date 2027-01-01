@@ -8,8 +8,11 @@ import {
 	FieldDescription,
 	FieldError,
 	FieldLabel,
+	FieldLegend,
+	FieldSet,
 	FieldTitle
 } from '@/components/ui/field';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import type { TaxonomyOption } from '@/features/taxonomy';
@@ -435,36 +438,55 @@ export function EventTaxonomyCard({
 				<CardTitle>Taxonomy &amp; lifecycle</CardTitle>
 			</CardHeader>
 			<CardContent className="space-y-4">
-				<div className="grid gap-4 md:grid-cols-2">
-					<FormField
-						type="select"
-						id="event-category"
-						label="Category"
-						clearable
-						placeholder="No category"
-						value={values.categoryId}
-						options={categoryOptions.map((category) => ({
-							value: category.id,
-							label: category.name + (category.archived ? ' (Archived)' : '')
-						}))}
-						onValueChange={(value) => updateField('categoryId', value)}
-						error={fieldErrors.categoryId}
-					/>
-					<FormField<EventStatusValue>
-						type="select"
-						id="event-status"
-						label="Status"
-						disabled={isArchived}
+				<FormField
+					type="select"
+					id="event-category"
+					label="Category"
+					clearable
+					placeholder="No category"
+					value={values.categoryId}
+					options={categoryOptions.map((category) => ({
+						value: category.id,
+						label: category.name + (category.archived ? ' (Archived)' : '')
+					}))}
+					onValueChange={(value) => updateField('categoryId', value)}
+					error={fieldErrors.categoryId}
+				/>
+				<FieldSet disabled={isArchived}>
+					<FieldLegend variant="label">Status</FieldLegend>
+					<RadioGroup
+						aria-label="Status"
 						value={values.status}
-						options={EVENT_STATUSES.map((value) => ({
-							value,
-							label: EVENT_STATUS_LABELS[value]
-						}))}
-						onValueChange={(value: EventStatusValue) => updateField('status', value)}
-						error={fieldErrors.status}
-						description={isArchived ? 'Restore this event before changing its status.' : undefined}
-					/>
-				</div>
+						onValueChange={(value) => updateField('status', value as EventStatusValue)}
+						disabled={isArchived}
+						className="grid gap-2 sm:grid-cols-3"
+					>
+						{EVENT_STATUSES.map((value) => {
+							const id = `event-status-${value}`;
+							const description =
+								value === 'draft'
+									? 'Save privately while editing.'
+									: value === 'published'
+										? 'Visible on the public portal.'
+										: 'Mark this event as cancelled.';
+							return (
+								<FieldLabel key={value} htmlFor={id}>
+									<Field orientation="horizontal">
+										<FieldContent>
+											<FieldTitle>{EVENT_STATUS_LABELS[value]}</FieldTitle>
+											<FieldDescription>{description}</FieldDescription>
+										</FieldContent>
+										<RadioGroupItem value={value} id={id} />
+									</Field>
+								</FieldLabel>
+							);
+						})}
+					</RadioGroup>
+					{isArchived ? (
+						<FieldDescription>Restore this event before changing its status.</FieldDescription>
+					) : null}
+					{fieldErrors.status ? <FieldError>{fieldErrors.status}</FieldError> : null}
+				</FieldSet>
 				{values.status === 'cancelled' ? (
 					<FormField
 						id="event-cancellation-reason"

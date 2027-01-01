@@ -1,6 +1,17 @@
 import { RiArchiveLine, RiDraftLine, RiGlobalLine } from '@remixicon/react';
 import { FormField } from '@/components/common/forms';
 import { Button } from '@/components/ui/button';
+import {
+	Field,
+	FieldContent,
+	FieldDescription,
+	FieldError,
+	FieldLabel,
+	FieldLegend,
+	FieldSet,
+	FieldTitle
+} from '@/components/ui/field';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { TaxonomyOption } from '@/features/taxonomy';
 import { formatTimestamp } from '../format';
@@ -44,19 +55,35 @@ export function ArticleFormSidebar({
 					<CardTitle className="text-base">Publication</CardTitle>
 				</CardHeader>
 				<CardContent className="space-y-4">
-					<FormField<ArticleStatusValue>
-						id="article-status"
-						label="Status"
-						type="select"
-						options={ARTICLE_STATUSES.map((value) => ({
-							value,
-							label: ARTICLE_STATUS_LABELS[value]
-						}))}
-						value={values.status}
-						onValueChange={(value: ArticleStatusValue) => onFieldChange('status', value)}
-						disabled={busy || isArchived}
-						error={fieldErrors.status}
-					/>
+					<FieldSet disabled={busy || isArchived}>
+						<FieldLegend variant="label">Status</FieldLegend>
+						<RadioGroup
+							aria-label="Status"
+							value={values.status}
+							onValueChange={(value) => onFieldChange('status', value as ArticleStatusValue)}
+							disabled={busy || isArchived}
+						>
+							{ARTICLE_STATUSES.map((value) => {
+								const id = `article-status-${value}`;
+								const description =
+									value === 'draft'
+										? 'Save privately while editing.'
+										: 'Visible on the public portal.';
+								return (
+									<FieldLabel key={value} htmlFor={id}>
+										<Field orientation="horizontal">
+											<FieldContent>
+												<FieldTitle>{ARTICLE_STATUS_LABELS[value]}</FieldTitle>
+												<FieldDescription>{description}</FieldDescription>
+											</FieldContent>
+											<RadioGroupItem value={value} id={id} />
+										</Field>
+									</FieldLabel>
+								);
+							})}
+						</RadioGroup>
+						{fieldErrors.status ? <FieldError>{fieldErrors.status}</FieldError> : null}
+					</FieldSet>
 
 					<FormField
 						id="article-publishing-unit"
