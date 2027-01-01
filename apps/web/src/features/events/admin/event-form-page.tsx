@@ -1,9 +1,10 @@
-import { RiArrowLeftLine, RiArrowRightLine, RiErrorWarningLine } from '@remixicon/react';
+import { RiArrowLeftLine, RiErrorWarningLine } from '@remixicon/react';
 import { useMemo, useState } from 'react';
 import { HeaderActions } from '@/components/common/app-shell/header-actions-context';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { canManageEvents, type StaffMember } from '@/features/auth';
 import {
 	TaxonomyApiError,
@@ -11,6 +12,7 @@ import {
 	type TaxonomyOptionSource
 } from '@/features/taxonomy';
 import { apiClient as defaultApiClient } from '@/lib/api/client';
+import { cn } from '@/lib/utils';
 import {
 	EventAuditCard,
 	EventDetailsCard,
@@ -19,16 +21,11 @@ import {
 	EventScheduleCard,
 	EventTaxonomyCard
 } from './event-form-sections';
-import {
-	EVENT_FORM_STEPS,
-	EventFormStepper,
-	findFirstErrorStepIndex,
-	getStepErrors
-} from './event-form-stepper';
 import { EventLookupErrorAlert } from './event-lookup-error-alert';
+import { EventPreviewPanel } from './event-preview-panel';
 import { useEventForm } from './use-event-form';
 import { useEventFormQueries } from './use-event-form-queries';
-import { isSlugChangeWarningVisible, validateEventForm } from '../model';
+import { isSlugChangeWarningVisible } from '../model';
 import { EventApiError, type EventRelatedArticleRef, type PortalEvent } from '../queries';
 
 export interface EventFormPageProps {
@@ -171,6 +168,8 @@ function EventFormInner({
 	onSaved,
 	onSessionExpired
 }: EventFormInnerProps) {
+	const [mobileTab, setMobileTab] = useState<'edit' | 'preview'>('edit');
+
 	const {
 		values,
 		fieldErrors,
@@ -181,43 +180,11 @@ function EventFormInner({
 		disableStepDecrement,
 		disableStepIncrement,
 		updateField,
-		setFieldErrors,
 		setLifecycleStatus,
 		toggleArchive,
 		adjustRegisteredCount,
 		submit
 	} = useEventForm({ initialEvent, client, onSaved, onSessionExpired });
-
-	const [currentStep, setCurrentStep] = useState(0);
-	const currentStepId = EVENT_FORM_STEPS[currentStep]?.id ?? 'details';
-	const isFirstStep = currentStep === 0;
-	const isLastStep = currentStep === EVENT_FORM_STEPS.length - 1;
-
-	function handleNextStep() {
-		const validation = validateEventForm(values);
-		if (!validation.success) {
-			const stepErrors = getStepErrors(currentStep, validation.errors);
-			if (Object.keys(stepErrors).length > 0) {
-				setFieldErrors((prev) => ({ ...prev, ...stepErrors }));
-				return;
-			}
-		}
-		setCurrentStep((prev) => Math.min(prev + 1, EVENT_FORM_STEPS.length - 1));
-	}
-
-	function handlePreviousStep() {
-		setCurrentStep((prev) => Math.max(prev - 1, 0));
-	}
-
-	async function handleFormSubmit(event: React.FormEvent) {
-		const errors = await submit(event);
-		if (errors) {
-			const firstErrorStep = findFirstErrorStepIndex(errors);
-			if (firstErrorStep >= 0) {
-				setCurrentStep(firstErrorStep);
-			}
-		}
-	}
 
 	const categoryOptions = useMemo(
 		() => mergeTaxonomyOptions(categories, initialEvent?.category ? [initialEvent.category] : []),
@@ -229,7 +196,7 @@ function EventFormInner({
 		[initialEvent, tags]
 	);
 
-	const articleOptions = useMemo(() => {
+	const availableArticles = useMemo(() => {
 		const map = new Map<string, EventRelatedArticleRef>();
 		for (const article of articles) {
 			map.set(article.id, article);
@@ -237,11 +204,21 @@ function EventFormInner({
 		if (initialEvent?.relatedArticle && !map.has(initialEvent.relatedArticle.id)) {
 			map.set(initialEvent.relatedArticle.id, initialEvent.relatedArticle);
 		}
-		return Array.from(map.values()).map((article) => ({
-			value: article.id,
-			label: article.title
-		}));
+		return map;
 	}, [articles, initialEvent]);
+
+	const articleOptions = useMemo(
+		() =>
+			Array.from(availableArticles.values()).map((article) => ({
+				value: article.id,
+				label: article.title
+			})),
+		[availableArticles]
+	);
+
+	const selectedRelatedArticle = values.relatedArticleId
+		? (availableArticles.get(values.relatedArticleId) ?? null)
+		: null;
 
 	const showSlugWarning = isSlugChangeWarningVisible(
 		initialEvent?.status,
@@ -252,7 +229,7 @@ function EventFormInner({
 	return (
 		<>
 			<HeaderActions>
-				<Button type="button" variant="secondary" onClick={onBack}>
+				<Button type="button" variant="secondary" onClick={onBack} disabled={isSaving}>
 					<RiArrowLeftLine className="size-4" />
 					Back to events
 				</Button>
@@ -261,110 +238,99 @@ function EventFormInner({
 				</Button>
 			</HeaderActions>
 
-			<form
-				id="event-editor-form"
-				onSubmit={(e) => void handleFormSubmit(e)}
-				className="flex flex-col gap-6"
-			>
-				{serverError ? (
-					<Alert variant="destructive">
-						<RiErrorWarningLine className="size-4" />
-						<AlertTitle>Unable to save event</AlertTitle>
-						<AlertDescription>{serverError}</AlertDescription>
-					</Alert>
-				) : null}
+			{serverError ? (
+				<Alert variant="destructive">
+					<RiErrorWarningLine className="size-4" />
+					<AlertTitle>Unable to save event</AlertTitle>
+					<AlertDescription>{serverError}</AlertDescription>
+				</Alert>
+			) : null}
 
-				<div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
-					<EventFormStepper
-						currentStep={currentStep}
-						errors={fieldErrors}
-						onStepSelect={setCurrentStep}
+			<Tabs
+				value={mobileTab}
+				onValueChange={(next) => setMobileTab(next as 'edit' | 'preview')}
+				className="lg:hidden"
+			>
+				<TabsList>
+					<TabsTrigger value="edit">Edit</TabsTrigger>
+					<TabsTrigger value="preview">Preview</TabsTrigger>
+				</TabsList>
+			</Tabs>
+
+			<div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+				<form
+					id="event-editor-form"
+					onSubmit={(e) => void submit(e)}
+					className={cn('space-y-6', mobileTab === 'preview' && 'hidden lg:block')}
+					noValidate
+				>
+					<EventDetailsCard
+						values={values}
+						fieldErrors={fieldErrors}
+						isSaving={isSaving}
+						showSlugWarning={showSlugWarning}
+						currentStatus={initialEvent?.status}
+						updateField={updateField}
 					/>
 
-					<div className="flex min-w-0 flex-col gap-4">
-						{currentStepId === 'details' ? (
-							<EventDetailsCard
-								values={values}
-								fieldErrors={fieldErrors}
-								isSaving={isSaving}
-								showSlugWarning={showSlugWarning}
-								currentStatus={initialEvent?.status}
-								updateField={updateField}
-							/>
-						) : null}
+					<EventScheduleCard values={values} fieldErrors={fieldErrors} updateField={updateField} />
 
-						{currentStepId === 'schedule' ? (
-							<EventScheduleCard
-								values={values}
-								fieldErrors={fieldErrors}
-								updateField={updateField}
-							/>
-						) : null}
+					<EventMetadataCard
+						values={values}
+						fieldErrors={fieldErrors}
+						isEdit={isEdit}
+						disableStepDecrement={disableStepDecrement}
+						disableStepIncrement={disableStepIncrement}
+						articleOptions={articleOptions}
+						updateField={updateField}
+						onAdjustRegisteredCount={(delta) => void adjustRegisteredCount(delta)}
+					/>
 
-						{currentStepId === 'metadata' ? (
-							<EventMetadataCard
-								values={values}
-								fieldErrors={fieldErrors}
-								isEdit={isEdit}
-								disableStepDecrement={disableStepDecrement}
-								disableStepIncrement={disableStepIncrement}
-								articleOptions={articleOptions}
-								updateField={updateField}
-								onAdjustRegisteredCount={(delta) => void adjustRegisteredCount(delta)}
-							/>
-						) : null}
+					<EventProgramCard
+						values={values}
+						fieldErrors={fieldErrors}
+						isSaving={isSaving}
+						updateField={updateField}
+					/>
 
-						{currentStepId === 'program' ? (
-							<EventProgramCard
-								values={values}
-								fieldErrors={fieldErrors}
-								isSaving={isSaving}
-								updateField={updateField}
-							/>
-						) : null}
+					<EventTaxonomyCard
+						values={values}
+						fieldErrors={fieldErrors}
+						isArchived={isArchived}
+						isSaving={isSaving}
+						categoryOptions={categoryOptions}
+						tagOptions={tagOptions}
+						initialEvent={initialEvent}
+						updateField={updateField}
+						onSetLifecycleStatus={(status) => void setLifecycleStatus(status)}
+						onToggleArchive={() => void toggleArchive()}
+					/>
 
-						{currentStepId === 'taxonomy' ? (
-							<>
-								<EventTaxonomyCard
-									values={values}
-									fieldErrors={fieldErrors}
-									isArchived={isArchived}
-									isSaving={isSaving}
-									categoryOptions={categoryOptions}
-									tagOptions={tagOptions}
-									initialEvent={initialEvent}
-									updateField={updateField}
-									onSetLifecycleStatus={(status) => void setLifecycleStatus(status)}
-									onToggleArchive={() => void toggleArchive()}
-								/>
-								{initialEvent ? <EventAuditCard event={initialEvent} /> : null}
-							</>
-						) : null}
+					{initialEvent ? <EventAuditCard event={initialEvent} /> : null}
+				</form>
 
-						<div className="flex items-center justify-between gap-3">
-							<Button
-								type="button"
-								variant="outline"
-								disabled={isFirstStep || isSaving}
-								onClick={handlePreviousStep}
-							>
-								<RiArrowLeftLine data-icon="inline-start" />
-								Previous
-							</Button>
-							{isLastStep ? (
-								<Button type="submit" disabled={isSaving}>
-									{isSaving ? 'Saving...' : isEdit ? 'Save changes' : 'Create event'}
-								</Button>
-							) : (
-								<Button type="button" onClick={handleNextStep} disabled={isSaving}>
-									Next
-									<RiArrowRightLine data-icon="inline-end" />
-								</Button>
-							)}
-						</div>
-					</div>
-				</div>
-			</form>
+				<aside
+					className={cn(
+						'lg:sticky lg:top-4 lg:flex lg:max-h-[calc(100vh-2rem)] lg:flex-col',
+						mobileTab === 'edit' && 'hidden lg:flex'
+					)}
+				>
+					<EventPreviewPanel
+						className="lg:max-h-[calc(100vh-2rem)]"
+						values={values}
+						categoryLabel={categoryOptions.find((cat) => cat.id === values.categoryId)?.name}
+						tags={tagOptions
+							.filter((tag) => values.tagIds.includes(tag.id))
+							.map((tag) => ({
+								id: tag.id,
+								name: tag.name,
+								slug: tag.id,
+								status: tag.archived ? 'archived' : 'active'
+							}))}
+						relatedArticle={selectedRelatedArticle}
+					/>
+				</aside>
+			</div>
 		</>
 	);
 }

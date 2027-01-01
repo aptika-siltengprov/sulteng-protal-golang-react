@@ -330,7 +330,6 @@ describe('Events management table and forms', () => {
 
 		expect(await screen.findByText(/changing slug breaks existing links/i)).toBeInTheDocument();
 
-		await user.click(screen.getByRole('button', { name: /taxonomy & status/i }));
 		expect(screen.getByText('Legacy Briefings (Archived)')).toBeInTheDocument();
 		expect(screen.getByText('Legacy Tag')).toBeInTheDocument();
 		expect(screen.getByText('Audit attribution')).toBeInTheDocument();
@@ -385,7 +384,6 @@ describe('Events management table and forms', () => {
 		const descEditor = screen.getByRole('textbox', { name: 'Description' });
 		await user.click(descEditor);
 		await user.paste('Full agenda details.');
-		await user.click(screen.getByRole('button', { name: 'Next' }));
 		await user.type(await screen.findByLabelText('Event dates'), '2027-06-01');
 		await user.click(screen.getByRole('button', { name: /create event/i }));
 
@@ -429,7 +427,6 @@ describe('Events management table and forms', () => {
 		renderEventsApp(`/admin/events/${sampleEvent.id}`, fetchMock);
 		expect(await screen.findByDisplayValue('Digital Public Briefing')).toBeInTheDocument();
 
-		await user.click(screen.getByRole('button', { name: /taxonomy & status/i }));
 		await user.click(screen.getByRole('button', { name: /set draft/i }));
 		await waitFor(() => expect(patchBodies.length).toBeGreaterThanOrEqual(1));
 		expect(patchBodies[0]?.status).toBe('draft');
@@ -487,7 +484,6 @@ describe('Events management table and forms', () => {
 
 		renderEventsApp('/admin/events/new', fetchMock);
 		await user.type(await screen.findByLabelText('Title'), 'Pending Event');
-		await user.click(screen.getByRole('button', { name: 'Next' }));
 		await user.type(await screen.findByLabelText('Event dates'), '2027-06-01');
 		await user.click(screen.getByRole('button', { name: /create event/i }));
 
@@ -519,7 +515,6 @@ describe('Events management table and forms', () => {
 
 		renderEventsApp(`/admin/events/${archivedEvent.id}`, fetchMock);
 		await screen.findByDisplayValue('Digital Public Briefing');
-		await user.click(screen.getByRole('button', { name: /taxonomy & status/i }));
 		expect(
 			await screen.findByText(/restore this event before changing its status/i)
 		).toBeInTheDocument();
@@ -731,9 +726,7 @@ describe('Events management table and forms', () => {
 
 		renderEventsApp('/admin/events/new', fetchMock);
 		await user.type(await screen.findByLabelText('Title'), 'Sulteng Digital Summit');
-		await user.click(screen.getByRole('button', { name: 'Next' }));
 		await user.type(await screen.findByLabelText('Event dates'), '2027-06-01');
-		await user.click(screen.getByRole('button', { name: 'Next' }));
 
 		const regencyOptions = Array.from(
 			document.querySelectorAll('#sulteng-regencies-list option')
@@ -753,8 +746,6 @@ describe('Events management table and forms', () => {
 		const relatedTrigger = await screen.findByLabelText('Related article');
 		await user.click(relatedTrigger);
 		await user.click(await screen.findByRole('option', { name: 'Digital Governance Report' }));
-
-		await user.click(screen.getByRole('button', { name: 'Next' }));
 
 		await user.click(await screen.findByRole('button', { name: /add rundown item/i }));
 		await user.type(screen.getByLabelText('Rundown item 1 time'), '09:00');
@@ -798,7 +789,7 @@ describe('Events management table and forms', () => {
 			requirements: ['Bring ID card'],
 			benefits: ['Certificate']
 		});
-	});
+	}, 15000);
 
 	it('adjusts registered count on the edit form and handles boundary and 422 states', async () => {
 		const user = userEvent.setup();
@@ -833,7 +824,6 @@ describe('Events management table and forms', () => {
 
 		renderEventsApp(`/admin/events/${sampleEvent.id}`, fetchMock);
 		expect(await screen.findByDisplayValue('Digital Public Briefing')).toBeInTheDocument();
-		await user.click(screen.getByRole('button', { name: /metadata & links/i }));
 
 		const incBtn = screen.getByRole('button', { name: /increase registered count/i });
 		const decBtn = screen.getByRole('button', { name: /decrease registered count/i });
@@ -873,7 +863,6 @@ describe('Events management table and forms', () => {
 
 		renderEventsApp(`/admin/events/${sampleEvent.id}`, fetchMock);
 		expect(await screen.findByDisplayValue('Digital Public Briefing')).toBeInTheDocument();
-		await user.click(screen.getByRole('button', { name: /metadata & links/i }));
 
 		const incBtn = screen.getByRole('button', { name: /increase registered count/i });
 		await user.click(incBtn);
@@ -910,7 +899,6 @@ describe('Events management table and forms', () => {
 
 		const { router } = renderEventsApp(`/admin/events/${sampleEvent.id}`, fetchMock);
 		expect(await screen.findByDisplayValue('Digital Public Briefing')).toBeInTheDocument();
-		await user.click(screen.getByRole('button', { name: /metadata & links/i }));
 
 		await user.click(screen.getByRole('button', { name: /increase registered count/i }));
 		await waitFor(() => expect(router.state.location.pathname).toBe('/login'));

@@ -16,7 +16,7 @@ Read the applicable guides from the repository root (use both for admin pages wi
 
 ## Styling and components
 
-- **Semantic tokens**: style with Tailwind CSS 4 using the semantic CSS tokens in `src/app.css` (`bg-background`, `text-foreground`, `text-muted-foreground`, `border-border`, `bg-card`, `text-destructive`, etc., with `Manrope` / `Figtree` fonts). Keep `.portal-theme` and `--color-portal-*` tokens out of admin code, except inside scoped live preview wrappers (`data-portal-preview="true"`) on `/admin/navigation` and the admin article preview tab.
+- **Semantic tokens**: style with Tailwind CSS 4 using the semantic CSS tokens in `src/app.css` (`bg-background`, `text-foreground`, `text-muted-foreground`, `border-border`, `bg-card`, `text-destructive`, etc., with `Manrope` / `Figtree` fonts). Keep `.portal-theme` and `--color-portal-*` tokens out of admin code, except inside scoped live preview wrappers (`data-portal-preview="true"`) on `/admin/navigation`, the admin article preview panel, and the admin event preview panel.
 - **Generated `shadcn/ui` primitives**: manage `src/components/ui/**` exclusively through the `shadcn` CLI.
 - **Use `shadcn/ui` cleanly**: prefer built-in `variant` and `size` props over ad-hoc visual overrides on interactive primitives. Apply layout and container adjustments through utility classes or wrapper elements where needed.
 - **Form fields**: use `FormField` from `@/components/common/forms` by default for supported controls. Use custom controls for specialized appearance, layout, or behavior. Extend `FormField` for reusable needs and keep feature-specific customization local.
