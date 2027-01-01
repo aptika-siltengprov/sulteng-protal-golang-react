@@ -720,6 +720,9 @@ function ArticleFormInner({
 					<ArticlePreviewPanel
 						values={values}
 						categoryLabel={categoryOptions.find((cat) => cat.id === values.categoryId)?.name}
+						tags={tagOptions
+							.filter((tag) => values.tagIds.includes(tag.id))
+							.map((tag) => ({ id: tag.id, name: tag.name, slug: tag.id }))}
 					/>
 				</TabsContent>
 			</Tabs>

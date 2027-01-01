@@ -1,6 +1,8 @@
+import { format } from 'date-fns';
+import { id } from 'date-fns/locale';
 import { useMemo, useState } from 'react';
 import {
-	collectArticleLightboxImages,
+	buildArticleLightboxImages,
 	extractArticleOutline,
 	getArticleBlockStats,
 	type ArticleBlock,
@@ -13,9 +15,10 @@ import {
 	type ArticleFormInput,
 	type EditableArticleBlock
 } from '../model';
-import type { NewsArticle } from '../model.public';
+import type { PortalEvent } from '@/features/events';
+import { computeArticleReadTime } from '../model.public';
 import { ArticleBlockRenderer } from '../public/article-block-renderer';
-import { ArticleDetailHero } from '../public/article-detail-hero';
+import { ArticleDetailHero, type ArticleHeroArticle } from '../public/article-detail-hero';
 import { ArticleDetailSidebar } from '../public/article-detail-sidebar';
 import { ArticleLightboxModal } from '../public/article-lightbox-modal';
 
@@ -23,12 +26,25 @@ function isKnownArticleBlock(block: EditableArticleBlock): block is ArticleBlock
 	return isEditorialBlock(block) || isMediaBlock(block) || isDataBlock(block);
 }
 
+export interface ArticlePreviewTag {
+	id: string;
+	name: string;
+	slug: string;
+}
+
 export interface ArticlePreviewPanelProps {
 	values: ArticleFormInput;
 	categoryLabel?: string;
+	tags?: ArticlePreviewTag[];
+	embeddedEvents?: readonly PortalEvent[];
 }
 
-export function ArticlePreviewPanel({ values, categoryLabel }: ArticlePreviewPanelProps) {
+export function ArticlePreviewPanel({
+	values,
+	categoryLabel,
+	tags,
+	embeddedEvents
+}: ArticlePreviewPanelProps) {
 	const [copiedUrl, setCopiedUrl] = useState(false);
 	const [lightboxImageId, setLightboxImageId] = useState<string | null>(null);
 
@@ -39,18 +55,13 @@ export function ArticlePreviewPanel({ values, categoryLabel }: ArticlePreviewPan
 	const outline = useMemo(() => extractArticleOutline(blocks), [blocks]);
 	const stats = useMemo(() => getArticleBlockStats(blocks), [blocks]);
 
-	const article = useMemo<NewsArticle>(
+	const article = useMemo<ArticleHeroArticle>(
 		() => ({
 			id: previewId,
 			title: values.title.trim() || 'Artikel tanpa judul',
-			category:
-				categoryLabel === 'Pelatihan' || categoryLabel === 'Pengumuman' ? categoryLabel : 'Berita',
-			date: new Date().toLocaleDateString('id-ID', {
-				day: 'numeric',
-				month: 'long',
-				year: 'numeric'
-			}),
-			readTime: `${Math.max(1, Math.ceil((blocks.length || 1) * 1.5))} mnt baca`,
+			category: categoryLabel?.trim() || 'Berita',
+			date: format(new Date(), 'd MMMM yyyy', { locale: id }),
+			readTime: computeArticleReadTime({ blocks, body: values.body }),
 			author: publishingUnit,
 			excerpt: values.excerpt.trim(),
 			body: values.body.trim() ? [values.body.trim()] : [],
@@ -59,7 +70,7 @@ export function ArticlePreviewPanel({ values, categoryLabel }: ArticlePreviewPan
 			featured: values.featured
 		}),
 		[
-			blocks.length,
+			blocks,
 			categoryLabel,
 			previewId,
 			publishingUnit,
@@ -72,24 +83,21 @@ export function ArticlePreviewPanel({ values, categoryLabel }: ArticlePreviewPan
 		]
 	);
 
-	const lightboxImages = useMemo<ArticleMediaImage[]>(() => {
-		const blockImgs = collectArticleLightboxImages(blocks);
-		if (article.image) {
-			const heroImg: ArticleMediaImage = {
-				id: `hero-${article.id}`,
-				src: article.image,
-				alt: article.imageAlt ?? article.title,
-				title: article.title,
-				orientation: 'landscape',
-				aspectRatio: '16/9',
-				figureLabel: 'Foto Utama · Lanskap 16:9',
-				caption: article.imageAlt ?? article.excerpt,
-				credit: article.author
-			};
-			return [heroImg, ...blockImgs];
-		}
-		return blockImgs;
-	}, [article, blocks]);
+	const lightboxImages = useMemo<ArticleMediaImage[]>(
+		() =>
+			buildArticleLightboxImages(
+				{
+					id: article.id,
+					title: article.title,
+					image: article.image,
+					imageAlt: article.imageAlt,
+					excerpt: article.excerpt,
+					author: article.author
+				},
+				blocks
+			),
+		[article, blocks]
+	);
 
 	const handleCopyLink = () => {
 		setCopiedUrl(true);
@@ -109,6 +117,7 @@ export function ArticlePreviewPanel({ values, categoryLabel }: ArticlePreviewPan
 			<article className="bg-portal-bg">
 				<ArticleDetailHero
 					article={article}
+					tags={tags}
 					copiedUrl={copiedUrl}
 					onNavigateHome={() => {}}
 					onNavigateNews={() => {}}
@@ -123,6 +132,7 @@ export function ArticlePreviewPanel({ values, categoryLabel }: ArticlePreviewPan
 								{blocks.length > 0 ? (
 									<ArticleBlockRenderer
 										blocks={blocks}
+										embeddedEvents={embeddedEvents}
 										onOpenLightbox={(imgId) => setLightboxImageId(imgId)}
 									/>
 								) : (

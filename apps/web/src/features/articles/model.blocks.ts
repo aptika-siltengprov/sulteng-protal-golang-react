@@ -526,3 +526,32 @@ export function resolveImageGridVariant(
 	if (itemCount === 5) return 'grid-5';
 	return 'grid-6';
 }
+
+export interface ArticleLightboxHeroInput {
+	id: string;
+	title: string;
+	image?: string;
+	imageAlt?: string;
+	excerpt?: string;
+	author?: string;
+}
+
+export function buildArticleLightboxImages(
+	hero: ArticleLightboxHeroInput,
+	blocks: readonly ArticleBlock[]
+): ArticleMediaImage[] {
+	const blockImgs = collectArticleLightboxImages(blocks);
+	if (!hero.image) return blockImgs;
+	const heroImg: ArticleMediaImage = {
+		id: `hero-${hero.id}`,
+		src: hero.image,
+		alt: hero.imageAlt ?? hero.title,
+		title: hero.title,
+		orientation: 'landscape',
+		aspectRatio: '16/9',
+		figureLabel: 'Foto Utama · Lanskap 16:9',
+		caption: hero.imageAlt ?? hero.excerpt ?? hero.title,
+		credit: hero.author
+	};
+	return [heroImg, ...blockImgs];
+}

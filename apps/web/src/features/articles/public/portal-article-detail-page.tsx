@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-	collectArticleLightboxImages,
+	buildArticleLightboxImages,
 	extractArticleOutline,
 	getArticleBlockStats,
 	type ArticleBlock,
@@ -99,22 +99,17 @@ export function PortalArticleDetailPage({
 
 	const lightboxImages = useMemo<ArticleMediaImage[]>(() => {
 		if (!article || !heroArticle) return [];
-		const blockImgs = collectArticleLightboxImages(blocks);
-		if (article.coverImageUrl) {
-			const heroImg: ArticleMediaImage = {
-				id: `hero-${article.slug}`,
-				src: article.coverImageUrl,
-				alt: article.coverImageAlt ?? article.title,
+		return buildArticleLightboxImages(
+			{
+				id: article.slug,
 				title: article.title,
-				orientation: 'landscape',
-				aspectRatio: '16/9',
-				figureLabel: 'Foto Utama · Lanskap 16:9',
-				caption: article.coverImageAlt ?? article.excerpt ?? article.title,
-				credit: heroArticle.author
-			};
-			return [heroImg, ...blockImgs];
-		}
-		return blockImgs;
+				image: article.coverImageUrl ?? undefined,
+				imageAlt: article.coverImageAlt ?? undefined,
+				excerpt: article.excerpt ?? undefined,
+				author: heroArticle.author
+			},
+			blocks
+		);
 	}, [article, blocks, heroArticle]);
 
 	const relatedArticles = useMemo<ArticleSummaryItem[]>(
