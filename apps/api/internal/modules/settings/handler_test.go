@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"gov-portal/api/internal/gen/openapi"
+	platformauth "gov-portal/api/internal/platform/auth"
 	"gov-portal/api/internal/platform/session"
 )
 
@@ -116,7 +117,7 @@ func sessionCtx(t *testing.T, mgr *scs.SessionManager, staffID string, version i
 func TestHandler_GetSetsNoCacheHeader(t *testing.T) {
 	mgr := scs.New()
 	repo := &fakeRepo{data: seededSettings()}
-	h := NewHandler(NewService(repo, &fakeStaffReader{}), mgr)
+	h := NewHandler(NewService(repo), mgr, platformauth.NewSessionAuthenticator(&fakeStaffReader{}))
 
 	resp, err := h.GetSiteSettings(context.Background(), openapi.GetSiteSettingsRequestObject{})
 	require.NoError(t, err)
@@ -142,7 +143,7 @@ func TestHandler_UpdateEnforcesAuthAndAdministratorRole(t *testing.T) {
 			operatorID: {ID: operatorID, IsActive: true, SessionVersion: 1, Roles: []string{"operator"}},
 		},
 	}
-	h := NewHandler(NewService(repo, staffReader), mgr)
+	h := NewHandler(NewService(repo), mgr, platformauth.NewSessionAuthenticator(staffReader))
 	body := validUpdateBody()
 
 	unauthCtx, err := mgr.Load(context.Background(), "")

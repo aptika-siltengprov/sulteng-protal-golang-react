@@ -315,7 +315,7 @@ func TestTagAPI_ConcurrentPatchPreservesOmittedFields(t *testing.T) {
 	pool := dbtest.OpenPool(t)
 	ctx := context.Background()
 	repo := taxonomy.NewRepository(pool)
-	svc := taxonomy.NewService(repo, nil, nil)
+	svc := taxonomy.NewService(repo, nil)
 
 	created, err := svc.CreateTag(ctx, taxonomy.CreateTagInput{
 		Name:        "Initial Tag",

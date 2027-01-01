@@ -9,6 +9,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"gov-portal/api/internal/gen/openapi"
+	platformauth "gov-portal/api/internal/platform/auth"
 	"gov-portal/api/internal/platform/httpserver"
 )
 
@@ -23,16 +24,18 @@ func WithClock(now func() time.Time) HandlerOption {
 }
 
 type Handler struct {
-	service    *Service
-	sessionMgr *scs.SessionManager
-	now        func() time.Time
+	service       *Service
+	sessionMgr    *scs.SessionManager
+	authenticator *platformauth.SessionAuthenticator
+	now           func() time.Time
 }
 
-func NewHandler(service *Service, sessionMgr *scs.SessionManager, opts ...HandlerOption) *Handler {
+func NewHandler(service *Service, sessionMgr *scs.SessionManager, authenticator *platformauth.SessionAuthenticator, opts ...HandlerOption) *Handler {
 	h := &Handler{
-		service:    service,
-		sessionMgr: sessionMgr,
-		now:        time.Now,
+		service:       service,
+		sessionMgr:    sessionMgr,
+		authenticator: authenticator,
+		now:           time.Now,
 	}
 	for _, opt := range opts {
 		opt(h)
@@ -40,15 +43,13 @@ func NewHandler(service *Service, sessionMgr *scs.SessionManager, opts ...Handle
 	return h
 }
 
-func (h *Handler) requireAdmin(ctx context.Context) (StaffMember, *openapi.ProblemDetails, error) {
-	return httpserver.RequireAuth(ctx, httpserver.AuthOptions[StaffMember]{
-		SessionMgr:       h.sessionMgr,
-		Now:              h.now(),
-		Lookup:           h.service.AuthenticateAdmin,
-		IsUnauthorized:   func(err error) bool { return errors.Is(err, ErrUnauthorized) },
-		IsPasswordChange: func(err error) bool { return errors.Is(err, ErrPasswordChangeRequired) },
-		IsForbidden:      func(err error) bool { return errors.Is(err, ErrForbidden) },
-		ForbiddenDetail:  "Administrator access required.",
+func (h *Handler) requireAdmin(ctx context.Context) (platformauth.StaffIdentity, *openapi.ProblemDetails, error) {
+	return httpserver.RequireAuth(ctx, httpserver.AuthOptions{
+		SessionMgr:      h.sessionMgr,
+		Authenticator:   h.authenticator,
+		Now:             h.now(),
+		Authorize:       func(identity platformauth.StaffIdentity) bool { return identity.HasRole(RoleAdministrator) },
+		ForbiddenDetail: "Administrator access required.",
 	})
 }
 

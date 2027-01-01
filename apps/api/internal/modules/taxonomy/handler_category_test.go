@@ -336,7 +336,7 @@ func TestTaxonomyAPI_ConcurrentPatchPreservesOmittedFields(t *testing.T) {
 	pool := dbtest.OpenPool(t)
 	ctx := context.Background()
 	repo := taxonomy.NewRepository(pool)
-	svc := taxonomy.NewService(repo, nil, nil)
+	svc := taxonomy.NewService(repo, nil)
 
 	created, err := svc.Create(ctx, taxonomy.CreateInput{
 		ContentType: taxonomy.ContentTypeArticle,

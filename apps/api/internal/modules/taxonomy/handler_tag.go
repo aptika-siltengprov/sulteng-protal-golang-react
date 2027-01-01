@@ -30,7 +30,7 @@ func (h *Handler) ListTags(ctx context.Context, request openapi.ListTagsRequestO
 		filter.Search = *request.Params.Search
 	}
 
-	if filter.Status != StatusActive && !identity.CanManageTaxonomy() {
+	if filter.Status != StatusActive && !canManageTaxonomy(identity) {
 		return openapi.ListTags403ApplicationProblemPlusJSONResponse(
 			httpserver.ForbiddenProblem("Archived tags require administrator or operator access."),
 		), nil
@@ -119,7 +119,7 @@ func (h *Handler) GetTag(ctx context.Context, request openapi.GetTagRequestObjec
 		}
 		return nil, err
 	}
-	if tag.ArchivedAt != nil && !identity.CanManageTaxonomy() {
+	if tag.ArchivedAt != nil && !canManageTaxonomy(identity) {
 		return openapi.GetTag403ApplicationProblemPlusJSONResponse(
 			httpserver.ForbiddenProblem("Archived tags require administrator or operator access."),
 		), nil

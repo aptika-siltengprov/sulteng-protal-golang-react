@@ -125,10 +125,6 @@ type Repository interface {
 	Update(ctx context.Context, input UpdateInput, updatedBy string) (PortalNavigation, error)
 }
 
-type StaffReader interface {
-	GetByID(ctx context.Context, id string) (StaffIdentity, error)
-}
-
 func CanManagePortalNavigation(identity StaffIdentity) bool {
 	return identity.HasRole(roleAdministrator)
 }

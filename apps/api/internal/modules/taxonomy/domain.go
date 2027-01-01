@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"regexp"
-	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -79,28 +78,6 @@ type UpdateInput struct {
 	Slug        *string
 	Description *string
 	HasDesc     bool
-}
-
-type StaffIdentity struct {
-	ID                    string
-	IsActive              bool
-	DeletedAt             *time.Time
-	MustChangePassword    bool
-	TempPasswordExpiresAt *time.Time
-	SessionVersion        int
-	Roles                 []string
-}
-
-func (s StaffIdentity) HasRole(role string) bool {
-	return slices.Contains(s.Roles, role)
-}
-
-func (s StaffIdentity) CanManageTaxonomy() bool {
-	return s.HasRole(RoleAdministrator) || s.HasRole(RoleOperator)
-}
-
-type StaffAuthenticator interface {
-	GetByID(ctx context.Context, id string) (StaffIdentity, error)
 }
 
 type UsageChecker interface {

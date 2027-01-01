@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -77,6 +78,29 @@ func (a authRepoAdapter) UpdateLastLogin(ctx context.Context, id string, at time
 	return a.repo.UpdateLastLogin(ctx, id, at)
 }
 
+type staffIdentityAdapter struct {
+	repo *staff.Repository
+}
+
+func (a staffIdentityAdapter) GetByID(ctx context.Context, id string) (platformauth.StaffIdentity, error) {
+	member, err := a.repo.GetByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, staff.ErrNotFound) {
+			return platformauth.StaffIdentity{}, platformauth.ErrNotFound
+		}
+		return platformauth.StaffIdentity{}, err
+	}
+	return platformauth.StaffIdentity{
+		ID:                    member.ID,
+		IsActive:              member.IsActive,
+		DeletedAt:             member.DeletedAt,
+		MustChangePassword:    member.MustChangePassword,
+		TempPasswordExpiresAt: member.TempPasswordExpiresAt,
+		SessionVersion:        member.SessionVersion,
+		Roles:                 member.Roles,
+	}, nil
+}
+
 func setupStaffTestServer(t *testing.T) (http.Handler, pgx.Tx, func(email, role string) (staff.StaffMember, *http.Cookie)) {
 	t.Helper()
 	pool := dbtest.OpenPool(t)
@@ -100,7 +124,7 @@ func setupStaffTestServer(t *testing.T) (http.Handler, pgx.Tx, func(email, role 
 
 	authSvc := auth.NewService(adapter, hasher, auth.WithPasswordHasher(hasher), auth.WithPasswordChanger(adapter))
 	authHandler := auth.NewHandler(authSvc, sm, auth.WithLoginRecorder(adapter))
-	staffHandler := staff.NewHandler(svc, sm)
+	staffHandler := staff.NewHandler(svc, sm, platformauth.NewSessionAuthenticator(staffIdentityAdapter{repo: repo}))
 
 	router := httpserver.NewRouter(httpserver.Options{
 		SessionManager: sm,

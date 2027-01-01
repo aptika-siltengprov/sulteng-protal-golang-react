@@ -6,54 +6,22 @@ import (
 	"slices"
 	"strings"
 	"time"
-
-	platformauth "gov-portal/api/internal/platform/auth"
 )
 
 type Service struct {
 	store    Store
-	staff    StaffAuthenticator
 	taxonomy TaxonomyReader
 	articles ArticleReader
 	now      func() time.Time
 }
 
-func NewService(store Store, staff StaffAuthenticator, taxonomy TaxonomyReader, articles ArticleReader) *Service {
+func NewService(store Store, taxonomy TaxonomyReader, articles ArticleReader) *Service {
 	return &Service{
 		store:    store,
-		staff:    staff,
 		taxonomy: taxonomy,
 		articles: articles,
 		now:      func() time.Time { return time.Now().UTC() },
 	}
-}
-
-func (s *Service) Authenticate(ctx context.Context, staffID string, sessionVersion int) (StaffIdentity, error) {
-	if strings.TrimSpace(staffID) == "" {
-		return StaffIdentity{}, ErrUnauthorized
-	}
-	identity, err := s.staff.GetByID(ctx, staffID)
-	if err != nil {
-		if errors.Is(err, ErrNotFound) {
-			return StaffIdentity{}, ErrUnauthorized
-		}
-		return StaffIdentity{}, err
-	}
-	if err := platformauth.ValidateSessionIdentity(platformauth.StaffIdentity{
-		ID:                    identity.ID,
-		IsActive:              identity.IsActive,
-		DeletedAt:             identity.DeletedAt,
-		MustChangePassword:    identity.MustChangePassword,
-		TempPasswordExpiresAt: identity.TempPasswordExpiresAt,
-		SessionVersion:        identity.SessionVersion,
-		Roles:                 identity.Roles,
-	}, sessionVersion, s.now()); err != nil {
-		if errors.Is(err, platformauth.ErrPasswordChangeRequired) {
-			return StaffIdentity{}, ErrPasswordChangeRequired
-		}
-		return StaffIdentity{}, ErrUnauthorized
-	}
-	return identity, nil
 }
 
 func (s *Service) validateCategory(ctx context.Context, categoryID *string, prevCategoryID *string) error {

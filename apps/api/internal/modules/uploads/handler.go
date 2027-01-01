@@ -11,36 +11,33 @@ import (
 	"github.com/alexedwards/scs/v2"
 
 	"gov-portal/api/internal/gen/openapi"
+	platformauth "gov-portal/api/internal/platform/auth"
 	"gov-portal/api/internal/platform/httpserver"
 )
 
 type Handler struct {
-	service    *Service
-	sessionMgr *scs.SessionManager
+	service       *Service
+	sessionMgr    *scs.SessionManager
+	authenticator *platformauth.SessionAuthenticator
+	now           func() time.Time
 }
 
-func NewHandler(service *Service, sessionMgr *scs.SessionManager) *Handler {
+func NewHandler(service *Service, sessionMgr *scs.SessionManager, authenticator *platformauth.SessionAuthenticator) *Handler {
 	return &Handler{
-		service:    service,
-		sessionMgr: sessionMgr,
+		service:       service,
+		sessionMgr:    sessionMgr,
+		authenticator: authenticator,
+		now:           time.Now,
 	}
 }
 
 func (h *Handler) PostUpload(ctx context.Context, request openapi.PostUploadRequestObject) (openapi.PostUploadResponseObject, error) {
-	_, prob, err := httpserver.RequireAuth(ctx, httpserver.AuthOptions[StaffIdentity]{
-		SessionMgr: h.sessionMgr,
-		Now:        time.Now(),
-		Lookup: func(ctx context.Context, staffID string, sessionVersion int) (StaffIdentity, error) {
-			return h.service.AuthenticateActor(ctx, staffID, sessionVersion, time.Now())
-		},
-		IsUnauthorized: func(err error) bool {
-			return errors.Is(err, ErrUnauthorized)
-		},
-		IsPasswordChange: func(err error) bool {
-			return errors.Is(err, ErrPasswordChangeRequired)
-		},
-		IsForbidden: func(err error) bool {
-			return errors.Is(err, ErrForbidden)
+	_, prob, err := httpserver.RequireAuth(ctx, httpserver.AuthOptions{
+		SessionMgr:    h.sessionMgr,
+		Authenticator: h.authenticator,
+		Now:           h.now(),
+		Authorize: func(identity platformauth.StaffIdentity) bool {
+			return identity.HasRole(RoleAdministrator) || identity.HasRole(RoleEditor)
 		},
 		ForbiddenDetail: "Only administrators and editors can upload files.",
 	})

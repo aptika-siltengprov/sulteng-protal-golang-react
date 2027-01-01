@@ -12,44 +12,40 @@ import (
 	platformsession "gov-portal/api/internal/platform/session"
 )
 
-type AuthOptions[T any] struct {
-	SessionMgr       *scs.SessionManager
-	Now              time.Time
-	Lookup           func(ctx context.Context, staffID string, sessionVersion int) (T, error)
-	IsUnauthorized   func(err error) bool
-	IsPasswordChange func(err error) bool
-	IsForbidden      func(err error) bool
-	ForbiddenDetail  string
-	Authorize        func(identity T) bool
+type AuthOptions struct {
+	SessionMgr      *scs.SessionManager
+	Authenticator   *platformauth.SessionAuthenticator
+	Now             time.Time
+	Authorize       func(identity platformauth.StaffIdentity) bool
+	ForbiddenDetail string
 }
 
-func RequireAuth[T any](ctx context.Context, opts AuthOptions[T]) (T, *openapi.ProblemDetails, error) {
-	var zero T
-	identity, err := platformsession.Authenticate(ctx, opts.SessionMgr, opts.Now, func(ctx context.Context, staffID string, sessionVersion int) (T, error) {
-		id, authErr := opts.Lookup(ctx, staffID, sessionVersion)
-		if opts.IsUnauthorized != nil && opts.IsUnauthorized(authErr) {
-			return zero, platformauth.ErrUnauthorized
-		}
-		return id, authErr
+func RequireAuth(ctx context.Context, opts AuthOptions) (platformauth.StaffIdentity, *openapi.ProblemDetails, error) {
+	if opts.Authenticator == nil {
+		return platformauth.StaffIdentity{}, nil, errors.New("session authenticator is required")
+	}
+	now := opts.Now
+	if now.IsZero() {
+		now = time.Now().UTC()
+	}
+	identity, err := platformsession.Authenticate(ctx, opts.SessionMgr, now, func(ctx context.Context, staffID string, sessionVersion int) (platformauth.StaffIdentity, error) {
+		return opts.Authenticator.Authenticate(ctx, staffID, sessionVersion, now)
 	})
 	if err != nil {
 		switch {
 		case errors.Is(err, platformauth.ErrUnauthorized):
 			p := UnauthorizedProblem()
-			return zero, &p, nil
-		case opts.IsPasswordChange != nil && opts.IsPasswordChange(err):
+			return platformauth.StaffIdentity{}, &p, nil
+		case errors.Is(err, platformauth.ErrPasswordChangeRequired):
 			p := PasswordChangeRequiredProblem()
-			return zero, &p, nil
-		case opts.IsForbidden != nil && opts.IsForbidden(err):
-			p := ForbiddenProblem(opts.ForbiddenDetail)
-			return zero, &p, nil
+			return platformauth.StaffIdentity{}, &p, nil
 		default:
-			return zero, nil, err
+			return platformauth.StaffIdentity{}, nil, err
 		}
 	}
 	if opts.Authorize != nil && !opts.Authorize(identity) {
 		p := ForbiddenProblem(opts.ForbiddenDetail)
-		return zero, &p, nil
+		return platformauth.StaffIdentity{}, &p, nil
 	}
 	return identity, nil, nil
 }

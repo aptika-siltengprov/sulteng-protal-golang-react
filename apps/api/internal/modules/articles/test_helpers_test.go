@@ -63,38 +63,17 @@ func (a authStaffAdapter) GetByID(ctx context.Context, id string) (auth.StaffRec
 	return toAuthStaffRecord(m), nil
 }
 
-type taxonomyStaffAuthAdapter struct{ repo *staff.Repository }
+type staffIdentityAdapter struct{ repo *staff.Repository }
 
-func (a taxonomyStaffAuthAdapter) GetByID(ctx context.Context, id string) (taxonomy.StaffIdentity, error) {
+func (a staffIdentityAdapter) GetByID(ctx context.Context, id string) (platformauth.StaffIdentity, error) {
 	m, err := a.repo.GetByID(ctx, id)
 	if err != nil {
 		if errors.Is(err, staff.ErrNotFound) {
-			return taxonomy.StaffIdentity{}, taxonomy.ErrNotFound
+			return platformauth.StaffIdentity{}, platformauth.ErrNotFound
 		}
-		return taxonomy.StaffIdentity{}, err
+		return platformauth.StaffIdentity{}, err
 	}
-	return taxonomy.StaffIdentity{
-		ID:                    m.ID,
-		IsActive:              m.IsActive,
-		DeletedAt:             m.DeletedAt,
-		MustChangePassword:    m.MustChangePassword,
-		TempPasswordExpiresAt: m.TempPasswordExpiresAt,
-		SessionVersion:        m.SessionVersion,
-		Roles:                 m.Roles,
-	}, nil
-}
-
-type eventsStaffAuthAdapter struct{ repo *staff.Repository }
-
-func (a eventsStaffAuthAdapter) GetByID(ctx context.Context, id string) (events.StaffIdentity, error) {
-	m, err := a.repo.GetByID(ctx, id)
-	if err != nil {
-		if errors.Is(err, staff.ErrNotFound) {
-			return events.StaffIdentity{}, events.ErrNotFound
-		}
-		return events.StaffIdentity{}, err
-	}
-	return events.StaffIdentity{
+	return platformauth.StaffIdentity{
 		ID:                    m.ID,
 		IsActive:              m.IsActive,
 		DeletedAt:             m.DeletedAt,
@@ -174,27 +153,6 @@ func (a eventsTaxonomyAdapter) ListTagsByIDs(ctx context.Context, ids []string) 
 		out = append(out, events.TaxonomyRef{ID: t.ID, Name: t.Name, Slug: t.Slug, ArchivedAt: t.ArchivedAt})
 	}
 	return out, nil
-}
-
-type articlesStaffAuthAdapter struct{ repo *staff.Repository }
-
-func (a articlesStaffAuthAdapter) GetByID(ctx context.Context, id string) (articles.StaffIdentity, error) {
-	m, err := a.repo.GetByID(ctx, id)
-	if err != nil {
-		if errors.Is(err, staff.ErrNotFound) {
-			return articles.StaffIdentity{}, articles.ErrNotFound
-		}
-		return articles.StaffIdentity{}, err
-	}
-	return articles.StaffIdentity{
-		ID:                    m.ID,
-		IsActive:              m.IsActive,
-		DeletedAt:             m.DeletedAt,
-		MustChangePassword:    m.MustChangePassword,
-		TempPasswordExpiresAt: m.TempPasswordExpiresAt,
-		SessionVersion:        m.SessionVersion,
-		Roles:                 m.Roles,
-	}, nil
 }
 
 type articlesTaxonomyAdapter struct{ repo *taxonomy.Repository }
@@ -484,18 +442,17 @@ func setupArticlesTestServer(t *testing.T) testEnv {
 	eventsRepo := events.NewRepository(tx)
 	articlesRepo := articles.NewRepository(tx)
 
-	eventsSvc := events.NewService(eventsRepo, eventsStaffAuthAdapter{repo: staffRepo}, eventsTaxonomyAdapter{repo: taxonomyRepo}, nil)
+	eventsSvc := events.NewService(eventsRepo, eventsTaxonomyAdapter{repo: taxonomyRepo}, nil)
 	articlesSvc := articles.NewService(
 		articlesRepo,
-		articlesStaffAuthAdapter{repo: staffRepo},
 		articlesTaxonomyAdapter{repo: taxonomyRepo},
 		articles.WithEventReader(articlesEventReaderAdapter{service: eventsSvc}),
 	)
 	taxonomySvc := taxonomy.NewService(
 		taxonomyRepo,
-		taxonomyStaffAuthAdapter{repo: staffRepo},
 		compositeUsageChecker{checkers: []taxonomy.UsageChecker{eventsRepo, articlesRepo}},
 	)
+	staffAuthenticator := platformauth.NewSessionAuthenticator(staffIdentityAdapter{repo: staffRepo})
 
 	srv := struct {
 		healthHandler
@@ -508,10 +465,10 @@ func setupArticlesTestServer(t *testing.T) testEnv {
 		navigationStubHandler
 	}{
 		authHandler:     authHandler{Handler: auth.NewHandler(authSvc, sm)},
-		staffHandler:    staffHandler{Handler: staff.NewHandler(staffSvc, sm)},
-		taxonomyHandler: taxonomyHandler{Handler: taxonomy.NewHandler(taxonomySvc, sm)},
-		eventsHandler:   eventsHandler{Handler: events.NewHandler(eventsSvc, sm)},
-		articlesHandler: articlesHandler{Handler: articles.NewHandler(articlesSvc, sm)},
+		staffHandler:    staffHandler{Handler: staff.NewHandler(staffSvc, sm, staffAuthenticator)},
+		taxonomyHandler: taxonomyHandler{Handler: taxonomy.NewHandler(taxonomySvc, sm, staffAuthenticator)},
+		eventsHandler:   eventsHandler{Handler: events.NewHandler(eventsSvc, sm, staffAuthenticator)},
+		articlesHandler: articlesHandler{Handler: articles.NewHandler(articlesSvc, sm, staffAuthenticator)},
 	}
 
 	router := httpserver.NewRouter(httpserver.Options{

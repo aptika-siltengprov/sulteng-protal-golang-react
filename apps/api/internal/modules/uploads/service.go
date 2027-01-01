@@ -6,58 +6,20 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"time"
 
 	"github.com/google/uuid"
 
-	platformauth "gov-portal/api/internal/platform/auth"
 	"gov-portal/api/internal/platform/storage"
 )
 
 const sniffBytes = 512
 
 type Service struct {
-	staff   StaffAuthenticator
 	storage storage.Storage
 }
 
-func NewService(staff StaffAuthenticator, store storage.Storage) *Service {
-	return &Service{
-		staff:   staff,
-		storage: store,
-	}
-}
-
-func (s *Service) AuthenticateActor(ctx context.Context, staffID string, sessionVersion int, now time.Time) (StaffIdentity, error) {
-	if staffID == "" {
-		return StaffIdentity{}, ErrUnauthorized
-	}
-	member, err := s.staff.GetByID(ctx, staffID)
-	if err != nil {
-		if errors.Is(err, ErrNotFound) {
-			return StaffIdentity{}, ErrUnauthorized
-		}
-		return StaffIdentity{}, err
-	}
-	err = platformauth.ValidateSessionIdentity(platformauth.StaffIdentity{
-		ID:                    member.ID,
-		IsActive:              member.IsActive,
-		DeletedAt:             member.DeletedAt,
-		MustChangePassword:    member.MustChangePassword,
-		TempPasswordExpiresAt: member.TempPasswordExpiresAt,
-		SessionVersion:        member.SessionVersion,
-		Roles:                 member.Roles,
-	}, sessionVersion, now)
-	if err != nil {
-		if errors.Is(err, platformauth.ErrPasswordChangeRequired) {
-			return StaffIdentity{}, ErrPasswordChangeRequired
-		}
-		return StaffIdentity{}, ErrUnauthorized
-	}
-	if !member.CanManageArticles() {
-		return StaffIdentity{}, ErrForbidden
-	}
-	return member, nil
+func NewService(store storage.Storage) *Service {
+	return &Service{storage: store}
 }
 
 func (s *Service) Save(ctx context.Context, originalFilename string, r io.Reader) (Result, error) {

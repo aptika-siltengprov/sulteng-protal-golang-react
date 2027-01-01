@@ -8,15 +8,23 @@ import (
 	"gov-portal/api/internal/modules/articles"
 	"gov-portal/api/internal/modules/auth"
 	"gov-portal/api/internal/modules/events"
-	"gov-portal/api/internal/modules/navigation"
-	"gov-portal/api/internal/modules/settings"
 	"gov-portal/api/internal/modules/staff"
 	"gov-portal/api/internal/modules/taxonomy"
-	"gov-portal/api/internal/modules/uploads"
 	platformauth "gov-portal/api/internal/platform/auth"
 )
 
-func toPlatformStaffIdentity(member staff.StaffMember) platformauth.StaffIdentity {
+type staffIdentityAdapter struct {
+	repo *staff.Repository
+}
+
+func (a staffIdentityAdapter) GetByID(ctx context.Context, id string) (platformauth.StaffIdentity, error) {
+	member, err := a.repo.GetByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, staff.ErrNotFound) {
+			return platformauth.StaffIdentity{}, platformauth.ErrNotFound
+		}
+		return platformauth.StaffIdentity{}, err
+	}
 	return platformauth.StaffIdentity{
 		ID:                    member.ID,
 		IsActive:              member.IsActive,
@@ -25,7 +33,7 @@ func toPlatformStaffIdentity(member staff.StaffMember) platformauth.StaffIdentit
 		TempPasswordExpiresAt: member.TempPasswordExpiresAt,
 		SessionVersion:        member.SessionVersion,
 		Roles:                 member.Roles,
-	}
+	}, nil
 }
 
 type staffReaderAdapter struct {
@@ -70,36 +78,6 @@ func (a staffReaderAdapter) ChangePassword(ctx context.Context, id string, expec
 
 func (a staffReaderAdapter) UpdateLastLogin(ctx context.Context, id string, at time.Time) error {
 	return a.repo.UpdateLastLogin(ctx, id, at)
-}
-
-type taxonomyStaffAuthAdapter struct {
-	repo *staff.Repository
-}
-
-func (a taxonomyStaffAuthAdapter) GetByID(ctx context.Context, id string) (taxonomy.StaffIdentity, error) {
-	member, err := a.repo.GetByID(ctx, id)
-	if err != nil {
-		if errors.Is(err, staff.ErrNotFound) {
-			return taxonomy.StaffIdentity{}, taxonomy.ErrNotFound
-		}
-		return taxonomy.StaffIdentity{}, err
-	}
-	return taxonomy.StaffIdentity(toPlatformStaffIdentity(member)), nil
-}
-
-type eventsStaffAuthAdapter struct {
-	repo *staff.Repository
-}
-
-func (a eventsStaffAuthAdapter) GetByID(ctx context.Context, id string) (events.StaffIdentity, error) {
-	member, err := a.repo.GetByID(ctx, id)
-	if err != nil {
-		if errors.Is(err, staff.ErrNotFound) {
-			return events.StaffIdentity{}, events.ErrNotFound
-		}
-		return events.StaffIdentity{}, err
-	}
-	return events.StaffIdentity(toPlatformStaffIdentity(member)), nil
 }
 
 type eventsTaxonomyAdapter struct {
@@ -227,21 +205,6 @@ func (a eventsArticleAdapter) ListByIDs(ctx context.Context, ids []string) ([]ev
 		})
 	}
 	return out, nil
-}
-
-type articlesStaffAuthAdapter struct {
-	repo *staff.Repository
-}
-
-func (a articlesStaffAuthAdapter) GetByID(ctx context.Context, id string) (articles.StaffIdentity, error) {
-	member, err := a.repo.GetByID(ctx, id)
-	if err != nil {
-		if errors.Is(err, staff.ErrNotFound) {
-			return articles.StaffIdentity{}, articles.ErrNotFound
-		}
-		return articles.StaffIdentity{}, err
-	}
-	return articles.StaffIdentity(toPlatformStaffIdentity(member)), nil
 }
 
 type articlesTaxonomyAdapter struct {
@@ -386,51 +349,6 @@ func (c compositeUsageChecker) CountByTagIDs(ctx context.Context, tagIDs []strin
 		}
 	}
 	return total, nil
-}
-
-type settingsStaffAuthAdapter struct {
-	repo *staff.Repository
-}
-
-func (a settingsStaffAuthAdapter) GetByID(ctx context.Context, id string) (settings.StaffIdentity, error) {
-	member, err := a.repo.GetByID(ctx, id)
-	if err != nil {
-		if errors.Is(err, staff.ErrNotFound) {
-			return settings.StaffIdentity{}, settings.ErrNotFound
-		}
-		return settings.StaffIdentity{}, err
-	}
-	return toPlatformStaffIdentity(member), nil
-}
-
-type navigationStaffAuthAdapter struct {
-	repo *staff.Repository
-}
-
-func (a navigationStaffAuthAdapter) GetByID(ctx context.Context, id string) (navigation.StaffIdentity, error) {
-	member, err := a.repo.GetByID(ctx, id)
-	if err != nil {
-		if errors.Is(err, staff.ErrNotFound) {
-			return navigation.StaffIdentity{}, navigation.ErrNotFound
-		}
-		return navigation.StaffIdentity{}, err
-	}
-	return toPlatformStaffIdentity(member), nil
-}
-
-type uploadsStaffAuthAdapter struct {
-	repo *staff.Repository
-}
-
-func (a uploadsStaffAuthAdapter) GetByID(ctx context.Context, id string) (uploads.StaffIdentity, error) {
-	member, err := a.repo.GetByID(ctx, id)
-	if err != nil {
-		if errors.Is(err, staff.ErrNotFound) {
-			return uploads.StaffIdentity{}, uploads.ErrNotFound
-		}
-		return uploads.StaffIdentity{}, err
-	}
-	return uploads.StaffIdentity(toPlatformStaffIdentity(member)), nil
 }
 
 type articlesEventReaderAdapter struct {

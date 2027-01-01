@@ -2,61 +2,23 @@ package taxonomy
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
-	"time"
-
-	platformauth "gov-portal/api/internal/platform/auth"
 )
 
 type Service struct {
 	store Store
-	auth  StaffAuthenticator
 	usage UsageChecker
-	now   func() time.Time
 }
 
-func NewService(store Store, auth StaffAuthenticator, usage UsageChecker) *Service {
+func NewService(store Store, usage UsageChecker) *Service {
 	if usage == nil {
 		usage = ZeroUsageChecker{}
 	}
 	return &Service{
 		store: store,
-		auth:  auth,
 		usage: usage,
-		now:   time.Now,
 	}
-}
-
-func (s *Service) Authenticate(ctx context.Context, staffID string, sessionVersion int) (StaffIdentity, error) {
-	if strings.TrimSpace(staffID) == "" {
-		return StaffIdentity{}, ErrUnauthorized
-	}
-
-	identity, err := s.auth.GetByID(ctx, staffID)
-	if err != nil {
-		if errors.Is(err, ErrNotFound) {
-			return StaffIdentity{}, ErrUnauthorized
-		}
-		return StaffIdentity{}, err
-	}
-
-	if err := platformauth.ValidateSessionIdentity(platformauth.StaffIdentity{
-		ID:                    identity.ID,
-		IsActive:              identity.IsActive,
-		DeletedAt:             identity.DeletedAt,
-		MustChangePassword:    identity.MustChangePassword,
-		TempPasswordExpiresAt: identity.TempPasswordExpiresAt,
-		SessionVersion:        identity.SessionVersion,
-		Roles:                 identity.Roles,
-	}, sessionVersion, s.now()); err != nil {
-		if errors.Is(err, platformauth.ErrPasswordChangeRequired) {
-			return StaffIdentity{}, ErrPasswordChangeRequired
-		}
-		return StaffIdentity{}, ErrUnauthorized
-	}
-	return identity, nil
 }
 
 func (s *Service) Create(ctx context.Context, input CreateInput) (Category, error) {

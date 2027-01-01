@@ -1,10 +1,7 @@
 package uploads
 
 import (
-	"context"
 	"errors"
-	"slices"
-	"time"
 )
 
 const (
@@ -25,7 +22,6 @@ const (
 )
 
 var (
-	ErrNotFound               = errors.New("staff member not found")
 	ErrUnauthorized           = errors.New("unauthorized")
 	ErrForbidden              = errors.New("forbidden")
 	ErrPasswordChangeRequired = errors.New("password change required before accessing this resource")
@@ -45,28 +41,6 @@ type PayloadTooLargeError struct {
 
 func (e PayloadTooLargeError) Error() string {
 	return e.Detail
-}
-
-type StaffIdentity struct {
-	ID                    string
-	IsActive              bool
-	DeletedAt             *time.Time
-	MustChangePassword    bool
-	TempPasswordExpiresAt *time.Time
-	SessionVersion        int
-	Roles                 []string
-}
-
-func (s StaffIdentity) HasRole(role string) bool {
-	return slices.Contains(s.Roles, role)
-}
-
-func (s StaffIdentity) CanManageArticles() bool {
-	return s.HasRole(RoleAdministrator) || s.HasRole(RoleEditor)
-}
-
-type StaffAuthenticator interface {
-	GetByID(ctx context.Context, id string) (StaffIdentity, error)
 }
 
 type Result struct {

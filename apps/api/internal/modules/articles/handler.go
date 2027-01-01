@@ -3,39 +3,41 @@ package articles
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"time"
 
 	"github.com/alexedwards/scs/v2"
 
 	"gov-portal/api/internal/gen/openapi"
+	platformauth "gov-portal/api/internal/platform/auth"
 	"gov-portal/api/internal/platform/httpserver"
 	"gov-portal/api/internal/platform/jsonfield"
 )
 
 type Handler struct {
-	service    *Service
-	sessionMgr *scs.SessionManager
-	now        func() time.Time
+	service       *Service
+	sessionMgr    *scs.SessionManager
+	authenticator *platformauth.SessionAuthenticator
+	now           func() time.Time
 }
 
-func NewHandler(service *Service, sessionMgr *scs.SessionManager) *Handler {
+func NewHandler(service *Service, sessionMgr *scs.SessionManager, authenticator *platformauth.SessionAuthenticator) *Handler {
 	return &Handler{
-		service:    service,
-		sessionMgr: sessionMgr,
-		now:        time.Now,
+		service:       service,
+		sessionMgr:    sessionMgr,
+		authenticator: authenticator,
+		now:           time.Now,
 	}
 }
 
-func (h *Handler) requireEditor(ctx context.Context) (StaffIdentity, *openapi.ProblemDetails, error) {
-	return httpserver.RequireAuth(ctx, httpserver.AuthOptions[StaffIdentity]{
-		SessionMgr:       h.sessionMgr,
-		Now:              h.now(),
-		Lookup:           h.service.Authenticate,
-		IsUnauthorized:   func(err error) bool { return errors.Is(err, ErrUnauthorized) },
-		IsPasswordChange: func(err error) bool { return errors.Is(err, ErrPasswordChangeRequired) },
-		ForbiddenDetail:  "Administrator or editor access required.",
-		Authorize:        func(identity StaffIdentity) bool { return identity.CanManageArticles() },
+func (h *Handler) requireEditor(ctx context.Context) (platformauth.StaffIdentity, *openapi.ProblemDetails, error) {
+	return httpserver.RequireAuth(ctx, httpserver.AuthOptions{
+		SessionMgr:      h.sessionMgr,
+		Authenticator:   h.authenticator,
+		Now:             h.now(),
+		ForbiddenDetail: "Administrator or editor access required.",
+		Authorize: func(identity platformauth.StaffIdentity) bool {
+			return identity.HasRole(RoleAdministrator) || identity.HasRole(RoleEditor)
+		},
 	})
 }
 

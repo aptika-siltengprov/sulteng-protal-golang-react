@@ -218,10 +218,6 @@ type Repository interface {
 	Update(ctx context.Context, input UpdateInput, updatedBy string) (SiteSettings, error)
 }
 
-type StaffReader interface {
-	GetByID(ctx context.Context, id string) (StaffIdentity, error)
-}
-
 func CanManageSiteSettings(identity StaffIdentity) bool {
 	return identity.HasRole(roleAdministrator)
 }

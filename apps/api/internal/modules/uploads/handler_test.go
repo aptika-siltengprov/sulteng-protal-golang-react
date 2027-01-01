@@ -38,13 +38,13 @@ var samplePNG = []byte{
 }
 
 type fakeStaffAuth struct {
-	users map[string]uploads.StaffIdentity
+	users map[string]platformauth.StaffIdentity
 }
 
-func (f fakeStaffAuth) GetByID(_ context.Context, id string) (uploads.StaffIdentity, error) {
+func (f fakeStaffAuth) GetByID(_ context.Context, id string) (platformauth.StaffIdentity, error) {
 	u, ok := f.users[id]
 	if !ok {
-		return uploads.StaffIdentity{}, uploads.ErrNotFound
+		return platformauth.StaffIdentity{}, platformauth.ErrNotFound
 	}
 	return u, nil
 }
@@ -79,7 +79,7 @@ func setupUploadTestEnv(t *testing.T) uploadTestEnv {
 	sm.Cookie.Path = "/"
 
 	staffAuth := fakeStaffAuth{
-		users: map[string]uploads.StaffIdentity{
+		users: map[string]platformauth.StaffIdentity{
 			"admin-1": {
 				ID:             "admin-1",
 				IsActive:       true,
@@ -108,8 +108,8 @@ func setupUploadTestEnv(t *testing.T) uploadTestEnv {
 		},
 	}
 
-	svc := uploads.NewService(staffAuth, store)
-	h := uploads.NewHandler(svc, sm)
+	svc := uploads.NewService(store)
+	h := uploads.NewHandler(svc, sm, platformauth.NewSessionAuthenticator(staffAuth))
 
 	staticHandler, err := uploads.StaticHandler(dir)
 	require.NoError(t, err)

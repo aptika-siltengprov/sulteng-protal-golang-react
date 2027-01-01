@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"gov-portal/api/internal/gen/openapi"
+	platformauth "gov-portal/api/internal/platform/auth"
 	"gov-portal/api/internal/platform/session"
 )
 
@@ -140,7 +141,7 @@ func sessionCtx(t *testing.T, mgr *scs.SessionManager, staffID string, version i
 func TestHandler_GetPublicNavigationFiltersHiddenMenusAndSetsNoCache(t *testing.T) {
 	mgr := scs.New()
 	repo := &fakeRepo{data: seededNavigation()}
-	h := NewHandler(NewService(repo, &fakeStaffReader{}), mgr)
+	h := NewHandler(NewService(repo), mgr, platformauth.NewSessionAuthenticator(&fakeStaffReader{}))
 
 	resp, err := h.GetPublicNavigation(context.Background(), openapi.GetPublicNavigationRequestObject{})
 	require.NoError(t, err)
@@ -184,7 +185,7 @@ func TestHandler_GetAdminNavigationEnforcesAuthAndReturnsFullTree(t *testing.T) 
 	mgr := scs.New()
 	repo := &fakeRepo{data: seededNavigation()}
 	staffReader := newTestStaffReader()
-	h := NewHandler(NewService(repo, staffReader), mgr)
+	h := NewHandler(NewService(repo), mgr, platformauth.NewSessionAuthenticator(staffReader))
 
 	t.Run("unauthenticated returns 401", func(t *testing.T) {
 		unauthCtx, err := mgr.Load(context.Background(), "")
@@ -236,7 +237,7 @@ func TestHandler_GetAdminNavigationEnforcesAuthAndReturnsFullTree(t *testing.T) 
 		initial := seededNavigation()
 		initial.Version = 1
 		initial.UpdatedBy = nil
-		initialHandler := NewHandler(NewService(&fakeRepo{data: initial}, staffReader), mgr)
+		initialHandler := NewHandler(NewService(&fakeRepo{data: initial}), mgr, platformauth.NewSessionAuthenticator(staffReader))
 
 		adminCtx := sessionCtx(t, mgr, testAdminID, 1)
 		resp, err := initialHandler.GetAdminNavigation(adminCtx, openapi.GetAdminNavigationRequestObject{})
@@ -289,7 +290,7 @@ func TestHandler_UpdateAdminNavigation(t *testing.T) {
 			actor: map[string]string{testAdminID: "Portal Administrator"},
 			now:   updatedTime,
 		}
-		h := NewHandler(NewService(repo, newTestStaffReader()), mgr)
+		h := NewHandler(NewService(repo), mgr, platformauth.NewSessionAuthenticator(newTestStaffReader()))
 		return mgr, repo, h
 	}
 

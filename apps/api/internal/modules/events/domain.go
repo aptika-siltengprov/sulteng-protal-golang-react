@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/url"
 	"regexp"
-	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -310,28 +309,6 @@ type UpdatePatch struct {
 	CancelledAt        OptionalTime
 	CancellationReason OptionalString
 	UpdatedBy          *string
-}
-
-type StaffIdentity struct {
-	ID                    string
-	IsActive              bool
-	DeletedAt             *time.Time
-	MustChangePassword    bool
-	TempPasswordExpiresAt *time.Time
-	SessionVersion        int
-	Roles                 []string
-}
-
-func (s StaffIdentity) HasRole(role string) bool {
-	return slices.Contains(s.Roles, role)
-}
-
-func (s StaffIdentity) CanManageEvents() bool {
-	return s.HasRole(RoleAdministrator) || s.HasRole(RoleEditor)
-}
-
-type StaffAuthenticator interface {
-	GetByID(ctx context.Context, id string) (StaffIdentity, error)
 }
 
 type TaxonomyReader interface {

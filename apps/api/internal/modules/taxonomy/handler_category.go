@@ -33,7 +33,7 @@ func (h *Handler) ListCategories(ctx context.Context, request openapi.ListCatego
 		filter.Search = *request.Params.Search
 	}
 
-	if filter.Status != StatusActive && !identity.CanManageTaxonomy() {
+	if filter.Status != StatusActive && !canManageTaxonomy(identity) {
 		return openapi.ListCategories403ApplicationProblemPlusJSONResponse(
 			httpserver.ForbiddenProblem("Archived categories require administrator or operator access."),
 		), nil
@@ -123,7 +123,7 @@ func (h *Handler) GetCategory(ctx context.Context, request openapi.GetCategoryRe
 		}
 		return nil, err
 	}
-	if category.ArchivedAt != nil && !identity.CanManageTaxonomy() {
+	if category.ArchivedAt != nil && !canManageTaxonomy(identity) {
 		return openapi.GetCategory403ApplicationProblemPlusJSONResponse(
 			httpserver.ForbiddenProblem("Archived categories require administrator or operator access."),
 		), nil

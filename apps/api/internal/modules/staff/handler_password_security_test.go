@@ -58,7 +58,7 @@ func setupPasswordSecurityServer(t *testing.T) (http.Handler, *clockFixture, *st
 	staffSvc := staff.NewService(repo, staff.WithPasswordHasher(hasher), staff.WithServiceClock(clock.Now))
 	authSvc := auth.NewService(adapter, hasher, auth.WithPasswordHasher(hasher), auth.WithPasswordChanger(adapter), auth.WithServiceClock(clock.Now))
 	authHandler := auth.NewHandler(authSvc, sm, auth.WithClock(clock.Now), auth.WithLoginRecorder(adapter))
-	staffHandler := staff.NewHandler(staffSvc, sm, staff.WithClock(clock.Now))
+	staffHandler := staff.NewHandler(staffSvc, sm, platformauth.NewSessionAuthenticator(staffIdentityAdapter{repo: repo}), staff.WithClock(clock.Now))
 
 	router := httpserver.NewRouter(httpserver.Options{
 		SessionManager: sm,

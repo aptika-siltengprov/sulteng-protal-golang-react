@@ -110,29 +110,27 @@ func run(ctx context.Context) error {
 	taxonomyRepo := taxonomy.NewRepository(pool)
 	eventsRepo := events.NewRepository(pool)
 	articlesRepo := articles.NewRepository(pool)
+	staffAuthenticator := platformauth.NewSessionAuthenticator(staffIdentityAdapter{repo: staffRepo})
 	eventsSvc := events.NewService(
 		eventsRepo,
-		eventsStaffAuthAdapter{repo: staffRepo},
 		eventsTaxonomyAdapter{repo: taxonomyRepo},
 		eventsArticleAdapter{repo: articlesRepo},
 	)
 	articlesSvc := articles.NewService(
 		articlesRepo,
-		articlesStaffAuthAdapter{repo: staffRepo},
 		articlesTaxonomyAdapter{repo: taxonomyRepo},
 		articles.WithEventReader(articlesEventReaderAdapter{service: eventsSvc}),
 	)
 
 	taxonomySvc := taxonomy.NewService(
 		taxonomyRepo,
-		taxonomyStaffAuthAdapter{repo: staffRepo},
 		compositeUsageChecker{checkers: []taxonomy.UsageChecker{eventsRepo, articlesRepo}},
 	)
 	settingsRepo := settings.NewRepository(pool)
-	settingsSvc := settings.NewService(settingsRepo, settingsStaffAuthAdapter{repo: staffRepo})
+	settingsSvc := settings.NewService(settingsRepo)
 	navigationRepo := navigation.NewRepository(pool)
-	navigationSvc := navigation.NewService(navigationRepo, navigationStaffAuthAdapter{repo: staffRepo})
-	uploadsSvc := uploads.NewService(uploadsStaffAuthAdapter{repo: staffRepo}, fileStore)
+	navigationSvc := navigation.NewService(navigationRepo)
+	uploadsSvc := uploads.NewService(fileStore)
 
 	server := &apiServer{
 		healthHandler: health.NewHandler(pool, cfg.AppVersion),
@@ -142,13 +140,13 @@ func run(ctx context.Context) error {
 			auth.WithSessionLifetime(cfg.SessionLifetime()),
 			auth.WithLoginRecorder(staffAdapter),
 		),
-		staffHandler:      staff.NewHandler(staffSvc, sessionMgr),
-		taxonomyHandler:   taxonomy.NewHandler(taxonomySvc, sessionMgr),
-		eventsHandler:     events.NewHandler(eventsSvc, sessionMgr),
-		articlesHandler:   articles.NewHandler(articlesSvc, sessionMgr),
-		settingsHandler:   settings.NewHandler(settingsSvc, sessionMgr),
-		navigationHandler: navigation.NewHandler(navigationSvc, sessionMgr),
-		uploadsHandler:    uploads.NewHandler(uploadsSvc, sessionMgr),
+		staffHandler:      staff.NewHandler(staffSvc, sessionMgr, staffAuthenticator),
+		taxonomyHandler:   taxonomy.NewHandler(taxonomySvc, sessionMgr, staffAuthenticator),
+		eventsHandler:     events.NewHandler(eventsSvc, sessionMgr, staffAuthenticator),
+		articlesHandler:   articles.NewHandler(articlesSvc, sessionMgr, staffAuthenticator),
+		settingsHandler:   settings.NewHandler(settingsSvc, sessionMgr, staffAuthenticator),
+		navigationHandler: navigation.NewHandler(navigationSvc, sessionMgr, staffAuthenticator),
+		uploadsHandler:    uploads.NewHandler(uploadsSvc, sessionMgr, staffAuthenticator),
 	}
 
 	staticUploadsHandler, err := uploads.StaticHandler(cfg.StorageLocalDir)

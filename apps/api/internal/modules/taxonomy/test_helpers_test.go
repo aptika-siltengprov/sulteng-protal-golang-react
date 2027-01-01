@@ -122,19 +122,19 @@ func (a authStaffAdapter) GetByID(ctx context.Context, id string) (auth.StaffRec
 	return toAuthStaffRecord(m), nil
 }
 
-type taxonomyStaffAuthAdapter struct {
+type staffIdentityAdapter struct {
 	repo *staff.Repository
 }
 
-func (a taxonomyStaffAuthAdapter) GetByID(ctx context.Context, id string) (taxonomy.StaffIdentity, error) {
+func (a staffIdentityAdapter) GetByID(ctx context.Context, id string) (platformauth.StaffIdentity, error) {
 	m, err := a.repo.GetByID(ctx, id)
 	if err != nil {
 		if errors.Is(err, staff.ErrNotFound) {
-			return taxonomy.StaffIdentity{}, taxonomy.ErrNotFound
+			return platformauth.StaffIdentity{}, platformauth.ErrNotFound
 		}
-		return taxonomy.StaffIdentity{}, err
+		return platformauth.StaffIdentity{}, err
 	}
-	return taxonomy.StaffIdentity{
+	return platformauth.StaffIdentity{
 		ID:                    m.ID,
 		IsActive:              m.IsActive,
 		DeletedAt:             m.DeletedAt,
@@ -340,13 +340,14 @@ func setupTaxonomyTestServer(t *testing.T) (http.Handler, *stubUsageChecker, fun
 
 	authAdapter := authStaffAdapter{repo: staffRepo}
 	authSvc := auth.NewService(authAdapter, hasher, auth.WithPasswordHasher(hasher))
+	staffAuthenticator := platformauth.NewSessionAuthenticator(staffIdentityAdapter{repo: staffRepo})
 	authHandler := auth.NewHandler(authSvc, sm)
-	staffHandler := staff.NewHandler(staffSvc, sm)
+	staffHandler := staff.NewHandler(staffSvc, sm, staffAuthenticator)
 
 	usage := newStubUsageChecker()
 	taxRepo := taxonomy.NewRepository(tx)
-	taxSvc := taxonomy.NewService(taxRepo, taxonomyStaffAuthAdapter{repo: staffRepo}, usage)
-	taxHandler := taxonomy.NewHandler(taxSvc, sm)
+	taxSvc := taxonomy.NewService(taxRepo, usage)
+	taxHandler := taxonomy.NewHandler(taxSvc, sm, staffAuthenticator)
 
 	router := httpserver.NewRouter(httpserver.Options{
 		SessionManager: sm,
