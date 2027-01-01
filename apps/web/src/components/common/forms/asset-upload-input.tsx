@@ -42,10 +42,13 @@ const UPLOAD_CONFIG_BY_KIND: Record<AssetUploadKind, UploadKindConfig> = {
 	}
 };
 
+function buildAcceptValue(config: UploadKindConfig): string {
+	return [...config.mimeTypes, ...config.extensions].join(',');
+}
+
 const ACCEPT_BY_KIND: Record<AssetUploadKind, string> = {
-	image: 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp',
-	document:
-		'application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip,.pdf,.xlsx,.csv,.docx,.zip'
+	image: buildAcceptValue(UPLOAD_CONFIG_BY_KIND.image),
+	document: buildAcceptValue(UPLOAD_CONFIG_BY_KIND.document)
 };
 
 function hasAllowedExtension(filename: string, extensions: readonly string[]): boolean {

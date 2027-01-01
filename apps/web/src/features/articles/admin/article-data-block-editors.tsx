@@ -33,12 +33,10 @@ function formatFileSize(bytes: number): string {
 
 function inferFormatFromFilename(filename: string): AttachmentFormat | null {
 	const lower = filename.toLowerCase();
-	if (lower.endsWith('.pdf')) return 'PDF';
-	if (lower.endsWith('.xlsx')) return 'XLSX';
-	if (lower.endsWith('.csv')) return 'CSV';
-	if (lower.endsWith('.docx')) return 'DOCX';
-	if (lower.endsWith('.zip')) return 'ZIP';
-	return null;
+	const matched = ATTACHMENT_FORMAT_OPTIONS.find((option) =>
+		lower.endsWith(`.${option.value.toLowerCase()}`)
+	);
+	return matched?.value ?? null;
 }
 
 export interface DataBlockEditorProps {
