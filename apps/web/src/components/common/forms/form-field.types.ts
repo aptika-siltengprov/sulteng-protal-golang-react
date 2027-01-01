@@ -74,6 +74,12 @@ export type ChoiceProps<T extends string> = { options: readonly FormFieldOption<
 			value: readonly T[];
 			onValueChange: (value: T[]) => void;
 	  }
+	| {
+			type: 'chip-group';
+			emptyMessage?: string;
+			value: readonly T[];
+			onValueChange: (value: T[]) => void;
+	  }
 );
 
 export type FormFieldProps<T extends string = string> = CommonProps &

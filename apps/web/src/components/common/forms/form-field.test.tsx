@@ -186,3 +186,28 @@ it('ignores disabled choices for validation and skips a disabled group', () => {
 	);
 	expect(form).toBeValid();
 });
+
+it('toggles chip-group selections and renders badges', async () => {
+	function Chips() {
+		const [values, setValues] = useState<string[]>(['a']);
+		return (
+			<FormField
+				type="chip-group"
+				label="Tags"
+				options={[{ ...options[0], badge: 'Archived' }, options[1]]}
+				value={values}
+				onValueChange={setValues}
+			/>
+		);
+	}
+	render(<Chips />);
+	const alpha = screen.getByRole('button', { name: /Alpha/ });
+	const beta = screen.getByRole('button', { name: 'Beta' });
+	expect(alpha).toHaveAttribute('aria-pressed', 'true');
+	expect(alpha).toHaveTextContent('Archived');
+	expect(beta).toHaveAttribute('aria-pressed', 'false');
+	await userEvent.click(beta);
+	expect(beta).toHaveAttribute('aria-pressed', 'true');
+	await userEvent.click(alpha);
+	expect(alpha).toHaveAttribute('aria-pressed', 'false');
+});

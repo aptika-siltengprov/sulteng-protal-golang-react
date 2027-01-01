@@ -144,7 +144,7 @@ export function ArticleFormSidebar({
 					<FormField
 						id="article-tags"
 						label="Tags"
-						type="checkbox-group"
+						type="chip-group"
 						emptyMessage="No active tags available."
 						options={tagOptions.map((tag) => ({
 							value: tag.id,

@@ -10,6 +10,7 @@ import {
 	FieldSet
 } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
+import { ChipGroupControl } from './chip-group-control';
 import { ChoiceGroupControl } from './choice-group-control';
 import type { FormFieldProps } from './form-field.types';
 import { SelectControl } from './select-control';
@@ -86,14 +87,18 @@ export function FormField<T extends string = string>({
 			</FieldLayout>
 		);
 	}
-	if (props.type === 'radio' || props.type === 'checkbox-group') {
+	if (props.type === 'radio' || props.type === 'checkbox-group' || props.type === 'chip-group') {
 		const legendId = id + '-legend';
 		return (
 			<FieldSet {...layout} {...aria} disabled={disabled}>
 				<FieldLegend variant="label" id={legendId}>
 					{title}
 				</FieldLegend>
-				<ChoiceGroupControl control={control} group={props} />
+				{props.type === 'chip-group' ? (
+					<ChipGroupControl control={control} group={props} />
+				) : (
+					<ChoiceGroupControl control={control} group={props} />
+				)}
 				{feedback}
 			</FieldSet>
 		);

@@ -477,8 +477,7 @@ export function EventTaxonomyCard({
 				) : null}
 
 				<FormField
-					type="checkbox-group"
-					columns={3}
+					type="chip-group"
 					label="Tags"
 					emptyMessage="No active tags available."
 					options={tagOptions.map((tag) => ({
